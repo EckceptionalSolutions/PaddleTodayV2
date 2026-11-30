@@ -82,7 +82,13 @@ jobs:
         env:
           AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
           SNAPSHOT_SAS_URL: ${{ secrets.RIVER_SNAPSHOT_CONTAINER_SAS_URL }}
-        run: node scripts/deployment-config.mjs snapshot
+          USGS_API_KEY: ${{ secrets.USGS_SNAPSHOT_API_KEY }}
+        run: |
+          if [ -z "$USGS_API_KEY" ]; then
+            echo 'Configure USGS_SNAPSHOT_API_KEY before deploying the scoring worker.'
+            exit 1
+          fi
+          node scripts/deployment-config.mjs snapshot
 
       - name: Azure login
         uses: azure/login@v2
@@ -121,6 +127,7 @@ jobs:
       - name: Deploy scheduled Container Apps Job
         env:
           SNAPSHOT_SAS_URL: ${{ secrets.RIVER_SNAPSHOT_CONTAINER_SAS_URL }}
+          USGS_API_KEY: ${{ secrets.USGS_SNAPSHOT_API_KEY }}
           SNAPSHOT_ALERT_EMAIL: ${{ vars.SNAPSHOT_ALERT_EMAIL || 'hello@paddletoday.com' }}
         run: |
           az deployment group create \
@@ -135,6 +142,7 @@ jobs:
               snapshotAlertEmail="$SNAPSHOT_ALERT_EMAIL" \
               provisionMonitoring="$PROVISION_SNAPSHOT_MONITORING" \
               snapshotDetailLayout="$SNAPSHOT_DETAIL_LAYOUT" \
+              usgsApiKey="$USGS_API_KEY" \
               snapshotContainerSasUrl="$SNAPSHOT_SAS_URL" \
               image="$AZURE_CONTAINER_REGISTRY.azurecr.io/$IMAGE_NAME:$SOURCE_REVISION" \
             --output none

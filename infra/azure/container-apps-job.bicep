@@ -25,6 +25,10 @@ param image string
 @description('Read/write SAS URL for the existing river snapshot Blob container.')
 param snapshotContainerSasUrl string
 
+@secure()
+@description('USGS Water Data API key dedicated to the twice-hourly scoring worker.')
+param usgsApiKey string
+
 @description('Blob prefix used by the snapshot worker and API.')
 param snapshotBlobPrefix string = 'river-snapshots'
 
@@ -82,6 +86,10 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
           name: 'snapshot-container-sas-url'
           value: snapshotContainerSasUrl
         }
+        {
+          name: 'usgs-api-key'
+          value: usgsApiKey
+        }
       ]
       registries: [
         {
@@ -103,6 +111,10 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
             {
               name: 'RIVER_SNAPSHOT_CONTAINER_SAS_URL'
               secretRef: 'snapshot-container-sas-url'
+            }
+            {
+              name: 'USGS_API_KEY'
+              secretRef: 'usgs-api-key'
             }
             {
               name: 'RIVER_SNAPSHOT_BLOB_PREFIX'

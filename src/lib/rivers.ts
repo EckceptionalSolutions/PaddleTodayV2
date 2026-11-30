@@ -227,13 +227,18 @@ async function getCachedGaugeReading(river: River) {
 async function fetchGaugeReadingWithFallback(river: River) {
   const sources = [river.gaugeSource, ...(river.fallbackGaugeSources ?? [])];
 
+  let upstreamError: unknown;
   for (const source of sources) {
-    const reading = await fetchGaugeReading(source).catch(() => null);
-    if (reading) {
-      return reading;
+    try {
+      const reading = await fetchGaugeReading(source);
+      if (reading) return reading;
+    } catch (error) {
+      upstreamError = error;
     }
   }
 
+  // Let the route cache retain its previous reading after an upstream error.
+  if (upstreamError !== undefined) throw upstreamError;
   return null;
 }
 

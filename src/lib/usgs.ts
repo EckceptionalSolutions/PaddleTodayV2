@@ -1,115 +1,193 @@
 import { fetchJson } from './http';
+import { remember } from './server-cache';
 import { readingSourceLabelForProvider } from './source-adapters';
 import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource, TrendDirection } from './types';
 
-type UsgsResponse = {
-  value?: {
-    timeSeries?: Array<{
-      variable?: {
-        variableName?: string;
-        variableCode?: Array<{ value?: string }>;
-      };
-      values?: Array<{
-        value?: Array<{
-          value?: string;
-          dateTime?: string;
-        }>;
-      }>;
-    }>;
-  };
+const CONTINUOUS = new URL('https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items');
+const HOUR = 3_600_000;
+const MAX_PAGES = 4;
+const RESPONSE_LIMIT = '10000';
+const SITES_PER_REQUEST = 3;
+type PendingSite = { resolve: (reading: SiteReadings) => void; reject: (error: unknown) => void };
+const pendingSites = new Map<string, PendingSite[]>();
+let flushScheduled = false;
+
+function queueSiteReadings(siteId: string): Promise<SiteReadings> {
+  return new Promise((resolve, reject) => {
+    const waiting = pendingSites.get(siteId) ?? [];
+    pendingSites.set(siteId, [...waiting, { resolve, reject }]);
+    if (flushScheduled) return;
+    flushScheduled = true;
+    // Coalesce the concurrent per-route loads issued by the snapshot worker.
+    setTimeout(flushPendingSites, 15);
+  });
+}
+
+function flushPendingSites() {
+  flushScheduled = false;
+  const queued = [...pendingSites];
+  pendingSites.clear();
+  for (let index = 0; index < queued.length; index += SITES_PER_REQUEST) {
+    const batch = queued.slice(index, index + SITES_PER_REQUEST);
+    void loadSiteReadings(batch.map(([siteId]) => siteId)).then(
+      (readings) => {
+        for (const [siteId, waiters] of batch) {
+          const reading = readings.get(siteId) ?? { '00060': null, '00065': null };
+          for (const waiter of waiters) waiter.resolve(reading);
+        }
+      },
+      (error) => {
+        for (const [, waiters] of batch) for (const waiter of waiters) waiter.reject(error);
+      },
+    );
+  }
+}
+
+const EXPECTED_UNITS = { '00065': 'ft', '00060': 'ft^3/s', '00010': 'degC' } as const;
+type ParameterCode = keyof typeof EXPECTED_UNITS;
+type ObservationPage = {
+  features: Array<{ properties?: Record<string, unknown> }>;
+  links?: Array<{ rel?: string; href?: string }>;
 };
+type SiteReadings = Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null>;
 
 export async function fetchUsgsGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
-  const url = new URL('https://waterservices.usgs.gov/nwis/iv/');
-  url.searchParams.set('format', 'json');
-  url.searchParams.set('sites', source.siteId);
-  url.searchParams.set('parameterCd', '00065,00060,00010');
-  url.searchParams.set('period', 'PT168H');
-
-  const data = await fetchJson<UsgsResponse>(url.toString(), {
-    timeoutMs: 10_000,
-    retries: 2,
+  const readings = await remember({
+    namespace: 'usgs-scoring-site',
+    key: source.siteId,
+    ttlMs: 5 * 60_000,
+    staleWhileErrorMs: 0, // The route cache owns stale-on-error fallback.
+    maxEntries: 2048,
+    load: () => queueSiteReadings(source.siteId),
   });
-
-  const samplesByCode = new Map<string, GaugeSample[]>();
-  for (const series of data.value?.timeSeries ?? []) {
-    const code = series.variable?.variableCode?.[0]?.value;
-    if (!code) {
-      continue;
-    }
-
-    const samples = (series.values?.[0]?.value ?? [])
-      .map((item) => {
-        const observedAt = String(item?.dateTime ?? '');
-        const value = Number(item?.value);
-        if (!observedAt || !Number.isFinite(value)) {
-          return null;
-        }
-        return { observedAt, value } satisfies GaugeSample;
-      })
-      .filter((sample): sample is GaugeSample => sample !== null)
-      .sort((left, right) => new Date(left.observedAt).getTime() - new Date(right.observedAt).getTime());
-
-    if (samples.length > 0) {
-      samplesByCode.set(code, samples);
-    }
-  }
-
-  const primaryCode = parameterCode(source.metric);
-  const primarySamples = samplesByCode.get(primaryCode);
-  if (!primarySamples || primarySamples.length === 0) {
-    return null;
-  }
-
-  const latest = primarySamples.at(-1);
-  if (!latest) {
-    return null;
-  }
-
-  const latestTimestamp = new Date(latest.observedAt).getTime();
-  const comparisonTarget = latestTimestamp - 24 * 60 * 60 * 1000;
-  let comparison = primarySamples[0];
-  for (const sample of primarySamples) {
-    const timestamp = new Date(sample.observedAt).getTime();
-    if (timestamp <= comparisonTarget) {
-      comparison = sample;
-      continue;
-    }
-    break;
-  }
-
-  const delta24h = latest.value - comparison.value;
-  const changePercent24h = comparison.value === 0 ? null : (delta24h / comparison.value) * 100;
-  const trend = classifyTrend(source.metric, delta24h, latest.value);
-  const latestGaugeHeight = latestValue(samplesByCode.get('00065'));
-  const latestDischarge = latestValue(samplesByCode.get('00060'));
-  const latestWaterTempC = latestValue(samplesByCode.get('00010'));
-
-  return {
+  const reading = readings[source.metric === 'discharge_cfs' ? '00060' : '00065'];
+  return reading && {
+    ...reading,
     sourceId: source.id,
-    observedAt: latest.observedAt,
-    current: latest.value,
     unit: source.unit,
-    trend,
-    delta24h,
-    changePercent24h,
-    recentSamples: sampleSeries(primarySamples, 56),
-    gaugeHeightNow: latestGaugeHeight?.value ?? (primaryCode === '00065' ? latest.value : null),
-    dischargeNow: latestDischarge?.value ?? (primaryCode === '00060' ? latest.value : null),
-    waterTempF:
-      typeof latestWaterTempC?.value === 'number' ? (latestWaterTempC.value * 9) / 5 + 32 : null,
-    waterTempObservedAt: latestWaterTempC?.observedAt ?? null,
     gaugeSource: readingSourceLabelForProvider(source.provider),
-    waterTempSource: latestWaterTempC ? 'USGS Water Data' : null,
   };
 }
 
-function latestValue(samples: GaugeSample[] | undefined) {
-  return samples?.at(-1) ?? null;
+async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Map<string, SiteReadings>> {
+  const locations = new Map(siteIds.map(siteId => [`USGS-${siteId}`, siteId]));
+
+  const start = now - 7 * 24 * HOUR;
+  const first = new URL(CONTINUOUS);
+  first.search = new URLSearchParams({
+    monitoring_location_id: [...locations.keys()].join(','),
+    parameter_code: '00065,00060,00010',
+    statistic_id: '00011',
+    datetime: `${new Date(start).toISOString()}/${new Date(now).toISOString()}`,
+    f: 'json',
+    limit: RESPONSE_LIMIT,
+  }).toString();
+
+  // A site can have more than one sensor for a parameter. Never create a
+  // hybrid hydrograph or compare today's sensor with yesterday's other sensor.
+  type SiteSeries = Map<ParameterCode, Map<string, Map<number, GaugeSample>>>;
+  const sites = new Map<string, SiteSeries>();
+  const visited = new Set<string>();
+  const deadline = Date.now() + 20_000;
+  const key = process.env.USGS_API_KEY?.trim();
+  let next: URL | null = first;
+
+  for (let page = 0; next && page < MAX_PAGES; page++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0 || visited.has(next.href)) throw new Error('USGS scoring pagination did not complete');
+    visited.add(next.href);
+    const attempts = page === 0 && remaining >= 12_000 ? 2 : 1;
+    const response: ObservationPage = await fetchJson(next.href, {
+      timeoutMs: Math.min(9_000, Math.floor((remaining - (attempts - 1) * 250) / attempts)),
+      retries: attempts,
+      headers: key ? { 'X-Api-Key': key } : {},
+      decoder: decodeObservationPage,
+    });
+    for (const feature of response.features) {
+      const properties = feature?.properties;
+      if (!properties || typeof properties.monitoring_location_id !== 'string' || properties.statistic_id !== '00011') continue;
+      const siteId = locations.get(properties.monitoring_location_id);
+      if (!siteId) continue;
+      const code = properties.parameter_code as ParameterCode;
+      if (!Object.hasOwn(EXPECTED_UNITS, code) || properties.unit_of_measure !== EXPECTED_UNITS[code]) continue;
+      const { time, time_series_id: seriesId, value: raw } = properties;
+      if (typeof time !== 'string' || typeof seriesId !== 'string' || !seriesId.trim()) continue;
+      if (typeof raw !== 'number' && !(typeof raw === 'string' && raw.trim())) continue;
+      const timestamp = Date.parse(time);
+      const value = Number(raw);
+      if (!Number.isFinite(timestamp) || timestamp < start || timestamp > now ||
+          !Number.isFinite(value) || value <= -9999 || (code === '00060' && value < 0)) continue;
+      const seriesByCode = sites.get(siteId) ?? new Map();
+      sites.set(siteId, seriesByCode);
+      const series = seriesByCode.get(code) ?? new Map<string, Map<number, GaugeSample>>();
+      seriesByCode.set(code, series);
+      const samples = series.get(seriesId) ?? new Map<number, GaugeSample>();
+      series.set(seriesId, samples);
+      samples.set(timestamp, { observedAt: new Date(timestamp).toISOString(), value });
+    }
+    const link = response.links?.find((item) => item?.rel === 'next');
+    if (link) {
+      if (typeof link.href !== 'string' || !link.href) throw new Error('Invalid USGS scoring pagination link');
+      const candidate: URL = new URL(link.href, next);
+      if (candidate.origin !== CONTINUOUS.origin || candidate.pathname !== CONTINUOUS.pathname ||
+          candidate.username || candidate.password) throw new Error('Unexpected USGS scoring pagination URL');
+      candidate.hash = '';
+      candidate.searchParams.delete('api_key');
+      next = candidate;
+    } else {
+      next = null;
+    }
+  }
+  if (next) throw new Error('USGS scoring observation page limit exceeded');
+
+  return new Map([...sites].map(([siteId, series]) => [siteId, toSiteReadings(series)]));
 }
 
-function parameterCode(metric: GaugeMetric): string {
-  return metric === 'discharge_cfs' ? '00060' : '00065';
+function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number, GaugeSample>>>): SiteReadings {
+  const samplesFor = (code: ParameterCode): GaugeSample[] => {
+    let selected: GaugeSample[] = [];
+    for (const [, samples] of [...(seriesByCode.get(code) ?? [])].sort(([a], [b]) => a.localeCompare(b))) {
+      const ordered = [...samples].sort(([a], [b]) => a - b).map(([, sample]) => sample);
+      if (!selected.length || ordered.at(-1)!.observedAt > selected.at(-1)!.observedAt) selected = ordered;
+    }
+    return selected;
+  };
+
+  const stage = samplesFor('00065');
+  const flow = samplesFor('00060');
+  const temperature = samplesFor('00010').at(-1);
+  const toReading = (metric: GaugeMetric, samples: GaugeSample[]): SiteReadings['00060'] => {
+    const latest = samples.at(-1);
+    if (!latest) return null;
+    const target = Date.parse(latest.observedAt) - 24 * HOUR;
+    // Keep the original at-or-before baseline for regularly reporting gauges,
+    // but don't treat a recent startup or a multi-hour gap as 24-hour change.
+    const baseline = samples.findLast((sample) => Date.parse(sample.observedAt) <= target);
+    const comparison = baseline && Date.parse(baseline.observedAt) >= target - HOUR ? baseline : null;
+    const delta24h = comparison ? latest.value - comparison.value : null;
+    return {
+      observedAt: latest.observedAt,
+      current: latest.value,
+      trend: delta24h === null ? 'unknown' : classifyTrend(metric, delta24h, latest.value),
+      delta24h,
+      changePercent24h: comparison && comparison.value !== 0 ? ((latest.value - comparison.value) / comparison.value) * 100 : null,
+      recentSamples: sampleSeries(samples, 56),
+      gaugeHeightNow: stage.at(-1)?.value ?? null,
+      dischargeNow: flow.at(-1)?.value ?? null,
+      waterTempF: temperature ? temperature.value * 9 / 5 + 32 : null,
+      waterTempObservedAt: temperature?.observedAt ?? null,
+      waterTempSource: temperature ? 'USGS Water Data' : null,
+    };
+  };
+  return { '00060': toReading('discharge_cfs', flow), '00065': toReading('gage_height_ft', stage) };
+}
+
+function decodeObservationPage(body: unknown): ObservationPage {
+  const page = body as Partial<ObservationPage> | null;
+  if (!Array.isArray(page?.features) || (page.links !== undefined && !Array.isArray(page.links))) {
+    throw new Error('Invalid USGS scoring observation response');
+  }
+  return page as ObservationPage;
 }
 
 function classifyTrend(metric: GaugeMetric, delta24h: number, current: number): TrendDirection {
