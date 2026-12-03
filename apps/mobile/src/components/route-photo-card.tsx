@@ -2,7 +2,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { MotionPhotoBackground } from './motion-photo-background';
 import { useRoutePhoto } from '../hooks/use-route-photo';
-import { colors, radius, spacing } from '../theme/tokens';
+import { radius, spacing, type AppColors } from '../theme/tokens';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { RoutePhotoFallback } from './route-photo-fallback';
 
 interface RoutePhotoCardProps {
@@ -25,6 +26,8 @@ export function RoutePhotoCard({
   showCaption = true,
   onContributePhotos,
 }: RoutePhotoCardProps) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   const { width: windowWidth } = useWindowDimensions();
   const narrowLayout = windowWidth < 360;
   const { photo, unavailable, onError } = useRoutePhoto(river);
@@ -37,12 +40,12 @@ export function RoutePhotoCard({
       style={[styles.photo, showFallback ? { minHeight: height } : { height }, compact ? styles.photoCompact : null, showFallback ? styles.photoFallback : null]}
       imageStyle={styles.photoImage}
     >
-      {showFallback ? <RoutePhotoFallback compact={compact} label={unavailable ? 'Photo unavailable' : 'No photo yet'} /> : <View style={styles.scrim} />}
+      {showFallback ? <RoutePhotoFallback compact={compact} label={unavailable ? 'Photo unavailable' : 'No photo yet'} /> : <View style={showCaption && !compact ? styles.captionScrim : styles.scrim} />}
       {!showFallback && photo.sourceKind !== 'route' ? (
         <View style={[styles.placeholderBadge, compact ? styles.placeholderBadgeCompact : null]}>
           <MaterialCommunityIcons
             name="image"
-            color={colors.surfaceStrong}
+            color={colors.onImage}
             size={compact ? 13 : 14}
           />
           <Text style={[styles.placeholderBadgeText, compact ? styles.placeholderBadgeTextCompact : null]}>
@@ -64,7 +67,7 @@ export function RoutePhotoCard({
         accessibilityRole="button"
         accessibilityLabel={`Add a photo of ${river.reach ?? river.name ?? 'this route'}`}
       >
-        <MaterialCommunityIcons name="camera-plus" color={showFallback ? colors.accentDeep : colors.surfaceStrong} size={compact ? 17 : 18} />
+        <MaterialCommunityIcons name="camera-plus" color={showFallback ? colors.accentDeep : colors.onImage} size={compact ? 17 : 18} />
         <Text style={[styles.contributeText, compact ? styles.contributeTextCompact : null, showFallback ? styles.contributeTextPlaceholder : null]}>
           Add a photo
         </Text>
@@ -73,7 +76,7 @@ export function RoutePhotoCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   photo: {
     borderRadius: radius.lg,
     overflow: 'hidden',
@@ -91,6 +94,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(10, 24, 29, 0.18)',
   },
+  captionScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.photoScrim },
   caption: {
     padding: spacing.md,
     paddingRight: 126,
@@ -99,14 +103,14 @@ const styles = StyleSheet.create({
     paddingRight: spacing.md,
   },
   captionKicker: {
-    color: colors.surfaceStrong,
+    color: colors.onImage,
     fontSize: 11,
     fontWeight: '900',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   captionTitle: {
-    color: colors.surfaceStrong,
+    color: colors.onImage,
     fontSize: 22,
     lineHeight: 27,
     fontWeight: '900',
@@ -132,7 +136,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   placeholderBadgeText: {
-    color: colors.surfaceStrong,
+    color: colors.onImage,
     fontSize: 11,
     fontWeight: '900',
     textTransform: 'uppercase',
@@ -161,7 +165,7 @@ const styles = StyleSheet.create({
   },
   contributeText: {
     flexShrink: 1,
-    color: colors.surfaceStrong,
+    color: colors.onImage,
     fontSize: 12,
     fontWeight: '900',
   },
