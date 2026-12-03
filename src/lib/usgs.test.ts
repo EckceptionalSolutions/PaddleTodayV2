@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetCache } from './server-cache';
+import type { RiverGaugeSource } from './types';
+import { fetchUsgsGaugeReading } from './usgs';
+
+const now = new Date('2026-11-30T15:00:00Z');
+const site = 'USGS-05331000';
+const discharge: RiverGaugeSource = { id: 'test-flow', provider: 'usgs', siteId: '05331000', metric: 'discharge_cfs', unit: 'cfs', kind: 'proxy', siteName: 'Test gauge' };
+const stage: RiverGaugeSource = { ...discharge, id: 'test-stage', metric: 'gage_height_ft', unit: 'ft' };
+
+function point(code: string, hoursAgo: number, value: unknown, props: Record<string, unknown> = {}) {
+  return { properties: { monitoring_location_id: site, statistic_id: '00011', parameter_code: code,
+    time: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(), value,
+    time_series_id: code, unit_of_measure: code === '00060' ? 'ft^3/s' : code === '00065' ? 'ft' : 'degC', ...props } };
+}
+
+function page(features: unknown[], next?: string) {
+  return new Response(JSON.stringify({ features, links: next ? [{ rel: 'next', href: next }] : [] }),
+    { headers: { 'content-type': 'application/geo+json' } });
+}
+
+describe('USGS scoring observations', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    forgetCache(discharge.siteId);
+    vi.stubEnv('USGS_API_KEY', '');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('reads all pages, shares a site across metrics, and keeps matching sensor history and units', async () => {
+    vi.stubEnv('USGS_API_KEY', 'test-key');
+    const fetch = vi.fn()
+      .mockImplementationOnce(async () => page([
+        point('00060', 12, '174'), point('00060', 24, '100'),
+        point('00060', 25, 80), point('00060', 24, '900', { time_series_id: 'other' }),
+        point('00065', 24, '4.5'), point('00010', 0.5, '10'), point('00065', 0, 5),
+      ], '?cursor=next&api_key=discard-me'))
+      .mockImplementationOnce(async () => page([
+        point('00060', 0, '200'), point('00060', 24, '100'), point('00060', -1, '9999'),
+        point('00060', 0, '9999', { unit_of_measure: 'm3/s' }),
+        point('00060', 0, '9999', { monitoring_location_id: 'USGS-00000000' }),
+        point('00065', 0.1, '9999', { statistic_id: '00003' }),
+      ]));
+    vi.stubGlobal('fetch', fetch);
+
+    const [flow, height] = await Promise.all([fetchUsgsGaugeReading(discharge), fetchUsgsGaugeReading(stage)]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe('/ogcapi/v1/collections/continuous/items');
+    expect(url.searchParams.get('monitoring_location_id')).toBe(site);
+    expect(url.searchParams.get('datetime')).toBe('2026-11-23T15:00:00.000Z/2026-11-30T15:00:00.000Z');
+    expect(url.searchParams.get('parameter_code')).toBe('00065,00060,00010');
+    expect(new URL(fetch.mock.calls[1][0]).searchParams.has('api_key')).toBe(false);
+    expect(fetch.mock.calls[1][1].headers['X-Api-Key']).toBe('test-key');
+    expect(flow).toMatchObject({ sourceId: 'test-flow', current: 200, delta24h: 100, trend: 'rising',
+      gaugeHeightNow: 5, dischargeNow: 200, waterTempF: 50 });
+    expect(flow?.recentSamples.map(s => s.value)).toEqual([80, 100, 174, 200]);
+    expect(height).toMatchObject({ sourceId: 'test-stage', current: 5, delta24h: 0.5, trend: 'rising' });
+  });
+
+  it('batches concurrent sites without mixing observations between locations', async () => {
+    const otherSite = '05333500';
+    forgetCache(otherSite);
+    const fetch = vi.fn(async () => page([
+      point('00060', 0, '100'),
+      point('00060', 0, '300', { monitoring_location_id: `USGS-${otherSite}` }),
+    ]));
+    vi.stubGlobal('fetch', fetch);
+    const [first, second] = await Promise.all([
+      fetchUsgsGaugeReading(discharge),
+      fetchUsgsGaugeReading({ ...discharge, id: 'other', siteId: otherSite }),
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(first?.current).toBe(100);
+    expect(second?.current).toBe(300);
+  });
+
+  it('retains the seven-day range while capping the chart to 56 points', async () => {
+    const series = Array.from({ length: 673 }, (_, i) => point('00060', i / 4, i + 25));
+    vi.stubGlobal('fetch', vi.fn(async () => page(series)));
+    const reading = await fetchUsgsGaugeReading(discharge);
+    expect(reading?.recentSamples).toHaveLength(56);
+    expect(reading?.recentSamples.at(0)?.value).toBe(697);
+    expect(reading?.recentSamples.at(-1)?.value).toBe(25);
+    expect(reading).toMatchObject({ delta24h: -96, trend: 'falling' });
+  });
+
+  it('does not invent a 24-hour change or substitute a different metric for a missing sensor', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => page([
+      point('00065', 0, '-0.2'), point('00065', 30, 3), point('00065', 24, 20, { time_series_id: 'old' }),
+      point('00060', 0, '-999999'), point('00060', 0, ' '), point('00060', 0, null),
+      point('00010', 1, 'NaN'), point('00010', 0, -999999),
+    ])));
+    expect(await fetchUsgsGaugeReading(stage)).toMatchObject({ current: -0.2, delta24h: null,
+      trend: 'unknown', dischargeNow: null, waterTempF: null });
+    expect(await fetchUsgsGaugeReading(discharge)).toBeNull();
+  });
+
+  it('rejects a foreign pagination link without sending the API key to it', async () => {
+    const fetch = vi.fn(async () => page([], 'https://example.com/next'));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchUsgsGaugeReading(discharge)).rejects.toThrow('Unexpected USGS scoring pagination URL');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails instead of scoring a partially paginated hydrograph', async () => {
+    let n = 0;
+    const fetch = vi.fn(async () => page([point('00060', 0, '101')], `?cursor=${++n}`));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchUsgsGaugeReading(discharge)).rejects.toThrow('page limit');
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+});

@@ -33,11 +33,17 @@ jobs:
         env:
           RIVER_SNAPSHOT_CONTAINER_SAS_URL: ${{ secrets.RIVER_SNAPSHOT_CONTAINER_SAS_URL }}
           RIVER_SNAPSHOT_BLOB_PREFIX: river-snapshots
+          USGS_API_KEY: ${{ secrets.USGS_SNAPSHOT_API_KEY }}
           RIVER_SCORE_CONCURRENCY: '24'
           RIVER_SNAPSHOT_WRITE_CONCURRENCY: '24'
         run: |
           if [ -z "$RIVER_SNAPSHOT_CONTAINER_SAS_URL" ]; then
             echo "RIVER_SNAPSHOT_CONTAINER_SAS_URL is not configured."
+            exit 1
+          fi
+
+          if [ -z "$USGS_API_KEY" ]; then
+            echo "Configure USGS_SNAPSHOT_API_KEY before capturing scores."
             exit 1
           fi
 
