@@ -115,15 +115,18 @@ async function main() {
 }
 
 function reportingWindows(asOf?: string) {
-  const now = asOf ? new Date(`${asOf}T12:00:00.000Z`) : new Date();
-  if (Number.isNaN(now.getTime())) {
+  const reportDate = asOf ?? new Intl.DateTimeFormat("en-CA", {
+    timeZone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const today = new Date(`${reportDate}T00:00:00.000Z`);
+  if (Number.isNaN(today.getTime())) {
     throw new Error(`Invalid --as-of date: ${asOf}`);
   }
 
-  const today = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
-  const daysSinceSaturday = (today.getUTCDay() + 1) % 7;
+  const daysSinceSaturday = today.getUTCDay() + 1;
   const currentEnd = new Date(today.getTime() - daysSinceSaturday * DAY_MS);
   const currentStart = new Date(currentEnd.getTime() - 6 * DAY_MS);
   const previousEnd = new Date(currentStart.getTime() - DAY_MS);
@@ -446,7 +449,7 @@ async function runAnalyticsReport(
       Number(readString(totalValues[index], "value") || 0),
     ]),
   );
-  if (Object.keys(totals).length === 0 && rows.length === 1) {
+  if (totalValues.length === 0 && dimensionHeaders.length === 0 && rows.length === 1) {
     Object.assign(totals, rows[0].metrics);
   }
   return { rows, totals };
