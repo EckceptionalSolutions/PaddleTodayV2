@@ -325,7 +325,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
             status={status}
             onUseLocation={() => void requestLocation()}
             onChooseLocation={() => setLocationSearchOpen(true)}
-            onBrowseRoutes={() => router.push('/explore')}
+            onBrowseRoutes={() => router.push({
+              pathname: '/explore',
+              params: { intent: 'all-routes', transientIntent: '1', intentKey: Date.now().toString() },
+            })}
           />
           <View
             style={styles.lockedTodayPreview}
