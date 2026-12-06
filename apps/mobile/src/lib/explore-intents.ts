@@ -3,6 +3,7 @@ import { defaultFilters, type ExploreFilters } from '../components/explore-filte
 export const EXPLORE_PREFERENCES_STORAGE_KEY = 'paddletoday:explore-preferences:v4';
 
 export type ExploreIntentId =
+  | 'all-routes'
   | 'best-nearby'
   | 'clean-now'
   | 'watch'
@@ -13,6 +14,7 @@ export type ExploreIntentId =
   | 'camping';
 
 const exploreIntentIds = new Set<ExploreIntentId>([
+  'all-routes',
   'best-nearby',
   'clean-now',
   'watch',
@@ -32,6 +34,10 @@ export function filtersForExploreIntent(
   context: { locationReady: boolean },
   base: ExploreFilters = defaultFilters
 ): ExploreFilters {
+  if (intent === 'all-routes') {
+    return { ...defaultFilters, status: 'any' };
+  }
+
   if (intent === 'best-nearby') {
     return {
       ...base,
@@ -118,6 +124,7 @@ export function filtersForExploreIntent(
 }
 
 export function labelForExploreIntent(intent: ExploreIntentId) {
+  if (intent === 'all-routes') return 'All routes';
   if (intent === 'best-nearby') return 'Best nearby';
   if (intent === 'clean-now') return 'Paddle routes';
   if (intent === 'watch') return 'Watch routes';
@@ -129,6 +136,7 @@ export function labelForExploreIntent(intent: ExploreIntentId) {
 }
 
 export function descriptionForExploreIntent(intent: ExploreIntentId, locationReady: boolean) {
+  if (intent === 'all-routes') return 'Browse routes across all conditions.';
   const suffix = locationReady ? ' near you' : '';
   if (intent === 'best-nearby') return `Nearby routes sorted by drive time${suffix}.`;
   if (intent === 'clean-now') return `Paddle today routes${suffix}, with Strong and Good conditions ranked by score.`;

@@ -1,4 +1,25 @@
 import { test, expect } from '@playwright/test';
+import { installMobileBoardFixtures } from './mobile-board-fixtures';
+import fixture from './fixtures/route-detail.json' with { type: 'json' };
+
+test('a guest without a location can browse and open a route with no current call', async ({ page }) => {
+  const river = {
+    ...fixture.result,
+    summary: { gaugeNow: 'Unavailable', shortExplanation: 'Gauge reading unavailable.' },
+    readiness: { status: 'withheld', label: 'Withheld', reason: 'Gauge reading unavailable.' },
+    liveData: { overall: 'stale', summary: 'Gauge reading unavailable.' },
+  };
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  const fulfillMobile = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [river] } }));
+  await page.route(`**/api/rivers/${river.river.slug}.json*`, route => route.fulfill({ json: { ...fixture, result: river } }));
+  await page.goto('/welcome');
+  await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
+  await page.getByRole('button', { name: 'Browse all routes without setting a location' }).click();
+  await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).press('Enter');
+  await page.getByRole('button', { name: /^Open route: Rice Creek/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/river/${river.river.slug}(?:\\?|$)`));
+});
 
 for (const mode of ['analytics', 'progress']) {
   test(`welcome recovers from ${mode} storage failure`, async ({ page }) => {
