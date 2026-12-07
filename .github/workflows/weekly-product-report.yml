@@ -5,6 +5,16 @@ on:
     # Wednesday morning gives Search Console time to finalize the prior Sunday-Saturday week.
     - cron: "15 13 * * 3"
   workflow_dispatch:
+    inputs:
+      page_url:
+        description: 'Optional exact PaddleToday page URL to measure and inspect'
+        type: string
+      page_start:
+        description: 'First measurement date (YYYY-MM-DD), required with page URL'
+        type: string
+      page_end:
+        description: 'Last measurement date (YYYY-MM-DD), required with page URL'
+        type: string
 
 concurrency:
   group: weekly-product-report
@@ -52,6 +62,9 @@ jobs:
       - name: Build weekly product report
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+          METRICS_PAGE_URL: ${{ inputs.page_url }}
+          METRICS_PAGE_START: ${{ inputs.page_start }}
+          METRICS_PAGE_END: ${{ inputs.page_end }}
           GOOGLE_ANALYTICS_PROPERTY_ID: ${{ vars.GOOGLE_ANALYTICS_PROPERTY_ID || '538058487' }}
           SEARCH_CONSOLE_SITE_URL: ${{ vars.SEARCH_CONSOLE_SITE_URL || 'sc-domain:paddletoday.com' }}
           UMAMI_API_KEY: ${{ secrets.UMAMI_API_KEY }}
