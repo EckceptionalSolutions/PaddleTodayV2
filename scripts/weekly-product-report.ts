@@ -67,6 +67,19 @@ async function main() {
   const generatedAt = new Date();
   const windows = reportingWindows(readArg("--as-of"));
   const googleToken = await loadGoogleAccessToken();
+  const pageUrl = process.env.METRICS_PAGE_URL?.trim();
+  const startDate = process.env.METRICS_PAGE_START?.trim();
+  const endDate = process.env.METRICS_PAGE_END?.trim();
+  let exactPage;
+  if (pageUrl || startDate || endDate) {
+    if (!pageUrl || new URL(pageUrl).origin !== "https://paddletoday.com" ||
+        !startDate || !endDate || !validDay(startDate) || !validDay(endDate) || startDate > endDate) {
+      throw new Error("Supply an exact PaddleToday URL and an ordered pair of YYYY-MM-DD dates.");
+    }
+    exactPage = googleToken.status === "ready"
+      ? await measureExactPage(googleToken.value, pageUrl, startDate, endDate)
+      : { pageUrl, startDate, endDate, performance: googleToken, inspection: googleToken };
+  }
 
   const [firebase, searchConsole, umami, operations] = await Promise.all([
     loadFirebaseAnalytics(googleToken, windows),
@@ -86,6 +99,7 @@ async function main() {
       note: "Uses the latest completed Sunday-Saturday week so delayed Search Console data can settle.",
     },
     sources: { firebase, searchConsole, umami, operations },
+    ...(exactPage && { exactPage }),
   };
   const markdown = renderMarkdown(report);
   const outputDir = readArg("--output-dir");
@@ -498,12 +512,49 @@ async function loadSearchConsole(
   }
 }
 
+function validDay(value: string) {
+  const day = new Date(value + "T00:00:00Z");
+  return Number.isFinite(day.getTime()) && isoDate(day) === value;
+}
+
+async function measureExactPage(token: string, pageUrl: string, startDate: string, endDate: string) {
+  const siteUrl = process.env.SEARCH_CONSOLE_SITE_URL?.trim() || "sc-domain:paddletoday.com";
+  const [performance, inspection] = await Promise.allSettled([
+    searchConsoleQuery(token, siteUrl, { startDate, endDate }, ["page"], 1, pageUrl),
+    inspectIndexedPage(token, siteUrl, pageUrl),
+  ]);
+  return {
+    pageUrl, startDate, endDate,
+    performance: performance.status === "fulfilled"
+      ? ready(performance.value.rows.find(row => row.key === pageUrl) ?? null)
+      : failed(performance.reason),
+    inspection: inspection.status === "fulfilled" ? ready(inspection.value) : failed(inspection.reason),
+  };
+}
+
+async function inspectIndexedPage(token: string, siteUrl: string, pageUrl: string) {
+  const response = await fetch("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ inspectionUrl: pageUrl, siteUrl }),
+  });
+  const payload = await readJsonResponse(response);
+  if (!response.ok) throw new Error(apiError(payload, response.status));
+  const status = readObject(readObject(payload, "inspectionResult"), "indexStatusResult");
+  return {
+    lastCrawlTime: readString(status, "lastCrawlTime") || null,
+    googleCanonical: readString(status, "googleCanonical") || null,
+    coverageState: readString(status, "coverageState") || null,
+  };
+}
+
 async function searchConsoleQuery(
   token: string,
   siteUrl: string,
-  window: DateWindow,
+  window: Pick<DateWindow, "startDate" | "endDate">,
   dimensions: string[],
   rowLimit = 1,
+  pageUrl?: string,
 ) {
   const response = await fetch(
     `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
@@ -519,6 +570,7 @@ async function searchConsoleQuery(
         dimensions,
         rowLimit,
         dataState: "final",
+        ...(pageUrl && { dimensionFilterGroups: [{ filters: [{ dimension: "page", operator: "equals", expression: pageUrl }] }] }),
       }),
     },
   );
