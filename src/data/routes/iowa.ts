@@ -10748,7 +10748,7 @@ export const iowaRoutes: River[] = [
       {
         "label": "Access coordinates",
         "value": "42.482137, -91.458424",
-        "note": "Iowa Whitewater identifies Manchester Whitewater Park on the Maquoketa River in Manchester and publishes these latitude/longitude coordinates.",
+        "note": "Iowa Whitewater identifies the park at this location. Iowa DNR maps separate shoreline access sites A and B for the full course.",
         "sourceUrl": "https://www.iowawhitewater.org/lhd/LHDmanchester1.html"
       },
       {
@@ -15175,7 +15175,8 @@ export const iowaRoutes: River[] = [
         "label": "USGS 05457700 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
         "provider": "usgs"
-      },
+      }
+,
       {
         "label": "Mitchell County Conservation Interstate Park page",
         "url": "https://mitchellcountyconservation.com/interstate-park/",
@@ -15290,7 +15291,8 @@ export const iowaRoutes: River[] = [
         "label": "USGS 05457700 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
         "provider": "usgs"
-      },
+      }
+,
       {
         "label": "Mitchell County Conservation Interstate Park page",
         "url": "https://mitchellcountyconservation.com/interstate-park/",

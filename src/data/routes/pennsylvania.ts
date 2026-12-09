@@ -6387,8 +6387,8 @@ export const pennsylvaniaRoutes: River[] = [
     "region": "Indiana County",
     "summary": "A 6.8-mile Class II-III(IV) Blacklick Creek reach from the Ghost Town Trail access near the PA 259 bridge at Heshbon to the Saylor Park/Blacklick take-out. American Whitewater ties the named corridor directly to USGS 03042000 and documents the access, rapids, portage options, and current hazards.",
     "statusText": "Use USGS 03042000 discharge. American Whitewater reports approximately 780 cfs as close to a minimum fun level and about 1,000 cfs as a good level; verify current discharge, strainers, acid-mine drainage conditions, and legal access before launching. This is an advanced moving-water route, not a casual float.",
-    "latitude": 40.47345,
-    "longitude": -79.09512,
+    "latitude": 40.4742,
+    "longitude": -79.092,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "advanced",
@@ -6447,14 +6447,14 @@ export const pennsylvaniaRoutes: River[] = [
     "putIn": {
       "id": "blacklick-creek-heshbon-ghost-town-trail",
       "name": "Ghost Town Trail Heshbon access near PA 259 bridge",
-      "latitude": 40.47345,
-      "longitude": -79.09512
+      "latitude": 40.4742,
+      "longitude": -79.092
     },
     "takeOut": {
       "id": "blacklick-creek-saylor-park",
       "name": "Saylor Park / Blacklick take-out",
-      "latitude": 40.478162,
-      "longitude": -79.187222
+      "latitude": 40.475,
+      "longitude": -79.187
     },
     "logistics": {
       "distanceLabel": "Approximately 6.8 river miles",
@@ -6488,7 +6488,7 @@ export const pennsylvaniaRoutes: River[] = [
       {
         "label": "Public endpoint support",
         "value": "Ghost Town Trail Heshbon access and Saylor Park/Blacklick finish",
-        "note": "AW documents the Heshbon access and Saylor Park take-out; the Heshbon access location is corroborated by the regional trail waymark and the Saylor Park coordinate by the Ohio River Trail Council and DEP watershed records.",
+        "note": "American Whitewater identifies the on-water put-in and Saylor Park take-out as reach 1582 features 109136 and 114373. Use the Ghost Town Trail for the approach.",
         "sourceUrl": "https://www.waymarking.com/waymarks/WMF7HT"
       },
       {

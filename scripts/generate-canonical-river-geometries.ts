@@ -33,6 +33,7 @@ interface CanonicalFeature {
     source: string;
     traceMode?: 'network-traced' | 'named-fallback' | 'curated-access-fallback';
     endpointSnapMaxFeet?: number | null;
+    fullRouteReviewedOn?: string;
     generalizedPlanningLine?: boolean;
     planningLineDescription?: string;
   };
@@ -3723,9 +3724,15 @@ async function main() {
   const networkPreferredCuratedFallbacks = builtInCuratedFeatures.filter((feature) =>
     networkPreferredCuratedRouteIds.has(feature.properties.routeId),
   );
+  // These checked-in itineraries include reviewed land carries, locks or loop boundaries.
+  // A freshly generated river centerline cannot reconstruct those from the access pins.
+  const reviewedItineraries = existingFeatures.filter(feature =>
+    feature.properties.fullRouteReviewedOn && !isRouteGeometryHeld(feature.properties.routeId));
+  const reviewedIds = new Set(reviewedItineraries.map(feature => feature.properties.routeId));
   let curatedFeatures = [
+    ...reviewedItineraries,
     ...existingFeatures.filter((feature) =>
-      !isRouteGeometryHeld(feature.properties.routeId)
+      !reviewedIds.has(feature.properties.routeId) && !isRouteGeometryHeld(feature.properties.routeId)
       && !networkPreferredCuratedRouteIds.has(feature.properties.routeId)
       && (reuseExisting || !builtInCuratedFeatures.some((curated) => curated.properties.routeId === feature.properties.routeId))
       // Reuse mode preserves reviewed assets; a route-scoped refresh preserves
@@ -3735,7 +3742,7 @@ async function main() {
         ? feature.properties.routeId !== requestedRouteId
         : reuseExisting || !endpointBoundedNamedRoutes.has(feature.properties.routeId))),
     ...builtInCuratedFeatures.filter((feature) =>
-      !networkPreferredCuratedRouteIds.has(feature.properties.routeId)
+      !reviewedIds.has(feature.properties.routeId) && !networkPreferredCuratedRouteIds.has(feature.properties.routeId)
       && !(reuseExisting && existingFeatures.some(
         (existing) => existing.properties.routeId === feature.properties.routeId,
       )),
@@ -3748,7 +3755,7 @@ async function main() {
     while (nextRouteIndex < routes.length) {
       const route = routes[nextRouteIndex];
       nextRouteIndex += 1;
-    if (isRouteGeometryHeld(route.id)) continue;
+    if (isRouteGeometryHeld(route.id) || reviewedIds.has(route.id)) continue;
     // A route-scoped curated refresh already has the replacement line. Do not
     // require an unused hydrography request before writing that reviewed asset.
     if ((reuseExisting || requestedRouteId) && curatedFeatures.some(feature => feature.properties.routeId === route.id)) continue;

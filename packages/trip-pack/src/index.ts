@@ -192,7 +192,7 @@ export function buildGpx(plan: GpxTripPlan) {
     `    <name>${xmlEscape(`${plan.riverName} - ${plan.reach}`)}</name>`,
     ...(plan.geometryDescription ? [`    <desc>${xmlEscape(plan.geometryDescription)}</desc>`] : []),
     '    <trkseg>',
-    trackPoints,
+    ...trackPoints,
     '    </trkseg>',
     '  </trk>',
     '</gpx>',

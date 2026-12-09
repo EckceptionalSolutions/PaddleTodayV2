@@ -4,6 +4,8 @@ The public catalog contains 2,542 routes. The default access pair produced a GPX
 
 Run `npx tsx scripts/audit-gpx-downloads.ts` from the repository root to list every remaining unavailable default route. It checks each ordered access pair against the page’s availability data and both HTTP methods in the actual exporter. It verifies a GPX content type, track points on GET, and an empty body on HEAD. The audit covers exportability. The field accuracy of all previously published tracks was outside this review.
 
+The [follow-up source review](gpx-source-review-2026-12-09.md) covers all 42 remaining routes and restores 10 more downloads.
+
 ## Geometry repairs
 
 | Routes | Evidence and change |

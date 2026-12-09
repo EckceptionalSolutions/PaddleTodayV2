@@ -8,7 +8,7 @@ afterEach(() => { vi.resetModules(); vi.resetAllMocks(); vi.useRealTimers(); });
 describe('geometry file inventory', () => {
   it('withholds a known incomplete line even if an old deployment retains its asset', async () => {
     const { loadRouteGeometry } = await import('./river-geometry');
-    expect(await loadRouteGeometry('allagash-river-churchill-dam-umsaskis')).toBeNull();
+    expect(await loadRouteGeometry('cahaba-river-old-overton-highway-280')).toBeNull();
     expect(readFile).not.toHaveBeenCalled();
     expect(readdir).not.toHaveBeenCalled();
   });

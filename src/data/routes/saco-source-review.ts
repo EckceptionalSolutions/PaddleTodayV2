@@ -58,7 +58,7 @@ export function applySacoSourceReview(route: River): River {
       camping: tidal ? 'No on-route camping established. Arrange lodging separately; ramps and private banks do not grant camping rights.' : 'Arrange an authorized overnight site and current landowner or campground permission before departure. A sandbar or a launch listing does not grant camping rights.',
       campingClassification: tidal ? 'none' : 'nearby_basecamp',
       accessCaveats: ['The stored coordinates identify listed facility areas, not surveyed water-entry edges; confirm the exact carry and landing.', boundary,
-        ...(swans ? ['Route line and GPX are withheld while the disconnected legacy hydrography is reviewed. The access pins remain available; do not use a straight connector as a navigation route.'] : [])],
+        ...(swans ? ['The mapped main channel from below the dam to Brownfield Bridge measures about 19.4 miles. Check shifting sandbars, wood and Walker’s Rips with the river manager.'] : [])],
       watchFor: tidal ? ['Tidal current, wind, boat wakes and a missed landing', 'Low-water ramp approach; upstream dam and downstream ocean boundaries'] : ['Below-dam launch, Walker’s Rips, wood and cold water', 'Overnight arrangements, parking passes, prearranged shuttle and daylight'],
     },
     evidenceNotes: [
@@ -66,7 +66,7 @@ export function applySacoSourceReview(route: River): River {
       { label: 'Distance and time evidence', value: tidal ? 'Catalog mileage unverified; tidal window required' : `${distance} approximate reference miles`, note: tidal ? 'The launch inventory identifies facilities but does not verify the former five-mile length or 2–4-hour travel time.' : swans ? 'The Council map reaches Brownfield near marker 18 and describes about two days from Swan’s Falls. The old ten-mile/day-trip label is withdrawn.' : 'Council map markers place Canal Bridge near 3 and Brownfield near 18: roughly fifteen remaining reference miles. This is a subtraction of approximate markers, not a surveyed track.', sourceUrl: tidal ? sacoSources.inventory : sacoSources.council },
       { label: 'Observation limits', value: `USGS ${route.gaugeSource.siteId}`, note: gaugeNote, sourceUrl: route.gaugeSource.detailUrl },
       { label: 'Access terms', value: 'Confirm current facility terms', note: tidal ? 'DMR warns of low-water access at Front Street; an all-tide ramp listing does not establish safe current, weather or boat traffic.' : 'Council-managed parking terms are distinct from state ownership; a parking pass does not establish camping permission.', sourceUrl: tidal ? sacoSources.tidalAccess : sacoSources.access },
-      { label: 'Planning map', value: swans ? 'Facility pins; route trace under review' : 'Hydrography planning corridor', note: 'No recreational score, surveyed navigation line or safe dam/rapid passage is inferred.' },
+      { label: 'Planning map', value: 'Hydrography planning corridor', note: 'No recreational score, surveyed navigation line or safe dam/rapid passage is inferred.' },
       { label: 'Publication role', value: swans || tidal ? 'Distinct upper overnight or tidal guide' : 'Alternate upper launch in the river hub', note: 'A different endpoint pair alone does not justify another independent guide.' },
     ], sourceLinks,
   };

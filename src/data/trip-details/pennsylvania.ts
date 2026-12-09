@@ -2176,14 +2176,14 @@ export const pennsylvaniaRiverTripDetails: Record<string, RiverTripDetails> = {
     "putIn": {
       "id": "blacklick-creek-heshbon-ghost-town-trail",
       "name": "Ghost Town Trail Heshbon access near PA 259 bridge",
-      "latitude": 40.47345,
-      "longitude": -79.09512
+      "latitude": 40.4742,
+      "longitude": -79.092
     },
     "takeOut": {
       "id": "blacklick-creek-saylor-park",
       "name": "Saylor Park / Blacklick take-out",
-      "latitude": 40.478162,
-      "longitude": -79.187222
+      "latitude": 40.475,
+      "longitude": -79.187
     },
     "logistics": {
       "distanceLabel": "Approximately 6.8 river miles",
