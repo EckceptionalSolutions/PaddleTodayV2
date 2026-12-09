@@ -9,6 +9,12 @@ import {
 } from './index';
 
 describe('shared geo primitives', () => {
+  it('exports the return side of a closed loop from an intermediate landing', () => {
+    const line = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]];
+    const section = endpointSnappedRiverLine(line, [{ longitude: 1, latitude: 1 }, { longitude: 0, latitude: 0 }]);
+    expect(section?.coordinates).toEqual([[1, 1], [0, 1], [0, 0]]);
+  });
+
   it('keeps a closed return after six-decimal asset compaction without accepting a nearby different launch', () => {
     const line=[[-77.150318,38.454086],[-77.14,38.46],[-77.13,38.47],[-77.14,38.46],[-77.150318,38.454086]];
     const launch={longitude:-77.1503175,latitude:38.45408599};

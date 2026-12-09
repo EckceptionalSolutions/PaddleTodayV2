@@ -4432,7 +4432,8 @@ describe('New York strategic expansion', () => {
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01197000');
     expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Roe-Jan');
     expect(route?.accessPoints?.[1]?.name).toContain('Route 9G');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
@@ -4481,7 +4482,8 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.thresholdModel).toBe('two-sided');
     expect(route?.profile.tooLow).toBe(2);
     expect(route?.profile.tooHigh).toBe(5);
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Canal Street');
     expect(route?.accessPoints?.[1]?.name).toContain('gauge-corridor');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4503,7 +4505,8 @@ describe('New York strategic expansion', () => {
     expect(route?.gaugeSource.siteId).toBe('04237496');
     expect(route?.scoreEligibility).toBe('planning');
     expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Carncross');
     expect(route?.accessPoints?.[1]?.name).toContain('Howland');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4525,7 +4528,8 @@ describe('New York strategic expansion', () => {
     expect(route?.gaugeSource.siteId).toBe('01358000');
     expect(route?.scoreEligibility).toBe('planning');
     expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Kidd Lane');
     expect(route?.accessPoints?.[1]?.name).toContain('Hudson River');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4547,7 +4551,8 @@ describe('New York strategic expansion', () => {
     expect(route?.gaugeSource.siteId).toBe('01367500');
     expect(route?.scoreEligibility).toBe('planning');
     expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Gallo');
     expect(route?.accessPoints?.[1]?.name).toContain('Eddyville');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4667,7 +4672,8 @@ describe('New York strategic expansion', () => {
     expect(route?.scoreEligibility).toBe('planning');
     expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Lakeview');
     expect(route?.accessPoints?.[1]?.name).toContain('outlet');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4845,7 +4851,8 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Powley Place');
     expect(route?.accessPoints?.[1]?.name).toContain('navigation landmark');
     expect(route?.accessPoints?.[1]?.accessPointRole).toBe('navigation-waypoint');
@@ -4895,7 +4902,8 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Speculator');
     expect(route?.accessPoints?.[1]?.name).toContain('Elm Lake');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4942,7 +4950,8 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Route 3');
     expect(route?.accessPoints?.[1]?.name).toContain('headwaters');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4965,7 +4974,8 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Osgood Pond');
     expect(route?.accessPoints?.[1]?.name).toContain('Meacham Lake mouth');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
@@ -4988,7 +4998,8 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
+    expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('North Branch');
     expect(route?.accessPoints?.[1]?.name).toContain('Lake Kushaqua');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
