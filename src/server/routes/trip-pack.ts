@@ -1,15 +1,11 @@
 import type { ServerResponse } from 'node:http';
-import { endpointSnappedRiverGeometry, stitchRiverLines, dedupeLine, type Coordinate } from '@paddletoday/geo';
+import { gpxSegment, gpxSourceLines } from '../../lib/gpx-segments';
 import { routeAccessPoints, parsePaddleTimeHours } from '@paddletoday/api-contract';
 import { buildGpx, buildIcs, estimateSegmentDurationMinutes, orientRouteCoordinates, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';
 import { loadRouteGeometry } from './river-geometry';
 import { tripExportDetailsHref } from '../../lib/trip-actions';
-
-const routeStitchTolerances = new Map([
-  ['little-miami-river-rogers-ballpark-carl-rahe', 0.0075],
-]);
 
 export async function handleRiverTripPack(
   requestUrl: URL,
@@ -93,14 +89,7 @@ export async function handleRiverTripPack(
   }
 
   const feature = await loadRouteGeometry(slug);
-  const lines = flattenGeometry(feature?.geometry);
-  const snapped = endpointSnappedRiverGeometry(
-    stitchRiverLines(lines, routeStitchTolerances.get(slug) ?? 0.0025),
-    [
-      { latitude: putIn.latitude, longitude: putIn.longitude },
-      { latitude: takeOut.latitude, longitude: takeOut.longitude },
-    ],
-  );
+  const snapped = gpxSegment(gpxSourceLines(slug, feature), putIn, takeOut);
   if (!snapped) {
     return sendJson(response, 409, { requestId, error: 'geometry_not_found', message: 'A canonical route line is not available for this segment.' }, includeBody);
   }
@@ -113,9 +102,13 @@ export async function handleRiverTripPack(
   const body = buildGpx({
     ...basePlan,
     routeCoordinates: coordinates,
-    ...(feature?.properties?.generalizedPlanningLine === true ? {
-      geometryDescription: feature.properties.planningLineDescription || 'Generalized shoreline planning line. Verify dock approaches and local navigation; not a surveyed navigation track.',
-    } : {}),
+    geometryDescription: feature?.properties?.planningLineDescription ?? (
+      feature?.properties?.generalizedPlanningLine
+        ? 'Generalized shoreline planning line. Verify dock approaches and local navigation; not a surveyed navigation track.'
+        : feature?.properties?.traceMode === 'curated-access-fallback'
+          ? 'Approximate planning line based on access points and route references. Verify the water route, landings and any portages before use.'
+          : undefined
+    ),
   });
   return sendBinary(
     response,
@@ -172,16 +165,4 @@ function calendarSchedule(requestUrl: URL, paddleTimeLabel?: string, distanceMil
     start,
     end: new Date(start.getTime() + durationMinutes * 60 * 1000),
   };
-}
-
-function flattenGeometry(geometry: { type?: string; coordinates?: unknown } | undefined): Coordinate[][] {
-  if (!geometry || !Array.isArray(geometry.coordinates)) return [];
-  if (geometry.type === 'LineString') {
-    const line = dedupeLine(geometry.coordinates as number[][]);
-    return line ? [line] : [];
-  }
-  if (geometry.type !== 'MultiLineString') return [];
-  return (geometry.coordinates as number[][][])
-    .map(dedupeLine)
-    .filter((line): line is Coordinate[] => line !== null);
 }

@@ -1,4 +1,6 @@
 ---
+import { availableGpxSegments } from '../../lib/gpx-segments';
+import { loadBuildRouteGeometry } from '../../server/routes/river-geometry';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import RiverOutfitters from '../../components/RiverOutfitters.astro';
 import RouteTripPlan from '../../components/RouteTripPlan.astro';
@@ -186,7 +188,9 @@ const siteUrl = Astro.site?.href ?? 'https://paddletoday.com/';
 const homeUrl = new URL('/', siteUrl).href;
 const routeUrl = new URL(`/rivers/${river.slug}/`, siteUrl).href;
 const tripActions = tripActionLinks(river);
-const tripGpxHref = tripActions.gpx;
+const gpxSegments = availableGpxSegments(river, await loadBuildRouteGeometry(river.slug));
+const tripGpxHref = gpxSegments.some(([start, end]) => start === tripActions.putInId && end === tripActions.takeOutId)
+  ? tripActions.gpx : undefined;
 const tripIcsHref = tripActions.calendar;
 const riverHubUrl = riverHubHref ? new URL(riverHubHref, siteUrl).href : null;
 const routeSeoTitle =
@@ -1155,7 +1159,7 @@ const routeStructuredData = {
             <PaddlePlanningGuide guide={planningGuide} id="trip-decisions" />
           </details>
         ) : null}
-        <RouteTripPlan gpxHref={tripGpxHref} calendarAvailable={Boolean(tripIcsHref)} geometryReviewReason={geometryReviewReason} />
+        <RouteTripPlan gpxSegments={gpxSegments} gpxHref={tripGpxHref} calendarAvailable={Boolean(tripIcsHref)} geometryReviewReason={geometryReviewReason} />
       </div>
     </section>
 

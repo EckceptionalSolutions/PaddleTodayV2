@@ -24,7 +24,7 @@ test('GPX distinguishes missing geometry, throttling and connection failure befo
   const sheet = page.getByRole('dialog');
   const note = sheet.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
   await note.fill('QA shuttle notes stay in the draft.');
-  const gpx = sheet.getByRole('button', { name: 'Download GPX', exact: true });
+  const gpx = sheet.getByRole('button', { name: 'Check GPX availability', exact: true });
   for (const [code, message] of [
     [409, 'A GPX track is not available for these access points yet.'],
     [404, 'This route could not be found for export. Refresh the route and try again.'],
@@ -32,6 +32,7 @@ test('GPX distinguishes missing geometry, throttling and connection failure befo
     ['network', 'The GPX file could not be checked. Check your connection and try again.'],
   ] as const) {
     status = code;
+    await expect(sheet.getByRole('button', { name: 'Download GPX', exact: true })).toHaveCount(0);
     await gpx.click();
     await expect(sheet.getByText(message, { exact: true })).toBeVisible();
     await expect(gpx).toBeEnabled();
@@ -40,8 +41,11 @@ test('GPX distinguishes missing geometry, throttling and connection failure befo
   expect(await page.evaluate(() => (window as unknown as { openedExports: string[] }).openedExports)).toEqual([]);
   status = 200;
   await gpx.press('Enter');
+  const download = sheet.getByRole('button', { name: 'Download GPX', exact: true });
+  await expect(download).toBeVisible();
+  await download.click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { openedExports: string[] }).openedExports.length)).toBe(1);
   const url = new URL((await page.evaluate(() => (window as unknown as { openedExports: string[] }).openedExports))[0]);
   expect(url.searchParams.get('putin')).toBe('baldwin-lake');
-  expect(requested).toHaveLength(5);
+  expect(requested).toHaveLength(6);
 });

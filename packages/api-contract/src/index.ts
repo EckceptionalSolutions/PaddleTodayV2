@@ -220,6 +220,7 @@ export interface RiverAccessPoint {
 }
 
 export interface RiverRouteAccessPoint extends RiverAccessPoint {
+  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id: string;
   mileFromStart: number;
   segmentKind: 'lake' | 'transition' | 'creek';

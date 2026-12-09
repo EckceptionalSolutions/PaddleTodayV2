@@ -55,6 +55,10 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   const [validationAttempted, setValidationAttempted] = useState(false);
   const [calendarPending, setCalendarPending] = useState(false);
   const calendarRequest = useRef<AbortController | null>(null);
+  const [verifiedGpxUrl, setVerifiedGpxUrl] = useState<string | null>(null);
+  const gpxUrl = putIn?.id && takeOut?.id && hasCoordinates(putIn) && hasCoordinates(takeOut)
+    ? resolveApiUrl(`/api/rivers/${detail.river.slug}/trip.gpx?${new URLSearchParams({ putin: putIn.id, takeout: takeOut.id })}`)
+    : null;
   const [gpxPending, setGpxPending] = useState(false);
   const [sharePending, setSharePending] = useState(false);
   const [shareFallback, setShareFallback] = useState<string | null>(null);
@@ -97,6 +101,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   useEffect(() => {
     setStatus('');
     setValidationAttempted(false);
+    setVerifiedGpxUrl(null);
     setShareFallback(null);
     setGpxPending(false);
     setSharePending(false);
@@ -140,6 +145,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
       if (calendarRequest.current !== request || request.signal.aborted) return;
       clearTimeout(timeout);
       if (!response.ok) {
+        setVerifiedGpxUrl(null);
         const message = response.status === 400 ? 'The calendar could not be prepared. Review your access points and trip times, then try again.'
           : response.status === 404 ? 'This route could not be found for export. Refresh the route and try again.'
           : response.status === 429 ? 'Too many export requests. Wait a moment, then try again.'
@@ -164,20 +170,19 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
 
   async function exportGpx() {
     if (!draftReady || gpxRequest.current) return;
-    if (!putIn || !takeOut || !putIn.id || !takeOut.id || !hasCoordinates(putIn) || !hasCoordinates(takeOut)) return setStatus('Choose mapped access points with coordinates first.');
+    if (!gpxUrl) return;
     const request = new AbortController();
     gpxRequest.current = request;
     setGpxPending(true);
     setStatus('');
     const timeout = setTimeout(() => request.abort(), 15_000);
-    const query = new URLSearchParams({ putin: putIn.id, takeout: takeOut.id });
-    const url = resolveApiUrl(`/api/rivers/${detail.river.slug}/trip.gpx?${query.toString()}`);
+    const url = gpxUrl;
     try {
-      onAction?.('gpx');
       const response = await fetch(url, { method: 'HEAD', signal: request.signal });
       if (gpxRequest.current !== request || request.signal.aborted) return;
       clearTimeout(timeout);
       if (!response.ok) {
+        setVerifiedGpxUrl(null);
         const message = response.status === 400 ? 'These access points are no longer available. Refresh the route and choose your put-in and take-out again.'
           : response.status === 409 ? 'A GPX track is not available for these access points yet.'
           : response.status === 404 ? 'This route could not be found for export. Refresh the route and try again.'
@@ -186,10 +191,16 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
           : 'The GPX file could not be checked. Please try again.';
         return setStatus(message);
       }
+      if (verifiedGpxUrl !== url) {
+        setVerifiedGpxUrl(url);
+        return;
+      }
+      onAction?.('gpx');
       const opened = await openExternalUrl(url, 'GPX export');
       if (!opened && gpxRequest.current === request) setStatus('The GPX file could not be opened. Please try again.');
     } catch {
       if (gpxRequest.current === request) {
+        setVerifiedGpxUrl(null);
         setStatus(request.signal.aborted ? 'The GPX check timed out. Please try again.' : 'The GPX file could not be checked. Check your connection and try again.');
       }
     } finally {
@@ -326,7 +337,9 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
               ) : null}
               <View style={styles.actions}>
                 <ActionButton disabled={!draftReady || closing} pending={calendarPending} pendingLabel="Checking calendar…" label="Add to calendar" detail="Save launch and take-out times" onPress={() => void exportCalendar()} />
-                <ActionButton disabled={!draftReady || closing} pending={gpxPending} label="Download GPX" detail="Track your selected route in a map app" onPress={() => void exportGpx()} />
+                {gpxUrl && <ActionButton disabled={!draftReady || closing} pending={gpxPending}
+                  label={verifiedGpxUrl === gpxUrl ? 'Download GPX' : 'Check GPX availability'}
+                  detail="Track your selected route in a map app" onPress={() => void exportGpx()} />}
                 <ActionButton disabled={!draftReady || closing || sharePending} pending={sharePending} pendingLabel="Saving trip…" label="Save to My trips" detail="Open across devices, invite friends, and log your paddle" primary onPress={() => {
                   if (!validation.ok) { setValidationAttempted(true); return; }
                   setSharePending(true);

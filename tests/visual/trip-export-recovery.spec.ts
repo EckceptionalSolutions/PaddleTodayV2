@@ -14,6 +14,7 @@ for (const outcome of ['selection change', 'timeout']) {
     await page.goto('/rivers/rice-creek-peltier-to-long-lake/#access-plan');
     await loaded;
     if (outcome === 'selection change') await page.locator('.river-access-planner-disclosure > summary').click();
+    await page.locator('#trip-plan > summary').click();
     const gpx = page.locator('[data-trip-gpx]');
     const status = page.locator('[data-trip-status]');
     await gpx.click();
@@ -45,6 +46,28 @@ for (const outcome of ['selection change', 'timeout']) {
     await pending!.fulfill({ status: 400, body: '' });
     await expect(status).toHaveText('These access points are no longer available. Refresh the route and choose your put-in and take-out again.');
     await expect(gpx).toHaveAttribute('aria-disabled', 'false');
+    await expect(gpx).toBeHidden();
+    await expect(gpx).not.toHaveAttribute('href', /./);
     expect(downloads).toBe(0);
   });
 }
+
+
+test('GPX follows the selected access pair and is available without JavaScript on a repaired route', async ({ page, browser, baseURL }) => {
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.goto('/rivers/big-fork-river-big-falls-west-kueffners/#access-plan');
+  await page.locator('.river-access-planner-disclosure > summary').click();
+  await page.locator('[data-access-putin]').selectOption('sturgeon');
+  await page.locator('[data-access-takeout]').selectOption('ben-linn');
+  await expect(page.locator('[data-trip-gpx]')).not.toHaveAttribute('href', /./);
+  await page.locator('[data-access-takeout]').selectOption('kueffners');
+  await expect(page.locator('[data-trip-gpx]')).toHaveAttribute('href', /putin=sturgeon&takeout=kueffners/);
+
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const staticPage = await context.newPage();
+  await staticPage.goto('/rivers/blackfoot-river-johnsrud-angevine/');
+  await expect(staticPage.locator('[data-trip-gpx]')).toHaveAttribute('href', /trip\.gpx\?/);
+  await staticPage.goto('/rivers/webb-lake-dacf-access-loop/');
+  await expect(staticPage.locator('a[href*="trip.gpx"]')).toHaveCount(0);
+  await context.close();
+});

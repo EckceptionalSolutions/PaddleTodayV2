@@ -42,6 +42,18 @@ export async function loadRouteGeometry(slug: string) {
   return geometryCache.load(slug);
 }
 
+// Static pages are built from the current checkout. dist can still contain a previous build.
+export async function loadBuildRouteGeometry(slug: string): Promise<CanonicalGeometryFeature | null> {
+  if (!/^[a-z0-9-]+$/.test(slug) || isRouteGeometryHeld(slug)) return null;
+  try {
+    const path = resolve('public', 'data', 'canonical-river-geometries', 'routes', slug + '.json');
+    return JSON.parse(await readFile(path, 'utf8')) as CanonicalGeometryFeature;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
 function geometryDirectories() {
   return ['dist', 'public'].map(root => resolve(process.cwd(), root, 'data', 'canonical-river-geometries', 'routes'));
 }

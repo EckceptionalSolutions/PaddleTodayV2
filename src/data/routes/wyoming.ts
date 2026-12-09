@@ -77,7 +77,12 @@ function makeRoute(spec: Spec): River {
     },
     putIn: { name: spec.putIn.name, latitude: spec.putIn.latitude, longitude: spec.putIn.longitude },
     takeOut: { name: spec.takeOut.name, latitude: spec.takeOut.latitude, longitude: spec.takeOut.longitude },
-    accessPoints: spec.access.map((a) => ({ id: `${spec.id}-${a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name: a.name, latitude: a.latitude, longitude: a.longitude, mileFromStart: a.mileFromStart, segmentKind: a.segmentKind ?? 'transition', note: a.note })),
+    accessPoints: spec.access.map((point, index) => {
+      const isReturn = index > 0 && point.name === spec.access[0].name
+        && point.latitude === spec.access[0].latitude && point.longitude === spec.access[0].longitude;
+      const siteId = point.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      return { ...point, id: `${spec.id}-${siteId}${isReturn ? '-return' : ''}`, segmentKind: point.segmentKind ?? 'transition' };
+    }),
     logistics: { distanceLabel: spec.distance, estimatedPaddleTime: spec.time, shuttle: spec.shuttle, permits: spec.permits, camping: spec.camping, campingClassification: spec.campingClassification, summary: spec.summary, accessCaveats: ['Use only the named public or land-manager access; a nearby shoreline is not proof of a legal launch.', 'Confirm seasonal gates, parking, fees, permits, AIS inspection, carry path, and take-out status immediately before the trip.', 'Private banks and easements may constrain landing, scouting, camping, or portage; remain within the authorized corridor.'], watchFor: spec.watchFor },
     evidenceNotes: [
       { label: 'Official route corridor', value: `${spec.reach}; ${spec.distance}`, note: `${spec.sourceLabel} identifies the access pair and operational character.`, sourceUrl: spec.sourceUrl },

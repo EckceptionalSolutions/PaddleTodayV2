@@ -109,6 +109,9 @@ const accessDirectionsGoogle = root.querySelector('[data-access-directions-googl
 const accessDirectionsApple = root.querySelector('[data-access-directions-apple]');
 const accessOpenStreetMap = root.querySelector('[data-access-openstreetmap]');
 const tripGpxLink = root.querySelector('[data-trip-gpx]');
+const tripGpxRow = root.querySelector('[data-gpx-segments]');
+const gpxSegments = JSON.parse(tripGpxRow?.dataset.gpxSegments || '[]');
+const gpxUnavailable = root.querySelector('[data-gpx-unavailable]');
 let tripGpxRequest = null;
 let tripPlanController = null;
 const tripStatus = root.querySelector('[data-trip-status]');
@@ -4501,17 +4504,18 @@ function syncTripPackLinks() {
   for (const link of root.querySelectorAll('[data-plan-account]')) {
     if (link instanceof HTMLAnchorElement) link.href = '#trip-plan';
   }
-  if (!start || !end) return;
+  if (!tripGpxLink || !tripGpxRow) return;
+  const available = gpxSegments.some(([from, to]) => from === start?.id && to === end?.id);
   const url = new URL(`/api/rivers/${encodeURIComponent(slug)}/trip.gpx`, location.origin);
-  if (start.id) url.searchParams.set('putin', start.id);
-  if (end.id) url.searchParams.set('takeout', end.id);
-  if (tripGpxLink instanceof HTMLAnchorElement) {
-    if (tripGpxRequest && tripGpxRequest.url !== url.href) {
-      cancelTripGpxCheck();
-      setElementText(tripStatus, 'Route selection changed. Check GPX availability again.');
-    }
-    tripGpxLink.href = url.href;
+  if (available) url.search = new URLSearchParams({ putin: start.id, takeout: end.id });
+  if (tripGpxRequest && (!available || tripGpxRequest.url !== url.href)) {
+    cancelTripGpxCheck();
+    setElementText(tripStatus, 'Route selection changed. Check GPX availability again.');
   }
+  tripGpxRow.hidden = !available;
+  if (gpxUnavailable) gpxUnavailable.hidden = available;
+  if (available) tripGpxLink.href = url.href;
+  else tripGpxLink.removeAttribute('href');
 }
 
 function cancelTripGpxCheck() {
@@ -4546,6 +4550,14 @@ function bindTripPackActions() {
         const response = await fetch(request.url, { method: 'HEAD', signal: request.controller.signal });
         if (tripGpxRequest !== request || request.controller.signal.aborted) return;
         if (!response.ok) {
+          if ([400, 404, 409].includes(response.status)) {
+            const params = new URL(request.url).searchParams;
+            const index = gpxSegments.findIndex(([from, to]) => from === params.get('putin') && to === params.get('takeout'));
+            if (index >= 0) gpxSegments.splice(index, 1);
+            tripGpxRow.hidden = true;
+            tripGpxLink.removeAttribute('href');
+            if (gpxUnavailable) gpxUnavailable.hidden = false;
+          }
           setElementText(tripStatus, response.status === 400 ? 'These access points are no longer available. Refresh the route and choose your put-in and take-out again.' : 'GPX is not available for this route yet.');
           return;
         }
