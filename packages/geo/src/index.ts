@@ -188,8 +188,9 @@ export function endpointSnappedRiverLine(
   // measures. Use the finish when exporting the leg back to the launch.
   const startsAwayFromLaunch = Math.abs(start.longitude - first[0]) > compactedCoordinateTolerance
     || Math.abs(start.latitude - first[1]) > compactedCoordinateTolerance;
-  if (endsAtLoopLaunch && startsAwayFromLaunch) {
-    projected[projected.length - 1].measure = measurements[measurements.length - 1];
+  const totalMeasure = measurements[measurements.length - 1];
+  if (endsAtLoopLaunch && startsAwayFromLaunch && projected[0].measure < totalMeasure) {
+    projected[projected.length - 1].measure = totalMeasure;
   }
 
   const coordinates = sliceLine(

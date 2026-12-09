@@ -44,6 +44,13 @@ describe('canonical river geometry asset', () => {
     expect(existing.has('susquehanna-river-canal-park-wetlands')).toBe(true);
     expect(publicIds.has('susquehanna-river-canal-park-wetlands')).toBe(false);
   }, 60_000);
+  it('retains the Broad Creek loop between the separate markers at its public landing', () => {
+    const slug = 'broad-creek-harford-public-landing-loop';
+    const route = listRivers().find(river => river.slug === slug)!;
+    const line = canonicalRiverRouteLineFromFeature(routeFeature(slug), [route.putIn, route.takeOut]);
+    expect(line?.geometry.coordinates.length).toBeGreaterThan(2);
+  });
+
   it('keeps the Little Falls round trip public, unscored, and west of the downstream dam complex', () => {
     const route = listRivers().find((river) => river.slug === 'erie-canal-little-falls-lock-e18-return');
     expect(route).toBeDefined();
