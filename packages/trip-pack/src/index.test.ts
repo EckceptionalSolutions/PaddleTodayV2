@@ -35,6 +35,8 @@ describe('trip pack serializers', () => {
     const gpx = buildGpx(plan);
     expect(gpx).toContain('<gpx version="1.1"');
     expect(gpx).toContain('<trkpt lat="44.46" lon="-92.9">');
+    expect(gpx).toMatch(/<\/trkpt>\s+<trkpt /);
+    expect(gpx).not.toMatch(/<\/trkpt>\s*,/);
     expect(gpx).toContain('<wpt lat="44.4" lon="-92.75">');
     expect(gpx).toContain('Check seasonal hours &amp; access.');
   });

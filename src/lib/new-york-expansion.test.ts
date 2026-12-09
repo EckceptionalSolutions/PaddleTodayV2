@@ -2438,9 +2438,10 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn.latitude).toBe(route?.takeOut.latitude);
     expect(route?.putIn.longitude).toBe(route?.takeOut.longitude);
-    expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('Fishell');
-    expect(route?.accessPoints?.[1]?.name).toContain('turnaround');
+    expect(route?.accessPoints?.[1]?.accessPointRole).toBe('navigation-waypoint');
+    expect(route?.accessPoints?.[2]?.mileFromStart).toBe(7);
     expect(route?.logistics?.campingClassification).toBe('none');
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');

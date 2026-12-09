@@ -3129,17 +3129,19 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
   },
   "maquoketa-river-manchester-whitewater": {
     "putIn": {
-      "name": "Manchester Whitewater Park access / 300 West Main Street",
-      "latitude": 42.482137,
-      "longitude": -91.458424
+      "id": "Manchester Whitewater Park access / 300 West Main Street:42.482137:-91.458424",
+      "name": "Manchester Whitewater Park Access A",
+      "latitude": 42.483038,
+      "longitude": -91.460236
     },
     "takeOut": {
-      "name": "Manchester Whitewater Park take-out / walk-back trail",
-      "latitude": 42.482137,
-      "longitude": -91.458424
+      "id": "Manchester Whitewater Park take-out / walk-back trail:42.482137:-91.458424",
+      "name": "Manchester Whitewater Park Access B",
+      "latitude": 42.481289,
+      "longitude": -91.458079
     },
     "logistics": {
-      "distanceLabel": "About 0.15 to 0.2 mi / 800 to 1,000 ft",
+      "distanceLabel": "About 0.2 miles from Access A to Access B",
       "estimatedPaddleTime": "Play-park session; laps vary by level and skill",
       "shuttle": "No vehicle shuttle is needed for normal park laps. Park at 300 West Main Street, use the access near the first feature, and walk the paved trail back upstream between laps.",
       "permits": "No route-specific paddling fee is known. The city says the park is open to the public with no cost or admission; follow posted park, river, and safety signs.",
@@ -3148,7 +3150,7 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
       "accessCaveats": [
         "This is a whitewater play park rather than a downstream float route; use it as repeated laps unless you separately plan a longer Maquoketa trip.",
         "The city says recreational users need to judge when the river is too much for them and specifically advises proper water shoes, a secured PFD, and a helmet.",
-        "Iowa Whitewater publishes a single park coordinate, and the city describes flexible access along the course, so the app uses the public parking/first-feature access as both the put-in anchor and take-out anchor."
+        "Iowa DNR maps Access A above the first feature and Access B near the railroad bridge. The GPX covers one downstream pass. The paved walk-back is for optional repeat laps."
       ],
       "watchFor": [
         "Very shallow, scrapey constructed features below about 100 cfs on the Manchester gauge.",
