@@ -74,6 +74,17 @@ cleanup's evidence.
 
 ## Verification and preview
 
+A pull request that only edits existing files in the [guide list](operations/gate-policy.json)
+gets a dependency-free check. CI checks the diff for conflict markers and whitespace
+errors and reads each changed guide as nonempty UTF-8 text. Look for the paths and
+result in the job summary or the `guide-verification` artifact. Run `git diff --check`
+for unstaged edits or `git diff --cached --check` for staged edits before pushing.
+
+Changes to code, workflow definitions, route evidence, and files under
+`docs/operations/` take the full gate. Adding, renaming, or deleting a guide also
+takes the full gate. To request full verification for any branch, run
+**Operations gates** manually in GitHub Actions.
+
 For a complete test and production-build pass, run `npm run verify`. It runs the
 existing test checks followed by `build:app`, so type checking runs once. Standalone
 `npm test` and `npm run build` retain their existing checks. Use
