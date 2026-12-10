@@ -79,8 +79,8 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
       weatherDetail: result.liveData.weather.detail,
     },
     summary: {
-      cardText: result.winter?.reason ?? compactCardSummary(result),
-      shortExplanation: result.winter?.reason ?? shortCardExplanation(result),
+      cardText: result.winter ? result.explanation : compactCardSummary(result),
+      shortExplanation: result.winter ? result.explanation : shortCardExplanation(result),
       rawSignalLine: rawSignalLine(result),
       gaugeNow: gaugeValueText(result),
       confidenceText: `Evidence ${result.confidence.label} (${result.confidence.score}/100)`,

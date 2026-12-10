@@ -47,6 +47,7 @@ import {
   buildBoardSnapshot,
   HOME_NEARBY_DISTANCE_MILES,
   selectBestNowPicks,
+  eligibleTodayPick,
   selectNearbyPicks,
   type NearbyRiverPick,
 } from '../lib/ranking';
@@ -60,10 +61,7 @@ const ANDROID_NAV_CONTROL_MIN_INSET = 40;
 const TAB_BAR_SAFE_SPACE = 72;
 
 type BoardMode = 'best' | 'closest' | 'score' | 'certain';
-function eligiblePick(row: RiverSummaryApiItem) {
-  return row.rating !== 'No-go' && !row.winter?.exclude && row.liveData.overall === 'live'
-    && !['skip', 'withheld'].includes(row.readiness?.status);
-}
+
 
 type BoardItem = RiverSummaryApiItem | NearbyRiverPick;
 
@@ -105,6 +103,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
   const { isSaved, toggleSavedRiver } = useSavedRivers();
+  const [coldWaterOuting, setColdWaterOuting] = useState<string | null>(null);
+  const outing = [location?.latitude, location?.longitude, summaryQuery.data?.generatedAt?.slice(0, 10)].join('/');
+  const includeColdWaterTrips = coldWaterOuting === outing;
+  useFocusEffect(useCallback(() => () => setColdWaterOuting(null), []));
   const [mode, setMode] = useState<BoardMode>('best');
   const [routeQuery, setRouteQuery] = useState('');
   const [locationSearchOpen, setLocationSearchOpen] = useState(false);
@@ -124,7 +126,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
   );
   const snapshotRoutes = location ? nearbyPicks : rivers;
 
-  const scopedRoutes = useMemo(() => snapshotRoutes.filter(eligiblePick), [snapshotRoutes]);
+  const scopedRoutes = useMemo(() => snapshotRoutes.filter(row => eligibleTodayPick(row, includeColdWaterTrips)), [snapshotRoutes, includeColdWaterTrips]);
   const snapshot = useMemo(() => buildBoardSnapshot(snapshotRoutes), [snapshotRoutes]);
   const snapshotContext = location
     ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${location.label}`
@@ -142,8 +144,8 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
     [scopedRoutes]
   );
   const closestPicks = useMemo(
-    () => nearbyPicks.filter(eligiblePick).sort((left, right) => left.travelMinutes - right.travelMinutes).slice(0, 24),
-    [nearbyPicks]
+    () => nearbyPicks.filter(row => eligibleTodayPick(row, includeColdWaterTrips)).sort((left, right) => left.travelMinutes - right.travelMinutes).slice(0, 24),
+    [nearbyPicks, includeColdWaterTrips]
   );
 
   const data = useMemo(
@@ -308,6 +310,14 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
               emptyState={<EmptyMode mode={mode} hasLocation locationStatus={status} />}
             >
               {modeTabs}
+              {snapshotRoutes.some(row => row.winterValidUntil || row.winter) && (
+                <Pressable accessibilityRole="checkbox" aria-checked={includeColdWaterTrips} accessibilityState={{ checked: includeColdWaterTrips }}
+                  accessibilityLabel="Include cold-water trips" style={styles.modeTab}
+                  onPress={() => setColdWaterOuting(includeColdWaterTrips ? null : outing)}>
+                  <MaterialCommunityIcons name={includeColdWaterTrips ? 'checkbox-marked' : 'checkbox-blank-outline'} size={20} color={colors.accent} />
+                  <Text style={styles.modeTabText}>Include cold-water trips</Text>
+                </Pressable>
+              )}
             </RiverCarousel>
           )}
           {zeroReady ? (

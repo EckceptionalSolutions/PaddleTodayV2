@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assessWinterConditions, winterDayWindow, type WinterNotice } from './winter-conditions';
+import { assessWinterConditions, winterSuggestionAllowed, winterDayWindow, type WinterNotice } from './winter-conditions';
 import type { WeatherSnapshot } from './index';
 
 const now = Date.parse('2026-12-10T16:00:00Z');
@@ -11,8 +11,23 @@ const base = { slug: 'reach', accessIds: ['end'], notices: [], water: water(66),
 const assess = (extra: Partial<Parameters<typeof assessWinterConditions>[0]> = {}) => assessWinterConditions({ ...base, ...extra });
 
 describe('winter ratings', () => {
-  it.each([[59.99, 49], [60, 74], [64.99, 74], [65, undefined]])('applies the raw water cutoff at %s', (value, cap) => {
+  it.each([[59.99, 74], [60, 74], [64.99, 74], [65, undefined]])('applies the raw water cutoff at %s', (value, cap) => {
     expect(assess({ water: water(value!) })?.cap).toBe(cap);
+  });
+  it('only changes trip suggestions for reviewed cold water with sufficient evidence', () => {
+    for (const [value, casual, optedIn] of [[40, false, false], [40.01, false, true],
+      [59.99, false, true], [60, true, true], [65, true, true]] as const) {
+      const warning = assess({ water: water(value) });
+      expect(winterSuggestionAllowed(warning)).toBe(casual);
+      expect(winterSuggestionAllowed(warning, true)).toBe(optedIn);
+    }
+    for (const warning of [
+      assess({ water: water(54), forecastFresh: false }),
+      assess({ water: water(54), iceObservedAt: new Date(now).toISOString() }),
+      assess({ water: water(54), notices: [{ routes: ['reach'], location: 'take-out', sourceUrl: 'notice', effectiveAt: new Date(now).toISOString() }] }),
+      assess({ water: water(null), weather: { ...weather, hourlyAir: { start: new Date(now).toISOString(), values: Array(6).fill(32) } } }),
+    ]) expect(winterSuggestionAllowed(warning, true)).toBe(false);
+    expect(assess({ water: water(54), iceObservedAt: new Date(now).toISOString() })?.reason).toContain('54°F');
   });
   it('retains cold water without weather and ignores invalid or unreviewed observations', () => {
     expect(assessWinterConditions({ ...base, weather: null, water: water(40) })?.code).toBe('water');
@@ -36,6 +51,10 @@ describe('winter ratings', () => {
     expect(assess({ weather: history, water: water(null) })?.code).toBe('possible-ice');
     const notice: WinterNotice = { routes: ['reach'], accessIds: ['end'], location: 'Oak Landing', sourceUrl: 'https://example.org/notice', effectiveAt: new Date(now).toISOString() };
     expect(assessWinterConditions({ ...base, notices: [notice] })?.code).toBe('ice');
+    const closure: WinterNotice = { ...notice, kind: 'closure' };
+    expect(assess({ notices: [closure], water: water(54) })).toMatchObject({ code: 'closure', cap: 49, exclude: true });
+    expect(assess({ notices: [closure], accessIds: ['other'] })).toBeNull();
+    expect(assess({ notices: [{ ...closure, endsAt: new Date(now).toISOString() }] })).toBeNull();
     expect(assessWinterConditions({ ...base, accessIds: ['other'], notices: [notice] })).toBeNull();
     expect(assessWinterConditions({ ...base, notices: [{ ...notice, reviewAt: new Date(now).toISOString() }] })?.code).toBe('possible-ice');
     expect(assessWinterConditions({ ...base, notices: [{ ...notice, endsAt: new Date(now).toISOString() }] })).toBeNull();
@@ -54,7 +73,7 @@ it('rechecks selected trip hours and required landings from the recorded evidenc
   const detail = { generatedAt: new Date(now).toISOString(), river: { slug: 'reach', accessPoints: [{ id: 'start' }, { id: 'end' }, { id: 'other' }] },
     winterTrip: { water: water(66), representative: true, notices: [] },
     weather: { ...weather, observedAt: new Date(now).toISOString(), hourlyAir: { start: new Date(now).toISOString(), values: [31, 65, 65, 65] } } } as unknown as import('./index').RiverDetailApiResult;
-  expect(tripWinterMessage(trip, detail, now)).toContain('No-go');
+  expect(tripWinterMessage(trip, detail, now)).toContain('Freezing air');
   const later = { ...trip, launch: '11:00' };
   expect(tripWinterMessage(later, detail, now)).toBeNull();
   detail.winterTrip!.notices = [{ routes: ['reach'], accessIds: ['end'], location: 'Oak Landing', sourceUrl: 'https://example.org/notice', effectiveAt: new Date(now).toISOString() }];

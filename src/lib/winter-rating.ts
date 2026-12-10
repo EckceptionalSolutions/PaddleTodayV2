@@ -16,7 +16,7 @@ export type WinterInputs = {
 
 export function winterTripEvidence(args: WinterInputs): WinterTripEvidence {
   const station = [args.river.gaugeSource, ...(args.river.fallbackGaugeSources ?? [])].find(source => source.id === args.gauge?.sourceId);
-  const water = args.gauge && { waterTempF: args.gauge.waterTempF, waterTempObservedAt: args.gauge.waterTempObservedAt, waterTempSource: args.gauge.waterTempSource };
+  const water = args.gauge && { waterTempF: args.gauge.waterTempF, waterTempObservedAt: args.gauge.waterTempObservedAt, waterTempSource: station?.detailUrl ?? args.gauge.waterTempSource };
   return { water, representative: args.representative ?? (!!args.gauge && reviewedWaterStations[args.river.slug] === args.gauge.sourceId),
     iceObservedAt: station?.kind === 'direct' ? args.gauge?.iceObservedAt : undefined,
     notices: winterNotices.filter(notice => notice.routes.includes(args.river.slug)) };
@@ -66,10 +66,12 @@ function winterOutlook(args: WinterInputs, outlook: RiverOutlook): RiverOutlook 
     : [weekend?.saturday, weekend?.sunday].filter((day): day is string => !!day && day >= today);
   const conditions = dates.map(date => ({ date, winter: assessWinterDay(args, date) }));
   const first = conditions[0]?.winter;
-  const mixed = conditions.length > 1 && conditions.some(day => day.winter?.cap !== first?.cap || day.winter?.exclude !== first?.exclude);
+  const mixed = conditions.some(({ winter }) => winter?.code !== first?.code
+    || winter?.exclude !== first?.exclude || winter?.allowColdWaterTrip !== first?.allowColdWaterTrip
+    || winter?.reason !== first?.reason);
   if (mixed || conditions.some(day => ['coverage', 'past'].includes(day.winter?.code ?? ''))) {
     return { ...outlook, availability: 'withheld', rating: null, score: null, scoreRange: null, confidence: null,
-      direction: 'uncertain', explanation: conditions.map(day => day.date + ' â€” ' + (day.winter?.reason ?? 'No winter cap indicated.')).join(' ') };
+      direction: 'uncertain', explanation: conditions.map(day => day.date + ' — ' + (day.winter?.reason ?? 'No winter cap indicated.')).join(' ') };
   }
   if (!first) return outlook;
   const score = Math.min(outlook.score, first.cap);

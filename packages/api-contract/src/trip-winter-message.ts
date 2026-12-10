@@ -20,6 +20,6 @@ export function tripWinterMessage(trip: TripPlan, result?: RiverDetailApiResult 
     accessIds: selected, now, window: { start: Math.max(now, start), end },
     weather: result.weather, forecastFresh: age >= -300_000 && age <= 3 * 3_600_000 });
   if (winter?.cap === 49) return 'No-go for this trip · ' + winter.reason;
-  if (!accessKnown && notices.some(n => n.accessIds?.length)) return 'Verify both access points against reported ice before launch.';
+  if (!accessKnown && notices.some(n => n.accessIds?.length)) return ['Verify both access points against reported obstructions before launch.', winter?.reason].filter(Boolean).join(' ');
   return winter ? 'Verify before launch · ' + winter.reason : null;
 }
