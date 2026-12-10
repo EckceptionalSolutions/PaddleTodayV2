@@ -1460,7 +1460,7 @@ function updateFeaturedHero(nearbyItems, overallItems) {
   const locationReady = userLocationState === 'ready' && Boolean(userLocation);
   const preferredNearbyItems = recommendationPoolForNearby(nearbyItems);
   const nearbyReady = locationReady && preferredNearbyItems.length > 0;
-  const item = nearbyReady ? preferredNearbyItems[0] : locationReady ? null : overallItems[0] ?? null;
+  const item = nearbyReady ? preferredNearbyItems[0] : locationReady ? null : recommendationPoolForNearby(overallItems)[0] ?? null;
   const activePreferenceText = homePreferenceSummaryTextClean();
   if (!item) {
     renderFeaturedMap(null, { visible: false, status: '' });

@@ -22,6 +22,9 @@ import { buildSourceStrengthViewModel, gaugeBandDisplayLabel as gaugeBandLabel }
 import { staleMinutesForGaugeProvider } from './source-adapters';
 import { WEATHER_STALE_MINUTES } from './weather-freshness';
 
+import { winterWaterStatus } from '@paddletoday/api-contract';
+import { applyWinterRating, ratingForScore as ratingFromScore, winterEnabled } from './winter-rating';
+
 const MINIMUM_ONLY_SCORE_CAP = 74;
 
 interface ScoreLimit {
@@ -34,7 +37,24 @@ export function scoreRiverCondition(args: {
   gauge: GaugeReading | null;
   weather: WeatherSnapshot | null;
   now?: Date;
+  winterPolicy?: boolean;
+  independentIce?: string;
+  independentWater?: import('@paddletoday/api-contract').WinterWater | null;
 }): RiverScoreResult {
+  const enabled = args.winterPolicy ?? winterEnabled(args.river.slug);
+  const gauge = args.gauge;
+  let scoringGauge = gauge;
+  if (enabled && gauge?.waterTempF != null) {
+    const time = (args.now ?? new Date()).getTime();
+    if (winterWaterStatus(gauge, true, time, time) !== 'fresh') {
+      scoringGauge = { ...gauge, waterTempF: null, waterTempObservedAt: null, waterTempSource: null };
+    }
+  }
+  const base = scoreBaseCondition({ ...args, gauge: scoringGauge }, enabled);
+  return enabled ? applyWinterRating({ ...base, gauge }, args.independentWater, args.independentIce) : base;
+}
+
+function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], winter: boolean): RiverScoreResult {
   const now = args.now ?? new Date();
   const liveData = buildLiveDataStatus({
     river: args.river,
@@ -127,6 +147,7 @@ export function scoreRiverCondition(args: {
     currentRiverQuality: riverQuality,
     gaugeBand: gaugeAssessment.band,
     safetyScoreCap: forecastSafetyScoreCap({
+      winter,
       river: args.river,
       gauge: args.gauge,
       dnrInterpretation: dnrInterpretationAssessment.value,
@@ -1205,6 +1226,7 @@ function buildSafetyScoreLimits(args: {
 }
 
 function forecastSafetyScoreCap(args: {
+  winter: boolean;
   river: River;
   gauge: GaugeReading;
   dnrInterpretation: string;
@@ -1217,7 +1239,7 @@ function forecastSafetyScoreCap(args: {
     cap = Math.min(cap, 49);
   }
 
-  if (typeof args.gauge.waterTempF === 'number' && args.gauge.waterTempF < 45) {
+  if (!args.winter && typeof args.gauge.waterTempF === 'number' && args.gauge.waterTempF < 45) {
     cap = Math.min(cap, 74);
   }
 
@@ -2099,13 +2121,6 @@ function riceCreekWindTradeoff(args: {
   const sustainedWind = args.weather.next12hWindMphMax ?? args.weather.windMph ?? 0;
   const gustWind = args.weather.gustMph ?? 0;
   return sustainedWind >= 14 || gustWind >= 24;
-}
-
-function ratingFromScore(score: number): ScoreRating {
-  if (score >= 90) return 'Strong';
-  if (score >= 75) return 'Good';
-  if (score >= 50) return 'Fair';
-  return 'No-go';
 }
 
 function weatherLabel(weather: WeatherSnapshot | null): string {

@@ -10,6 +10,7 @@ export function routeCallExplanation(result, { unavailable = false, fallback = '
     return usefulReadinessReason(result) || result?.liveData?.summary || 'Current readings are unavailable. Check the linked sources before relying on this call.';
   }
 
+  if (result?.winter && result.explanation) return result.explanation;
   const explanation = sentences(result?.explanation);
   const evidence = explanation.length > 1 ? explanation.slice(1) : explanation;
   const failedCheck = result?.checklist?.find(check => check.status === 'skip')?.detail;

@@ -1,3 +1,4 @@
+import { isCurrentCallUnavailable } from '../lib/current-call-availability.js';
 import {
   compareTodayAlphabetically,
   compareTodayConfidenceStatusScore,
@@ -53,7 +54,7 @@ export function normalizeHomePaddleTimeFilters(value) {
 }
 
 export function isViableRecommendationItem(item) {
-  return Boolean(item?.cardRoute?.rating && item.cardRoute.rating !== 'No-go');
+  return Boolean(item?.cardRoute?.rating && item.cardRoute.rating !== 'No-go' && !isCurrentCallUnavailable(item.cardRoute) && !item.cardRoute.winter?.exclude && !['skip', 'withheld'].includes(item.cardRoute.readiness?.status));
 }
 
 export function isGroupedItem(item) {
@@ -61,8 +62,7 @@ export function isGroupedItem(item) {
 }
 
 export function recommendationPoolForNearby(items) {
-  const viableItems = items.filter(isViableRecommendationItem);
-  return viableItems.length > 0 ? viableItems : items;
+  return items.filter(isViableRecommendationItem);
 }
 
 export function buildBoardRecommendationItems(
@@ -71,6 +71,7 @@ export function buildBoardRecommendationItems(
   locationReady = false,
   nearbySortMode = 'best-score',
 ) {
+  overallItems = recommendationPoolForNearby(overallItems);
   const preferredNearbyItems = recommendationPoolForNearby(nearbyItems);
   const nearbyReady = locationReady && preferredNearbyItems.length > 0;
 

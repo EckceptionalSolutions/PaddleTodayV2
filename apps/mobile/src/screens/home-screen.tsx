@@ -60,6 +60,11 @@ const ANDROID_NAV_CONTROL_MIN_INSET = 40;
 const TAB_BAR_SAFE_SPACE = 72;
 
 type BoardMode = 'best' | 'closest' | 'score' | 'certain';
+function eligiblePick(row: RiverSummaryApiItem) {
+  return row.rating !== 'No-go' && !row.winter?.exclude && row.liveData.overall === 'live'
+    && !['skip', 'withheld'].includes(row.readiness?.status);
+}
+
 type BoardItem = RiverSummaryApiItem | NearbyRiverPick;
 
 interface BoardPreferences {
@@ -117,8 +122,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
     () => (location ? selectNearbyPicks(rivers, location, rivers.length) : []),
     [rivers, location]
   );
-  const scopedRoutes = location ? nearbyPicks : rivers;
-  const snapshotRoutes = scopedRoutes;
+  const snapshotRoutes = location ? nearbyPicks : rivers;
+
+  const scopedRoutes = useMemo(() => snapshotRoutes.filter(eligiblePick), [snapshotRoutes]);
   const snapshot = useMemo(() => buildBoardSnapshot(snapshotRoutes), [snapshotRoutes]);
   const snapshotContext = location
     ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${location.label}`
@@ -136,7 +142,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
     [scopedRoutes]
   );
   const closestPicks = useMemo(
-    () => nearbyPicks.slice().sort((left, right) => left.travelMinutes - right.travelMinutes).slice(0, 24),
+    () => nearbyPicks.filter(eligiblePick).sort((left, right) => left.travelMinutes - right.travelMinutes).slice(0, 24),
     [nearbyPicks]
   );
 

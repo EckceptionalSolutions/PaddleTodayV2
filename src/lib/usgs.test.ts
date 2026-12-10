@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetCache } from './server-cache';
 import type { RiverGaugeSource } from './types';
-import { fetchUsgsGaugeReading, prepareSnapshotGauges } from './usgs';
+import { fetchUsgsGaugeReading, fetchUsgsWinterEvidence, prepareSnapshotGauges } from './usgs';
 
 const now = new Date('2026-11-30T15:00:00Z');
 const site = 'USGS-05331000';
@@ -31,6 +31,16 @@ describe('USGS scoring observations', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it('preserves flagged ice and independent temperature when discharge is missing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(page([
+      point('00060', 0, null, { qualifier: 'ICE' }), point('00010', 1, '4'),
+      point('00010', 0, ''), point('00010', 0, '-999999'),
+    ])));
+    const [flow, winter] = await Promise.all([fetchUsgsGaugeReading(discharge), fetchUsgsWinterEvidence(discharge)]);
+    expect(flow).toBeNull();
+    expect(winter).toMatchObject({ water: { waterTempF: 39.2 }, iceObservedAt: now.toISOString() });
   });
 
   it('reads all pages, shares a site across metrics, and keeps matching sensor history and units', async () => {

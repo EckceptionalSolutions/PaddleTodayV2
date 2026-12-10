@@ -1,3 +1,4 @@
+import { winterEnabled } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -229,7 +230,7 @@ export async function getStoredRiverSummarySnapshot(
     ...snapshot,
     ...metadata,
     riverCount: rivers.length,
-    rivers,
+    rivers: rivers.some(winterExpired) ? rivers.map(item => winterExpired(item) ? markSummarySnapshotItemStale(item) : item) : rivers,
   };
 }
 
@@ -286,7 +287,7 @@ export async function getStoredRiverDetailSnapshot(
   return {
     ...snapshot,
     ...metadata,
-    result: metadata.snapshotStatus === 'stale' ? markDetailSnapshotResultStale(result) : result,
+    result: metadata.snapshotStatus === 'stale' || winterExpired(result) ? markDetailSnapshotResultStale(result) : result,
   };
 }
 
@@ -308,13 +309,15 @@ export async function getStoredWeekendSummarySnapshot(
     .map(normalizeWeekendSnapshotItem)
     .map((item) => metadata.snapshotStatus === 'stale' ? markWeekendSnapshotItemStale(item) : item);
   normalizedWeekends.set(snapshot, versions);
+  const current = rivers.some(winterExpired) ? rivers.filter(item => !winterExpired(item)) : rivers;
   if (rivers.length === 0) return null;
 
   return {
     ...snapshot,
     ...metadata,
-    riverCount: rivers.length,
-    rivers,
+    riverCount: current.length,
+    withheldCount: snapshot.withheldCount + rivers.length - current.length,
+    rivers: current,
   };
 }
 
@@ -336,7 +339,7 @@ export async function getStoredRiverGroupSnapshot(
       routes: snapshot.result.routes
         .filter((result) => isCurrentScoreSnapshot(result.river))
         .map(normalizeDetailSnapshotResult)
-        .map((result) => metadata.snapshotStatus === 'stale' ? markDetailSnapshotResultStale(result) : result),
+        .map((result) => metadata.snapshotStatus === 'stale' || winterExpired(result) ? markDetailSnapshotResultStale(result) : result),
     },
   };
 }
@@ -492,6 +495,8 @@ function detailFromSummaryItem(item: RiverSummaryApiItem): RiverDetailApiResult 
     },
     score: item.score,
     rating: item.rating,
+    winterValidUntil: item.winterValidUntil,
+    winter: item.winter,
     readiness: item.readiness ?? fallbackReadiness(item),
     gaugeBand: gaugeBandFromSummary(item),
     gaugeBandLabel: item.gaugeBandLabel,
@@ -644,6 +649,10 @@ export function isStoredSnapshotFresh(snapshot: { generatedAt: string }) {
 
 export function storedSnapshotMetadata(snapshot: { generatedAt: string }): StoredSnapshotMetadata | null {
   return snapshotFreshnessMetadata(snapshot);
+}
+
+function winterExpired(item: { winterValidUntil?: string; river: { slug: string } }) {
+  return (item.winterValidUntil !== undefined || winterEnabled(item.river.slug)) && !(Date.parse(item.winterValidUntil ?? '') > Date.now());
 }
 
 function markSummarySnapshotItemStale(item: RiverSummaryApiItem): RiverSummaryApiItem {

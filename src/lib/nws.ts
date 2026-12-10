@@ -74,6 +74,7 @@ type NwsStationCollection = {
 };
 
 type NwsObservationResponse = {
+  lastObservedFreezeAt?: string;
   properties?: {
     timestamp?: string;
     textDescription?: string;
@@ -98,7 +99,8 @@ function fetchNwsResource<T>(url: string, kind: 'hourly' | 'grid' | 'stations' |
 
 export async function fetchNwsWeatherSnapshot(
   latitude: number,
-  longitude: number
+  longitude: number,
+  winter = false,
 ): Promise<WeatherSnapshot | null> {
   // The points service redirects higher-precision coordinates to four decimal places.
   const coordinates = `${Number(latitude.toFixed(4))},${Number(longitude.toFixed(4))}`;
@@ -121,7 +123,7 @@ export async function fetchNwsWeatherSnapshot(
       reportWeatherFailure('nws-grid', `${latitude},${longitude}`, error);
       return {};
     }) : Promise.resolve<NwsGridDataResponse>({}),
-    fetchLatestObservation(observationStationsUrl),
+    fetchLatestObservation(observationStationsUrl, winter),
   ]);
 
   const now = Date.now();
@@ -213,7 +215,12 @@ export async function fetchNwsWeatherSnapshot(
       ? nowPeriod.probabilityOfPrecipitation.value
       : next12h[0]?.precipProbability ?? null;
 
+  const stationTemperature = observationTempF != null && observationProps?.timestamp
+    ? { value: observationTempF, time: observationProps.timestamp } : undefined;
   return {
+    hourlyAir: winter ? compactAirForecast(periods) : undefined,
+    stationTemperature,
+    lastObservedFreezeAt: latestObservation?.lastObservedFreezeAt ?? (stationTemperature && stationTemperature.value <= 32 ? stationTemperature.time : undefined),
     timeZone: forecastTimeZone,
     observedAt,
     temperatureF: nowTempF,
@@ -242,7 +249,7 @@ export async function fetchNwsWeatherSnapshot(
   };
 }
 
-async function fetchLatestObservation(observationStationsUrl: string | undefined) {
+async function fetchLatestObservation(observationStationsUrl: string | undefined, winter: boolean) {
   if (!observationStationsUrl) {
     return null;
   }
@@ -256,6 +263,31 @@ async function fetchLatestObservation(observationStationsUrl: string | undefined
     return null;
   }
 
+  if (winter) {
+    // Cache the small derived evidence, not hundreds of full observation records.
+    const evidence = await remember<NwsObservationResponse | null>({
+      namespace: 'nws-winter-station', key: stationId, ttlMs: 600_000, maxEntries: 1024, staleWhileErrorMs: 0,
+      load: async () => {
+        const now = Date.now();
+        const from = new Date(now - 48 * 3_600_000).toISOString();
+        const url = new URL(`https://api.weather.gov/stations/${stationId}/observations`);
+        url.search = new URLSearchParams({ start: from, limit: '500' }).toString();
+        const response = await fetchJson<{ features?: NwsObservationResponse[] }>(url.href, {
+          timeoutMs: 10_000, retries: 1, headers: NWS_HEADERS,
+        });
+        const valid = (response.features ?? []).filter(row => {
+          const t = Date.parse(row.properties?.timestamp ?? '');
+          return t <= now && t >= now - 48 * 3_600_000;
+        }).sort((a, b) => Date.parse(b.properties!.timestamp!) - Date.parse(a.properties!.timestamp!));
+        const freeze = valid.find(row => {
+          const temp = row.properties?.temperature;
+          return (convertTemperatureToF(temp?.value ?? null, temp?.unitCode ?? null) ?? Infinity) <= 32;
+        });
+        return valid[0] ? { ...valid[0], lastObservedFreezeAt: freeze?.properties?.timestamp } : null;
+      },
+    }).catch(() => null);
+    if (evidence) return evidence;
+  }
   return fetchNwsResource<NwsObservationResponse>(
     `https://api.weather.gov/stations/${stationId}/observations/latest`,
     'observation'
@@ -295,6 +327,20 @@ function buildHourlyForecastPoints(args: {
         conditionLabel: period.shortForecast ?? null,
       };
     });
+}
+
+function compactAirForecast(periods: NwsPeriod[]): WeatherSnapshot['hourlyAir'] {
+  const start = Date.parse(periods[0]?.startTime ?? '');
+  if (!Number.isFinite(start)) return undefined;
+  const values: Array<number | null> = [];
+  for (const period of periods) {
+    const index = (Date.parse(period.startTime ?? '') - start) / 3_600_000;
+    if (!Number.isInteger(index) || index < 0 || index >= 168 || period.temperature == null) continue;
+    const value = period.temperatureUnit === 'F' ? period.temperature
+      : period.temperatureUnit === 'C' ? period.temperature * 9 / 5 + 32 : null;
+    if (value != null && Number.isFinite(value)) values[index] = value;
+  }
+  return { start: new Date(start).toISOString(), values: Array.from(values, value => value ?? null) };
 }
 
 function buildTomorrowWindow(

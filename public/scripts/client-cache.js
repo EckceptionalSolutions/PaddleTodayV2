@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'paddletoday:api-cache:';
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 
 function storage() {
   try {

@@ -918,7 +918,11 @@ export default function RiverDetailScreen() {
                     detail={normalizeApiText(effectiveLiveData.weather.detail)}
                     tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Weather window'), styles)}
                   />
-                  <WeatherDecisionCard view={weatherView} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />
+                  {detail.winter && !weatherView.reference ? <View style={styles.weatherDecisionPanel}>
+                    <Text style={styles.weatherDecisionTitle}>{detail.winter.reason}</Text>
+                    {detail.winter.evidenceAt ? <Text style={styles.weatherDecisionText}>Observed {new Date(detail.winter.evidenceAt).toLocaleString()}</Text> : null}
+                    {detail.winter.source?.startsWith('https://') ? <AppButton label="View source report" variant="secondary" onPress={() => void openExternalUrl(detail.winter!.source!)} /> : null}
+                  </View> : <WeatherDecisionCard view={weatherView} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />}
                 </View>
                 <GaugeSourceActions detail={detail} />
               </SectionCard>

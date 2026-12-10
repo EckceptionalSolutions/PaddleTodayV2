@@ -204,6 +204,7 @@ export interface River {
 }
 
 export interface GaugeReading {
+  iceObservedAt?: string;
   sourceId: string;
   observedAt: string;
   current: number;
@@ -223,6 +224,9 @@ export interface GaugeReading {
 }
 
 export interface RiverScoreResult {
+  winterValidUntil?: string;
+  winterTrip?: import('@paddletoday/api-contract').WinterTripEvidence;
+  winter?: import('@paddletoday/api-contract').WinterAssessment;
   river: River;
   riverQuality: number;
   score: number;

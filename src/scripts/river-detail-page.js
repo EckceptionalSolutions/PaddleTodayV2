@@ -2807,6 +2807,20 @@ function renderDecisionSummary(result) {
     return;
   }
 
+  if (result.winter) {
+    const winter = result.winter;
+    const evidence = document.createElement('p');
+    evidence.textContent = [winter.reason, winter.evidenceAt && 'Observed ' + new Date(winter.evidenceAt).toLocaleString()].filter(Boolean).join(' ');
+    summary.replaceChildren(evidence);
+    if (winter.source?.startsWith('https://')) {
+      const link = document.createElement('a');
+      link.href = winter.source;
+      link.textContent = 'View source report';
+      summary.append(link);
+    }
+    return;
+  }
+
   const sentences = String(result.explanation || '')
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
@@ -4441,7 +4455,7 @@ function bindChartControls() {
   }
 }
 
-function renderWeatherVisual(weather) {
+function renderWeatherVisual(weather, winter = latestResult?.winter) {
   if (!weather) {
     setText('weather-condition', 'No current weather data');
     setText('weather-air-temp-summary', 'Air: No reading');
@@ -4471,7 +4485,7 @@ function renderWeatherVisual(weather) {
   setText('weather-rain-risk', rainTimingLabel(weather));
   setText('weather-rain-summary', recentRainSummary(weather));
   setText('weather-hourly-note', weatherHourlyNote(weather));
-  setText('weather-window', bestShortRouteWindow(weather));
+  setText('weather-window', winter?.reason || bestShortRouteWindow(weather));
   setFieldGroupHidden(
     'temperature',
     weather.temperatureF == null && latestResult?.gauge?.waterTempF == null

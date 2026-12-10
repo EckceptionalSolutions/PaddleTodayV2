@@ -50,6 +50,8 @@ describe('NWS weather fallback', () => {
         return { properties: { windGust: { values: [{ validTime: '2026-10-23T00:00:00Z/PT12H', value: 20 }] } } };
       }
       if (url === stationsUrl) return { features: [{ properties: { stationIdentifier: 'TEST' } }] };
+      if (url.includes('/observations?')) return { features: [{ properties: observation },
+        { properties: { timestamp: '2026-10-22T06:00:00Z', temperature: { value: -2, unitCode: 'wmoUnit:degC' } } }] };
       if (url.includes('/observations/latest')) return { properties: observation };
       throw new Error(`Unexpected URL: ${url}`);
     });
@@ -68,6 +70,13 @@ describe('NWS weather fallback', () => {
       'https://api.weather.gov/points/44,-90', 'https://api.weather.gov/points/44.001,-90',
       hourlyUrl, gridUrl, stationsUrl, 'https://api.weather.gov/stations/TEST/observations/latest',
     ].sort());
+  });
+
+  it('keeps a measured overnight freeze apart from the daytime forecast', async () => {
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.stationTemperature?.value).toBe(50);
+    expect(result?.lastObservedFreezeAt).toBe('2026-10-22T06:00:00Z');
+    expect(result?.hourlyAir?.values).toEqual([68, 68, 68]);
   });
 
   it('keeps recent station observations, including calm wind', async () => {

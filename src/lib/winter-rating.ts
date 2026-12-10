@@ -1,0 +1,125 @@
+import { assessWinterConditions, winterDayWindow, type WinterAssessment, type WinterWindow, type WinterTripEvidence } from '@paddletoday/api-contract';
+import { reviewedWaterStations, winterNotices } from '../data/winter-evidence';
+import { addDaysToDateKey, forecastDateKey, upcomingWeekendDateKeys } from './forecast-time';
+import type { GaugeReading, River, RiverOutlook, RiverScoreResult, WeatherSnapshot } from './types';
+import { WEATHER_STALE_MINUTES } from './weather-freshness';
+
+export function winterEnabled(slug: string) {
+  const setting = process.env.WINTER_CONDITIONS_ROUTES?.trim();
+  return setting === '*' || Boolean(setting?.split(',').some(route => route.trim() === slug));
+}
+
+export type WinterInputs = {
+  river: River; gauge: GaugeReading | null; weather: WeatherSnapshot | null; now: number;
+  representative?: boolean; accessIds?: string[]; evidence?: WinterTripEvidence;
+};
+
+export function winterTripEvidence(args: WinterInputs): WinterTripEvidence {
+  const station = [args.river.gaugeSource, ...(args.river.fallbackGaugeSources ?? [])].find(source => source.id === args.gauge?.sourceId);
+  const water = args.gauge && { waterTempF: args.gauge.waterTempF, waterTempObservedAt: args.gauge.waterTempObservedAt, waterTempSource: args.gauge.waterTempSource };
+  return { water, representative: args.representative ?? (!!args.gauge && reviewedWaterStations[args.river.slug] === args.gauge.sourceId),
+    iceObservedAt: station?.kind === 'direct' ? args.gauge?.iceObservedAt : undefined,
+    notices: winterNotices.filter(notice => notice.routes.includes(args.river.slug)) };
+}
+
+export function assessTripWindow(args: WinterInputs, window: WinterWindow) {
+  const age = args.now - Date.parse(args.weather?.observedAt ?? '');
+  const endpoints = [args.river.putIn, args.river.takeOut];
+  const accessIds = args.accessIds ?? (args.river.accessPoints ?? []).filter(point =>
+    endpoints.some(end => end && end.latitude === point.latitude && end.longitude === point.longitude)
+  ).map(point => point.id);
+  return assessWinterConditions({
+    slug: args.river.slug, accessIds, ...(args.evidence ?? winterTripEvidence(args)),
+    weather: args.weather, now: args.now, window, forecastFresh: age >= -300_000 && age <= WEATHER_STALE_MINUTES * 60_000,
+  });
+}
+
+export function assessWinterDay(args: WinterInputs, date?: string): WinterAssessment | null {
+  const zone = args.weather?.timeZone;
+  if (!zone) {
+    // The local hour is unknown, but independent water and obstruction evidence still applies.
+    const start = date ? Math.max(args.now, Date.parse(date + 'T00:00:00Z')) : args.now;
+    const end = date ? Date.parse(date + 'T23:59:59Z') + 12 * 3_600_000 : start + 1;
+    return assessTripWindow({ ...args, weather: null }, { start, end });
+  }
+  const key = date ?? forecastDateKey(new Date(args.now).toISOString(), zone)!;
+  const window = winterDayWindow(key, zone);
+  if (args.now >= window.end) {
+    const remaining = assessTripWindow({ ...args, weather: null }, { start: args.now, end: args.now + 1 });
+    if (remaining?.cap === 49) return remaining;
+    return { code: 'past', cap: 74, exclude: true, reason: 'The 10 a.m. to 4 p.m. local paddle window has passed. Check the next outlook.' };
+  }
+  const winter = assessTripWindow(args, { ...window, start: Math.max(args.now, window.start) });
+  if (winter?.code === 'air' || winter?.code === 'coverage') {
+    return { ...winter, reason: winter.reason + ' Assessed window: 10 a.m. to 4 p.m. local time.' };
+  }
+  return winter;
+}
+
+function winterOutlook(args: WinterInputs, outlook: RiverOutlook): RiverOutlook {
+  if (outlook.availability !== 'available' || outlook.score == null) return outlook;
+  const zone = args.weather?.timeZone;
+  const time = new Date(args.now).toISOString();
+  const today = forecastDateKey(time, zone)!;
+  const weekend = upcomingWeekendDateKeys(time, zone);
+  const dates = outlook.id === 'tomorrow' ? [addDaysToDateKey(today, 1)]
+    : [weekend?.saturday, weekend?.sunday].filter((day): day is string => !!day && day >= today);
+  const conditions = dates.map(date => ({ date, winter: assessWinterDay(args, date) }));
+  const first = conditions[0]?.winter;
+  const mixed = conditions.length > 1 && conditions.some(day => day.winter?.cap !== first?.cap || day.winter?.exclude !== first?.exclude);
+  if (mixed || conditions.some(day => ['coverage', 'past'].includes(day.winter?.code ?? ''))) {
+    return { ...outlook, availability: 'withheld', rating: null, score: null, scoreRange: null, confidence: null,
+      direction: 'uncertain', explanation: conditions.map(day => day.date + ' â€” ' + (day.winter?.reason ?? 'No winter cap indicated.')).join(' ') };
+  }
+  if (!first) return outlook;
+  const score = Math.min(outlook.score, first.cap);
+  return { ...outlook, winter: first, score, rating: ratingForScore(score),
+    scoreRange: outlook.scoreRange && { min: Math.min(outlook.scoreRange.min, first.cap), max: Math.min(outlook.scoreRange.max, first.cap) },
+    explanation: first.reason };
+}
+
+export function applyWinterRating(result: RiverScoreResult, independentWater?: WinterTripEvidence['water'], independentIce?: string): RiverScoreResult {
+  const args = { river: result.river, gauge: result.gauge, weather: result.weather, now: Date.parse(result.generatedAt) };
+  const evidence = winterTripEvidence(args);
+  if (independentIce && (!evidence.iceObservedAt || independentIce > evidence.iceObservedAt)) evidence.iceObservedAt = independentIce;
+  if (independentWater?.waterTempF != null) {
+    evidence.water = independentWater;
+    evidence.representative = true;
+  }
+  const expiries = [args.now + 2 * 3_600_000];
+  for (const time of [Date.parse(evidence.water?.waterTempObservedAt ?? '') + 24 * 3_600_000,
+    Date.parse(evidence.water?.waterTempObservedAt ?? '') + 7 * 24 * 3_600_000,
+    Date.parse(args.weather?.observedAt ?? '') + WEATHER_STALE_MINUTES * 60_000,
+    ...evidence.notices.flatMap(n => [n.effectiveAt, n.reviewAt, n.endsAt].map(t => Date.parse(t ?? '')))]) {
+    if (time > args.now) expiries.push(time);
+  }
+  if (args.weather?.timeZone) {
+    const date = forecastDateKey(result.generatedAt, args.weather.timeZone)!;
+    const end = winterDayWindow(date, args.weather.timeZone).end;
+    if (end > args.now) expiries.push(end);
+  }
+  const winterValidUntil = new Date(Math.min(...expiries)).toISOString();
+  const inputs = { ...args, evidence };
+  const outlooks = result.outlooks.map(outlook => winterOutlook(inputs, outlook));
+  const winter = assessWinterDay(inputs);
+  if (!winter) return { ...result, winterValidUntil, winterTrip: evidence, outlooks };
+  const score = Math.min(result.score, winter.cap);
+  const rating = ratingForScore(score);
+  const readiness: RiverScoreResult['readiness'] = result.readiness.status === 'withheld' || (result.readiness.status === 'skip' && winter.cap !== 49) ? result.readiness
+    : winter.cap === 49 ? { status: 'skip' as const, label: 'Skip', reason: winter.reason }
+    : { status: 'verify' as const, label: 'Verify', reason: winter.reason };
+  const lead = result.readiness.status === 'skip' && winter.cap > 49 ? result.readiness.reason + ' ' : '';
+  return { ...result, winterValidUntil, winterTrip: evidence, winter, outlooks, score, rating, readiness, explanation: lead + winter.reason,
+    checklist: result.checklist.map(item => {
+      if (!item.label.toLowerCase().includes('weather') || (item.status === 'skip' && winter.cap > 49)) return item;
+      return { ...item, status: winter.cap === 49 ? 'skip' : 'watch', detail: winter.reason };
+    }),
+    scoreBreakdown: { ...result.scoreBreakdown, finalScore: score, capReasons: [...result.scoreBreakdown.capReasons, winter.reason] } };
+}
+
+export function ratingForScore(score: number) {
+  if (score >= 90) return 'Strong';
+  if (score >= 75) return 'Good';
+  if (score >= 50) return 'Fair';
+  return 'No-go';
+}

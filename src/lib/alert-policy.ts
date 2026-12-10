@@ -19,6 +19,9 @@ export function alertSnapshotIneligibility(
     return 'missing_snapshot';
   }
 
+  if (snapshot.result.winter?.exclude || (snapshot.result.winterValidUntil && !(Date.parse(snapshot.result.winterValidUntil) > now.getTime()))) {
+    return 'snapshot_not_live';
+  }
   if (!isSnapshotFresh(snapshot, now, maxSnapshotAgeMs)) {
     return 'stale_snapshot';
   }
