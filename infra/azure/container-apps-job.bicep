@@ -114,6 +114,10 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
               secretRef: 'snapshot-container-sas-url'
             }
             {
+              name: 'USGS_SCORING_WORK'
+              value: 'scheduled'
+            }
+            {
               name: 'USGS_API_KEY'
               secretRef: 'usgs-api-key'
             }
