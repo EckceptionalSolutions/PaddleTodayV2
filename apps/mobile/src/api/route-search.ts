@@ -34,8 +34,8 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
       }
     },
   });
-  const entries = open ? index.data?.entries : undefined;
-  const prepared = useMemo(() => prepareHomeSearch(entries ?? []), [entries]);
+  const entries = open && query ? index.data?.entries : undefined;
+  const prepared = useMemo(() => entries ? prepareHomeSearch(entries) : [], [entries]);
   const slugs = useMemo(() => mode === 'trips' ? tripSearchSlugs(prepared, settled) : homeSearchSlugs(prepared, settled), [mode, prepared, settled]);
   const ready = open && Boolean(query) && settled === query;
   const matches = useExploreCatalogQuery(ready && slugs.length > 0, { slugs });
