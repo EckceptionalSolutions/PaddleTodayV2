@@ -42,9 +42,18 @@ Each started frontend uses separate caches under `.local/dev/`.
 
 Stop this project's dev servers before reinstalling dependencies: a running native
 module can prevent npm from replacing its files. Use `npm ci` to retain locked
-versions. Some cross-platform lockfiles omit Windows optional binaries; if the
-doctor reports one missing, restore the exact version listed by its parent package,
-then rerun the doctor. Do not solve a missing binding by upgrading the build tools.
+versions. If the doctor reports missing Windows bindings after a clean install,
+check the effective npm target with `npm config get os`. For example, a user-level
+`os=linux` setting installs Linux binaries on a Windows host. From this checkout
+on Windows x64, run:
+
+```powershell
+npm.cmd ci --os=win32 --cpu=x64 --include=optional
+npm.cmd run doctor
+```
+
+The flags apply to that install only. If a binding is still missing, check the
+version in its parent package's optional dependencies.
 Native-load checks run in a subprocess so a faulty binding cannot crash the doctor.
 
 ## Task board
@@ -62,3 +71,39 @@ Future dates remain visible as warnings. An ambiguous ready/completed record can
 held in `blocked` with its original status, reconciliation reason, and exact retry
 condition preserved. See `docs/operations/workflow-follow-up-2026-09-06.md` for this
 cleanup's evidence.
+
+## Verification and preview
+
+For a complete test and production-build pass, run `npm run verify`. It runs the
+existing test checks followed by `build:app`, so type checking runs once. Standalone
+`npm test` and `npm run build` retain their existing checks. Use
+`npm run operations:verify` when evidence, safety, and rollback gates are also required.
+
+For focused verification, `npm run test:workspaces` runs the root and all shared
+package/mobile unit suites. `npm run typecheck` includes runtime TypeScript under
+`src`, route data, shared packages, mobile, and generated-data checks;
+`npm run typecheck:runtime` checks just the runtime TypeScript. These commands do
+not run browser interaction tests.
+
+Run `npm run test:mobile:web` for the mobile browser suite. It starts Expo on port
+8082 and uses mocked API responses in Chromium. To run one flow, use
+`npm run test:mobile:web -- tests/mobile-web/saved-notes.spec.ts`.
+Native permission prompts, camera, calendar, and device sharing still need device
+verification. For website recovery checks, build first if no local site is running,
+then run `npx playwright test tests/visual/favorites-recovery.spec.ts`; the website
+harness reuses port 4323 or starts the built preview there.
+
+Run `npm run operations:brief` for an actionable operations summary. It reads local
+reports and recent GitHub Actions runs using the authenticated `gh` CLI, writes
+`.local/operations/daily-brief.md` and `.json`, and remembers task lanes for the next
+comparison. It flags stale or missing evidence, repeated no-work runs, and CI
+failures. It does not refresh sources or modify route data or the shared task board.
+See [the workflow runbook](operations/workflow-runbook.md) for scheduled reporting.
+Run `npm run operations:ci:triage` for the latest CI failure diagnosis; see
+[deployment checks and recovery](operations/deployment-workflow.md).
+
+For a one-origin preview of the built app, run `npm run preview`. That serves the built `dist/` files and the `/api` endpoints from the same Node process on `4321`.
+
+If the Astro dev server is already using `4321`, run `npm run preview:local` instead. That serves the same one-origin runtime on `4323`.
+
+For deployment-style startup after a build, run `npm run start`. The Node server respects `PORT` or `CANOE_API_PORT`.

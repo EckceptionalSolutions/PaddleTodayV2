@@ -45,3 +45,24 @@ The development EAS profile points at `https://paddletoday.com`. Setting `EXPO_P
 For a local API instead, remove `EXPO_PUBLIC_API_BASE_URL` from `.env.local`, then set the public `PUBLIC_FIREBASE_PROJECT_ID` in the root ignored `.env.local` and run `npm run api:local` from the repository root in a second terminal. The mobile app resolves the local API through Metro on port `4322`. The local API verifies signed Firebase tokens using the project’s public certificates, skips privileged revocation lookups, and stores local data in ignored files. It reads only the public project ID from `.env.local`; production still requires Firebase Admin credentials. Account deletion and privileged readiness checks remain unavailable without those credentials.
 
 For the full workflow, see [Mobile EAS Internal Build Runbook](mobile-eas-internal-build-runbook.md). Expo’s [development build guide](https://docs.expo.dev/develop/development-builds/introduction/) explains the dev client, and the [Expo CLI guide](https://docs.expo.dev/more/expo-cli/) documents `--dev-client`, LAN, and tunnel modes.
+
+## Appearance and store links
+
+Under **More → Appearance**, choose **System**, **Light**, or **Dark**. System is
+the default and follows device changes while the app is open. The choice is saved
+on this device; if storage fails, the app keeps the current session usable and
+shows a retry message. Theme palettes and cached styles live in
+`apps/mobile/src/theme`. Screens and sheets use `useAppTheme` and
+`useThemedStyles` so changing appearance preserves their current state.
+
+Native builds include `expo-system-ui` and automatic interface style support.
+Rebuild the native app to include these changes; verify system changes, keyboards,
+date pickers, map colors, and status/navigation bars on iOS and Android. Run
+`npm run test:mobile:web:export -- tests/mobile-web/appearance.spec.ts` for the
+browser checks, alongside `npm run mobile:typecheck` and
+`npm run test --workspace @paddletoday/mobile`.
+
+For the mobile web download prompt, set `PUBLIC_APPLE_APP_ID` or `PUBLIC_APP_STORE_URL` for iOS, and optionally set `PUBLIC_PLAY_STORE_URL` for Android. Android defaults to the `com.paddletoday.mobile` Play Store package URL.
+
+The mobile app uses the native store review API for automatic review prompts. The public iOS App Store URL and Android package URL are configured in `apps/mobile/app.config.base.json`; `EXPO_PUBLIC_APP_STORE_URL` or `PUBLIC_APP_STORE_URL` can override the iOS URL for a build.
+On mobile web, the review action sends Android browsers to Google Play and iPhone/iPad browsers to the App Store. Desktop or unknown browsers are shown a two-store chooser.

@@ -10,6 +10,7 @@ tmp/
 .env.local
 *.log
 *.err.log
+/*.local.log.err
 tmp-*.png
 tmp-*.html
 tmp-*.json

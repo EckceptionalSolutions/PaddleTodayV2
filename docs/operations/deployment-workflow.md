@@ -16,12 +16,12 @@ healthy. Neither command retries a workflow or changes Azure resources.
 ## Fail early in CI
 
 The API, frontend, and snapshot deployment workflows now check required configuration
-before dependency installation or Azure login. Run the same dependency-free check with
+before dependency installation or Azure login. For the API, snapshot worker, or legacy Azure frontend path, run
 `npm run deployment:config:check -- api` (or `frontend`, `snapshot`), supplying the
 matching environment variables through your normal secret mechanism.
 
 - API: `AZURE_WEBAPP_NAME`, `AZUREAPPSERVICE_PUBLISHPROFILE`.
-- Frontend: `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+- The production frontend uses `FRONTEND_HOSTING_PROVIDER=cloudflare`. Its workflow checks Azure credentials for Blob assets and runs the Cloudflare production guard with the Workers token, account ID, and zone ID. The `frontend` config check and `AZURE_STATIC_WEB_APPS_API_TOKEN` apply to the legacy Azure hosting path.
 - Snapshot: `AZURE_CREDENTIALS`, `GHCR_PULL_TOKEN`, and `SNAPSHOT_SAS_URL` (the workflow maps the SAS from
   `RIVER_SNAPSHOT_CONTAINER_SAS_URL`). Credentials must contain the four service
   principal fields expected by the existing Azure login. SAS must use HTTPS, have

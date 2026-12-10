@@ -27,3 +27,17 @@ If Azure CLI is authenticated, provision the container and print the needed App 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\provision-route-requests.ps1 -StorageAccount <storage-account-name>
 ```
+
+## Feedback and moderation settings
+
+- `FEEDBACK_CONTAINER_SAS_URL` (optional; falls back to `ROUTE_REQUESTS_CONTAINER_SAS_URL`)
+- `FEEDBACK_BLOB_PREFIX` (optional; defaults to `app-feedback`)
+- `FEEDBACK_TO_EMAIL` (optional; defaults to `hello@paddletoday.com`)
+- `FEEDBACK_FROM_EMAIL` (optional; falls back to an existing configured ACS sender)
+- `FEEDBACK_EMAIL_PROVIDER` (optional, `azure`, `log`, or `disabled`)
+- `ROUTE_CONTRIBUTIONS_CONTAINER_SAS_URL`
+- `ROUTE_CONTRIBUTIONS_BLOB_PREFIX`
+- `PADDLETODAY_ADMIN_PASSWORD`
+- `PADDLETODAY_ADMIN_SESSION_SECRET`
+- `TRUSTED_PROXY_IPS` (optional; comma-separated proxy addresses allowed to supply `X-Forwarded-For`)
+- `ROUTE_REPLIES_EMAIL_PROVIDER` (optional, `azure` or `log`)

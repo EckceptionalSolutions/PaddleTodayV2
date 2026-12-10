@@ -1,3 +1,4 @@
+import { distanceMiles } from '@paddletoday/api-contract';
 import { publicRivers, routeInventory } from '../data/rivers';
 import { hasQualifyingGauge, isScoreEligible } from '../data/route-publication';
 import { riverTripDetails } from '../data/river-trip-details';
@@ -416,7 +417,8 @@ function splitRouteComponents(routes: River[]) {
 
       for (const candidate of routes) {
         if (visited.has(candidate.slug)) continue;
-        if (distanceMiles(current, candidate) > INFERRED_RIVER_SPLIT_DISTANCE_MILES) continue;
+        const miles = distanceMiles(current.latitude, current.longitude, candidate.latitude, candidate.longitude);
+        if (miles > INFERRED_RIVER_SPLIT_DISTANCE_MILES) continue;
 
         visited.add(candidate.slug);
         queue.push(candidate);
@@ -427,21 +429,4 @@ function splitRouteComponents(routes: River[]) {
   }
 
   return components;
-}
-
-function distanceMiles(left: River, right: River) {
-  const earthRadiusMiles = 3958.8;
-  const leftLat = degreesToRadians(left.latitude);
-  const rightLat = degreesToRadians(right.latitude);
-  const latitudeDelta = degreesToRadians(right.latitude - left.latitude);
-  const longitudeDelta = degreesToRadians(right.longitude - left.longitude);
-  const haversine =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(leftLat) * Math.cos(rightLat) * Math.sin(longitudeDelta / 2) ** 2;
-
-  return 2 * earthRadiusMiles * Math.asin(Math.sqrt(haversine));
-}
-
-function degreesToRadians(value: number) {
-  return (value * Math.PI) / 180;
 }
