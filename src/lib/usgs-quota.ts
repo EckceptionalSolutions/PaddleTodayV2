@@ -12,11 +12,10 @@ function remainingFrom(headers: Headers) {
   return value !== null && /^\d+$/.test(value) ? Number(value) : undefined;
 }
 
-function retryDelay(headers: Headers, now: number) {
-  const value = headers.get('retry-after');
-  if (!value) return 5 * MINUTE;
+export function usgsRetryDelayMs(value: string | null, now: number) {
+  if (!value) return undefined;
   const delay = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - now;
-  return Number.isFinite(delay) && delay > 0 ? delay : 5 * MINUTE;
+  return Number.isFinite(delay) && delay > 0 ? delay : undefined;
 }
 
 export function createUsgsQuota(now = Date.now) {
@@ -32,7 +31,7 @@ export function createUsgsQuota(now = Date.now) {
     const reported = remainingFrom(response.headers);
     if (response.status === 429) {
       remaining = 0;
-      blockedUntil = Math.max(blockedUntil, time + retryDelay(response.headers, time));
+      blockedUntil = Math.max(blockedUntil, time + (usgsRetryDelayMs(response.headers.get('retry-after'), time) ?? 5 * MINUTE));
     } else if (reported !== undefined) {
       const available = Math.max(0, reported - pending);
       remaining = overlapping ? Math.min(remaining ?? Infinity, available) : available;
