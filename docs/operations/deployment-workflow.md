@@ -1,5 +1,7 @@
 # Deployment checks and CI recovery
 
+For component selection and pinned revisions, start with the [publication handoff](publication-handoff.md). For post-deployment HTTP checks, use [deployment readiness](../deployment-readiness.md). For frontend rollback, use the [verified hosting procedure](../audits/frontend-production-rollout-2026-11-05.md).
+
 `npm run operations:ci:triage` reads GitHub Actions through the authenticated `gh`
 CLI and writes `.local/operations/ci-triage.md` and `.json`. It inspects the newest
 outstanding failure among the latest run for each workflow/branch in the most

@@ -9,7 +9,7 @@ page (Oklahoma has four cards, Tennessee one, and Utah five): 280 card
 placements in total.
 
 The card scope follows the current state-page template in
-[`src/pages/states/[state].astro`](../src/pages/states/%5Bstate%5D.astro), which
+[`src/pages/states/[state].astro`](../../src/pages/states/%5Bstate%5D.astro), which
 selects up to six `bestRouteCards` and renders each card’s
 `getRoutePreviewPhoto` result.
 
