@@ -29,6 +29,62 @@ Applying the temperature ceilings at every configured direct flow station would 
 
 The old snapshots stored eight forecast hours per route and generally lacked historical station freezes and gauge ice flags. The audit records those inputs as unavailable. Zero recorded flags cannot establish ice-free conditions. The updated provider paths preserve additional hourly coverage and ice evidence. The first reviewed notice list is empty. Neither replay nor data ingestion can verify a channel is clear.
 
+## Routes that changed
+
+All 49 changed from Fair to No-go. The air values are forecast minima during the route-local daytime window. Water values are station measurements. The live route links may now show a newer observation.
+
+| State | Route | Previous score | Winter score | Deciding evidence |
+|---|---|---:|---:|---|
+| Alabama | [Terrapin Creek · Stewart Bridge / County Road 8 to Ellisville outfitter take-out](https://paddletoday.com/rivers/terrapin-creek-cr8-ellisville/) | 50 | 49 | Water 53.8°F |
+| Colorado | [Gunnison River · Almont to North Bridge](https://paddletoday.com/rivers/gunnison-river-almont-north-bridge/) | 53 | 49 | Air 21.0°F |
+| Idaho | [Bear River · Grace Powerhouse to ID-36 / Oneida Narrows](https://paddletoday.com/rivers/bear-river-oneida-narrows/) | 65 | 49 | Air 30.0°F |
+| Iowa | [Turkey River · Elkader Whitewater Park to Garber Access](https://paddletoday.com/rivers/turkey-river-elkader-garber/) | 54 | 49 | Water 39.0°F |
+| Iowa | [Turkey River · Garber Access to Millville Access](https://paddletoday.com/rivers/turkey-river-garber-millville/) | 62 | 49 | Water 39.0°F |
+| Iowa | [Turkey River · Motor Mill Access to Garber Access](https://paddletoday.com/rivers/turkey-river-motor-mill-garber/) | 54 | 49 | Water 39.0°F |
+| Kansas | [Kansas River · Ogden to Wamego](https://paddletoday.com/rivers/kansas-river-ogden-wamego/) | 62 | 49 | Water 44.6°F |
+| Michigan | [Muskegon River · Crawford Park (M-66) to Evart Riverside Park](https://paddletoday.com/rivers/muskegon-river-crawford-park-evart/) | 58 | 49 | Air 29.0°F |
+| Minnesota | [Big Fork River · Ben Linn Landing to Ivan Crawford Landing](https://paddletoday.com/rivers/big-fork-river-ben-linn-ivan-crawford/) | 70 | 49 | Air 29.0°F |
+| Minnesota | [Big Fork River · Big Falls West to Kueffners Landing](https://paddletoday.com/rivers/big-fork-river-big-falls-west-kueffners/) | 70 | 49 | Air 29.0°F |
+| Minnesota | [Big Fork River · Gowdy Landing to Reedy Flats](https://paddletoday.com/rivers/big-fork-river-gowdy-reedy-flats/) | 70 | 49 | Air 28.0°F |
+| Minnesota | [Big Fork River · Highway 6 South to Johnson Landing](https://paddletoday.com/rivers/big-fork-river-highway-6-south-johnson/) | 70 | 49 | Air 28.0°F |
+| Minnesota | [Big Fork River · Highway 6 South to Highway 6 North](https://paddletoday.com/rivers/big-fork-river-highway-6-south-north/) | 70 | 49 | Air 28.0°F |
+| Minnesota | [Mississippi River · Aitkin Campground to Highway 6](https://paddletoday.com/rivers/mississippi-river-aitkin-highway-6/) | 66 | 49 | Air 30.0°F |
+| Minnesota | [Mississippi River · Lake Itasca to Coffee Pot Landing](https://paddletoday.com/rivers/mississippi-river-itasca-coffee-pot-landing/) | 61 | 49 | Air 24.0°F |
+| Minnesota | [Mississippi River · Kimball to Aitkin County Campground](https://paddletoday.com/rivers/mississippi-river-kimball-aitkin-campground/) | 66 | 49 | Air 30.0°F |
+| Minnesota | [Mississippi River · Lum Park to Kiwanis Park](https://paddletoday.com/rivers/mississippi-river-lum-park-kiwanis/) | 65 | 49 | Air 30.0°F |
+| Minnesota | [Mississippi River · Pike Creek Landing to Royalton Sportsman's Club](https://paddletoday.com/rivers/mississippi-river-pike-creek-royalton/) | 66 | 49 | Air 32.0°F |
+| Minnesota | [Mississippi River · Trommald to Lum Park](https://paddletoday.com/rivers/mississippi-river-trommald-lum-park/) | 65 | 49 | Air 31.0°F |
+| Minnesota | [Pine River · Pine River #1 to Cross Lake](https://paddletoday.com/rivers/pine-river-pine-river-1-cross-lake/) | 70 | 49 | Air 29.0°F |
+| Minnesota | [Pine River · Rock Dam to Harvey Drake](https://paddletoday.com/rivers/pine-river-rock-dam-harvey-drake/) | 70 | 49 | Air 31.0°F |
+| Minnesota | [Red Lake River · Sportsman's Park to Huot Park](https://paddletoday.com/rivers/red-lake-river-sportsmans-huot/) | 66 | 49 | Air 22.0°F |
+| Minnesota | [Red Lake River · St. Hilaire City Park to Sportsman's Park](https://paddletoday.com/rivers/red-lake-river-st-hilaire-sportsmans/) | 66 | 49 | Air 23.0°F |
+| Minnesota | [Red River of the North · Kidder Recreation Area to Brushvale Bridge Recreation Area](https://paddletoday.com/rivers/red-river-kidder-brushvale/) | 61 | 49 | Air 29.0°F |
+| Minnesota | [St. Louis River · County Road 95 to Forbes](https://paddletoday.com/rivers/st-louis-river-county-road-95-forbes/) | 53 | 49 | Air 29.0°F |
+| Minnesota | [St. Louis River · County Road 95 to Zim](https://paddletoday.com/rivers/st-louis-river-county-road-95-zim/) | 53 | 49 | Air 29.0°F |
+| Minnesota | [St. Louis River · Forbes to Toivola](https://paddletoday.com/rivers/st-louis-river-forbes-toivola/) | 53 | 49 | Air 28.0°F |
+| Minnesota | [St. Louis River · Forbes to Zim](https://paddletoday.com/rivers/st-louis-river-forbes-zim/) | 53 | 49 | Air 28.0°F |
+| Minnesota | [Vermilion River · Vermilion Dam to County Road 24](https://paddletoday.com/rivers/vermilion-river-dam-county-road-24/) | 55 | 49 | Air 27.0°F |
+| New Mexico | [Rio Grande · County Line BLM Site to Embudo gauging-station public access](https://paddletoday.com/rivers/rio-grande-county-line-embudo-gauge/) | 54 | 49 | Water 34.2°F |
+| New Mexico | [Rio Grande · Lone Juniper Site to County Line River Access (Racecourse)](https://paddletoday.com/rivers/rio-grande-lone-juniper-county-line/) | 70 | 49 | Air 32.0°F |
+| New Mexico | [Rio Grande · Lone Juniper Site to Quartzite River Access](https://paddletoday.com/rivers/rio-grande-lone-juniper-quartzite/) | 70 | 49 | Air 32.0°F |
+| New York | [Esopus Creek · Mount Marion / Glasco Turnpike access area to Saugerties Village Beach / lower Esopus](https://paddletoday.com/rivers/esopus-creek-mount-marion-saugerties/) | 61 | 49 | Water 41.0°F |
+| New York | [Salmon River · Altmar County Route 52 / Lower Fly launch to Pineville County Route 48 drift-boat launch](https://paddletoday.com/rivers/salmon-river-altmar-pineville/) | 72 | 49 | Water 39.9°F |
+| New York | [West Branch Delaware River · Hale Eddy, New York to Balls Eddy, Pennsylvania access](https://paddletoday.com/rivers/west-branch-delaware-river-hale-eddy-balls-eddy/) | 70 | 49 | Water 39.2°F |
+| Oregon | [Willamette River · Alton Baker Park, Eugene to Harrisburg Park](https://paddletoday.com/rivers/willamette-river-alton-baker-harrisburg/) | 53 | 49 | Water 47.5°F |
+| Oregon | [Willamette River · Marshall Island Landing to Harrisburg Park](https://paddletoday.com/rivers/willamette-river-marshall-island-harrisburg/) | 53 | 49 | Water 47.5°F |
+| Vermont | [Lamoille River · Cadyville Falls access below the falls to Arrowhead Mountain Lake public boat ramp](https://paddletoday.com/rivers/lamoille-river-cadyville-arrowhead/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Cadyville Falls access below the falls to Dog Head Falls access below the falls](https://paddletoday.com/rivers/lamoille-river-cadyville-dog-head/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Cadyville Falls access below the falls to Dorothy Smith Access](https://paddletoday.com/rivers/lamoille-river-cadyville-dorothy-smith/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Cadyville Falls access below the falls to Fairfax Falls below-dam access](https://paddletoday.com/rivers/lamoille-river-cadyville-fairfax/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Cadyville Falls to Waterman Brook](https://paddletoday.com/rivers/lamoille-river-cadyville-waterman-brook/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Morrisville Oxbow Riverfront Park to Arrowhead Mountain Lake public boat ramp](https://paddletoday.com/rivers/lamoille-river-oxbow-arrowhead/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Morrisville Oxbow Riverfront Park to Cadyville Falls access below the falls](https://paddletoday.com/rivers/lamoille-river-oxbow-cadyville/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Morrisville Oxbow Riverfront Park to Dog Head Falls access below the falls](https://paddletoday.com/rivers/lamoille-river-oxbow-dog-head/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Morrisville Oxbow Riverfront Park to Dorothy Smith Access](https://paddletoday.com/rivers/lamoille-river-oxbow-dorothy-smith/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Morrisville Oxbow Riverfront Park to Fairfax Falls below-dam access](https://paddletoday.com/rivers/lamoille-river-oxbow-fairfax/) | 58 | 49 | Air 32.0°F |
+| Vermont | [Lamoille River · Morrisville Oxbow Riverfront Park to Waterman Brook confluence access](https://paddletoday.com/rivers/lamoille-river-oxbow-waterman/) | 58 | 49 | Air 32.0°F |
+| West Virginia | [Elk River · Webster Springs Park to CR 7 / Clifton Ford bridge](https://paddletoday.com/rivers/wv-elk-webster-springs-clifton-ford/) | 60 | 49 | Water 44.2°F |
+
 ## Repeat the comparison
 
 1. Save the body from the public board endpoint. For every slug in its `rivers` array, save the corresponding route detail as `DETAILS/<slug>.json`. Use the original JSON bodies so timestamps retain their offsets. The public paths are `/api/rivers/summary.json` and `/api/rivers/<slug>.json`.

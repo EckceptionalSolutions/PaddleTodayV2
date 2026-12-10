@@ -110,8 +110,10 @@ export function applyWinterRating(result: RiverScoreResult, independentWater?: W
     : { status: 'verify' as const, label: 'Verify', reason: winter.reason };
   const lead = result.readiness.status === 'skip' && winter.cap > 49 ? result.readiness.reason + ' ' : '';
   return { ...result, winterValidUntil, winterTrip: evidence, winter, outlooks, score, rating, readiness, explanation: lead + winter.reason,
-    checklist: result.checklist.map(item => item.label.toLowerCase().includes('weather') ? { ...item,
-      status: winter.cap === 49 || item.status === 'skip' ? 'skip' : 'watch', detail: winter.reason } : item),
+    checklist: result.checklist.map(item => {
+      if (!item.label.toLowerCase().includes('weather') || (item.status === 'skip' && winter.cap > 49)) return item;
+      return { ...item, status: winter.cap === 49 ? 'skip' : 'watch', detail: winter.reason };
+    }),
     scoreBreakdown: { ...result.scoreBreakdown, finalScore: score, capReasons: [...result.scoreBreakdown.capReasons, winter.reason] } };
 }
 
