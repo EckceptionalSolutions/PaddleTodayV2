@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { waitForSnapshotExecution } from './snapshot-execution.mjs';
+import { findDeploymentExecution, waitForSnapshotExecution } from './snapshot-execution.mjs';
 const name = 'snapshot-job-verification', image = 'example.azurecr.io/worker:' + 'a'.repeat(40);
 describe('snapshot verification execution', () => {
   it('waits for the exact execution to succeed, including transient observation errors', async () => {
@@ -12,6 +12,23 @@ describe('snapshot verification execution', () => {
   });
   it.each([{ name, images: ['old-image'], status: 'Succeeded' }, { name: 'different-job', images: [image], status: 'Succeeded' }, { name, images: [], status: 'Succeeded' }, { name, images: [image], status: 'Failed' }])('rejects wrong identity or unsuccessful completion: %j', async result => {
     await expect(waitForSnapshotExecution({ executionName: name, expectedImage: image, readExecution: async () => result })).rejects.toThrow();
+  });
+  it('ignores older executions of the same image and runs from other revisions', () => {
+    const startTime = '2026-12-10T00:07:00Z';
+    const cutoff = Date.parse(startTime);
+    const run = { name, startTime, images: [image] };
+    const previous = { ...run, startTime: '2026-12-09T23:37:00Z' };
+    expect(findDeploymentExecution([previous, { ...run, images: [] }, { ...run, images: ['old'] }], image, cutoff)).toBeUndefined();
+    expect(findDeploymentExecution([previous, run], image, cutoff)).toBe(name);
+  });
+  it('waits for a scheduled run and pins its identity once discovered', async () => {
+    let polls = 0;
+    const result = await waitForSnapshotExecution({
+      expectedImage: image, sleep: async () => {}, findExecution: async () => ++polls === 2 ? name : undefined,
+      readExecution: async (id: string) => ({ name: id, images: [image], status: 'Succeeded' }),
+    });
+    expect(result.name).toBe(name);
+    expect(polls).toBe(2);
   });
   it('does not start another execution when observation expires', async () => {
     let time = 0, reads = 0;

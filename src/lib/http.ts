@@ -7,6 +7,12 @@ type FetchJsonOptions<T = unknown> = {
   decoder?: FetchJsonDecoder<T>;
 };
 
+export class UpstreamRateLimitError extends Error {
+  constructor(readonly retryAfter: string | null) {
+    super(retryAfter ? `HTTP 429. Retry-After: ${retryAfter}` : 'HTTP 429');
+  }
+}
+
 type UpstreamFailureKind =
   | 'timeout'
   | 'network_error'
@@ -54,7 +60,6 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
   const requestStartedAt = Date.now();
 
   telemetry.requests += 1;
-  let lastError: unknown = null;
 
   for (let attempt = 1; attempt <= retries; attempt += 1) {
     const controller = new AbortController();
@@ -76,6 +81,7 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
       if (response.status === 429) {
         telemetry.rateLimitedResponses += 1;
         failureKind = 'rate_limited';
+        throw new UpstreamRateLimitError(response.headers.get('retry-after'));
       } else if (response.status >= 500) {
         telemetry.serverErrorResponses += 1;
         failureKind = 'upstream_server_error';
@@ -83,7 +89,7 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
         failureKind = 'http_client_error';
       }
 
-      if ((response.status === 429 || response.status >= 500) && attempt < retries) {
+      if (response.status >= 500 && attempt < retries) {
         recordFailedAttempt(telemetry, failureKind);
         telemetry.retries += 1;
         await backoff(attempt);
@@ -119,24 +125,24 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
       recordRequestSuccess(telemetry, requestStartedAt);
       return decoded;
     } catch (error) {
-      lastError = error;
       if (controller.signal.aborted) {
         failureKind = 'timeout';
         telemetry.timeouts += 1;
       }
       recordFailedAttempt(telemetry, failureKind);
-      if (attempt < retries) {
+      if (attempt < retries && !(error instanceof UpstreamRateLimitError && error.retryAfter)) {
         telemetry.retries += 1;
         await backoff(attempt);
         continue;
       }
       recordRequestFailure(telemetry, requestStartedAt, failureKind);
+      throw error;
     } finally {
       clearTimeout(timer);
     }
   }
 
-  throw lastError ?? new Error(`Request failed for ${url}`);
+  throw new Error(`Request failed for ${url}`);
 }
 
 export function getUpstreamTelemetry() {

@@ -1,12 +1,25 @@
 import assert from 'node:assert/strict';
 
-export async function waitForSnapshotExecution({ executionName, expectedImage, readExecution, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now, timeoutMs = 10 * 60000, onAttempt = () => {} }) {
-  assert.match(executionName, /^[a-z0-9-]+$/); assert.ok(expectedImage);
+export function findDeploymentExecution(runs, expectedImage, deployedAt) {
+  return runs.find(run => Date.parse(run.startTime) >= deployedAt
+    && run.images?.length && run.images.every(image => image === expectedImage))?.name;
+}
+
+export async function waitForSnapshotExecution({ executionName, findExecution, expectedImage, readExecution, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now, timeoutMs = (findExecution ? 45 : 10) * 60000, onAttempt = () => {} }) {
+  assert.ok(expectedImage);
+  if (!findExecution) assert.match(executionName, /^[a-z0-9-]+$/);
   const deadline = now() + timeoutMs;
   while (true) {
     let execution;
-    try { execution = await readExecution(executionName); }
-    catch (error) {
+    try {
+      if (!executionName) executionName = await findExecution();
+      if (executionName) {
+        assert.match(executionName, /^[a-z0-9-]+$/);
+        execution = await readExecution(executionName);
+      } else {
+        onAttempt({ state: 'waiting-for-scheduled-execution' });
+      }
+    } catch (error) {
       onAttempt({ name: executionName, state: 'observation-error', error: error.message });
       if (/AuthorizationFailed|Forbidden|\b(401|403)\b/.test(error.message)) throw error;
     }
@@ -21,6 +34,6 @@ export async function waitForSnapshotExecution({ executionName, expectedImage, r
       if (['Failed', 'Stopped', 'Canceled', 'Cancelled'].includes(execution.status)) throw new Error(`Snapshot execution ${executionName}: ${execution.status}`);
     }
     assert.ok(now() < deadline, `Timed out observing ${executionName}; it may still be running. Inspect this execution before starting another.`);
-    await sleep(10000);
+    await sleep(executionName ? 10000 : 30000);
   }
 }
