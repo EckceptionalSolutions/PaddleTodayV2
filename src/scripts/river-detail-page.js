@@ -2810,7 +2810,7 @@ function renderDecisionSummary(result) {
   if (result.winter) {
     const winter = result.winter;
     const evidence = document.createElement('p');
-    evidence.textContent = [winter.reason, winter.evidenceAt && 'Observed ' + new Date(winter.evidenceAt).toLocaleString()].filter(Boolean).join(' ');
+    evidence.textContent = [winter.reason, winter.source && !winter.source.startsWith('https://') && winter.source, winter.evidenceAt && 'Observed ' + new Date(winter.evidenceAt).toLocaleString()].filter(Boolean).join(' ');
     summary.replaceChildren(evidence);
     if (winter.source?.startsWith('https://')) {
       const link = document.createElement('a');

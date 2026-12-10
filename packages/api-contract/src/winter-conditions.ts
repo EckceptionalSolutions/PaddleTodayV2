@@ -11,6 +11,8 @@ export interface WinterTripEvidence {
 }
 
 export interface WinterNotice {
+  /** An official closure stays in force through its end or until reviewed as reopened. */
+  kind?: 'ice' | 'closure';
   location: string;
   sourceUrl: string;
   effectiveAt: string;
@@ -25,11 +27,18 @@ export interface WinterNotice {
 export interface WinterWindow { start: number; end: number }
 export interface WinterAssessment {
   reason: string;
-  code: 'ice' | 'water' | 'air' | 'cold-water' | 'possible-ice' | 'stale-water' | 'coverage' | 'past';
+  code: 'ice' | 'closure' | 'water' | 'air' | 'cold-water' | 'possible-ice' | 'stale-water' | 'coverage' | 'past';
   cap: 49 | 74;
+  /** Excluded from default suggestions and favorable alerts. */
   exclude: boolean;
+  /** Only a reviewed cold-water reading with all other checks clear can opt in. */
+  allowColdWaterTrip?: true;
   source?: string;
   evidenceAt?: string;
+}
+
+export function winterSuggestionAllowed(winter?: WinterAssessment | null, includeColdWaterTrips = false) {
+  return !winter?.exclude || (includeColdWaterTrips && winter.allowColdWaterTrip === true);
 }
 
 const localHours = new Map<string, Intl.DateTimeFormat>();
@@ -95,6 +104,10 @@ export function assessWinterConditions(input: {
   for (const notice of input.notices) {
     if (!notice.routes.includes(input.slug) || (notice.accessIds && !notice.accessIds.some(id => input.accessIds.includes(id)))) continue;
     if (Date.parse(notice.effectiveAt) >= window.end || (notice.endsAt && Date.parse(notice.endsAt) <= window.start)) continue;
+    if (notice.kind === 'closure') {
+      return { code: 'closure', cap: 49, exclude: true, reason: 'Official closure at ' + notice.location + '.',
+        source: notice.sourceUrl, evidenceAt: notice.effectiveAt };
+    }
     if (!notice.reviewAt || Date.parse(notice.reviewAt) > Math.max(window.start, Date.parse(notice.effectiveAt))) {
       return { code: 'ice', cap: 49, exclude: true, reason: 'Ice blocks ' + notice.location + '.', source: notice.sourceUrl, evidenceAt: notice.effectiveAt };
     }
@@ -103,29 +116,49 @@ export function assessWinterConditions(input: {
   const status = winterWaterStatus(water, input.representative, now, window.end);
   const value = water?.waterTempF;
   const evidence = { evidenceAt: water?.waterTempObservedAt ?? undefined, source: water?.waterTempSource ?? undefined };
-  if (status === 'fresh' && value != null && value < 60) {
-    return { code: 'water', cap: 49, exclude: true, reason: 'Water measured ' + formatTemperature(value, 60) + '. Cold-shock risk.', ...evidence };
-  }
   const air = winterAirCoverage(input.forecastFresh ? input.weather : null, window);
-  if (air.minimum <= 32) return { code: 'air', cap: 49, exclude: true, reason: 'Air forecast to reach ' + formatTemperature(air.minimum, 33) + ' during the trip.' };
   const observed = Date.parse(input.weather?.stationTemperature?.time ?? '');
-  const freezingObservation = (input.weather?.stationTemperature?.value ?? Infinity) <= 32 && observed <= now;
-  if (freezingObservation && observed >= Math.floor(window.start / HOUR) * HOUR && observed < window.end && window.start <= now && now < window.end && now - observed <= HOUR) {
-    return { code: 'air', cap: 49, exclude: true, reason: 'Freezing air observed during the trip window.', evidenceAt: input.weather?.stationTemperature?.time };
-  }
-  if (possibleIce) return possibleIce;
+  const freezingObservation = (input.weather?.stationTemperature?.value ?? Infinity) <= 32 && observed <= now
+    && observed >= Math.floor(window.start / HOUR) * HOUR && observed < window.end
+    && window.start <= now && now < window.end && now - observed <= HOUR;
+  const airWarning = air.minimum <= 32
+    ? 'Freezing air during the trip. Forecast low ' + formatTemperature(air.minimum, 33) + '.'
+    : freezingObservation ? 'Freezing air observed during the trip window.' : '';
   const iceTime = Date.parse(input.iceObservedAt ?? '');
   const freezeTime = Date.parse(input.weather?.lastObservedFreezeAt ?? '');
-  if ((iceTime <= now && window.end - iceTime <= DAY) || (status !== 'fresh' && freezeTime <= now && window.start - freezeTime <= 2 * DAY)) {
-    return { code: 'possible-ice', cap: 74, exclude: true, reason: 'Possible ice. Check the channel and both access points before launch.' };
+  if (!possibleIce && ((iceTime <= now && window.end - iceTime <= DAY)
+    || (status !== 'fresh' && freezeTime <= now && window.start - freezeTime <= 2 * DAY))) {
+    possibleIce = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Possible ice. Check the channel and both access points before launch.' };
   }
-  if (status === 'stale' && value != null && value < 65) return {
-    code: 'stale-water', cap: 74, exclude: true, reason: 'Last measured ' + formatTemperature(value, 65) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.', ...evidence,
-  };
-  if (status === 'fresh' && value != null && value < 65) return {
-    code: 'cold-water', cap: 74, exclude: !air.complete, reason: 'Water measured ' + formatTemperature(value, 65) + '. Wear a life jacket and a wetsuit or drysuit appropriate for immersion.' + (air.complete ? '' : ' Verify the incomplete air forecast.'), ...evidence,
-  };
-  if (!air.complete) return { code: 'coverage', cap: 74, exclude: true, reason: 'Trip-window air forecast incomplete. Verify temperatures before launch.' };
+
+  const warnings: string[] = [];
+  let waterCode: WinterAssessment['code'] | undefined;
+  const freshWater = status === 'fresh' && value != null;
+  const cold = freshWater && value < 60;
+  // Product threshold for proactive picks. The observation alone never closes a reach.
+  const severe = cold && value <= 40;
+  if (freshWater && value < 65) {
+    waterCode = cold ? 'water' : 'cold-water';
+    const label = severe ? 'Severe cold-water exposure' : cold ? 'Cold-water exposure' : 'Cold water';
+    const temperature = cold && !severe && Number(value.toFixed(1)) === 40
+      ? 'above 40°F' : formatTemperature(value, cold ? 60 : 65);
+    warnings.push(label + ' · ' + temperature + '.'
+      + (cold ? ' A capsize can cause cold shock.' : '') + ' Wear immersion protection appropriate for the water.');
+  } else if (status === 'stale' && value != null && value < 65) {
+    waterCode = 'stale-water';
+    warnings.push('Last measured ' + formatTemperature(value, 65) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.');
+  }
+  if (airWarning) warnings.push(airWarning);
+  if ((airWarning || possibleIce) && !freshWater) warnings.push('Current water temperature unknown.');
+  if (!air.complete) warnings.push('Trip-window air forecast incomplete. Verify temperatures before launch.');
+  if (possibleIce) return { ...possibleIce, reason: [possibleIce.reason, ...warnings].join(' ') };
+  const code = waterCode ?? (airWarning ? 'air' : !air.complete ? 'coverage' : null);
+  if (code) {
+    const unresolved = !air.complete || waterCode === 'stale-water' || Boolean(airWarning && !freshWater);
+    return { code, cap: 74, exclude: cold || unresolved, reason: warnings.join(' '),
+      ...(cold && !severe && !unresolved && { allowColdWaterTrip: true }),
+      ...(waterCode ? evidence : freezingObservation ? { evidenceAt: input.weather?.stationTemperature?.time } : {}) };
+  }
   return null;
 }
 

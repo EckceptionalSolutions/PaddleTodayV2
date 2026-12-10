@@ -110,7 +110,7 @@ export async function fetchUsgsWinterEvidence(source: RiverGaugeSource) {
   const code = source.metric === 'discharge_cfs' ? '00060' : '00065';
   const flagged = data.iceTime?.[code];
   const latest = data[code]?.observedAt;
-  return { water: data.water, iceObservedAt: flagged && (!latest || flagged >= latest) ? flagged : undefined };
+  return { water: data.water && { ...data.water, waterTempSource: source.detailUrl ?? data.water.waterTempSource }, iceObservedAt: flagged && (!latest || flagged >= latest) ? flagged : undefined };
 }
 
 export async function fetchUsgsGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {

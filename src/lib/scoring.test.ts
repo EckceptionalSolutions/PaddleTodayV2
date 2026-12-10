@@ -1488,10 +1488,10 @@ describe('winter policy through route scoring', () => {
   const measured = { waterTempF: 48, waterTempObservedAt: now.toISOString(), waterTempSource: 'Test station' };
   it('caps the score and readiness when flow is ideal, including without flow or weather', () => {
     const result = scoreRiverCondition({ ...input, independentWater: measured });
-    expect(result).toMatchObject({ rating: 'No-go', readiness: { status: 'skip' }, winter: { code: 'water' }, scoreBreakdown: { finalScore: result.score } });
+    expect(result).toMatchObject({ rating: 'Fair', readiness: { status: 'verify' }, winter: { code: 'water', allowColdWaterTrip: true }, scoreBreakdown: { finalScore: result.score } });
     expect(result.explanation).toContain('48°F');
     const missing = scoreRiverCondition({ ...input, gauge: null, weather: null, independentWater: measured });
-    expect(missing).toMatchObject({ rating: 'No-go', readiness: { status: 'withheld' }, winter: { code: 'water' } });
+    expect(missing).toMatchObject({ readiness: { status: 'withheld' }, winter: { code: 'water', exclude: true } });
     expect(scoreRiverCondition({ ...input, independentIce: now.toISOString() }).winter?.code).toBe('possible-ice');
     expect(scoreRiverCondition({ ...input, winterPolicy: false, independentWater: measured }).winter).toBeUndefined();
   });
