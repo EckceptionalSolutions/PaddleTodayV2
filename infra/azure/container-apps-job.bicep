@@ -30,6 +30,9 @@ param snapshotContainerSasUrl string
 @description('USGS Water Data API key dedicated to the twice-hourly scoring worker.')
 param usgsApiKey string
 
+@description('Routes using winter conditions. Use * for all routes or an empty value to disable.')
+param winterConditionsRoutes string = ''
+
 @description('Blob prefix used by the snapshot worker and API.')
 param snapshotBlobPrefix string = 'river-snapshots'
 
@@ -110,6 +113,10 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
             memory: memory
           }
           env: [
+            {
+              name: 'WINTER_CONDITIONS_ROUTES'
+              value: winterConditionsRoutes
+            }
             {
               name: 'RIVER_SNAPSHOT_CONTAINER_SAS_URL'
               secretRef: 'snapshot-container-sas-url'
