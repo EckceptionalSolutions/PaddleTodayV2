@@ -34,7 +34,7 @@ npm test --workspace @paddletoday/mobile -- incoming-route-link.test.ts
 
 For the guest web check, start a local server with `PUBLIC_FEATURE_WEB_ACCOUNT_EXPERIENCE=0`. Open the Saco River Fryeburg–Brownfield route, expand **Plan this paddle**, enter launch and take-out times, and save the plan. Open `/trips/` in the same browser, select the saved plan, and verify that both times persist. The [guest browser suite](../tests/visual/guest-trip-planning.spec.ts) still waits for the retired `data-plan-account` control in its shared setup. Use the visible disclosure for the rehearsal until that suite is updated.
 
-For signed-in browser coverage, run this in a fresh PowerShell terminal from the repo root. The values configure a local-only Firebase fixture.
+For signed-in browser coverage, run this in a fresh PowerShell terminal from the repo root. The values configure a local-only Firebase fixture. Disable the Astro dev toolbar for this checkout so it cannot intercept a click on the Undo control.
 
 ```powershell
 $env:PUBLIC_FEATURE_WEB_ACCOUNT_EXPERIENCE = '1'
@@ -42,6 +42,7 @@ $env:PUBLIC_FIREBASE_API_KEY = 'account-ux-test-key'
 $env:PUBLIC_FIREBASE_PROJECT_ID = 'account-ux-test'
 $env:PUBLIC_FIREBASE_AUTH_DOMAIN = 'account-ux-test.firebaseapp.com'
 $env:PUBLIC_FIREBASE_APP_ID = '1:123456789012:web:fixture'
+npx.cmd astro preferences disable devToolbar
 node scripts/dev-web.mjs 4437
 ```
 
@@ -53,7 +54,7 @@ $env:PADDLETODAY_TEST_AUTH = '1'
 npx.cmd playwright test tests/visual/account-hardening.spec.ts tests/visual/trip-coordination.spec.ts tests/visual/saved-routes-account.spec.ts --project=desktop-chromium --workers=1
 ```
 
-Close the fixture terminals after testing. Run `npm run verify` with the intended Firebase settings to test and build the actual candidate. Inspect the resulting assets for accidental fixture credentials before publication.
+Close the fixture terminals after testing. Run `npx astro preferences enable devToolbar` to restore the toolbar if you use it. Run `npm run verify` with the intended Firebase settings to test and build the actual candidate. Inspect the resulting assets for accidental fixture credentials before publication.
 
 ## Rehearse on the candidate
 
