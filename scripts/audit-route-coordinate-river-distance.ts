@@ -4,6 +4,7 @@ import { endpointSnappedRiverNetwork } from '@paddletoday/geo';
 import { listAllRiversForAudit, listRivers } from '../src/lib/rivers';
 import { riverTripDetails } from '../src/data/river-trip-details';
 import type { River, RiverAccessPoint } from '../src/lib/types';
+import { distanceFeet, distanceMiles, FEET_PER_MILE, radians } from './lib/geo-distance';
 import { accessNamesAgree } from './lib/access-name-match';
 import { officialAccessControlMatchesRoute } from './lib/official-access-control-match';
 import { isAccessPointForQualityAudit } from './lib/access-point-audit-role';
@@ -147,8 +148,6 @@ const officialMapControlsPath = path.join(root, 'src', 'data', 'route-access-off
 const nhdFlowlineQueryUrl = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query';
 const nhdWaterbodyQueryUrl = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12/query';
 const nhdAreaQueryUrl = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/9/query';
-const feetPerMile = 5280;
-const earthRadiusMiles = 3958.8;
 
 // Some published paddling reaches intentionally end on a named tributary,
 // branch, confluence, or access channel. Keep these explicit so a strict
@@ -616,29 +615,13 @@ function buildNhdQuery(bounds: ReturnType<typeof routeBounds>, where: string, qu
   return `${queryUrl}?${params.toString()}`;
 }
 
-function degreesToRadians(value: number) {
-  return (value * Math.PI) / 180;
-}
-
-function distanceMiles(left: { latitude: number; longitude: number }, right: { latitude: number; longitude: number }) {
-  const deltaLat = degreesToRadians(right.latitude - left.latitude);
-  const deltaLon = degreesToRadians(right.longitude - left.longitude);
-  const leftLat = degreesToRadians(left.latitude);
-  const rightLat = degreesToRadians(right.latitude);
-  const haversine =
-    Math.sin(deltaLat / 2) ** 2 +
-    Math.cos(leftLat) * Math.cos(rightLat) * Math.sin(deltaLon / 2) ** 2;
-
-  return 2 * earthRadiusMiles * Math.asin(Math.sqrt(haversine));
-}
-
 function projectPointToSegment(
   point: LocatedAccessPoint,
   start: { latitude: number; longitude: number },
   end: { latitude: number; longitude: number },
 ) {
   const latitudeScale = 69;
-  const longitudeScale = Math.cos(degreesToRadians(point.latitude)) * 69.172;
+  const longitudeScale = Math.cos(radians(point.latitude)) * 69.172;
 
   const px = point.longitude * longitudeScale;
   const py = point.latitude * latitudeScale;
@@ -684,7 +667,7 @@ function featureNearestPoint(point: LocatedAccessPoint, feature: ArcGisFeature) 
         { longitude: start[0], latitude: start[1] },
         { longitude: end[0], latitude: end[1] },
       );
-      const distanceFeet = projected.distanceMiles * feetPerMile;
+      const distanceFeet = projected.distanceMiles * FEET_PER_MILE;
       if (!best || distanceFeet < best.distanceFeet) {
         best = {
           distanceFeet,
@@ -726,7 +709,7 @@ function waterbodyNearestPoint(point: LocatedAccessPoint, feature: ArcGisFeature
       const projected = projectPointToSegment(point,
         { longitude: start[0], latitude: start[1] },
         { longitude: end[0], latitude: end[1] });
-      const candidate = { distanceFeet: projected.distanceMiles * feetPerMile, latitude: projected.latitude, longitude: projected.longitude };
+      const candidate = { distanceFeet: projected.distanceMiles * FEET_PER_MILE, latitude: projected.latitude, longitude: projected.longitude };
       if (!best || candidate.distanceFeet < best.distanceFeet) best = candidate;
     }
   }
@@ -797,7 +780,7 @@ function areaAnchorFor(point: LocatedAccessPoint, state: string, controls: AreaA
   return controls.find((control) => control.state === state
     && (accessNamesAgree(point.name, control.name)
       || control.aliases.some((alias) => accessNamesAgree(point.name, alias)))
-      && distanceMiles(point, control) * feetPerMile <= Math.max(25, control.uncertaintyFeet));
+      && distanceFeet(point, control) <= Math.max(25, control.uncertaintyFeet));
 }
 
 function controlWaterbodyMatchesRoute(controlWaterbody: string, routeWaterbody: string) {
@@ -826,7 +809,7 @@ function nearestOfficialAccessControl<T extends OfficialWaterEntryControl>(
         && (routeWaterbodyAgrees || connectedRouteWaterbodyAgrees)
         && (accessNamesAgree(point.name, control.name)
           || control.aliases.some((alias) => accessNamesAgree(point.name, alias)))
-        && distanceMiles(point, control) * feetPerMile <= Math.max(25, control.uncertaintyFeet);
+        && distanceFeet(point, control) <= Math.max(25, control.uncertaintyFeet);
     })
     .sort((left, right) => distanceMiles(point, left) - distanceMiles(point, right))[0];
 }
@@ -966,7 +949,7 @@ function connectedRouteTrace(route: River, putIn: LocatedAccessPoint, takeOut: L
   const trace = endpointSnappedRiverNetwork(
     lines,
     [putIn, takeOut],
-    { maxSnapDistanceMiles: 500 / feetPerMile },
+    { maxSnapDistanceMiles: 500 / FEET_PER_MILE },
   );
   const includesNamedRoute = trace?.sourceLineIndexes.some((lineIndex) =>
     waterwayNameMatchesRoute(route.id, route.name, lines[lineIndex]?.name ?? null, additionalAlternates),
