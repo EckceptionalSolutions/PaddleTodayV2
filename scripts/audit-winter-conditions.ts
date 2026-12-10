@@ -94,5 +94,8 @@ for (const item of board.rivers) {
     oldScore: current.score, newScore: candidate.score, oldRating: current.rating, newRating: candidate.rating, reason, directRating });
 }
 const report = { generatedAt: board.generatedAt, catalogScored: listScoredRivers().length, boardCount: board.rivers.length, matched: rows.length, counts, rows };
-writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
+// Keep each reach on one line so changes are reviewable across full-catalog reruns.
+const summary = JSON.stringify({ ...report, rows: undefined }, null, 2);
+const rowLines = rows.map(row => '    ' + JSON.stringify(row));
+writeFileSync(output, summary.slice(0, -2) + ',\n  "rows": [\n' + rowLines.join(',\n') + '\n  ]\n}\n');
 console.log(JSON.stringify({ ...report, rows: undefined }, null, 2));
