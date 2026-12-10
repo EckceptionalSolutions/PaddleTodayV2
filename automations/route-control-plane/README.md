@@ -60,7 +60,7 @@ python -m venv automations/route-control-plane/runner/.venv
 automations/route-control-plane/runner/.venv/Scripts/python.exe -m pip install -r automations/route-control-plane/runner/requirements.txt
 ```
 
-Scheduling is intentionally disabled until at least one manual run completes end to end. This prevents a scheduler from creating unattended work before state targeting, completion reporting, and cancellation have been proven on real route work.
+The local dashboard starts work on demand. For the separate scheduled heartbeat, route worker and paused state jobs, see the [operations orchestrator runbook](../../docs/operations/orchestrator-runbook.md).
 
 Preview the next assignment without consuming it:
 
@@ -105,14 +105,4 @@ Claims and outcomes are retained in `state.json`. Completion reports are also co
 - `no_change`: bounded research found nothing new; requires a precise retry condition.
 - `invalidated`: new evidence rejects or deprecates a candidate.
 
-## Migration strategy
-
-Do not delete all state automations immediately.
-
-1. Keep them paused as reference during the pilot.
-2. Run the controller manually for several claims.
-3. Compare its work orders and results with the corresponding state prompts.
-4. Move any missing state-specific rule into `state-profiles.json` or the state memory.
-5. Only then replace the paused state jobs with one scheduled controller worker.
-
-This makes specialization testable and reusable instead of relying on prompt duplication.
+The [original controller design](../../docs/archive/2026-07/route-automation-control-plane.md) records the scheduling rationale and pilot criteria.
