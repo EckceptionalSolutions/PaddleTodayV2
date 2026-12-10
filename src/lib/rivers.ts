@@ -117,6 +117,22 @@ export function getRiversByRiverId(riverId: string): River[] {
   return [...(getRouteIndexes().routesByRiverId.get(riverId) ?? [])];
 }
 
+export function findNearestRouteOnAnotherRiver(river: River, radiusMiles: number) {
+  // A degree of latitude spans slightly more than 69 miles on our distance model.
+  // This conservative bound includes boundary ties and candidates across state lines.
+  const maxLatitudeDifference = radiusMiles / 69;
+  let nearest: { route: River; distanceMiles: number } | null = null;
+  for (const candidate of getRouteIndexes().routes) {
+    if (candidate.slug === river.slug || candidate.riverId === river.riverId) continue;
+    if (Math.abs(candidate.latitude - river.latitude) > maxLatitudeDifference) continue;
+    const miles = distanceMiles(river.latitude, river.longitude, candidate.latitude, candidate.longitude);
+    if (miles <= radiusMiles && (nearest === null || miles < nearest.distanceMiles)) {
+      nearest = { route: candidate, distanceMiles: miles };
+    }
+  }
+  return nearest;
+}
+
 export function listRiverGroups(): RiverGroup[] {
   return [...getRouteIndexes().riverGroups];
 }
