@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /alerts/unsubscribe/
+Disallow: /api/rivers/*/trip.gpx
 
 Sitemap: https://paddletoday.com/sitemap-index.xml
