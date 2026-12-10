@@ -98,6 +98,15 @@ it.skipIf(process.env.PADDLETODAY_TEST_LIVE_PLANNER !== '1')('interprets a free-
   expect(followUp).toMatchObject({ question: null, settings: { day: 'Saturday', easyOnly: true, noShuttle: false, hours: 3 } });
 }, 30_000);
 
+it('changes cold-water discovery only on the paddler’s explicit trip request', async () => {
+  const optedIn = (await post({ ...turn, message: 'Include cold-water trips' })).body.action.settings;
+  expect(optedIn.includeColdWaterTrips).toBe(true);
+  expect((await post({ ...turn, settings: optedIn, message: 'Exclude cold-water trips' })).body.action.settings.includeColdWaterTrips).toBe(false);
+  provider([call('find_day_trips', { ...settings, includeColdWaterTrips: true })]);
+  expect((await post(turn)).body.action.settings.includeColdWaterTrips).toBeUndefined();
+  expect((await post({ ...turn, settings: optedIn })).body.action.settings.includeColdWaterTrips).toBe(true);
+});
+
 it('asks a typed clarification and discloses only planning context to the provider', async () => {
   const upstream = provider([call('clarify_day_trip', { question: 'shuttle', settings })]);
   expect(await post({ ...turn, latitude: 45, tripNotes: 'private-marker' })).toMatchObject({

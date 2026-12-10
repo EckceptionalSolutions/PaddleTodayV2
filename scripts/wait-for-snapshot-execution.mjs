@@ -6,7 +6,8 @@ import { findDeploymentExecution, waitForSnapshotExecution } from './lib/snapsho
 
 const job = process.env.AZURE_CONTAINER_APPS_JOB, group = process.env.AZURE_RESOURCE_GROUP;
 for (const value of [job, group]) assert.match(value, /^[a-z0-9-]+$/);
-const expectedImage = `${process.env.AZURE_CONTAINER_REGISTRY}.azurecr.io/${process.env.IMAGE_NAME}:${process.env.SOURCE_REVISION}`;
+const expectedImage = process.env.SNAPSHOT_IMAGE;
+assert.match(expectedImage, /^ghcr\.io\/eckceptionalsolutions\/paddletoday-worker@sha256:[a-f0-9]{64}$/);
 const deploymentStart = Date.parse(process.env.SNAPSHOT_DEPLOYMENT_START);
 assert.ok(Number.isFinite(deploymentStart), 'Missing worker deployment start time');
 const query = '{name:name,status:properties.status,startTime:properties.startTime,endTime:properties.endTime,images:properties.template.containers[].image}';

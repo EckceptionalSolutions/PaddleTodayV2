@@ -26,10 +26,11 @@ Resources are defined in:
 - `infra/azure/snapshot-worker/Dockerfile`
 - `.github/workflows/azure-container-apps-snapshot-worker.yml`
 
-The deployment uses an existing Azure Container Registry selected by
-`AZURE_CONTAINER_REGISTRY` and `AZURE_CONTAINER_REGISTRY_RESOURCE_GROUP`.
-The worker runs in the `paddletoday-jobs` environment with Log Analytics.
-The `paddletoday-river-snapshots` job pulls its image using its managed identity.
+The worker runs in the `paddletoday-jobs` Azure environment with Log Analytics.
+The deployment publishes the worker image to GitHub Container Registry and
+configures Azure to pull the selected digest with a read-only package credential.
+See [deployment checks and CI recovery](operations/deployment-workflow.md#fail-early-in-ci)
+for registry setup and rollback.
 
 The same deployment creates an Azure Monitor log-search alert and action
 group. It evaluates terminal job executions every 15 minutes and emails the
@@ -41,9 +42,9 @@ override the default `hello@paddletoday.com` recipient.
 ## Deployment
 
 Pushes to `main` that affect the worker, source, dependencies, or Bicep
-definition run the deployment workflow. It provisions the platform, builds a
-commit-pinned image with Azure Container Registry, deploys the job, and starts
-one verification execution.
+definition run the deployment workflow. It provisions the platform, publishes or reuses
+the selected commit image, deploys its digest, and verifies a successful
+execution with that image.
 
 The worker currently receives the existing
 `RIVER_SNAPSHOT_CONTAINER_SAS_URL` through a Container Apps secret. The next

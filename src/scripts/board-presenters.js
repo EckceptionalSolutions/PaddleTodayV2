@@ -154,6 +154,7 @@ export function recommendationSummaryText(item, nearbyReady, candidates = []) {
   if (isCurrentCallUnavailable(item?.cardRoute)) {
     return item.cardRoute.readiness?.reason || 'Current conditions are unavailable. Verify the latest readings before launching.';
   }
+  if (item?.cardRoute?.winter) return item.cardRoute.winter.reason;
   const summary = summaryParts(cardSummary(item));
   const mainParts = typeof summary.main === 'string'
     ? summary.main

@@ -7,6 +7,7 @@ export interface DayTripRequest {
   driveMinutes: number;
   noShuttle: boolean;
   easyOnly: boolean;
+  includeColdWaterTrips?: boolean;
 }
 
 export const plannerQuestions = ['shuttle', 'day', 'paddleTime', 'driveTime', 'startingPoint', 'unsupported'] as const;
@@ -55,7 +56,8 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 export function isDayTripRequest(value: unknown): value is DayTripRequest {
-  return record(value) && Object.keys(value).length === 5 && plannerDays.some(day => day === value.day)
+  return record(value) && Object.keys(value).every(key => ['day', 'hours', 'driveMinutes', 'noShuttle', 'easyOnly', 'includeColdWaterTrips'].includes(key))
+    && (value.includeColdWaterTrips === undefined || typeof value.includeColdWaterTrips === 'boolean') && plannerDays.some(day => day === value.day)
     && typeof value.hours === 'number' && value.hours > 0 && value.hours <= 8
     && typeof value.driveMinutes === 'number' && Number.isInteger(value.driveMinutes) && value.driveMinutes >= 1 && value.driveMinutes <= 120
     && typeof value.noShuttle === 'boolean' && typeof value.easyOnly === 'boolean';
@@ -122,6 +124,8 @@ export function refineDayTrip(input: string, current: DayTripRequest, askShuttle
     const paddle = /^(?:up to |at most )?(\d+(?:\.\d+)?)\s*(?:hr|hour)s?(?: on the water| of paddling| paddle)?$/.exec(part);
     const drive = /^(?:up to |at most )?(?:a )?(\d+)\s*[- ]?(?:min|minute)s?\s+(?:drive|away)$/.exec(part);
     if (day) next.day = day;
+    else if (part === 'include cold-water trips') next.includeColdWaterTrips = true;
+    else if (part === 'exclude cold-water trips') next.includeColdWaterTrips = false;
     else if (paddle && +paddle[1] > 0 && +paddle[1] <= 8) next.hours = Number(paddle[1]);
     else if (drive && +drive[1] > 0 && +drive[1] <= 120) next.driveMinutes = Number(drive[1]);
     else if (/^(?:easy routes only|easy only|beginner friendly)$/.test(part)) next.easyOnly = true;

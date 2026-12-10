@@ -920,6 +920,7 @@ export default function RiverDetailScreen() {
                   />
                   {detail.winter && !weatherView.reference ? <View style={styles.weatherDecisionPanel}>
                     <Text style={styles.weatherDecisionTitle}>{detail.winter.reason}</Text>
+                    {detail.winter.source && !detail.winter.source.startsWith('https://') ? <Text style={styles.weatherDecisionText}>{detail.winter.source}</Text> : null}
                     {detail.winter.evidenceAt ? <Text style={styles.weatherDecisionText}>Observed {new Date(detail.winter.evidenceAt).toLocaleString()}</Text> : null}
                     {detail.winter.source?.startsWith('https://') ? <AppButton label="View source report" variant="secondary" onPress={() => void openExternalUrl(detail.winter!.source!)} /> : null}
                   </View> : <WeatherDecisionCard view={weatherView} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />}
