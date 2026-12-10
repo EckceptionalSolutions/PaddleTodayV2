@@ -1,6 +1,6 @@
 # Mobile account service setup
 
-This is an operational checklist for the account API and native authentication foundation. The mobile sign-in screen and device-triggered backup/sync are implemented. Production storage access and Firebase Admin credentials are configured, and the account API is deployed. Keep customer sign-up gated until provider setup and physical-device release checks are complete.
+Use this guide to configure native authentication and private account storage. For website flags, release evidence and the two-account device checks, see [Account and trip releases](trip-features-release-setup.md). The [September sync design](archive/2026-09/mobile-accounts-backup-sync-plan.md) records the original backup, conflict and recovery requirements.
 
 ## Backend settings
 
@@ -9,9 +9,7 @@ Configure these on the Node API service, separately for development, preview, an
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: server-only JSON credentials from the Firebase project used by the mobile app. Restrict the service account to Firebase Authentication administration. Store it in the hosting provider's secret store.
 - `ACCOUNT_DATA_CONTAINER_SAS_URL`: a dedicated private Azure Blob container SAS that can read, create, update, and delete blobs. Use HTTPS and store it only in the backend secret store; never put it in mobile app configuration or logs.
 
-Production runs on Azure App Service `paddletodayapi`. The private `account-data` container is in the existing `paddletoday` storage account in Central US. `ACCOUNT_DATA_CONTAINER_SAS_URL` is configured in App Service with HTTPS-only access and read/create/write/delete permissions; its current SAS expires at **2026-12-22 11:29:59 UTC**. Rotate it before expiry. `FIREBASE_SERVICE_ACCOUNT_JSON` is configured; its project ID was checked against `paddletoday-9933a`, and the App Service is running. On 2026-09-24, an unauthenticated `GET https://paddletoday.com/api/account` returned HTTP 401 `authentication_required`, confirming the account route is deployed and rejects requests without a Firebase ID token. In Azure Portal, open **App Services > paddletodayapi > Settings > Environment variables > App settings** to manage backend settings.
-
-The six App Service container SAS settings (`ACCOUNT_DATA_CONTAINER_SAS_URL`, `RIVER_ALERTS_CONTAINER_SAS_URL`, `RIVER_SNAPSHOT_CONTAINER_SAS_URL`, `ROUTE_AUDITS_CONTAINER_SAS_URL`, `ROUTE_CONTRIBUTIONS_CONTAINER_SAS_URL`, and `ROUTE_REQUESTS_CONTAINER_SAS_URL`) have been reissued with storage account Key 2; none uses a stored access policy. The account-data SAS is scoped to `account-data` with `rcwd` permissions and expires 2026-12-22 11:29:59 UTC. The other five retain their existing container scopes and `racwdl` permissions and expire between 2027-07-22 10:26:14 and 10:27:06 UTC. Storage account Key 1 was regenerated on 2026-09-24, invalidating its old SAS tokens. The App Service remains running with the Key 2 replacements.
+The September 24, 2026 deployment record identified App Service `paddletodayapi` and the private `account-data` container in Central US. Its account-data SAS was scoped to `rcwd` and issued with an expiry of **December 22, 2026 at 11:29:59 UTC**. Check the current expiry in the App Service settings and rotate before it expires. The rotation used storage account Key 2 for six container SAS settings and regenerated Key 1. The five non-account replacements had July 22, 2027 expiries.
 
 The dedicated `paddletoday-api-auth@paddletoday-9933a.iam.gserviceaccount.com` service account has the **Firebase Authentication Admin** role (`roles/firebaseauth.admin`), and its JSON key is configured in Azure's `FIREBASE_SERVICE_ACCOUNT_JSON` app setting. Keep the key only in Azure's secret-backed app settings; do not put it in GitHub Actions secrets, the repository, EAS, or chat. Delete the downloaded local key file after confirming the service is working, and rotate the Firebase key according to your chosen policy.
 
@@ -47,9 +45,7 @@ The Firebase Web API key used by native Firebase configuration is an app identif
 
 ## Mobile build settings
 
-Set `EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED=1` to expose account sign-in and sync in development or preview builds. Production intentionally leaves this unset until provider setup and physical-device release checks are complete. Add Firebase native configuration before creating the build. Expo Go cannot exercise native Google or Firebase Auth flows.
-
-Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_FIREBASE_AUTH_LINK_DOMAIN` for the native build. Google sign-in is enabled on Android and on development/preview iOS builds; the current iOS Firebase plist contains the `com.paddletoday.mobile` Google client ID and reversed client ID. Production account sign-in remains gated until the launch checks and physical-device QA are complete. Facebook variables are not required while Facebook is deferred. Never put Firebase Admin credentials in `EXPO_PUBLIC_*` variables or the mobile bundle.
+The checked-in [EAS build profiles](../apps/mobile/eas.json) enable native account sign-in in development, preview and production. Check the selected profile for Google sign-in on iOS and the Firebase email-link domain. Follow [Firebase setup](mobile-firebase-setup.md) to register signing identities and verify both sign-in paths on the intended build. Expo Go cannot exercise these native flows. Keep Firebase Admin credentials out of the mobile bundle.
 
 Create fresh iOS and Android development builds after changing native plugins, entitlements, URL schemes, associated domains, or Facebook configuration. Expo hot reload does not apply native changes.
 
