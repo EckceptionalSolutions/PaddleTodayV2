@@ -1,5 +1,7 @@
 # Accounts and trips: clean-release completion plan
 
+Archived September 2026 plan. Use the [account and trip release guide](../../trip-features-release-setup.md) for current behavior, configuration, and verification.
+
 Assessed September 27, 2026 against PR #46. The findings table records the pre-implementation baseline; current progress and remaining release gates follow it.
 
 ## Release decision and scope

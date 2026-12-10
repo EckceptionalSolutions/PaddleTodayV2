@@ -1,6 +1,6 @@
 # Web account usefulness and UX plan
 
-Assessment date: September 29, 2026. Phases 1–4 and phase 5A implemented locally; not deployed. Staging/device/usability rehearsal and release remain. The initial evidence below describes the pre-implementation baseline; implementation notes and the remaining-work assessment record subsequent changes.
+Historical assessment, September 29, 2026. For current rollout status, see the [account and trip release guide](trip-features-release-setup.md). Phases 1–4 and phase 5A implemented locally; not deployed. Staging/device/usability rehearsal and release remain. The initial evidence below describes the pre-implementation baseline; implementation notes and the remaining-work assessment record subsequent changes.
 
 ## Phase 1 implementation
 
@@ -13,7 +13,7 @@ Assessment date: September 29, 2026. Phases 1–4 and phase 5A implemented local
 
 Validation includes the full repository typecheck, a production Astro build, responsive browser checks, and isolated signed-in fixtures. Real Google/email provider interaction and signed native-device rehearsal remain release checks; no production account was changed.
 
-The signed-in browser suite uses fake credentials and intercepted auth/account APIs. To reproduce, start the local build or development server with `PUBLIC_FIREBASE_API_KEY=account-ux-test-key` and `PUBLIC_FIREBASE_PROJECT_ID=account-ux-test`, then run `tests/visual/account-signed-in.spec.ts` with `PADDLETODAY_TEST_AUTH=1` and `PADDLETODAY_BASE_URL` pointing at that server. Never deploy the fixture build. Ordinary builds use the existing configured environment.
+For the signed-in browser fixture setup and commands, see [Run focused checks](trip-features-release-setup.md#run-focused-checks).
 
 ## Recommendation
 
@@ -236,7 +236,7 @@ Calendar export and printable itineraries are candidates after usability feedbac
 - Guest Save and sign in opens a focused sign-in step while retaining the local draft and a return-to-planning path.
 - Trip/log recovery compares differing fields against a freshly fetched server record. Explicit local selections merge into that record; matching fields remain unchanged. The repository atomically replaces the reviewed operation with a new ID and the latest revision/baseline. Failed writes preserve the original conflict; additional queued edits prevent silent replacement. Unavailable records retain download/technical recovery options.
 - Inputs lock during saves/uploads, view transitions receive keyboard focus, and background refresh does not reset conflict-review choices.
-- The staging matrix, candidate procedure, rollback approach, and existing monitoring signals are recorded in `trip-features-release-setup.md`. No deployment, alert configuration, provider sign-in, physical-device check, or usability session was performed.
+- The staging matrix, candidate procedure, rollback approach, and existing monitoring signals are recorded in the [account and trip release guide](trip-features-release-setup.md). No deployment, alert configuration, provider sign-in, physical-device check, or usability session was performed.
 
 Validation: full project typecheck passed; 25 api-client tests and the recovery helper test passed; 21 desktop regression journeys and 15 hardening checks across desktop/Android/iPhone-sized Chromium passed. The first hardening run revealed a test that reloaded before the asynchronous Back save finished; it now waits for the visible Resume editing confirmation. Production build passed. Real staging URL and test devices/accounts remain required for phases 5B–5C.
 

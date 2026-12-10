@@ -1,131 +1,78 @@
-# Trips, paddling logs, and group planning
+# Account and trip release guide
 
-## Web UX release candidate — September 29
+Use this guide to verify a change to guest planning, account-owned trips, shared itineraries, or private paddle logs. Record results against the candidate commit and signed app build before enabling a feature.
 
-Phases 1–4 and the local phase 5 hardening pass are implemented in the workspace. The deployment/configuration statements below are earlier recorded observations, not a fresh verification of the deployed environment. No deployment was performed as part of this UX work.
+## What is available
 
-Web conflict recovery now compares the latest server values with the queued changes. Users select values field by field; replacement of the queued operation is atomic and uses the reviewed server revision/baseline. Additional queued edits prevent replacement rather than being silently removed. Unavailable/deleted records retain their recovery copy. Technical JSON remains an advanced fallback. Native conflict UI is unchanged.
-
-### Release evidence still required
-
-Record candidate commit/build, environment URL, tester, device/browser, time, result, and any defect for each row. Do not put tokens, email action codes, private notes, or account credentials in the evidence.
-
-| Gate | Procedure | Status |
-| --- | --- | --- |
-| Environment | Confirm web Firebase project matches API verification; authorized staging origin; private trip storage; maintenance heartbeat; public account/trip requests require auth. Confirm native preview account flag and compatible installed build. | Pending staging URL/configuration verification |
-| Paddle GPS recording | Start a recording on a signed Android build, verify the ongoing notification and lock-screen recording, pause/resume, finish, and confirm the private track is attached only to the owner's recap. Verify precise-location denial, account switching, app restart, and iPhone background permission flow. Complete Google Play's foreground-service location declaration for the production listing. | Pending native build and store review |
-| Real sign-in | Google; email same browser and another browser; connected providers; guest draft return; invitation return; Saved return. | Pending real accounts |
-| Web/native round trip | Save route and note on web, edit on phone, observe on web; repeat with access/time on a trip; remove a saved route; sign out and switch accounts. | Pending physical devices |
-| Collaboration/privacy | Two accounts join, RSVP and claim a seat; edit itinerary concurrently; review a conflict; private logs/photos remain invisible to the other account; revoke invite/view link. | Local server coverage passed; staging pending |
-| Recovery | Offline edits, reconnect, immediate navigation after a save, browser restart during uploads, concurrent edits during review, removed-member access. Test real phone image formats. | Local browser coverage; device rehearsal pending |
-| Handoff | Scan QR on actual iOS/Android, cold/warm native app, app absent, browser fallback, correct trip after sign-in. | Pending physical devices |
-| Usability | Observe users find a Saturday route, save a trip, invite a friend, reopen on phone, and add a private memory without coaching. Record hesitation and failed steps. | Pending sessions |
-
-### Candidate and rollback procedure
-
-1. Build a focused reviewed change set from the account UX files and their tests; exclude unrelated operations/route work in this shared workspace. Record the current known-good frontend and API artifact IDs before deployment.
-2. Run full typecheck, focused account/trip repository and server tests, and the account navigation/planning/saved-route/coordination/hardening browser suites. Fixture auth builds are local-only; build the actual candidate with intended environment configuration and verify no fixture key appears in assets.
-3. Deploy to the identified staging environment and complete the table above. Do not infer a working native release from Chromium mobile viewport checks. Do not change the production native account flag merely to demonstrate web sync.
-4. Release only after the staged candidate and rollback artifacts are identified. These UX changes require no new storage schema. Roll back the frontend/API artifacts if necessary while retaining durable account/trip data; do not delete storage or reset user accounts to undo a UI release.
-5. Compare existing content-free `[trip-metrics]` request outcomes and queue-age counters before/after release. Check authorization/unavailable/conflict/photo failures and maintenance heartbeat. Confirm deployment alert rules exist; this document does not configure them or start monitoring.
-
-Local fixture browser suite additions: `tests/visual/account-hardening.spec.ts`, `tests/visual/trip-coordination.spec.ts`, `tests/visual/account-signed-in.spec.ts`, and `tests/visual/saved-routes-account.spec.ts`. See `web-account-ux-plan.md` for fixture setup and implementation evidence.
-
-## Earlier implementation and configuration record
-
-### Local account development
-
-`npm run dev` serves the web app. `npm run api:local` starts the account/trip API on port 4322 and reads only `PUBLIC_FIREBASE_PROJECT_ID` from the ignored root `.env.local`. Local API data uses `.local/account-data` and `.local/trip-data`; this command does not load production Firebase Admin credentials or Azure SAS values. In non-production, Firebase Admin verifies ID-token signatures and project claims using Google's public signing certificates, without privileged credentials or revocation lookups. Production still requires its service credential and fails closed when it is absent.
-
-This uses the configured Firebase web project for sign-in, so Google sign-in and passwordless email still involve the real Firebase provider. API data and photos are saved to local files. Account deletion that requires Admin access is unavailable locally. Never publish `.local` data or `.env.local`; clear only disposable local fixture records when you intend to remove them.
-
-The implementation is being prepared for review. Firebase web app configuration is registered in project `paddletoday-9933a`, and the four `PUBLIC_FIREBASE_*` GitHub repository variables are set. The private `paddletoday-trips` Azure container, its API-only container SAS, and the maintenance switch are also configured. The production site still needs the code change merged and deployed before the trip page and API are available there.
-
-## Delivered flows
-
-- Main website `/trips/`: Google/email sign-in, guest draft capture, Upcoming/Past, trip editor, route/access choices, same-account phone link/QR, personal log, photo uploads, invitations, member names/RSVPs, itinerary, shuttle seats, and JSON export.
-- Native app: Trips navigation and screen, Prepare Trip → Save to My trips, signed-in trip sync, guest import, invitations, logs and photos, itinerary/shuttle controls, native share sheets, and access to existing route/offline downloads.
-- API: UID-authorized trip/log records; explicit public projections; seven-day invitation and 30-day view tokens; immediate revocation; membership authorization; conditional revisions and operation receipts; same-field conflict recovery; atomic seat claims; photo normalization; per-user quotas; deletion and index-repair jobs.
-- Existing fragment-only share links remain immutable snapshots. New saved trips use current, revocable links. Public viewing does not require an account; joining/editing does.
-- Logs remain personal when a trip is shared. Logging a paddle does not mark other members' logs complete. Personal logs survive deletion of another paddler's account or shared plan.
-
-Local trip state and pending changes commit together. Native queued photo bytes and larger state use app document files with small AsyncStorage pointers, avoiding Android SQLite row/database limits. Browser state/uploads use IndexedDB. Editors retain local recovery drafts; use Save trip / Save paddle to publish an edit. Incompatible concurrent edits require review; copying a recovery version before selecting the latest preserves text for manual reconciliation.
-
-Legacy route/access drafts migrate to stable trip IDs. Their original private details are retained as recovery data, outside shared itineraries. Legacy drafts have no time zone: their displayed zone must be reviewed before sharing. Migration markers prevent an old draft from recreating a deleted new trip. Legacy account backup continues to retain old draft edits; those edits do not overwrite a migrated trip.
-
-Water levels can be entered manually. The editor can look for an archived snapshot on the actual paddle date. The existing history API provides limited samples; absence is shown explicitly. Snapshot capture time is identified separately from gauge measurement time, and no current reading is silently copied into a past outing.
-
-## Configuration before release
-
-### Website build
-
-Use Firebase's web app configuration for project `paddletoday-9933a`:
-
-| Build variable / GitHub repository variable | Value |
+| Surface | Verified behavior and evidence |
 | --- | --- |
-| `PUBLIC_FIREBASE_API_KEY` | Firebase web client API key; public configuration, not an Admin credential |
-| `PUBLIC_FIREBASE_AUTH_DOMAIN` | Authorized Firebase auth domain, normally `paddletoday-9933a.firebaseapp.com` |
-| `PUBLIC_FIREBASE_PROJECT_ID` | `paddletoday-9933a` |
-| `PUBLIC_FIREBASE_APP_ID` | Registered Firebase web app ID |
+| Public website | On December 10, 2026, `/trips/` served **Plan a paddle** and `/account/` served the paused account experience. Visitors can save and reopen a plan in the same browser, share a float plan, and export a calendar event. [Guest planning release](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/119) |
+| Production API | On December 10, anonymous GETs to `/api/account` and `/api/trips` both returned 401. `/api/trips/capabilities` returned version 1 with trips, Firebase authentication readiness, and trip storage readiness enabled. An authenticated read/write round trip is a separate release check. |
+| Account-enabled website | The enabled build includes Google/email sign-in, account settings, saved routes, trip editing, collaboration, personal logs and photos. Website activation and the phone handoff have separate build flags. [Trips entry point](../src/pages/trips/index.astro) and [web feature flags](../src/lib/web-feature-flags.ts) |
+| Native app | The October 5 signed Galaxy A14 preview exercised trip creation and editing, RSVP, vehicle and meeting details, draft recovery, and GPS recording. A follow-up recorded two separate private GPS recaps syncing and reopening against the production API. The October 6 integration record covers automated checks and browser layouts. The phone used an existing session and a stationary recording. Fresh sign-in, two-account collaboration, iPhone behavior, and GPS accuracy on a real paddle still need candidate evidence. [Android device evidence](audits/my-trips-android-qa-2026-10-05.json) and [integration evidence](audits/my-trips-main-readiness-2026-10-06.json) |
 
-The Azure deployment workflow forwards these repository variables into the website build. A rebuild is necessary after changing them. For local Astro development, use an ignored `.env.local` file with the four values. Do not copy `FIREBASE_SERVICE_ACCOUNT_JSON` into any `PUBLIC_*` variable. The production backend's `/api/account` endpoint now returns the expected 401 without a token. The production `/api/trips` endpoint still returns 404 until this code is deployed.
+## Configure the candidate
 
-### Web-first rollout flags
+- **Website.** Supply `PUBLIC_FIREBASE_API_KEY`, `PUBLIC_FIREBASE_AUTH_DOMAIN`, `PUBLIC_FIREBASE_PROJECT_ID`, and `PUBLIC_FIREBASE_APP_ID` for the intended Firebase web app. Enable Google and email-link sign-in in that project and authorize the website origin. Web email links return to `/account/web/`. Native callbacks use `/auth/callback`.
+- **Web rollout.** The frontend workflow defaults all three flags to `0`. `PUBLIC_FEATURE_WEB_ACCOUNT_EXPERIENCE` selects the account interface. It defaults on in local builds when omitted. `PUBLIC_FEATURE_TRIP_APP_HANDOFF` exposes the phone link and QR in the enabled experience. `PUBLIC_FEATURE_SAVED_ROUTE_SYNC_CLAIM` controls the privacy wording. Verify cross-device saved-route sync before enabling that claim. Flag changes take effect in a rebuilt frontend. [Frontend publication workflow](../.github/workflows/azure-static-web-apps.yml)
+- **API.** Match the Firebase Admin project to the frontend project. Configure `FIREBASE_SERVICE_ACCOUNT_JSON` server-side and a private `TRIP_DATA_CONTAINER_SAS_URL` with read, write, create, delete and list access. The API can fall back to `ACCOUNT_DATA_CONTAINER_SAS_URL` with those permissions. Verify credential expiry, trusted proxy configuration and `TRIP_MAINTENANCE_ENABLED=1`. The maintenance task runs at startup and every five minutes. [Account setup](mobile-account-setup.md) and [maintenance implementation](../src/server/trip-maintenance.ts)
+- **Mobile.** Check the selected build profile's API origin, account flag, Firebase provider settings, and signing identities. Rebuild after native permission, entitlement or app-link changes. [Build profiles](../apps/mobile/eas.json), [device setup](mobile-local-development.md), and [verified links](mobile-verified-links.md)
+- **Local development.** From the repo root, run `npm run api:local` and `npm run dev` in separate terminals. The local API uses the public Firebase project ID and local account/trip files. Real Google/email sign-in still uses the configured provider. Privileged deletion needs a disposable identity in the candidate environment. [Local development and Windows install](local-development.md)
 
-The website build accepts two optional GitHub repository variables. Both default to `0` (off), including local builds where they are unset:
+Private photos upload through the authenticated API. Exercise a 10 MiB source image through the candidate proxy. Storage decodes and normalizes it to JPEG (maximum 1,920 px), with limits of ten photos per log and 100 MiB per account. New invite links expire after seven days and view links after thirty. [Storage implementation](../src/lib/trip-storage.ts) and [shared limits](../packages/api-contract/src/trips.ts)
 
-| Variable | `0` behavior | When to set to `1` |
-| --- | --- | --- |
-| `PUBLIC_FEATURE_TRIP_APP_HANDOFF` | Hides the trip detail's “Open on phone” control and QR handoff. Normal trip sharing and view links remain available. | After a signed mobile release supports `/trips` app links and the handoff has been verified. |
-| `PUBLIC_FEATURE_SAVED_ROUTE_SYNC_CLAIM` | Privacy copy says mobile-backed saved routes sync through an account while website-saved routes remain in that browser. | Only after website saved-route sync is actually implemented and tested; this flag changes the claim, not the storage behavior. |
+## Run focused checks
 
-Change the GitHub repository variable and run the **Paddle Today Frontend** workflow with `deploy_frontend` enabled to rebuild and publish the flag state. Do not enable the saved-route-sync claim by itself as a substitute for implementing sync.
+From the repository root after installing dependencies:
 
-Confirm Google and email-link auth are enabled and the website origin is authorized in Firebase. Web email links return to `/account/web/`; mobile's existing `/auth/callback` remains separate. Test Google account collision recovery and same-device/cross-device email completion against the real configured project. A recipient can reopen the original invitation after signing in on a different browser/device.
+```sh
+npx vitest run src/lib/trip-storage.test.ts src/server/routes/trips.test.ts src/lib/blob-storage.test.ts
+npm test --workspace @paddletoday/api-contract -- trips.test.ts
+npm test --workspace @paddletoday/api-client -- trip-repository.test.ts
+npm test --workspace @paddletoday/mobile -- incoming-route-link.test.ts
+```
 
-### API and storage
+For the guest web check, start a local server with `PUBLIC_FEATURE_WEB_ACCOUNT_EXPERIENCE=0`. Open the Saco River Fryeburg–Brownfield route, expand **Plan this paddle**, enter launch and take-out times, and save the plan. Open `/trips/` in the same browser, select the saved plan, and verify that both times persist. The [guest browser suite](../tests/visual/guest-trip-planning.spec.ts) still waits for the retired `data-plan-account` control in its shared setup. Use the visible disclosure for the rehearsal until that suite is updated.
 
-| Runtime setting | Requirement |
+For signed-in browser coverage, run this in a fresh PowerShell terminal from the repo root. The values configure a local-only Firebase fixture. Disable the Astro dev toolbar for this checkout so it cannot intercept a click on the Undo control.
+
+```powershell
+$env:PUBLIC_FEATURE_WEB_ACCOUNT_EXPERIENCE = '1'
+$env:PUBLIC_FIREBASE_API_KEY = 'account-ux-test-key'
+$env:PUBLIC_FIREBASE_PROJECT_ID = 'account-ux-test'
+$env:PUBLIC_FIREBASE_AUTH_DOMAIN = 'account-ux-test.firebaseapp.com'
+$env:PUBLIC_FIREBASE_APP_ID = '1:123456789012:web:fixture'
+npx.cmd astro preferences disable devToolbar
+node scripts/dev-web.mjs 4437
+```
+
+In a second terminal, point Playwright at that server. The suites intercept provider and account requests. Check the executed count since fixture tests skip when the flag is missing.
+
+```powershell
+$env:PADDLETODAY_BASE_URL = 'http://127.0.0.1:4437'
+$env:PADDLETODAY_TEST_AUTH = '1'
+npx.cmd playwright test tests/visual/account-hardening.spec.ts tests/visual/trip-coordination.spec.ts tests/visual/saved-routes-account.spec.ts --project=desktop-chromium --workers=1
+```
+
+Close the fixture terminals after testing. Run `npx astro preferences enable devToolbar` to restore the toolbar if you use it. Run `npm run verify` with the intended Firebase settings to test and build the actual candidate. Inspect the resulting assets for accidental fixture credentials before publication.
+
+## Rehearse on the candidate
+
+Use two disposable accounts and record the commit, environment, app build, device/browser, time, result and defect for each applicable row. Record identifiers for the build and test case only. Keep credentials, link tokens, exact track coordinates, and private trip content out of evidence.
+
+| Check | Pass condition |
 | --- | --- |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Existing Firebase Admin identity verification configuration |
-| `TRIP_DATA_CONTAINER_SAS_URL` | Configured in Azure for the private `paddletoday-trips` container with HTTPS read/write/create/delete/list permissions (`r`, `w`, `c`, `d`, `l`); SAS expiry 2027-09-27 |
-| `TRIP_MAINTENANCE_ENABLED` | Enabled on the always-on API instance; it runs cleanup and repair every five minutes |
-| `TRUSTED_PROXY_IPS` | Existing trusted reverse-proxy configuration for accurate public-link rate limiting |
+| Identity and handoff | Exercise real Google and email sign-in, provider linking, expired links, guest return and invite return. Open a specific trip by QR on signed Android and iPhone builds, cold and warm. Verify browser fallback when the app is absent and account isolation after switching users. |
+| Plan and sync | Create two outings on one route. Import an older draft once, review its time zone, edit access and times on the phone, and see the changes on desktop. Exercise a saved route and note in both directions, including removal. Reopen an unfinished edit after restart. |
+| Collaboration and privacy | Have the second account explicitly join, RSVP and edit vehicle/meeting details. Make conflicting online/offline edits and recover both users' intended changes. Revoke the invitation and current view link, remove a member with a queued edit, and verify access is denied. A previously copied fragment snapshot remains independent. |
+| Logs, photos and GPS | Keep each paddler's logs, photos and track private from other members and public viewers. Queue real phone images offline, restart, reconnect and verify the text and images. Exercise denied location, start, lock screen, pause, resume, restart and finish on each signed platform. Compare the recorded track with the actual paddle. Verify Android's ongoing notification and the applicable Play foreground-service declaration. |
+| Lifecycle and operations | Export, transfer ownership where applicable, then delete a test account after recent authentication. Interrupt cleanup and verify it resumes, including photos and memberships, while the other paddler retains their log. Verify private response caching, large-photo proxy limits, maintenance heartbeat, and alerts for sync, authorization, storage credentials and cleanup failures. |
+| Usability and access | Have a paddler find a route, save it, invite someone, reopen it on a phone and add a private memory. Check keyboard and screen-reader flows, record where assistance was needed, and review privacy and deletion copy against the enabled behavior. |
 
-If `TRIP_DATA_CONTAINER_SAS_URL` is absent, the API uses `ACCOUNT_DATA_CONTAINER_SAS_URL`, but it must also have list permission. Production fails closed if the required private storage configuration is missing. No client receives the container SAS.
+## Publication and rollback
 
-Photos upload through the authenticated API, rather than client-side Azure SAS URLs. This reuses the private API authorization boundary and needs no public blob container or browser-to-Azure CORS. The API validates/decodes images, normalizes orientation, resizes to at most 1920 px, strips metadata, and stores a private JPEG payload in an individual storage object. Reads require the log owner's token. Configure reverse proxies to permit the bounded base64 JSON body (about 14 MiB) and a sufficient upload timeout.
+Record the known-good frontend and API revisions, signed app build, and intended flags. Check the candidate API capability response and anonymous 401s, then perform an authenticated trip write and read with the disposable accounts. Enable the handoff only after the signed build opens the right trip.
 
-Initial limits: 20 trip members, 30 itinerary stops, 20 shuttle vehicles, 10 photos per log, 10 MiB per source photo, 100 MiB normalized photo bytes per account, and 1,000 indexed trips/logs per collection. Failed uploads do not prevent saving the text log. Unattached uploaded objects are eligible for cleanup after 24 hours.
+If the rollout fails, restore the known-good frontend or rebuild with the relevant web flag disabled. Keep the API compatible with already-installed clients and retain private trip data. Check `[trip-metrics]` for authorization, conflict and upload failures, and `[trip-maintenance]` for a successful heartbeat. [Deployment and recovery](operations/deployment-workflow.md)
 
-The maintenance task repairs interrupted indexes, cleans unattached photos, and retries trip-data deletion jobs. It must be enabled before release. Account deletion removes owned trips unless ownership was transferred first, membership in others' trips, personal logs, and photos. Other users retain their own logs.
-
-The API emits `[trip-metrics]` minute counters for successful/rejected requests, authorization failures, conflicts, invitation joins, and photo failures, plus the maximum reported offline queue age. It excludes user IDs, tokens, route names, and content. `[trip-maintenance]` records successful cleanup duration; failures emit `Trip maintenance needs retry`. With the existing Azure monitoring enabled, configure alerts for repeated maintenance failures/no heartbeat for 15 minutes, sustained unavailable responses, and a rise in authorization failures. Queue ages are client-reported diagnostics, not trusted authorization data. Alert rules still need to be configured in the deployment environment.
-
-### Android and iPhone
-
-`/trips` is added to Android verified-link intent filters and the site's Apple association paths. Publish the association file and verify existing Android signing fingerprints and Apple team/app identity. Test installed-app and browser fallback behavior. The trip links, explicit file-system and task-manager dependencies, and location service configuration require a new native development/preview build; ordinary subsequent UI/TypeScript changes use Metro/Fast Refresh.
-
-Paddle GPS recording requires a new native build. The user starts recording from a signed-in paddle recap; Android uses a foreground location service with an ongoing notification and does not request all-the-time location access. iPhone requests background location access so a user-started recording can continue while the screen is locked. Tracks are stored in the owner's private paddle log and excluded from trip sharing and public view links. Before a Play release, complete Google's foreground-service location permission declaration and explain the user-visible recording feature in the store review materials. Rehearse start, pause, resume, finish, denied permission, app restart, and account switching on a physical device.
-
-## Verification and release rehearsal
-
-Focused checks added:
-
-- `npx vitest run src/lib/trip-storage.test.ts src/server/routes/trips.test.ts src/lib/blob-storage.test.ts`
-- `npm run test --workspace @paddletoday/api-contract -- trips.test.ts`
-- `npm run test --workspace @paddletoday/api-client -- trip-repository.test.ts`
-- `npm run test --workspace @paddletoday/mobile -- incoming-route-link.test.ts`
-- `npm run typecheck:runtime` and typechecks for mobile, api-contract, and api-client.
-- `npm run build:app`
-- `npx playwright test tests/visual/trips-page.spec.ts --project=desktop-chromium --project=mobile-android --workers=1`
-
-Browser checks exercise guest draft entry, read-only links, and revoked-link recovery. Storage/API tests exercise account isolation, idempotency, member removal, conflicts, seat races, private photos, migration, and deletion. They do not substitute for real provider and device testing.
-
-Local validation on September 26: runtime/mobile/client/contract typechecks and the production Astro build passed. Focused checks also cover recovery after a page reload, interrupted membership-index repair, deletion retry, expired photo reservations, removed-photo retries, and a failed photo not blocking text-log changes. There was no Android device connected during the final local checks.
-
-Before marking the release ready, execute the plan's two-account desktop → phone → shared edit → offline recovery → private log/photo → revoke/delete rehearsal on signed Android and iPhone builds. Verify actual Google/email sign-in, QR/universal links, image formats from both photo libraries, app termination/restart during queued uploads, restored editor contents, removed-member offline edits, and storage cleanup after account deletion. Confirm a revoked invite cannot be used to rejoin and that turning a view link off does not claim to erase a recipient's already-downloaded information.
-
-## Windows dependency note
-
-This workstation's npm configuration reports `os=linux`. Use `npm ci --os=win32 --include=optional` on this Windows machine; this supplies Astro, Rolldown, and esbuild's Windows binaries without changing global npm configuration. Linux CI should continue using its normal Linux install. Avoid copying `node_modules` between platforms.
+The historical [first-release design](archive/2026-09/account-trip-features-release-plan.md) and [September readiness assessment](archive/2026-09/account-trip-release-readiness-plan.md) preserve the original scope and decisions.
