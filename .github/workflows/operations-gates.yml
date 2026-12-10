@@ -21,24 +21,50 @@ jobs:
     steps:
       - name: Check out change
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check guide gate rules
+        run: node --test .github/scripts/guide-gate.test.mjs
+
+      - name: Identify and verify guide edits
+        id: guides
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/guide-gate.mjs
+
+      - name: Upload guide verification
+        if: always() && steps.guides.outputs.mode == 'guides'
+        uses: actions/upload-artifact@v4
+        with:
+          name: guide-verification
+          path: ${{ runner.temp }}/guide-verification.json
+          if-no-files-found: error
 
       - name: Set up Node.js
+        if: steps.guides.outputs.mode != 'guides'
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
+        if: steps.guides.outputs.mode != 'guides'
         run: npm ci
 
       - name: Run operations gatekeeper
+        id: full_gate
+        if: steps.guides.outputs.mode != 'guides'
         run: npm run operations:verify
 
       - name: Test publication handoff and snapshot execution observation
+        if: steps.guides.outputs.mode != 'guides'
         run: npx vitest run scripts/lib/merged-deployments.test.ts scripts/lib/snapshot-execution.test.ts
 
       - name: Publish gate summary
-        if: always()
+        if: always() && (steps.full_gate.outcome == 'success' || steps.full_gate.outcome == 'failure')
         shell: bash
         run: |
           node - <<'NODE' >> "$GITHUB_STEP_SUMMARY"
@@ -51,7 +77,7 @@ jobs:
           NODE
 
       - name: Upload gate record
-        if: always()
+        if: always() && (steps.full_gate.outcome == 'success' || steps.full_gate.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
           name: operations-gate-record
@@ -69,6 +95,7 @@ jobs:
       - name: Enable squash auto-merge
         env:
           GH_TOKEN: ${{ github.token }}
+          TESTED_HEAD: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
-        run: gh pr merge "$PR_NUMBER" --repo "$REPOSITORY" --auto --squash --delete-branch
+        run: gh pr merge "$PR_NUMBER" --repo "$REPOSITORY" --match-head-commit "$TESTED_HEAD" --auto --squash --delete-branch

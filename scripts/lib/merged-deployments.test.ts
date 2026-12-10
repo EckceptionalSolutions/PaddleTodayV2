@@ -59,6 +59,14 @@ describe('merged publication handoff', () => {
     const result = await f.invoke(); expect(result.runIds).toHaveLength(2);
     expect(result.components[2].state).toBe('not-affected');
   });
+  it('keeps every fast-path guide outside production workflow filters', async () => {
+    const policy = JSON.parse(fs.readFileSync('docs/operations/gate-policy.json', 'utf8'));
+    const files = policy.documentationOnly.modifiedGuides.map((filename: string) => ({ filename }));
+    expect(files.length).toBeGreaterThan(0);
+    const f = fixture({ baseline: true, files });
+    expect((await f.invoke()).status).toBe('no-deployment-needed');
+    expect(f.writes).toEqual([]);
+  });
   it('does not redeploy docs-only or already deployed revisions', async () => {
     for (const options of [{ baseline: true, files: [{ filename: 'docs/audits/note.json' }] }, { baseline: true, alreadyCurrent: true }]) {
       const f = fixture(options); expect((await f.invoke()).status).toBe('no-deployment-needed'); expect(f.writes).toEqual([]);

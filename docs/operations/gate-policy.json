@@ -1,11 +1,23 @@
 {
   "version": 1,
   "mergeMode": "automatic_after_all_gates",
+  "documentationOnly": {
+    "modifiedGuides": [
+      "README.md",
+      "docs/local-development.md",
+      "docs/mobile-local-development.md",
+      "docs/web-map-maintenance.md",
+      "docs/dry-maintainability-roadmap.md",
+      "docs/source-adapters.md",
+      "docs/azure-container-apps-snapshots.md",
+      "docs/deployment-readiness.md"
+    ]
+  },
   "gates": [
     { "id": "evidence", "required": true, "description": "Every changed route or product behavior has linked, reviewable evidence." },
     { "id": "safety", "required": true, "description": "No unresolved safety, access, gauge, privacy, or data-integrity blocker remains." },
     { "id": "verification", "required": true, "description": "An independent verifier confirms the change and its evidence package." },
-    { "id": "tests", "required": true, "description": "Focused tests, typechecks, route audits, and production build/smoke checks pass." },
+    { "id": "tests", "required": true, "description": "Edits confined to existing listed guides pass guide verification. All other changes pass focused tests, typechecks, route audits, and production build/smoke checks." },
     { "id": "rollback", "required": true, "description": "A bounded rollback or revert path is identified before merge." }
   ],
   "failureHandling": "keep_task_open_and_record_failure",
