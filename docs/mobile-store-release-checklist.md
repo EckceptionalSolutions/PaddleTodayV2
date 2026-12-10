@@ -16,7 +16,7 @@ Check these values against the installed binary and store upload. Confirm the bu
 
 1. Run the [local preflight and internal build procedure](mobile-eas-internal-build-runbook.md). The release checker covers repository configuration, required assets, native dependency patches and documentation. Verify EAS access, signing credentials and the actual install separately.
 2. Use the [native QA plan](mobile-native-qa-plan.md) on a clean install without Metro. Exercise navigation from each tab, map gestures, back/deep links, safe areas, startup, background/resume, denied permissions and poor connectivity. Record the platform and build for each result.
-3. Test route reports with a photo, alert email delivery and nearby push receipt handling on the intended environment. Check account, trip and private data flows when enabled. Verify Analytics and Crashlytics identify the candidate. [Notifications](mobile-area-notifications-runbook.md) · [Account and trip checks](trip-features-release-setup.md) · [Firebase setup](mobile-firebase-setup.md) · [Observability](mobile-observability.md)
+3. Test route reports with a photo, alert email delivery and nearby push receipt handling on the intended environment. Check account, trip and private data flows when enabled. Verify Analytics and Crashlytics identify the candidate. [Notifications](mobile-area-notifications-runbook.md) · [Account and trip checks](trip-features-release-setup.md) · [Firebase setup](mobile-firebase-setup.md) · [Diagnostics triage](firebase-diagnostics-ops.md)
 
 ## Prepare the listing
 

@@ -153,7 +153,6 @@ check('production email-link domain is configured', () => Boolean(easConfig.buil
 
 for (const file of [
   'docs/mobile-store-release-checklist.md',
-  'docs/mobile-analytics-mvp-decision.md',
   'docs/mobile-eas-internal-build-runbook.md',
   'docs/app-store-connect-ops.md',
   'docs/google-play-console-ops.md',
@@ -163,7 +162,7 @@ for (const file of [
   'docs/mobile-store-metadata-decisions.md',
   'docs/mobile-store-privacy-worksheet.md',
   'docs/mobile-store-screenshot-plan.md',
-  'docs/mobile-observability.md',
+  'docs/firebase-diagnostics-ops.md',
   'docs/mobile-firebase-setup.md',
   'docs/mobile-saved-rivers-mvp-decision.md',
   'docs/mobile-support-triage.md',

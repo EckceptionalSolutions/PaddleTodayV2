@@ -49,19 +49,9 @@ Firebase diagnostics are enabled only when `EXPO_PUBLIC_APP_ENV` is:
 
 The native Firebase and Google Sign-In plugins are included for preview and production builds. Development builds can also enable account sign-in through `EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED=1`; Expo Go cannot load these native modules.
 
-## 5. Configured SDKs
+[App configuration](../apps/mobile/app.config.js) selects the native plugins. Auth-enabled development builds also include the Crashlytics plugin to generate the Android build ID. The JavaScript diagnostics wrapper still skips development builds.
 
-The app uses:
-
-- `@react-native-firebase/app`
-- `@react-native-firebase/auth`
-- `@react-native-firebase/analytics`
-- `@react-native-firebase/crashlytics`
-- `@react-native-google-signin/google-signin`
-
-The Expo config plugin is added dynamically by `apps/mobile/app.config.js` only for preview and production.
-
-## 6. Privacy Defaults
+## 5. Privacy Defaults
 
 `apps/mobile/firebase.json` enables Analytics and Crashlytics while disabling advertising-oriented collection settings:
 
@@ -73,7 +63,7 @@ The Expo config plugin is added dynamically by `apps/mobile/app.config.js` only 
 
 Review store privacy forms before submitting any build with Firebase enabled.
 
-## 7. Verify
+## 6. Verify
 
 1. Run `npm run mobile:release-check`.
 2. Run `npm run mobile:typecheck`.
@@ -84,4 +74,4 @@ Review store privacy forms before submitting any build with Firebase enabled.
 7. Confirm non-fatal errors appear in Crashlytics after triggering a handled failure in QA.
 8. On a Play-installed Android build, complete Google sign-in and email-link sign-in; confirm the email link returns to the app and the signed-in state survives an app restart.
 
-Operational monitoring, event names, and triage rules live in `docs/firebase-diagnostics-ops.md`.
+Operational monitoring, event names, and triage rules live in [Firebase diagnostics operations](firebase-diagnostics-ops.md).
