@@ -4,13 +4,16 @@ import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
 test('requesting an unfound route carries over the search without submitting it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.08, longitude: -93.2, label: 'Test city', source: 'search' }));
+  });
   let submissions = 0;
   await page.route('**/api/**', route => {
     if (route.request().method() === 'POST') submissions++;
     return route.fulfill({ status: 503, json: { error: 'offline' } });
   });
-  const fulfillMobile = await installMobileBoardFixtures(page, [fixture.result]);
+  const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [{ ...fixture.result,
     summary: { gaugeNow: 'QA', shortExplanation: 'QA' },
   }] } }));

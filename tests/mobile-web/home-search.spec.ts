@@ -49,7 +49,7 @@ test('Today searches accented names and keeps other rivers after grouping many m
     const url = new URL(request.url());
     if (url.pathname.startsWith('/api/mobile/')) requests.push(url);
   });
-  const fulfillMobile = await installMobileBoardFixtures(page, rivers);
+  const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers } }));
   await page.goto('/');
   await page.getByRole('button', { name: 'Search for a river or route', exact: true }).click();
