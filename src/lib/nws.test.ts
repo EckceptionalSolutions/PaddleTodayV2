@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchJson } from './http';
+import { forgetCache } from './server-cache';
 import { fetchNwsWeatherSnapshot } from './nws';
 
 vi.mock('./http', () => ({ fetchJson: vi.fn() }));
@@ -55,8 +56,18 @@ describe('NWS weather fallback', () => {
   });
 
   afterEach(() => {
+    forgetCache('https://api.weather.gov/', { prefix: true });
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('shares forecast and station requests across two routes in the same grid', async () => {
+    vi.mocked(fetchJson).mockClear();
+    await Promise.all([fetchNwsWeatherSnapshot(44, -90), fetchNwsWeatherSnapshot(44.00101, -90.00002)]);
+    expect(vi.mocked(fetchJson).mock.calls.map(([url]) => url).sort()).toEqual([
+      'https://api.weather.gov/points/44,-90', 'https://api.weather.gov/points/44.001,-90',
+      hourlyUrl, gridUrl, stationsUrl, 'https://api.weather.gov/stations/TEST/observations/latest',
+    ].sort());
   });
 
   it('keeps recent station observations, including calm wind', async () => {

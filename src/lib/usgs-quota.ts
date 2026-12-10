@@ -1,3 +1,6 @@
+import { retryAfterMs as usgsRetryDelayMs } from './retry-after';
+export { usgsRetryDelayMs };
+
 const RESERVE = 250;
 const MINUTE = 60_000;
 const PROBE_URL = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?monitoring_location_id=USGS-05331000&parameter_code=00060&limit=1&f=json';
@@ -10,12 +13,6 @@ export class UsgsQuotaDeferred extends Error {
 function remainingFrom(headers: Headers) {
   const value = headers.get('x-ratelimit-remaining');
   return value !== null && /^\d+$/.test(value) ? Number(value) : undefined;
-}
-
-export function usgsRetryDelayMs(value: string | null, now: number) {
-  if (!value) return undefined;
-  const delay = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - now;
-  return Number.isFinite(delay) && delay > 0 ? delay : undefined;
 }
 
 export function createUsgsQuota(now = Date.now) {

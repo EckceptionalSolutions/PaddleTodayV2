@@ -134,6 +134,24 @@ describe('fetchJson', () => {
     });
   });
 
+  it('waits for the NWS quiet period before retrying a refused forecast', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(new Response(null, { status: 403 }))
+        .mockResolvedValueOnce(Response.json({ forecast: true }));
+      vi.stubGlobal('fetch', fetchMock);
+      const forecast = fetchJson('https://api.weather.gov/gridpoints/TEST/1,1/forecast/hourly');
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(4900);
+      await expect(forecast).resolves.toEqual({ forecast: true });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('records terminal upstream failures by category', async () => {
     vi.stubGlobal(
       'fetch',
