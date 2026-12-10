@@ -1,6 +1,8 @@
 # Account and trip features: first-release implementation plan
 
-Status: implementation added September 26, 2026; production configuration and signed-device release rehearsal remain release gates. See [implementation and release checks](trip-features-release-setup.md) for the actual delivered behavior, configuration, and remaining verification. This document defines the target scope, not proof of deployment.
+Archived September 2026 plan. Use the [account and trip release guide](../../trip-features-release-setup.md) for current behavior, configuration, and verification.
+
+Status: implementation added September 26, 2026; production configuration and signed-device release rehearsal remain release gates. See [implementation and release checks](../../trip-features-release-setup.md) for the actual delivered behavior, configuration, and remaining verification. This document defines the target scope, not proof of deployment.
 
 All three features below are required for the first release. The implementation stages are dependencies, not separate public releases. Where earlier account plans defer website accounts, photos, personal logs, or shared trips, this plan supersedes those scope exclusions. Google and email remain the sign-in methods in scope; this work does not reintroduce Apple or Facebook sign-in.
 
