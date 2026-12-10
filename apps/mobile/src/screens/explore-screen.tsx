@@ -168,14 +168,15 @@ export default function ExploreScreen() {
     [rivers, filters, location]
   );
   const otherCallCount = useMemo(() => results.length || filters.status === 'any' ? 0
-    : applyExploreFilters(rivers, { ...filters, status: 'any' }, location).length,
+    : visitExploreMatches(rivers, { ...filters, status: 'any' }, location),
   [rivers, filters, location, results.length]);
   const callRecovery: CallRecovery | null = otherCallCount ? { count: otherCallCount, label: callFilterLabel(filters.status),
     onShowAll: () => setFilters(current => ({ ...current, status: 'any' })) } : null;
-  const draftResults = useMemo(
-    () => filtersOpen ? applyExploreFilters(rivers, draftFilters, location) : results,
-    [rivers, draftFilters, location, filtersOpen, results]
-  );
+  const draftMatchCount = useMemo(() => {
+    if (!filtersOpen || !draftMatchesLoadedScope) return null;
+    if (draftFilters === filters) return results.length;
+    return visitExploreMatches(rivers, draftFilters, location);
+  }, [rivers, draftFilters, filters, location, filtersOpen, draftMatchesLoadedScope, results.length]);
   const selectedRiver = selectedSlug ? results.find((river) => river.river.slug === selectedSlug) ?? null : null;
   const activeFilterCount = countActiveFilters(filters);
   const bottomContentInset = androidBottomInset(insets.bottom);
@@ -325,7 +326,7 @@ export default function ExploreScreen() {
   const filterModal = (
     <ExploreFilterSheet
       visible={filtersOpen}
-      matchCount={draftMatchesLoadedScope ? draftResults.length : null}
+      matchCount={draftMatchCount}
       filters={draftFilters}
       states={states}
       locationReady={Boolean(location)}
@@ -678,6 +679,7 @@ function FullScreenExploreMap({
           height={mapHeight}
           showFooter={false}
           fullBleed
+          clusterMarkers
           declutterScores
           dimUnselectedMarkers={false}
           refitOnPointChanges={false}
@@ -1017,6 +1019,23 @@ function applyExploreFilters(
   filters: ExploreFilters,
   location: { latitude: number; longitude: number } | null
 ): ExploreRiver[] {
+  const results: ExploreRiver[] = [];
+  visitExploreMatches(rivers, filters, location, (river, miles, selectedSegment) => {
+    results.push({
+      ...river, distanceMiles: miles, selectedSegment,
+      travelLabel: miles === null ? null : formatTravelTime(estimateDriveMinutes(miles)),
+    });
+  });
+  return results.sort((left, right) => compareExploreRivers(left, right, filters.sort));
+}
+
+// The filter sheet and empty-state recovery need only a count.
+function visitExploreMatches(
+  rivers: RiverSummaryApiItem[],
+  filters: ExploreFilters,
+  location: { latitude: number; longitude: number } | null,
+  onMatch?: (river: RiverSummaryApiItem, miles: number | null, segment: RouteSegment | null) => void,
+) {
   const query = normalizeSearchText(filters.query);
   const distanceLimit = filters.distance === 'any' ? null : Number(filters.distance);
   const segmentFilters = {
@@ -1024,41 +1043,28 @@ function applyExploreFilters(
     paddleTime: filters.paddleTime === 'any' || filters.paddleTime === 'full-day' ? '' : filters.paddleTime,
   } as const;
 
-  const sortedResults = rivers
-    // Reject routes outside the requested state/call/search before building
-    // their access-point combinations. Most catalog routes are out of scope
-    // for a local map, and segment summaries can be quadratic in access points.
-    .filter((river) => {
-      if (query && !searchBlob(river).includes(query)) return false;
-      if (filters.state && river.river.state !== filters.state) return false;
-      if (!difficultyMatches(river.river.difficulty, filters.difficulty)) return false;
-      if (!routeTypeMatches(river.river.routeType, filters.routeType)) return false;
-      if (!statusMatches(river.rating, river.readiness.status, filters.status)) return false;
-      if (filters.rating !== 'any' && river.rating !== filters.rating) return false;
-      if (!campingMatches(river.river.logistics?.campingClassification, filters.camping)) return false;
-      if (filters.paddleTime === 'full-day'
-        && !paddleTimeMatches(river.river.estimatedPaddleTime, filters.paddleTime, river.river.logistics?.campingClassification)) return false;
-      return true;
-    })
-    .map((river) => {
-      const miles = location
-        ? distanceMiles(location.latitude, location.longitude, river.river.latitude, river.river.longitude)
-        : null;
-      return {
-        ...river,
-        distanceMiles: miles,
-        travelLabel: miles === null ? null : formatTravelTime(estimateDriveMinutes(miles)),
-      };
-    })
-    .flatMap((river) => {
-      if (distanceLimit !== null && (river.distanceMiles === null || river.distanceMiles > distanceLimit)) return [];
-      const { matches, selectedSegment } = exploreSegmentMatch(river.river, segmentFilters);
-      if (filters.paddleTime !== 'full-day' && !matches) return [];
-      return [{ ...river, selectedSegment }];
-    })
-    .sort((left, right) => compareExploreRivers(left, right, filters.sort));
+  let count = 0;
+  for (const river of rivers) {
+    if (filters.state && river.river.state !== filters.state) continue;
+    if (!difficultyMatches(river.river.difficulty, filters.difficulty)) continue;
+    if (!routeTypeMatches(river.river.routeType, filters.routeType)) continue;
+    if (!statusMatches(river.rating, river.readiness.status, filters.status)) continue;
+    if (filters.rating !== 'any' && river.rating !== filters.rating) continue;
+    if (!campingMatches(river.river.logistics?.campingClassification, filters.camping)) continue;
+    if (filters.paddleTime === 'full-day'
+      && !paddleTimeMatches(river.river.estimatedPaddleTime, filters.paddleTime, river.river.logistics?.campingClassification)) continue;
+    if (query && !searchBlob(river).includes(query)) continue;
 
-  return sortedResults;
+    const miles = location && (onMatch || distanceLimit !== null)
+      ? distanceMiles(location.latitude, location.longitude, river.river.latitude, river.river.longitude)
+      : null;
+    if (distanceLimit !== null && (miles === null || miles > distanceLimit)) continue;
+    const { matches, selectedSegment } = exploreSegmentMatch(river.river, segmentFilters);
+    if (filters.paddleTime !== 'full-day' && !matches) continue;
+    count++;
+    onMatch?.(river, miles, selectedSegment);
+  }
+  return count;
 }
 
 function segmentEndpointLabel(segment: RouteSegment | null) {

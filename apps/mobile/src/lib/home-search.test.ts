@@ -10,6 +10,14 @@ const row: MobileSearchEntry = {
 describe('Home route search', () => {
   const index = prepareHomeSearch([row, { ...row, slug: 'south', score: 60 },
     { ...row, slug: 'other', group: 'other', name: 'Mill Landing' }]);
+  it('shares normalized entries on reopen and replaces them when the index is refreshed', () => {
+    const entries = [row];
+    const prepared = prepareHomeSearch(entries);
+    expect(prepareHomeSearch(entries)).toBe(prepared);
+    const refreshed = prepareHomeSearch([{ ...row, name: 'New Fork' }]);
+    expect(tripSearchSlugs(refreshed, 'new fork')).toEqual(['north']);
+    expect(tripSearchSlugs(prepared, 'new fork')).toEqual([]);
+  });
   it('ranks exact names, then picks the best matching reach per river', () => {
     expect(homeSearchSlugs(index, 'Mill Landing')).toEqual(['other', 'south']);
   });

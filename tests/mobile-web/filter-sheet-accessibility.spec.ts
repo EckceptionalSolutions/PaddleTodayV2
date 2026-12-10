@@ -21,7 +21,10 @@ test('state search explains no matches and cancel discards draft filters', async
   }
   const easy = page.getByRole('button', { name: 'Easy', exact: true });
   expect((await easy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.getByRole('button', { name: 'Moderate', exact: true }).click();
+  await expect(page.getByText('0 routes match these filters', { exact: true })).toBeVisible();
   await easy.click();
+  await expect(page.getByText('1 route matches these filters', { exact: true })).toBeVisible();
   await expect(easy).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: `tmp/explore-filter-targets-${page.viewportSize()!.width}.png` });
   await page.getByRole('button', { name: 'Choose state', exact: true }).click();
@@ -31,6 +34,7 @@ test('state search explains no matches and cancel discards draft filters', async
   await search.fill('MN');
   await page.getByRole('button', { name: 'MN', exact: true }).click();
   await expect(search).toBeHidden();
+  await expect(page.getByText('Apply filters to load routes in this area.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel filters', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Filters', exact: true })).toBeHidden();
   await page.getByRole('button', { name: '1 active filters', exact: true }).click();
@@ -42,6 +46,7 @@ test('state search explains no matches and cancel discards draft filters', async
   expect(bounds.width).toBeGreaterThanOrEqual(44);
   await close.press('Enter');
   await expect(search).toBeHidden();
+  await expect(page.getByText('1 route matches these filters', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel filters', exact: true }).press('Enter');
   await expect(page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ })).toBeVisible();
   const routeSearch = page.getByRole('textbox', { name: 'Search routes', exact: true });

@@ -142,22 +142,26 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, {
   const { width: windowWidth } = useWindowDimensions();
   const [mapWidth, setMapWidth] = useState(windowWidth);
   const [clusterChoices, setClusterChoices] = useState<RoutePlotPoint[] | null>(null);
+  // Explore keeps individual score markers at local zoom. At wider zoom levels
+  // the grid replaces overlapping routes before the native map attaches its markers.
+  const clustering = clusterMarkers && (!declutterScores || regionDelta.longitudeDelta >= 12);
+  const markerPoints = useMemo(
+    () => clustering ? mapViewportPoints(nativeMarkerPoints, regionDelta, mapWidth, height) : nativeMarkerPoints,
+    [clustering, nativeMarkerPoints, regionDelta, mapWidth, height]
+  );
   const scoreLayout = useMemo(
-    () => declutterScores ? mapScoreLayout(nativeMarkerPoints, regionDelta, mapWidth, height, selectedId) : null,
-    [declutterScores, nativeMarkerPoints, regionDelta, mapWidth, height, selectedId]
+    () => declutterScores ? mapScoreLayout(markerPoints, regionDelta, mapWidth, height, selectedId) : null,
+    [declutterScores, markerPoints, regionDelta, mapWidth, height, selectedId]
   );
-  const viewportPoints = useMemo(
-    () => scoreLayout?.points ?? (clusterMarkers ? mapViewportPoints(nativeMarkerPoints, regionDelta, mapWidth, height) : nativeMarkerPoints),
-    [scoreLayout, clusterMarkers, nativeMarkerPoints, regionDelta, mapWidth, height]
-  );
+  const viewportPoints = scoreLayout?.points ?? markerPoints;
   // Retain a selected marker even when its location is inside a cluster. The
   // cluster itself stays unchanged when opening/closing the preview.
   const renderedMarkerPoints = useMemo(() => {
-    if (clusterMarkers && selectedId && selectedPoint && !viewportPoints.some((point) => point.id === selectedId)) {
+    if (clustering && selectedPoint && selectedPoint.id === selectedId && !viewportPoints.some((point) => point.id === selectedId)) {
       return [...viewportPoints, selectedPoint];
     }
     return viewportPoints;
-  }, [clusterMarkers, selectedId, selectedPoint, viewportPoints]);
+  }, [clustering, selectedId, selectedPoint, viewportPoints]);
   const isFocused = useIsFocused();
   const [nativeReady, setNativeReady] = useState(false);
   const [nativeMarkerLimit, setNativeMarkerLimit] = useState(0);
@@ -413,7 +417,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, {
           {scheduledMarkerPoints.map((point) => {
             const selected = point.id === selectedId;
             const dimmed = dimUnselectedMarkers && Boolean(selectedId && !selected);
-            const showScore = scoreLayout ? scoreLayout.scoreIds.has(point.id) : isMapCluster(point) || selected || showScoreMarkers;
+            const showScore = isMapCluster(point) || selected || (scoreLayout ? scoreLayout.scoreIds.has(point.id) : showScoreMarkers);
             if (markerMode === 'pin') {
               const pinColor = pinColorForPoint(point, selected, colors);
 
@@ -756,7 +760,7 @@ function ProjectedRouteSpan({
 }
 
 function compareMapPointIds(left: RoutePlotPoint, right: RoutePlotPoint) {
-  return left.id.localeCompare(right.id);
+  return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
 }
 
 function mapPointSignature(point: RoutePlotPoint) {
