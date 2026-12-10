@@ -1,3 +1,4 @@
+import { mobileSearchEntry } from '@paddletoday/api-contract';
 import type { Page, Route } from '@playwright/test';
 import type { RiverSummaryApiItem, WeekendSummaryApiItem } from '@paddletoday/api-contract';
 import { compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../src/lib/mobile-discovery';
@@ -6,11 +7,24 @@ type BoardFixture = { rivers: (RiverSummaryApiItem | WeekendSummaryApiItem)[]; [
 
 // Exercise the actual mobile wire format while keeping each test's existing
 // freshness, safety and route fixtures. Catalog and conditions load in parallel.
-export async function installMobileBoardFixtures(page: Page) {
+export async function installMobileBoardFixtures(page: Page, initialRows: readonly unknown[] = []) {
   const metadata = new Map<string, RiverSummaryApiItem['river']>();
   let ready!: () => void;
   const firstBoard = new Promise<void>(resolve => { ready = resolve; });
   const revision = 'mobile-browser-fixture';
+  const rows = new Map<string, RiverSummaryApiItem>();
+  function register(items: BoardFixture['rivers']) {
+    for (const item of items) {
+      metadata.set(item.river.slug, item.river);
+      if (!('weekend' in item)) rows.set(item.river.slug, item);
+    }
+    ready();
+  }
+  if (initialRows.length) register(initialRows as BoardFixture['rivers']);
+  await page.route('**/api/mobile/search-index.json', async route => {
+    await firstBoard;
+    await route.fulfill({ json: { catalogRevision: revision, entries: [...rows.values()].map(row => mobileSearchEntry(row)) } });
+  });
   await page.route('**/api/mobile/catalog.json**', async route => {
     await firstBoard;
     const scope = parseMobileScope(new URL(route.request().url()).searchParams);
@@ -26,8 +40,7 @@ export async function installMobileBoardFixtures(page: Page) {
       return;
     }
     const json = options.json as BoardFixture;
-    for (const item of json.rivers) metadata.set(item.river.slug, item.river);
-    ready();
+    register(json.rivers);
     const url = new URL(route.request().url());
     const scope = parseMobileScope(url.searchParams);
     const selected = json.rivers.filter(item => mobileRouteMatches(item.river, scope));

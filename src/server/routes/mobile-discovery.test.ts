@@ -58,6 +58,17 @@ describe('mobile discovery endpoints', () => {
     expect((await request('/api/mobile/catalog.json?latitude=Infinity')).status).toBe(400);
     expect((await request('/api/mobile/catalog.json?revision=old')).status).toBe(409);
   });
+  it('returns a lightweight search index and resolves matched slugs against the same catalog revision', async () => {
+    vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
+    const { payload: index } = await request('/api/mobile/search-index.json');
+    const route = rivers.listRivers().find(route => route.aliases?.length)!;
+    const entry = index.entries.find((item: { slug: string }) => item.slug === route.slug);
+    expect(entry.terms).toContain(route.aliases![0]);
+    expect(entry).not.toHaveProperty('liveData');
+    const { payload: selected } = await request('/api/mobile/catalog.json?slugs=' + route.slug);
+    expect(index.catalogRevision).toBe(selected.catalogRevision);
+    expect(entry.group).toBe(selected.rivers[0].riverId || route.slug);
+  });
   it('returns no metadata for an empty saved-route selection', async () => {
     const { payload } = await request('/api/mobile/catalog.json?slugs=');
     expect(payload.rivers).toEqual([]);

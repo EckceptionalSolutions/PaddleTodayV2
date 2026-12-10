@@ -131,14 +131,17 @@ export function buildRouteSegments(river: RoutePlanningRiver): RouteSegment[] {
   const fullDistance = fullRouteDistanceMiles(river);
   if (!fullDistance) return [];
 
+  const verified = river.segmentEdges && new Set(river.segmentEdges
+    .filter(edge => edge.status === 'verified').map(edge => `${edge.fromId}->${edge.toId}`));
   const segments: RouteSegment[] = [];
   for (let startIndex = 0; startIndex < points.length - 1; startIndex += 1) {
     for (let endIndex = startIndex + 1; endIndex < points.length; endIndex += 1) {
+      // Longer spans from this start cross the same unverified edge.
+      if (verified && !verified.has(`${points[endIndex - 1].id}->${points[endIndex].id}`)) break;
       const putIn = points[startIndex];
       const takeOut = points[endIndex];
       const distanceMiles = Number((takeOut.mileFromStart - putIn.mileFromStart).toFixed(1));
       if (!Number.isFinite(distanceMiles) || distanceMiles < 1 || distanceMiles >= fullDistance - 0.2) continue;
-      if (river.segmentEdges && !verifiedPathBetween(points, startIndex, endIndex, river.segmentEdges)) continue;
 
       const minHours = Math.max(0.5, distanceMiles / 3);
       const maxHours = Math.max(minHours + 0.25, distanceMiles / 2.2);
@@ -156,23 +159,6 @@ export function buildRouteSegments(river: RoutePlanningRiver): RouteSegment[] {
   }
 
   return segments.sort((left, right) => left.distanceMiles - right.distanceMiles);
-}
-
-function verifiedPathBetween(
-  points: RiverRouteAccessPoint[],
-  startIndex: number,
-  endIndex: number,
-  edges: RouteSegmentEdge[],
-) {
-  const verified = new Set(
-    edges.filter((edge) => edge.status === 'verified').map((edge) => `${edge.fromId}->${edge.toId}`),
-  );
-
-  for (let index = startIndex; index < endIndex; index += 1) {
-    if (!verified.has(`${points[index].id}->${points[index + 1].id}`)) return false;
-  }
-
-  return true;
 }
 
 export function routeSegmentSummary(river: RoutePlanningRiver): RouteSegmentSummary | null {
@@ -269,29 +255,35 @@ function planningRiver(result: RoutePlanningRiver | { river: RoutePlanningRiver 
   return 'river' in result ? result.river : result;
 }
 
-export function selectRouteSegment(
+export function matchRouteSegment(
   result: RoutePlanningRiver | { river: RoutePlanningRiver },
   filters: SegmentFilterSelection,
-): RouteSegment | null {
+  segmentsFor = buildRouteSegments,
+): { matches: boolean; selectedSegment: RouteSegment | null } {
   const normalized = normalizedFilters(filters);
-  if (!normalized.paddleLength && normalized.paddleTime.length === 0) return null;
-
   const river = planningRiver(result);
-  if (fullRouteMatchesFilters(river, filters)) return null;
-
-  return buildRouteSegments(river)
-    .filter((segment) => segmentMatchesFilters(segment, filters))
-    .sort((left, right) => segmentPreferenceScore(left, filters) - segmentPreferenceScore(right, filters))[0] ?? null;
+  if ((!normalized.paddleLength && normalized.paddleTime.length === 0) || fullRouteMatchesFilters(river, filters)) {
+    return { matches: true, selectedSegment: null };
+  }
+  let selectedSegment: RouteSegment | null = null;
+  let bestScore = Infinity;
+  for (const segment of segmentsFor(river)) {
+    if (!segmentMatchesFilters(segment, filters)) continue;
+    const score = segmentPreferenceScore(segment, filters);
+    if (score < bestScore) {
+      selectedSegment = segment;
+      bestScore = score;
+    }
+  }
+  return { matches: selectedSegment !== null, selectedSegment };
 }
 
-export function routeMatchesPaddleFilters(
-  result: RoutePlanningRiver | { river: RoutePlanningRiver },
-  filters: SegmentFilterSelection,
-) {
-  const normalized = normalizedFilters(filters);
-  if (!normalized.paddleLength && normalized.paddleTime.length === 0) return true;
-  const river = planningRiver(result);
-  return fullRouteMatchesFilters(river, filters) || Boolean(selectRouteSegment(river, filters));
+export function selectRouteSegment(result: RoutePlanningRiver | { river: RoutePlanningRiver }, filters: SegmentFilterSelection) {
+  return matchRouteSegment(result, filters).selectedSegment;
+}
+
+export function routeMatchesPaddleFilters(result: RoutePlanningRiver | { river: RoutePlanningRiver }, filters: SegmentFilterSelection) {
+  return matchRouteSegment(result, filters).matches;
 }
 
 export function formatRouteSegmentLabel(summary: RouteSegmentSummary | null, selectedSegment: RouteSegment | null) {

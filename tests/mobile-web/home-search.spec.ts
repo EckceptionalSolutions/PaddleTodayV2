@@ -44,7 +44,12 @@ test('Today searches accented names and keeps other rivers after grouping many m
       name: index < 22 ? 'Rivière' : 'Rivière du nord', reach: `Access ${index}` },
     summary: { shortExplanation: 'QA', gaugeNow: 'QA' },
   }));
-  const fulfillMobile = await installMobileBoardFixtures(page);
+  const requests: URL[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/api/mobile/')) requests.push(url);
+  });
+  const fulfillMobile = await installMobileBoardFixtures(page, rivers);
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers } }));
   await page.goto('/');
   await page.getByRole('button', { name: 'Search for a river or route', exact: true }).click();
@@ -53,4 +58,8 @@ test('Today searches accented names and keeps other rivers after grouping many m
   await expect(dialog.getByRole('button', { name: /^View Rivière:/ })).toHaveCount(1);
   await expect(dialog.getByRole('button', { name: 'View Rivière du nord: Access 22', exact: true })).toBeVisible();
   await expect(dialog.getByText(/22 routes/)).toHaveCount(1);
+  expect(requests.some(url => url.pathname.endsWith('/search-index.json'))).toBe(true);
+  const explore = requests.filter(url => url.pathname.endsWith('/explore.json'));
+  expect(explore).toHaveLength(1);
+  expect(explore[0].searchParams.get('slugs')?.split(',')).toHaveLength(2);
 });

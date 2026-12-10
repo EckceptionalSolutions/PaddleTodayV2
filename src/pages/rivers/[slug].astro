@@ -20,7 +20,8 @@ import LoadingFeedback from '../../components/LoadingFeedback.astro';
 import { getRouteGalleryPhotos, getRoutePreviewPhoto } from '../../data/route-gallery';
 import { getRouteSocialCard } from '../../data/route-social-cards';
 import { FAVORITE_STAR_PATH } from '../../lib/favorites-icon.js';
-import { listRivers } from '../../lib/rivers';
+import { nearbyRiverRoutes, nearbyRouteRadiusMiles } from '../../lib/nearby-river-routes';
+import { getRiversByRiverId, listRivers } from '../../lib/rivers';
 import { isIndexableRoutePage, routePageHref } from '../../data/route-page-consolidations';
 import { gaugeDisplayForSource } from '../../lib/source-adapters';
 import { evidenceNoteDetail, evidenceNoteLabel } from '../../lib/route-evidence';
@@ -142,25 +143,10 @@ const defaultAccessSummary =
   defaultAccessPutIn && defaultAccessTakeOut && defaultAccessDistance !== null
     ? `${defaultAccessPutIn.name} to ${defaultAccessTakeOut.name} is about ${defaultAccessDistance.toFixed(1)} mi. Use the planner to compare shorter access pairs.`
     : 'Select a put-in and take-out to compare shorter access pairs.';
-const allRoutes = listRivers();
-const siblingRoutes = allRoutes
-  .filter((candidate) => candidate.riverId === river.riverId && candidate.slug !== river.slug)
+const siblingRoutes = getRiversByRiverId(river.riverId ?? river.slug)
+  .filter(candidate => candidate.slug !== river.slug)
   .sort((left, right) => left.reach.localeCompare(right.reach));
 const riverHubHref = siblingRoutes.length > 0 ? `/rivers/by-river/${river.riverId}/` : null;
-const distanceMiles = (left: typeof river, right: typeof river) => {
-  const earthRadiusMiles = 3958.8;
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-  const latDelta = toRadians(right.latitude - left.latitude);
-  const lonDelta = toRadians(right.longitude - left.longitude);
-  const leftLat = toRadians(left.latitude);
-  const rightLat = toRadians(right.latitude);
-  const haversine =
-    Math.sin(latDelta / 2) ** 2 +
-    Math.cos(leftLat) * Math.cos(rightLat) * Math.sin(lonDelta / 2) ** 2;
-
-  return 2 * earthRadiusMiles * Math.asin(Math.sqrt(haversine));
-};
-const nearbyRouteRadiusMiles = 75;
 const formatDifficulty = (difficulty: string | undefined) => {
   if (!difficulty) {
     return null;
@@ -171,15 +157,7 @@ const formatDifficulty = (difficulty: string | undefined) => {
 const routeLengthLabel = (candidate: typeof river) => candidate.logistics?.distanceLabel ?? null;
 const routeInfoParts = (candidate: typeof river) =>
   [formatDifficulty(candidate.profile.difficulty), routeLengthLabel(candidate)].filter(Boolean);
-const nearbyRoutes = allRoutes
-  .filter((candidate) => candidate.slug !== river.slug && candidate.riverId !== river.riverId)
-  .map((candidate) => ({
-    ...candidate,
-    distance: distanceMiles(river, candidate),
-  }))
-  .filter((candidate) => candidate.distance <= nearbyRouteRadiusMiles)
-  .sort((left, right) => left.distance - right.distance)
-  .slice(0, 4);
+const nearbyRoutes = nearbyRiverRoutes(river, listRivers());
 const hasSameRiverRoutes = siblingRoutes.length > 0;
 const hasNearbyRoutes = nearbyRoutes.length > 0;
 const routeDiscoveryGridClass =

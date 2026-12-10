@@ -1,13 +1,10 @@
+import { exploreSegmentLabel, exploreSegmentMatch } from '../lib/explore-segments';
 import { stateAbbreviation } from '../lib/state-labels';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import {
   buildRoutePlannerParams,
   normalizeSearchText,
   callStateForDecision,
-  formatRouteSegmentLabel,
-  routeMatchesPaddleFilters,
-  routeSegmentSummary,
-  selectRouteSegment,
   type RouteSegment,
   type RiverSummaryApiItem,
   type MobileRouteScope,
@@ -936,7 +933,7 @@ function ExploreListView({
             onToggleSaved={() => onToggleSaved(item)}
             onPress={() => openRoute(item)}
             onPressIn={() => onPrepareRoute(item)}
-            segmentLabel={formatRouteSegmentLabel(item.segmentSummary, item.selectedSegment)}
+            segmentLabel={exploreSegmentLabel(item.river, item.selectedSegment)}
             segmentEndpointLabel={segmentEndpointLabel(item.selectedSegment)}
             routeCount={item.selectedSegment ? 1 : routeGroupMetaForRoute(item, routeCounts).routeCount}
           />
@@ -1053,16 +1050,12 @@ function applyExploreFilters(
         travelLabel: miles === null ? null : formatTravelTime(estimateDriveMinutes(miles)),
       };
     })
-    .filter((river) => {
-      if (distanceLimit !== null && (river.distanceMiles === null || river.distanceMiles > distanceLimit)) return false;
-      if (filters.paddleTime !== 'full-day' && !routeMatchesPaddleFilters(river, segmentFilters)) return false;
-      return true;
+    .flatMap((river) => {
+      if (distanceLimit !== null && (river.distanceMiles === null || river.distanceMiles > distanceLimit)) return [];
+      const { matches, selectedSegment } = exploreSegmentMatch(river.river, segmentFilters);
+      if (filters.paddleTime !== 'full-day' && !matches) return [];
+      return [{ ...river, selectedSegment }];
     })
-    .map((river) => ({
-      ...river,
-      selectedSegment: selectRouteSegment(river, segmentFilters),
-      segmentSummary: routeSegmentSummary(river.river),
-    }))
     .sort((left, right) => compareExploreRivers(left, right, filters.sort));
 
   return sortedResults;

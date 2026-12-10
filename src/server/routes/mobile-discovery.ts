@@ -1,7 +1,9 @@
+import { isScoreEligible } from '../../data/route-publication';
 import type { ServerResponse } from 'node:http';
-import type { MobileRouteScope, RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { mobileSearchEntry } from '@paddletoday/api-contract';
+import type { MobileSearchEntry, MobileRouteScope, RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { getAllRiverScores, listRivers } from '../../lib/rivers';
-import { serializeSummaryResult, serializeWeekendSummaryResult } from '../../lib/api-contract';
+import { serializeSummaryRiver, serializeSummaryResult, serializeWeekendSummaryResult } from '../../lib/api-contract';
 import { createExploreCatalogBuilder } from '../../lib/explore-catalog';
 import { compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../lib/mobile-discovery';
 import { getStoredRiverSummarySnapshot, getStoredWeekendSummarySnapshot } from '../../lib/river-snapshots';
@@ -10,6 +12,7 @@ import { withTimeout } from '../server-runtime';
 
 let catalog: ReturnType<typeof createMobileCatalog> | undefined;
 let exploreBuilder: ReturnType<typeof createExploreCatalogBuilder> | undefined;
+let searchIndex: { source: RiverSummaryApiItem[]; entries: MobileSearchEntry[] } | undefined;
 const EMPTY_SCORES: RiverSummaryApiItem[] = [];
 const CONDITIONS_CACHE = 'public, max-age=60, s-maxage=180, stale-while-revalidate=600';
 
@@ -31,11 +34,10 @@ async function liveWeekendFallback() {
 
 function createMobileCatalog() {
   const routes = listRivers();
-  const safety = new Map(routes.map(route => [route.slug, route.safetyProfile]));
-  // The builder's unavailable-condition entries provide catalog-led metadata
-  // even when the snapshot store has never been populated.
-  const rivers = createExploreCatalogBuilder(routes)(EMPTY_SCORES).rivers.map(item => ({
-    ...item.river, safetyProfile: safety.get(item.river.slug),
+  const rivers = routes.map(route => ({
+    ...serializeSummaryRiver(route),
+    scoreEligibility: isScoreEligible(route) ? 'scored' as const : 'planning' as const,
+    safetyProfile: route.safetyProfile,
   }));
   return { rivers, bySlug: new Map(rivers.map(river => [river.slug, river])),
     scoredSlugs: new Set(rivers.filter(river => river.scoreEligibility !== 'planning').map(river => river.slug)),
@@ -43,7 +45,7 @@ function createMobileCatalog() {
 }
 
 export async function handleMobileDiscovery(response: ServerResponse, requestId: string, includeBody: boolean, url: URL) {
-  const kind = url.pathname.match(/^\/api\/mobile\/(catalog|summary|explore|weekend)\.json$/)?.[1];
+  const kind = url.pathname.match(/^\/api\/mobile\/(catalog|summary|explore|weekend|search-index)\.json$/)?.[1];
   if (!kind) return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody, 'no-store');
   let scope: MobileRouteScope;
   try { scope = parseMobileScope(url.searchParams); }
@@ -53,6 +55,18 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
   const metadata = catalog ??= createMobileCatalog();
   if (url.searchParams.has('revision') && url.searchParams.get('revision') !== metadata.catalogRevision) {
     return sendJson(response, 409, { requestId, error: 'catalog_changed', message: 'Refresh the route catalog.' }, includeBody, 'no-store');
+  }
+  if (kind === 'search-index') {
+    const snapshot = await getStoredRiverSummarySnapshot({ allowStale: true }).catch(() => null);
+    exploreBuilder ??= createExploreCatalogBuilder(listRivers());
+    const discovery = exploreBuilder(snapshot?.rivers ?? EMPTY_SCORES);
+    if (searchIndex?.source !== discovery.rivers) {
+      const aliases = new Map(listRivers().map(route => [route.slug, route.aliases]));
+      const entries = discovery.rivers.map(row => mobileSearchEntry(row, aliases.get(row.river.slug)));
+      searchIndex = { source: discovery.rivers, entries };
+    }
+    return sendJson(response, 200, { requestId, catalogRevision: metadata.catalogRevision, entries: searchIndex.entries },
+      includeBody, CONDITIONS_CACHE, {}, { immutableFields: ['entries'] });
   }
   const selected = metadata.rivers.filter(river => mobileRouteMatches(river, scope));
   const common = {

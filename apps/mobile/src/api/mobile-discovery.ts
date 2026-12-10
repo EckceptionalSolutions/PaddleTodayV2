@@ -9,7 +9,7 @@ export function mobileScopeKey(scope: MobileRouteScope = {}) {
   return scope.slugs !== undefined ? { slugs: [...new Set(scope.slugs)].sort() } : scope;
 }
 
-function catalogOptions(scope: MobileRouteScope) {
+export function catalogOptions(scope: MobileRouteScope) {
   return {
     queryKey: ['mobile-route-catalog', mobileScopeKey(scope)],
     queryFn: ({ signal }: { signal: AbortSignal }) => apiClient.getMobileCatalog(scope, { signal }),

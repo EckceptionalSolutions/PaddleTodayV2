@@ -10,7 +10,7 @@ test('requesting an unfound route carries over the search without submitting it'
     if (route.request().method() === 'POST') submissions++;
     return route.fulfill({ status: 503, json: { error: 'offline' } });
   });
-  const fulfillMobile = await installMobileBoardFixtures(page);
+  const fulfillMobile = await installMobileBoardFixtures(page, [fixture.result]);
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [{ ...fixture.result,
     summary: { gaugeNow: 'QA', shortExplanation: 'QA' },
   }] } }));
