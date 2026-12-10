@@ -18,11 +18,11 @@ on:
       - 'scripts/generate-explore-map-overview.ts'
       - 'scripts/audit-search-indexability.ts'
       - 'scripts/emit-route-consolidation-redirects.mjs'
-      - 'scripts/search-serving-smoke.mjs'
-      - 'scripts/check-frontend-capacity.mjs'
+      - 'scripts/deployment-config.mjs'
       - 'scripts/prepare-cloudflare-frontend.mjs'
       - 'scripts/cloudflare-hosting-control.mjs'
-      - 'scripts/wait-for-frontend-release.mjs'
+      - 'scripts/verify-authenticated-frontend.mjs'
+      - 'infra/verification/authenticated-frontend.mjs'
       - 'scripts/verify-frontend-canary.mjs'
       - 'scripts/verify-www-redirect.mjs'
       - 'infra/cloudflare/**'
@@ -53,7 +53,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
-      FRONTEND_HOSTING_PROVIDER: ${{ vars.FRONTEND_HOSTING_PROVIDER || 'azure' }}
       SITE_URL: https://paddletoday.com
       AZURE_STORAGE_ACCOUNT: paddletoday
       AZURE_ASSET_CONTAINER: web-assets
@@ -73,7 +72,6 @@ jobs:
           ref: ${{ env.SOURCE_REVISION }}
 
       - name: Checkout trusted deployment controls
-        if: env.FRONTEND_HOSTING_PROVIDER == 'cloudflare'
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -81,6 +79,8 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            scripts/deployment-config.mjs
+            scripts/lib/deployment-config.mjs
             scripts/cloudflare-hosting-control.mjs
             infra/cloudflare/hosting-control.mjs
             scripts/verify-authenticated-frontend.mjs
@@ -94,20 +94,13 @@ jobs:
 
       - name: Check deployment configuration
         env:
-          AZURE_STATIC_WEB_APPS_API_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID || secrets.CLOUDFLARE_ZONE_ID }}
         run: |
-          case "$FRONTEND_HOSTING_PROVIDER" in
-            azure) node scripts/deployment-config.mjs frontend ;;
-            cloudflare)
-              test -n "$AZURE_CREDENTIALS"
-              node .deployment-control/scripts/cloudflare-hosting-control.mjs guard-production
-              ;;
-            *) echo 'Unknown frontend hosting provider.'; exit 1 ;;
-          esac
+          node .deployment-control/scripts/deployment-config.mjs frontend
+          node .deployment-control/scripts/cloudflare-hosting-control.mjs guard-production
 
       - name: Install dependencies
         run: npm ci
@@ -128,8 +121,14 @@ jobs:
           npx astro build
           node --import tsx scripts/emit-route-consolidation-redirects.mjs dist
           node scripts/emit-sitemap-index-lastmod.mjs dist
-          node -e "const fs=require('node:fs'); const config=JSON.parse(fs.readFileSync('staticwebapp.config.json','utf8')); const payload=JSON.stringify(config); const size=Buffer.byteLength(payload); if(size > 20000) throw new Error('Minified Static Web Apps configuration exceeds 20000 bytes: '+size); fs.writeFileSync('dist/staticwebapp.config.json',payload);"
-          node -e "const c = require('./dist/staticwebapp.config.json'); const h = c.globalHeaders || {}; if (h['Strict-Transport-Security'] !== 'max-age=31536000; includeSubDomains; preload' || h['Permissions-Policy'] !== 'geolocation=(self), microphone=(), camera=()') throw new Error('Static Web Apps security headers are not configured');"
+          node --input-type=module - <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const config = JSON.parse(readFileSync('staticwebapp.config.json', 'utf8'));
+          assert.equal(config.globalHeaders?.['Strict-Transport-Security'], 'max-age=31536000; includeSubDomains; preload');
+          assert.equal(config.globalHeaders?.['Permissions-Policy'], 'geolocation=(self), microphone=(), camera=()');
+          writeFileSync('dist/staticwebapp.config.json', JSON.stringify(config));
+          NODE
 
       - name: Audit built search indexability
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets
@@ -143,14 +142,8 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets
         run: node --import tsx scripts/audit-search-indexability.ts tmp/frontend
 
-      - name: Verify the frontend fits the configured hosting tier
-        if: env.FRONTEND_HOSTING_PROVIDER == 'azure' && (github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets)
-        env:
-          AZURE_STATIC_WEB_APPS_TIER: ${{ vars.AZURE_STATIC_WEB_APPS_TIER || 'Standard' }}
-        run: node scripts/check-frontend-capacity.mjs tmp/frontend
-
       - name: Prepare Cloudflare production routing and capacity checks
-        if: env.FRONTEND_HOSTING_PROVIDER == 'cloudflare' && (github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets)
+        if: github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets
         env:
           FRONTEND_DEPLOYMENT_STAGE: production
         run: node scripts/prepare-cloudflare-frontend.mjs tmp/frontend
@@ -192,33 +185,8 @@ jobs:
           echo 'The website was not published because the account and trip API did not become ready.'
           exit 1
 
-      - name: Deploy frontend to Azure Static Web Apps
-        if: env.FRONTEND_HOSTING_PROVIDER == 'azure' && (github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets))
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          action: upload
-          app_location: "tmp/frontend"
-          skip_app_build: true
-
-      - name: Verify deployed origin search page responses
-        if: env.FRONTEND_HOSTING_PROVIDER == 'azure' && (github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets))
-        env:
-          DEPLOYMENT_ORIGIN_HOST: jolly-river-0d74c2110.1.azurestaticapps.net
-        run: |
-          # SWA activation can lag upload completion. Keep the same assertions on every attempt.
-          for attempt in $(seq 1 6); do
-            if node scripts/search-serving-smoke.mjs; then exit 0; fi
-            if [ "$attempt" -lt 6 ]; then
-              echo 'Waiting for the uploaded frontend to become active at the origin.'
-              sleep 15
-            fi
-          done
-          exit 1
-
       - name: Verify the release on the canary before production
-        if: env.FRONTEND_HOSTING_PROVIDER == 'cloudflare' && (github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets))
+        if: github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -252,7 +220,7 @@ jobs:
           FRONTEND_AUTH_ORIGIN="$FRONTEND_CANARY_ORIGIN" node .deployment-control/scripts/verify-authenticated-frontend.mjs
 
       - name: Deploy production frontend to Cloudflare
-        if: env.FRONTEND_HOSTING_PROVIDER == 'cloudflare' && (github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets))
+        if: github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -265,7 +233,7 @@ jobs:
           npx --yes wrangler@4.158.0 deploy --config infra/cloudflare/wrangler.www.json --tag "$SOURCE_REVISION" | tee .local/frontend-hosting/www-deploy.log
 
       - name: Verify production domain ownership and exact active versions
-        if: env.FRONTEND_HOSTING_PROVIDER == 'cloudflare' && (github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets))
+        if: github.event_name != 'workflow_dispatch' || (inputs.deploy_frontend && !inputs.verify_existing_assets)
         env:
           FRONTEND_DEPLOYMENT_STAGE: production
           EXPECTED_FRONTEND_REVISION: ${{ env.SOURCE_REVISION }}
@@ -278,7 +246,7 @@ jobs:
           echo 'Exact release verified through the Cloudflare API. Public CDN checks run separately from an allowed client; GitHub runners receive an existing bot challenge.'
 
       - uses: actions/upload-artifact@v4
-        if: always() && env.FRONTEND_HOSTING_PROVIDER == 'cloudflare'
+        if: always()
         with:
           name: frontend-production-evidence
           path: .local/frontend-hosting/*
