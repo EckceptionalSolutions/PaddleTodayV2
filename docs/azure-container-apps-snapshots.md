@@ -26,10 +26,10 @@ Resources are defined in:
 - `infra/azure/snapshot-worker/Dockerfile`
 - `.github/workflows/azure-container-apps-snapshot-worker.yml`
 
-The deployment creates the `paddletodayjobs` Azure Container Registry, a
-`paddletoday-jobs` Container Apps environment with Log Analytics, and the
-`paddletoday-river-snapshots` scheduled job. The job's system-assigned
-identity pulls the private image through the `AcrPull` role.
+The deployment uses an existing Azure Container Registry selected by
+`AZURE_CONTAINER_REGISTRY` and `AZURE_CONTAINER_REGISTRY_RESOURCE_GROUP`.
+The worker runs in the `paddletoday-jobs` environment with Log Analytics.
+The `paddletoday-river-snapshots` job pulls its image using its managed identity.
 
 The same deployment creates an Azure Monitor log-search alert and action
 group. It evaluates terminal job executions every 15 minutes and emails the

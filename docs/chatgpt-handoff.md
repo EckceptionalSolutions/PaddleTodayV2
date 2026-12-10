@@ -1,4 +1,6 @@
-# ChatGPT Handoff
+# Historical handoff for the original product reset
+
+This archived prompt describes the initial repository layout. For the current checkout, commands, and area guides, start with the [repository README](../README.md).
 
 Use this handoff prompt in the other ChatGPT account:
 
