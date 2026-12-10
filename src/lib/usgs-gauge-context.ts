@@ -141,8 +141,12 @@ export async function buildUsgsGaugeContext(source: RiverGaugeSource, load: Load
 }
 
 export function getUsgsGaugeContext(source: RiverGaugeSource) {
-  const request = (url: string) => fetchJson<Collection>(url, { timeoutMs: 8000, retries: 1,
-    headers: process.env.USGS_API_KEY ? { 'X-Api-Key': process.env.USGS_API_KEY } : {} });
+  const request = (url: string) => {
+    if (new URL(url).origin !== new URL(OGC).origin) throw new Error('Unexpected USGS gauge context URL');
+    const key = process.env.USGS_API_KEY?.trim();
+    return fetchJson<Collection>(url, { timeoutMs: 8000, retries: 1, usgsWork: 'optional',
+      headers: key ? { 'X-Api-Key': key } : {} });
+  };
   return remember({ namespace: 'usgs-gauge-context', key: `${source.siteId}:${source.metric}`, ttlMs: 5 * 60_000,
     maxEntries: 256, staleWhileErrorMs: 30 * 60_000,
     load: () => buildUsgsGaugeContext(source, url => url.startsWith(STATS)

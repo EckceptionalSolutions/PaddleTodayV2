@@ -1,3 +1,5 @@
+import { acquireUsgsRequest, type UsgsWork } from './usgs-quota';
+
 export type FetchJsonDecoder<T> = (value: unknown) => T;
 
 type FetchJsonOptions<T = unknown> = {
@@ -5,6 +7,7 @@ type FetchJsonOptions<T = unknown> = {
   retries?: number;
   headers?: Record<string, string>;
   decoder?: FetchJsonDecoder<T>;
+  usgsWork?: UsgsWork;
 };
 
 export class UpstreamRateLimitError extends Error {
@@ -59,9 +62,11 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
   const telemetry = telemetryFor(url);
   const requestStartedAt = Date.now();
 
-  telemetry.requests += 1;
-
   for (let attempt = 1; attempt <= retries; attempt += 1) {
+    const release = options.usgsWork
+      ? await acquireUsgsRequest(options.usgsWork, options.headers?.['X-Api-Key'])
+      : undefined;
+    if (attempt === 1) telemetry.requests += 1;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let failureKind: UpstreamFailureKind = 'network_error';
@@ -70,13 +75,16 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
     telemetry.lastAttemptAt = new Date().toISOString();
 
     try {
-      const response = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          accept: 'application/json',
-          ...(options.headers ?? {}),
-        },
-      });
+      let response: Response | undefined;
+      try {
+        response = await fetch(url, {
+          signal: controller.signal,
+          ...(options.usgsWork ? { redirect: 'error' as const } : {}),
+          headers: { accept: 'application/json', ...(options.headers ?? {}) },
+        });
+      } finally {
+        release?.(response);
+      }
 
       if (response.status === 429) {
         telemetry.rateLimitedResponses += 1;

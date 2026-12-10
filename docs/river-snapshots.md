@@ -70,6 +70,8 @@ If `SNAPSHOT_REFRESH_TOKEN` is not set, the endpoint falls back to:
 
 The Azure Container Apps Job `paddletoday-river-snapshots` runs at minutes 07 and 37 UTC. The worker checks one USGS station, then loads the other distinct primary stations in bounded batches before scoring. A rate-limited batch stops the refresh before publication. Let the provider’s retry interval expire before requesting an extra run.
 
+The scheduled Azure worker can use the last 250 requests on its USGS key. Manual captures, history collection, on-demand scores, gauge context and camera lookups defer new keyed requests when the reported remaining balance is 250 or lower. Cached reads still work. Each process uses the provider’s response headers for its own credential, checks the balance before its first optional request and after an idle interval, and accounts for requests already in flight. A low balance is rechecked on demand after five minutes. A provider-supplied cooldown takes precedence. An optional capture that encounters the reserve leaves the published data in place.
+
 The deployment workflow watches the next production execution that starts with the deployed image. A successful worker verifies its Blob write by reading a route detail with the same generation timestamp. Compare that timestamp with the public summary and route detail when checking live freshness.
 
 The App Service must retain these settings:

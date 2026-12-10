@@ -1,4 +1,5 @@
 import { appendFileSync } from 'node:fs';
+import { UsgsQuotaDeferred, usgsQuotaRemainingEstimate } from '../lib/usgs-quota';
 import { getUpstreamTelemetry } from '../lib/http';
 import { captureRiverSnapshots, getStoredRiverDetailSnapshot, scoreRoutesForSnapshot } from '../lib/river-snapshots';
 import { flushWeatherFailureLogs } from '../lib/weather-error-logging';
@@ -11,6 +12,8 @@ async function main() {
   const scoreConcurrency = positiveInteger(process.env.RIVER_SCORE_CONCURRENCY, 24);
   const writeConcurrency = positiveInteger(process.env.RIVER_SNAPSHOT_WRITE_CONCURRENCY, 24);
   const results = await scoreRoutesForSnapshot(scoreConcurrency);
+  const remaining = usgsQuotaRemainingEstimate();
+  if (remaining !== undefined) console.log(`[snapshots] USGS quota remaining estimate=${remaining} after scoring`);
   assertUpstreamHealth();
   const captured = await captureRiverSnapshots({ results, writeConcurrency });
   const probeSlug = results[0].river.slug;
@@ -103,6 +106,11 @@ function percent(value: number) {
 }
 
 main().finally(flushWeatherFailureLogs).catch((error) => {
+  if (error instanceof UsgsQuotaDeferred && process.env.GITHUB_OUTPUT) {
+    console.warn('[snapshots] manual capture deferred:', error.message);
+    appendFileSync(process.env.GITHUB_OUTPUT, 'status=deferred\n');
+    return;
+  }
   console.error('[snapshots] refresh failed', error);
   process.exitCode = 1;
 });

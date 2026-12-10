@@ -1,4 +1,5 @@
 import { fetchJson, UpstreamRateLimitError } from './http';
+import { UsgsQuotaDeferred } from './usgs-quota';
 import { remember } from './server-cache';
 import { readingSourceLabelForProvider } from './source-adapters';
 import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource, TrendDirection } from './types';
@@ -72,6 +73,7 @@ export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
     const wave = sites.slice(i, i + (i === 0 ? 1 : sitesPerWave));
     const results = await Promise.allSettled(wave.map(getSiteReadings));
     for (const result of results) {
+      if (result.status === 'rejected' && result.reason instanceof UsgsQuotaDeferred) throw result.reason;
       if (result.status === 'rejected' && result.reason instanceof UpstreamRateLimitError) {
         throw new Error(`USGS gauge refresh rate limited. ${result.reason.message}. Existing snapshots were preserved.`);
       }
@@ -125,6 +127,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
       retries: attempts,
       headers: key ? { 'X-Api-Key': key } : {},
       decoder: decodeObservationPage,
+      usgsWork: process.env.USGS_SCORING_WORK === 'scheduled' ? 'scheduled' : 'optional',
     });
     for (const feature of response.features) {
       const properties = feature?.properties;

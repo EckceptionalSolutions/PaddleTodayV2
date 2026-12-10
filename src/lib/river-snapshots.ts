@@ -153,7 +153,7 @@ const normalizedWeekends = new WeakMap<WeekendSummarySnapshot, Partial<Record<St
 export async function scoreRoutesForSnapshot(concurrency: number) {
   const routes = listScoredRivers();
   await prepareSnapshotGauges(routes.map(route => route.gaugeSource));
-  const results = await getAllRiverScores({ concurrency });
+  const results = await getAllRiverScores({ concurrency, failOnGaugeDeferral: true });
   assertScoredCatalogCoverage(routes.map(route => route.slug), results.map(result => result.river.slug));
   assertSnapshotQuality(results);
   return results;
