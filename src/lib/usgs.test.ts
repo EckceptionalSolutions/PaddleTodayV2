@@ -107,6 +107,16 @@ describe('USGS scoring observations', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
+  it('waits once on the first scheduled station when the cooldown fits in the slot', async () => {
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
+      .mockResolvedValueOnce(page([point('00060', 0, '301')]));
+    vi.stubGlobal('fetch', fetch);
+    await prepareSnapshotGauges([discharge]);
+    expect((await fetchUsgsGaugeReading(discharge))?.current).toBe(301);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('fills complete snapshot batches and serves route scoring from the same site cache', async () => {
     const sources = [discharge, ...['12345671', '12345672', '12345673'].map(siteId => ({ ...discharge, siteId }))];
     const batches: string[][] = [];

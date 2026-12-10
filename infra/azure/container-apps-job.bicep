@@ -75,7 +75,8 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
     configuration: {
       triggerType: 'Schedule'
       replicaTimeout: 1800
-      replicaRetryLimit: 3
+      // A failed full capture can consume another snapshot’s gauge allowance on each replica retry.
+      replicaRetryLimit: 0
       scheduleTriggerConfig: {
         cronExpression: cronExpression
         parallelism: 1
@@ -164,7 +165,7 @@ resource consecutiveSnapshotFailures 'Microsoft.Insights/scheduledQueryRules@202
   location: location
   properties: {
     displayName: 'Paddle Today snapshot job failed twice consecutively'
-    description: 'The two most recent terminal snapshot job executions both exhausted their retry limit.'
+    description: 'The two most recent terminal snapshot job executions both failed.'
     severity: 1
     enabled: true
     evaluationFrequency: 'PT15M'

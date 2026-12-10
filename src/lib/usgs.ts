@@ -1,5 +1,5 @@
 import { fetchJson, UpstreamRateLimitError } from './http';
-import { UsgsQuotaDeferred } from './usgs-quota';
+import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
 import { remember } from './server-cache';
 import { readingSourceLabelForProvider } from './source-adapters';
 import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource, TrendDirection } from './types';
@@ -63,6 +63,20 @@ function getSiteReadings(siteId: string) {
   });
 }
 
+async function checkFirstSnapshotSite(siteId: string) {
+  try {
+    return await getSiteReadings(siteId);
+  } catch (error) {
+    if (!(error instanceof UpstreamRateLimitError) || process.env.USGS_SCORING_WORK !== 'scheduled') throw error;
+    const delay = usgsRetryDelayMs(error.retryAfter, Date.now());
+    // Leave ten minutes of the 30-minute execution slot for scoring and the Blob write.
+    if (!delay || delay > 20 * 60_000) throw error;
+    console.log(`[snapshots] USGS requested a ${Math.ceil(delay / 1000)}s cooldown before scoring`);
+    await new Promise(resolve => setTimeout(resolve, delay + 100));
+    return getSiteReadings(siteId);
+  }
+}
+
 // Fill the same cache used by route scoring. Form full batches across routes
 // instead of relying on gauge loads to coincide with slower weather requests.
 export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
@@ -71,7 +85,7 @@ export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
   for (let i = 0; i < sites.length;) {
     // One real site checks the quota before fan-out. Its readings are reused.
     const wave = sites.slice(i, i + (i === 0 ? 1 : sitesPerWave));
-    const results = await Promise.allSettled(wave.map(getSiteReadings));
+    const results = await Promise.allSettled(wave.map(i === 0 ? checkFirstSnapshotSite : getSiteReadings));
     for (const result of results) {
       if (result.status === 'rejected' && result.reason instanceof UsgsQuotaDeferred) throw result.reason;
       if (result.status === 'rejected' && result.reason instanceof UpstreamRateLimitError) {
