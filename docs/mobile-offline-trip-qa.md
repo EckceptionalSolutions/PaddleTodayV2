@@ -11,6 +11,12 @@ retries preserve the original conditions. The packet is committed through a
 staged revision and a pointer, so a failed or interrupted update leaves the last
 visible packet intact.
 
+## Candidate checks
+
+On signed iPhone and Android builds, download a packet with a selected segment, enable airplane mode, force-close, and reopen. Check the endpoints, historical labels, draft, and outline. Exercise a failed update and retry. Reconnect with the app open and after backgrounding. Check that live reads resume and that failed submissions are not replayed unexpectedly.
+
+In Saved, compare routes with long names at large text sizes and with VoiceOver or TalkBack. Navigate into a route and back, then check the selection, comparison rows and bottom controls. Profile scrolling, search, and selecting a distant route with 10, 50, 200 and 500 saves. Record device, build, connectivity, and measurements. The original [Saved and comparison plan](archive/2026-09/mobile-saved-comparison-offline-plan.md) and [reconnect and performance plan](archive/2026-09/mobile-offline-recovery-saved-performance-plan.md) contain the full acceptance criteria.
+
 ## Automated evidence
 
 September 22 integration: mobile type checking and all 180 mobile unit tests
