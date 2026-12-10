@@ -35,6 +35,7 @@ describe('USGS scoring observations', () => {
 
   it('reads all pages, shares a site across metrics, and keeps matching sensor history and units', async () => {
     vi.stubEnv('USGS_API_KEY', 'test-key');
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
     const fetch = vi.fn()
       .mockImplementationOnce(async () => page([
         point('00060', 12, '174'), point('00060', 24, '100'),
@@ -86,6 +87,24 @@ describe('USGS scoring observations', () => {
     vi.stubGlobal('fetch', fetch);
     await expect(prepareSnapshotGauges([discharge, { ...discharge, siteId: '05333500' }])).rejects.toThrow('Retry-After: 1200');
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('defers an optional continuation at the reserve while scheduled scoring still completes', async () => {
+    vi.stubEnv('USGS_API_KEY', 'reserve-integration');
+    vi.stubEnv('USGS_SCORING_WORK', '');
+    const firstPage = page([point('00060', 0, '200')], '?cursor=next');
+    firstPage.headers.set('X-RateLimit-Remaining', '250');
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { headers: { 'X-RateLimit-Remaining': '251' } }))
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce(page([point('00060', 0, '300')]));
+    vi.stubGlobal('fetch', fetch);
+    await expect(prepareSnapshotGauges([discharge])).rejects.toThrow('250-request snapshot reserve');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+    await prepareSnapshotGauges([discharge]);
+    expect((await fetchUsgsGaugeReading(discharge))?.current).toBe(300);
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 
   it('fills complete snapshot batches and serves route scoring from the same site cache', async () => {

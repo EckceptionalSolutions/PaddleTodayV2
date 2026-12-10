@@ -13,6 +13,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
 COPY src ./src
 
 ENV NODE_ENV=production
+ENV USGS_SCORING_WORK=scheduled
 ARG SOURCE_REVISION=unknown
 ENV SOURCE_REVISION=$SOURCE_REVISION
 
