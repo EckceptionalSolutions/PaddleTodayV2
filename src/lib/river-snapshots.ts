@@ -26,8 +26,10 @@ import {
 } from './api-contract';
 import { todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotReadiness as markReadinessStale } from '@paddletoday/api-contract';
 import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
-import { getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
-import { catalogRevision } from './catalog-coverage';
+import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
+import { prepareSnapshotGauges } from './usgs';
+import { assertSnapshotQuality } from './snapshot-quality';
+import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
 import { gaugeDisplayForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
 import { isScoreEligible } from '../data/route-publication';
@@ -147,6 +149,15 @@ export interface StoredSnapshotReadOptions {
 type StoredSnapshot<T> = T & StoredSnapshotMetadata;
 const normalizedSummaries = new WeakMap<RiverSummarySnapshot, Partial<Record<StoredSnapshotStatus, RiverSummaryApiItem[]>>>();
 const normalizedWeekends = new WeakMap<WeekendSummarySnapshot, Partial<Record<StoredSnapshotStatus, WeekendSummaryApiItem[]>>>();
+
+export async function scoreRoutesForSnapshot(concurrency: number) {
+  const routes = listScoredRivers();
+  await prepareSnapshotGauges(routes.map(route => route.gaugeSource));
+  const results = await getAllRiverScores({ concurrency });
+  assertScoredCatalogCoverage(routes.map(route => route.slug), results.map(result => result.river.slug));
+  assertSnapshotQuality(results);
+  return results;
+}
 
 export async function captureRiverSnapshots(args: {
   results: RiverScoreResult[];

@@ -1,4 +1,4 @@
-import { fetchJson } from './http';
+import { fetchJson, UpstreamRateLimitError } from './http';
 import { remember } from './server-cache';
 import { readingSourceLabelForProvider } from './source-adapters';
 import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource, TrendDirection } from './types';
@@ -51,15 +51,38 @@ type ObservationPage = {
 };
 type SiteReadings = Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null>;
 
-export async function fetchUsgsGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
-  const readings = await remember({
+function getSiteReadings(siteId: string) {
+  return remember({
     namespace: 'usgs-scoring-site',
-    key: source.siteId,
+    key: siteId,
     ttlMs: 5 * 60_000,
     staleWhileErrorMs: 0, // The route cache owns stale-on-error fallback.
     maxEntries: 2048,
-    load: () => queueSiteReadings(source.siteId),
+    load: () => queueSiteReadings(siteId),
   });
+}
+
+// Fill the same cache used by route scoring. Form full batches across routes
+// instead of relying on gauge loads to coincide with slower weather requests.
+export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
+  const sites = [...new Set(sources.filter(source => source.provider === 'usgs').map(source => source.siteId))];
+  const sitesPerWave = 6 * SITES_PER_REQUEST;
+  for (let i = 0; i < sites.length;) {
+    // One real site checks the quota before fan-out. Its readings are reused.
+    const wave = sites.slice(i, i + (i === 0 ? 1 : sitesPerWave));
+    const results = await Promise.allSettled(wave.map(getSiteReadings));
+    for (const result of results) {
+      if (result.status === 'rejected' && result.reason instanceof UpstreamRateLimitError) {
+        throw new Error(`USGS gauge refresh rate limited. ${result.reason.message}. Existing snapshots were preserved.`);
+      }
+      // Scoring can retry an isolated site error and use its configured fallback.
+    }
+    i += wave.length;
+  }
+}
+
+export async function fetchUsgsGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
+  const readings = await getSiteReadings(source.siteId);
   const reading = readings[source.metric === 'discharge_cfs' ? '00060' : '00065'];
   return reading && {
     ...reading,

@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { ApiRequest } from '../http';
 import { clean, sendJson } from '../http';
 import { captureHistorySnapshotForResults } from '../../lib/history';
-import { captureRiverSnapshots } from '../../lib/river-snapshots';
+import { captureRiverSnapshots, scoreRoutesForSnapshot } from '../../lib/river-snapshots';
 import { getAllRiverScores } from '../../lib/rivers';
 
 type RiverSnapshotCapture = Awaited<ReturnType<typeof captureRiverSnapshots>>;
@@ -135,7 +135,7 @@ export async function handleRiverSnapshotRefresh(
 }
 
 async function captureProductionRiverSnapshots(): Promise<RiverSnapshotCapture> {
-  const results = await getAllRiverScores({ concurrency: 12 });
+  const results = await scoreRoutesForSnapshot(12);
   const captured = await captureRiverSnapshots({ results });
 
   if (captured.storage !== 'blob') {

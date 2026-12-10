@@ -68,17 +68,11 @@ If `SNAPSHOT_REFRESH_TOKEN` is not set, the endpoint falls back to:
 
 ## Scheduled refresh
 
-The scheduled workflow is:
+The Azure Container Apps Job `paddletoday-river-snapshots` runs at minutes 07 and 37 UTC. The worker checks one USGS station, then loads the other distinct primary stations in bounded batches before scoring. A rate-limited batch stops the refresh before publication. Let the provider’s retry interval expire before requesting an extra run.
 
-- `.github/workflows/river-snapshots.yml`
+The deployment workflow watches the next production execution that starts with the deployed image. A successful worker verifies its Blob write by reading a route detail with the same generation timestamp. Compare that timestamp with the public summary and route detail when checking live freshness.
 
-It runs every 30 minutes and after a successful API deployment. GitHub Actions owns the complete scoring and Blob write operation, so production web traffic is not used as a background-job runner.
-
-Configure this GitHub repository secret:
-
-- `RIVER_SNAPSHOT_CONTAINER_SAS_URL`
-
-The workflow verifies its Blob write directly, then requires production to serve the exact generated timestamp and route count written by that run. The GitHub secret and App Service setting must target the same container, and both use the fixed `river-snapshots` prefix. The App Service must retain these settings:
+The App Service must retain these settings:
 
 - `RIVER_SNAPSHOT_CONTAINER_SAS_URL`
 - `RIVER_SNAPSHOT_BLOB_PREFIX=river-snapshots`

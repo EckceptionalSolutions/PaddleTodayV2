@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetCache } from './server-cache';
 import type { RiverGaugeSource } from './types';
-import { fetchUsgsGaugeReading } from './usgs';
+import { fetchUsgsGaugeReading, prepareSnapshotGauges } from './usgs';
 
 const now = new Date('2026-11-30T15:00:00Z');
 const site = 'USGS-05331000';
@@ -79,6 +79,26 @@ describe('USGS scoring observations', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(first?.current).toBe(100);
     expect(second?.current).toBe(300);
+  });
+
+  it('checks the quota once before snapshot fan-out and respects Retry-After', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 429, headers: { 'retry-after': '1200' } }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(prepareSnapshotGauges([discharge, { ...discharge, siteId: '05333500' }])).rejects.toThrow('Retry-After: 1200');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('fills complete snapshot batches and serves route scoring from the same site cache', async () => {
+    const sources = [discharge, ...['12345671', '12345672', '12345673'].map(siteId => ({ ...discharge, siteId }))];
+    const batches: string[][] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const ids = new URL(input).searchParams.get('monitoring_location_id')!.split(',');
+      batches.push(ids);
+      return page(ids.map(id => point('00060', 0, '200', { monitoring_location_id: id })));
+    }));
+    await prepareSnapshotGauges([...sources, stage]);
+    for (const source of sources) expect((await fetchUsgsGaugeReading(source))?.current).toBe(200);
+    expect(batches.map(batch => batch.length)).toEqual([1, 3]);
   });
 
   it('retains the seven-day range while capping the chart to 56 points', async () => {
