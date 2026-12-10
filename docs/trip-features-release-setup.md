@@ -32,11 +32,7 @@ npm test --workspace @paddletoday/api-client -- trip-repository.test.ts
 npm test --workspace @paddletoday/mobile -- incoming-route-link.test.ts
 ```
 
-For browser checks, point `PADDLETODAY_BASE_URL` at the matching local server. Test the guest experience with `PUBLIC_FEATURE_WEB_ACCOUNT_EXPERIENCE=0` in the server environment:
-
-```sh
-npx playwright test tests/visual/guest-trip-planning.spec.ts --project=desktop-chromium --workers=1
-```
+For the guest web check, start a local server with `PUBLIC_FEATURE_WEB_ACCOUNT_EXPERIENCE=0`. Open the Saco River Fryeburg–Brownfield route, expand **Plan this paddle**, enter launch and take-out times, and save the plan. Open `/trips/` in the same browser, select the saved plan, and verify that both times persist. The [guest browser suite](../tests/visual/guest-trip-planning.spec.ts) still waits for the retired `data-plan-account` control in its shared setup. Use the visible disclosure for the rehearsal until that suite is updated.
 
 For signed-in browser coverage, run this in a fresh PowerShell terminal from the repo root. The values configure a local-only Firebase fixture.
 
