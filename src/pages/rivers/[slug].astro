@@ -20,7 +20,7 @@ import LoadingFeedback from '../../components/LoadingFeedback.astro';
 import { getRouteGalleryPhotos, getRoutePreviewPhoto } from '../../data/route-gallery';
 import { getRouteSocialCard } from '../../data/route-social-cards';
 import { FAVORITE_STAR_PATH } from '../../lib/favorites-icon.js';
-import { listRivers } from '../../lib/rivers';
+import { findNearestRouteOnAnotherRiver, getRiverGroupById, listRivers } from '../../lib/rivers';
 import { isIndexableRoutePage, routePageHref } from '../../data/route-page-consolidations';
 import { gaugeDisplayForSource } from '../../lib/source-adapters';
 import { evidenceNoteDetail, evidenceNoteLabel } from '../../lib/route-evidence';
@@ -142,24 +142,9 @@ const defaultAccessSummary =
   defaultAccessPutIn && defaultAccessTakeOut && defaultAccessDistance !== null
     ? `${defaultAccessPutIn.name} to ${defaultAccessTakeOut.name} is about ${defaultAccessDistance.toFixed(1)} mi. Use the planner to compare shorter access pairs.`
     : 'Select a put-in and take-out to compare shorter access pairs.';
-const allRoutes = listRivers();
-const siblingRoutes = allRoutes
-  .filter((candidate) => candidate.riverId === river.riverId && candidate.slug !== river.slug)
-  .sort((left, right) => left.reach.localeCompare(right.reach));
-const riverHubHref = siblingRoutes.length > 0 ? `/rivers/by-river/${river.riverId}/` : null;
-const distanceMiles = (left: typeof river, right: typeof river) => {
-  const earthRadiusMiles = 3958.8;
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-  const latDelta = toRadians(right.latitude - left.latitude);
-  const lonDelta = toRadians(right.longitude - left.longitude);
-  const leftLat = toRadians(left.latitude);
-  const rightLat = toRadians(right.latitude);
-  const haversine =
-    Math.sin(latDelta / 2) ** 2 +
-    Math.cos(leftLat) * Math.cos(rightLat) * Math.sin(lonDelta / 2) ** 2;
-
-  return 2 * earthRadiusMiles * Math.asin(Math.sqrt(haversine));
-};
+const riverGroup = river.riverId ? getRiverGroupById(river.riverId) : undefined;
+const siblingRoute = riverGroup?.routes.find((candidate) => candidate.slug !== river.slug);
+const riverHubHref = siblingRoute ? `/rivers/by-river/${river.riverId}/` : null;
 const nearbyRouteRadiusMiles = 75;
 const formatDifficulty = (difficulty: string | undefined) => {
   if (!difficulty) {
@@ -171,19 +156,9 @@ const formatDifficulty = (difficulty: string | undefined) => {
 const routeLengthLabel = (candidate: typeof river) => candidate.logistics?.distanceLabel ?? null;
 const routeInfoParts = (candidate: typeof river) =>
   [formatDifficulty(candidate.profile.difficulty), routeLengthLabel(candidate)].filter(Boolean);
-const nearbyRoutes = allRoutes
-  .filter((candidate) => candidate.slug !== river.slug && candidate.riverId !== river.riverId)
-  .map((candidate) => ({
-    ...candidate,
-    distance: distanceMiles(river, candidate),
-  }))
-  .filter((candidate) => candidate.distance <= nearbyRouteRadiusMiles)
-  .sort((left, right) => left.distance - right.distance)
-  .slice(0, 4);
-const hasSameRiverRoutes = siblingRoutes.length > 0;
-const hasNearbyRoutes = nearbyRoutes.length > 0;
+const nearby = findNearestRouteOnAnotherRiver(river, nearbyRouteRadiusMiles);
 const routeDiscoveryGridClass =
-  hasSameRiverRoutes && hasNearbyRoutes ? 'route-discovery__grid' : 'route-discovery__grid route-discovery__grid--single';
+  siblingRoute && nearby ? 'route-discovery__grid' : 'route-discovery__grid route-discovery__grid--single';
 const siteUrl = Astro.site?.href ?? 'https://paddletoday.com/';
 const homeUrl = new URL('/', siteUrl).href;
 const routeUrl = new URL(`/rivers/${river.slug}/`, siteUrl).href;
@@ -359,7 +334,7 @@ const routeStructuredData = {
   >
     {riverHubHref ? (
       <p class="river-detail__group-link">
-        <a href={riverHubHref}>See all {siblingRoutes.length + 1} routes on {river.name}</a>
+        <a href={riverHubHref}>See all {riverGroup?.routeCount} routes on {river.name}</a>
       </p>
     ) : null}
 
@@ -2141,59 +2116,55 @@ const routeStructuredData = {
       </details>
     </section>
 
-    {hasSameRiverRoutes || hasNearbyRoutes ? (
+    {siblingRoute || nearby ? (
     <details class="river-detail__panel route-discovery" data-detail-section="related-routes" data-detail-nav-group="overview" aria-labelledby="related-routes-title">
       <summary id="related-routes-title">Other routes nearby</summary>
       <div class={routeDiscoveryGridClass}>
-        {hasSameRiverRoutes ? (
+        {siblingRoute ? (
           <section class="route-discovery__group" aria-labelledby="same-river-routes-title">
             <div class="route-discovery__group-head">
               <h3 id="same-river-routes-title">More on {river.name}</h3>
-              {riverHubHref ? <a href={riverHubHref}>All {siblingRoutes.length + 1}</a> : null}
+              {riverHubHref ? <a href={riverHubHref}>All {riverGroup?.routeCount}</a> : null}
             </div>
             <div class="route-discovery__list">
-              {siblingRoutes.slice(0, 1).map((candidate) => (
-                <a
-                  class="route-discovery__link"
-                  href={routePageHref(candidate.slug)}
-                  data-analytics-event="Open related route"
-                  data-analytics-label="same-river"
-                >
-                  <span class="route-discovery__route">{candidate.reach}</span>
-                  <span class="route-discovery__meta">{candidate.region}</span>
-                  {routeInfoParts(candidate).length > 0 ? (
-                    <span class="route-discovery__facts">{routeInfoParts(candidate).join(' · ')}</span>
-                  ) : null}
-                  <span class="route-discovery__cta" aria-hidden="true">View route</span>
-                </a>
-              ))}
+              <a
+                class="route-discovery__link"
+                href={routePageHref(siblingRoute.slug)}
+                data-analytics-event="Open related route"
+                data-analytics-label="same-river"
+              >
+                <span class="route-discovery__route">{siblingRoute.reach}</span>
+                <span class="route-discovery__meta">{siblingRoute.region}</span>
+                {routeInfoParts(siblingRoute).length > 0 ? (
+                  <span class="route-discovery__facts">{routeInfoParts(siblingRoute).join(' · ')}</span>
+                ) : null}
+                <span class="route-discovery__cta" aria-hidden="true">View route</span>
+              </a>
             </div>
           </section>
         ) : null}
 
-        {hasNearbyRoutes ? (
+        {nearby ? (
           <section class="route-discovery__group" aria-labelledby="nearby-routes-title">
             <div class="route-discovery__group-head">
               <h3 id="nearby-routes-title">Nearby routes within {nearbyRouteRadiusMiles} miles</h3>
             </div>
             <div class="route-discovery__list">
-              {nearbyRoutes.slice(0, 1).map((candidate) => (
-                <a
-                  class="route-discovery__link"
-                  href={routePageHref(candidate.slug)}
-                  data-analytics-event="Open related route"
-                  data-analytics-label="nearby"
-                >
-                  <span class="route-discovery__route">{candidate.name}</span>
-                  <span class="route-discovery__meta">
-                    {candidate.reach} · about {Math.round(candidate.distance)} straight-line mi away
-                  </span>
-                  {routeInfoParts(candidate).length > 0 ? (
-                    <span class="route-discovery__facts">{routeInfoParts(candidate).join(' · ')}</span>
-                  ) : null}
-                  <span class="route-discovery__cta" aria-hidden="true">View route</span>
-                </a>
-              ))}
+              <a
+                class="route-discovery__link"
+                href={routePageHref(nearby.route.slug)}
+                data-analytics-event="Open related route"
+                data-analytics-label="nearby"
+              >
+                <span class="route-discovery__route">{nearby.route.name}</span>
+                <span class="route-discovery__meta">
+                  {nearby.route.reach} · about {Math.round(nearby.distanceMiles)} straight-line mi away
+                </span>
+                {routeInfoParts(nearby.route).length > 0 ? (
+                  <span class="route-discovery__facts">{routeInfoParts(nearby.route).join(' · ')}</span>
+                ) : null}
+                <span class="route-discovery__cta" aria-hidden="true">View route</span>
+              </a>
             </div>
           </section>
         ) : null}
