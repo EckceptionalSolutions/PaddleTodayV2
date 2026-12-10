@@ -22,11 +22,13 @@ describe('@paddletoday/api-client', () => {
     await client.getMobileExplore();
     await client.getMobileSummary({ slugs: [] });
     await client.getMobileWeekend({ state: 'New York' });
+    await client.getMobileWeekend({}, { forecastCatalog: 'include' });
     expect(fetchImpl.mock.calls.map(call => String(call[0]))).toEqual([
       'https://api.example.com/api/mobile/catalog.json?latitude=45&longitude=-92.8&radiusMiles=300',
       'https://api.example.com/api/mobile/explore.json',
       'https://api.example.com/api/mobile/summary.json?slugs=',
       'https://api.example.com/api/mobile/weekend.json?state=New+York',
+      'https://api.example.com/api/mobile/weekend.json?forecastCatalog=include',
     ]);
   });
   it('fetches the discovery catalog separately from live scoring', async () => {

@@ -68,7 +68,7 @@ export interface PaddleTodayApiClient {
   getMobileCatalog(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileRouteCatalogResponse>;
   getMobileSummary(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileSummaryResponse>;
   getMobileExplore(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileExploreResponse>;
-  getMobileWeekend(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileWeekendResponse>;
+  getMobileWeekend(scope?: MobileRouteScope, options?: RequestOptions & { forecastCatalog?: string }): Promise<MobileWeekendResponse>;
   getExplore(options?: RequestOptions): Promise<ExploreCatalogResponse>;
   getCatalog(options?: RequestOptions): Promise<RiverCatalogResponse>;
   getSummary(options?: RequestOptions & { nearby?: Pick<MobileRouteScope, 'latitude' | 'longitude' | 'radiusMiles'> }): Promise<RiverSummaryResponse>;
@@ -194,8 +194,12 @@ export function createPaddleTodayApiClient(args: {
     getMobileExplore(scope, options) {
       return requestJson<MobileExploreResponse>(mobileDiscoveryPath('explore', scope), options);
     },
-    getMobileWeekend(scope, options) {
+    getMobileWeekend(scope, { forecastCatalog, ...options } = {}) {
       const path = mobileDiscoveryPath('weekend', scope);
+      if (forecastCatalog) {
+        return requestJson<MobileWeekendResponse>(path + (path.includes('?') ? '&' : '?')
+          + 'forecastCatalog=' + encodeURIComponent(forecastCatalog), options);
+      }
       return requestJson<MobileWeekendResponse>(scope?.latitude === undefined ? path :
         `${path}&includeAlternativeCatalog=1`, options);
     },

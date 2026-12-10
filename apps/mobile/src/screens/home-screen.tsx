@@ -23,7 +23,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHomeSearch } from '../api/home-search';
+import { useRouteSearch } from '../api/route-search';
 import { useRiverSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
@@ -114,7 +114,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
 
   const rivers = summaryQuery.data?.rivers ?? [];
   const focused = useIsFocused();
-  const search = useHomeSearch(focused && searchOpen, routeQuery, summaryQuery.data?.states);
+  const search = useRouteSearch(focused && searchOpen, routeQuery, 'home', summaryQuery.data?.states);
   const routeCounts = useMemo(() => summaryQuery.data?.groupCounts
     ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts]);
   const nearbyPicks = useMemo(

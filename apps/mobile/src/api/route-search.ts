@@ -2,12 +2,12 @@ import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { mobileSearchEntry } from '@paddletoday/api-contract';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { prepareHomeSearch, homeSearchSlugs } from '../lib/home-search';
+import { prepareHomeSearch, homeSearchSlugs, tripSearchSlugs } from '../lib/home-search';
 import { apiClient } from './client';
 import { catalogOptions } from './mobile-discovery';
 import { exploreCatalogQueryOptions, useExploreCatalogQuery } from './queries';
 
-export function useHomeSearch(open: boolean, input: string, knownStates?: string[]) {
+export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'trips', knownStates?: string[]) {
   const client = useQueryClient();
   const query = input.trim();
   const [settled, setSettled] = useState('');
@@ -16,10 +16,12 @@ export function useHomeSearch(open: boolean, input: string, knownStates?: string
     const timer = setTimeout(() => setSettled(query), 150);
     return () => clearTimeout(timer);
   }, [open, query]);
-  const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: open && !query && !knownStates?.length });
+  const browseStates = open && !query && !knownStates?.length;
+  const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: browseStates, subscribed: browseStates });
   const index = useQuery({
     queryKey: ['mobile-search-index'],
     enabled: open && Boolean(query),
+    subscribed: open && Boolean(query),
     staleTime: 5 * 60_000,
     retry: false,
     queryFn: async ({ signal }) => {
@@ -32,8 +34,9 @@ export function useHomeSearch(open: boolean, input: string, knownStates?: string
       }
     },
   });
-  const prepared = useMemo(() => prepareHomeSearch(index.data?.entries ?? []), [index.data?.entries]);
-  const slugs = useMemo(() => homeSearchSlugs(prepared, settled), [prepared, settled]);
+  const entries = open ? index.data?.entries : undefined;
+  const prepared = useMemo(() => prepareHomeSearch(entries ?? []), [entries]);
+  const slugs = useMemo(() => mode === 'trips' ? tripSearchSlugs(prepared, settled) : homeSearchSlugs(prepared, settled), [mode, prepared, settled]);
   const ready = open && Boolean(query) && settled === query;
   const matches = useExploreCatalogQuery(ready && slugs.length > 0, { slugs });
   const results = useMemo(() => {
