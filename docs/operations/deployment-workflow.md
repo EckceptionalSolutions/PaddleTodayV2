@@ -1,5 +1,7 @@
 # Deployment checks and CI recovery
 
+For component selection and pinned revisions, start with the [publication handoff](publication-handoff.md). For post-deployment HTTP checks, use [deployment readiness](../deployment-readiness.md). For frontend rollback, use the [verified hosting procedure](../audits/frontend-production-rollout-2026-11-05.md).
+
 `npm run operations:ci:triage` reads GitHub Actions through the authenticated `gh`
 CLI and writes `.local/operations/ci-triage.md` and `.json`. It inspects the newest
 outstanding failure among the latest run for each workflow/branch in the most
@@ -16,12 +18,12 @@ healthy. Neither command retries a workflow or changes Azure resources.
 ## Fail early in CI
 
 The API, frontend, and snapshot deployment workflows now check required configuration
-before dependency installation or Azure login. For the API, snapshot worker, or legacy Azure frontend path, run
+before dependency installation or Azure login. To check a deployment target locally, run
 `npm run deployment:config:check -- api` (or `frontend`, `snapshot`), supplying the
 matching environment variables through your normal secret mechanism.
 
 - API: `AZURE_WEBAPP_NAME`, `AZUREAPPSERVICE_PUBLISHPROFILE`.
-- The production frontend uses `FRONTEND_HOSTING_PROVIDER=cloudflare`. Its workflow checks Azure credentials for Blob assets and runs the Cloudflare production guard with the Workers token, account ID, and zone ID. The `frontend` config check and `AZURE_STATIC_WEB_APPS_API_TOKEN` apply to the legacy Azure hosting path.
+- The frontend checks `AZURE_CREDENTIALS` for Blob publishing and `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_ZONE_ID` for Workers. The workflow also verifies production domain ownership before publishing.
 - Snapshot: `AZURE_CREDENTIALS`, `GHCR_PULL_TOKEN`, and `SNAPSHOT_SAS_URL` (the workflow maps the SAS from
   `RIVER_SNAPSHOT_CONTAINER_SAS_URL`). Credentials must contain the four service
   principal fields expected by the existing Azure login. SAS must use HTTPS, have

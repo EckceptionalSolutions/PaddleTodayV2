@@ -1,5 +1,7 @@
 # Apple App Store Release Plan
 
+Archived release snapshot. For a new candidate, use the [mobile store release checklist](../../mobile-store-release-checklist.md).
+
 Status as of 2026-09-15.
 
 ## Version 1.1.2 Prep

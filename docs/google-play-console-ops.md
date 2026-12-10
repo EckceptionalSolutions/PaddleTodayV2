@@ -13,9 +13,9 @@ Android identity:
 
 Configured in:
 
-- `apps/mobile/app.json`
-- `apps/mobile/eas.json`
-- `docs/google-play-release-plan.md`
+- [app configuration](../apps/mobile/app.config.base.json)
+- [EAS profiles](../apps/mobile/eas.json)
+- [mobile store release checklist](mobile-store-release-checklist.md)
 
 ## Access Needed
 

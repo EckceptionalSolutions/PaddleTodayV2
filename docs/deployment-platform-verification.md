@@ -8,7 +8,7 @@ The application and deployment package are ready for verification, but these con
 
 ## App Service origin and TLS
 
-1. Confirm the Static Web App, Front Door, or App Gateway is the only intended public ingress.
+1. Identify the intended public ingress for the deployed revision. The production web and API path runs through Cloudflare. Record any separately approved direct-origin path before assessing App Service restrictions.
 2. Confirm App Service access restrictions allow the intended ingress addresses/service tag and deny direct Internet access. Record the rule priority, action, and source service tag/IP range.
 3. Confirm the production hostname has a valid certificate, TLS 1.2 or newer, and HTTP-to-HTTPS redirect. Record the certificate hostname and expiry without exporting private material.
 4. Request `/api/health/ready` through the public origin and the direct App Service hostname. The direct request must be denied or otherwise inaccessible when the architecture requires a private origin.

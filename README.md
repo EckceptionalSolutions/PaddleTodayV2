@@ -14,6 +14,8 @@ npm run dev:all
 
 Open the URL printed by the launcher. It starts the website and local API together. For port overrides, preview builds, and troubleshooting, see [local development](docs/local-development.md). If Windows native bindings are missing, follow the [Windows install instructions](docs/local-development.md#windows-dependencies). For the Expo development client, see [mobile setup](docs/mobile-local-development.md).
 
+For operating procedures, release checklists, and evidence by topic, use the [documentation index](docs/README.md).
+
 ## Where to make a change
 
 | Area | Start here | Focused check from the repo root |
@@ -35,6 +37,7 @@ Keep disposable downloads, screenshots, and one-off script output under the igno
 Cloudflare serves the website and proxies API requests to Azure App Service. A scheduled Azure Container Apps Job writes river snapshots to Blob Storage. The frontend workflow retains its historical Azure filename, and the Cloudflare packager reads `staticwebapp.config.json` for routes and headers.
 
 - [Deployment checks and CI recovery](docs/operations/deployment-workflow.md)
+- [Mobile store release checklist](docs/mobile-store-release-checklist.md)
 - [Account and trip release guide](docs/trip-features-release-setup.md)
 - [Runtime configuration and readiness checks](docs/deployment-readiness.md)
 - [Snapshot worker schedule and recovery](docs/azure-container-apps-snapshots.md)
