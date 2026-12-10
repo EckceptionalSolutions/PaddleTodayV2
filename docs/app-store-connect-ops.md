@@ -14,9 +14,9 @@ iOS identity:
 
 Configured in:
 
-- `apps/mobile/app.json`
-- `apps/mobile/eas.json`
-- `docs/apple-app-store-release-plan.md`
+- [app configuration](../apps/mobile/app.config.base.json)
+- [EAS profiles](../apps/mobile/eas.json)
+- [mobile store release checklist](mobile-store-release-checklist.md)
 
 ## Access Needed
 
@@ -48,10 +48,10 @@ npx eas-cli submit --platform ios --profile production --latest
 
 For each candidate build:
 
-1. Confirm build number and version match `apps/mobile/app.json`.
+1. Confirm build number and version match [app configuration](../apps/mobile/app.config.base.json).
 2. Confirm Firebase shows the same release after the build is installed.
 3. Attach the internal tester group.
-4. Keep "What to Test" aligned with `docs/apple-app-store-release-plan.md`.
+4. Describe the changes and flows testers should exercise on this build in “What to Test”.
 5. Run `docs/mobile-native-qa-plan.md` from a clean install.
 6. Do not submit for App Review until the user explicitly confirms final submission.
 
@@ -63,7 +63,7 @@ Before submitting for review:
 2. Privacy labels match the actual build.
 3. Screenshots match the released UI.
 4. iPad screenshots exist if `ios.supportsTablet` remains enabled.
-5. Reviewer notes clearly say no login is required.
+5. Reviewer notes explain which flows work as a guest and how reviewers can exercise any account-only features enabled in this build.
 6. Route reports, location, notifications, and photo permission flows are explainable from the notes.
 
 ## Review And Feedback Triage

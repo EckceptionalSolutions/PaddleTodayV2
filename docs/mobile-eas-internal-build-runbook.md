@@ -120,56 +120,13 @@ Expected:
 
 ## 6. Install And Smoke Test
 
-Use `docs/mobile-native-qa-plan.md` as the test script.
+Install the candidate and follow the [native QA plan](mobile-native-qa-plan.md). Confirm the API origin and build profile in the installed app. Record results against the [store release checklist](mobile-store-release-checklist.md).
 
-Minimum first-pass acceptance:
+## 7. Test a store build
 
-- App opens from a clean install.
-- Today loads without local dev server configuration.
-- Explore map loads, pans/zooms, marker taps work, drawer drags.
-- Weekend loads.
-- Saved empty state works.
-- River detail opens from Today, Explore, Weekend, and Saved.
-- More tab API diagnostic succeeds.
-- Build details show API `https://paddletoday.com` and environment `preview`.
-- Location denial does not block the app.
-- Android safe areas work with gesture and three-button navigation.
-- iOS safe areas work with notch/dynamic-island devices.
+For an Android App Bundle and the Google Play internal track, follow [Google Play Console operations](google-play-console-ops.md). For a signed iOS build and TestFlight upload, follow [App Store Connect operations](app-store-connect-ops.md). A preview install and a processed store upload are separate verification steps.
 
-## 7. Promote To Store Internal Testing
-
-After preview builds pass local install QA:
-
-```sh
-cd apps/mobile
-npx eas-cli build --platform android --profile production
-npx eas-cli build --platform ios --profile production
-```
-
-Then submit through the store consoles or EAS Submit after Apple App Store Connect and Google Play app records exist.
-
-Production Android should produce an AAB because `apps/mobile/eas.json` sets `production.android.buildType` to `app-bundle`.
-
-## 8. Upload iOS To TestFlight
-
-Recommended friend-testing path:
-
-```sh
-npm run mobile:ios:testflight
-```
-
-This uses the production iOS profile and `--auto-submit`, so EAS builds the signed iOS archive and uploads it to App Store Connect for TestFlight.
-
-Before running it, confirm:
-
-- You are logged into the intended Expo account.
-- The Apple Developer membership is active.
-- App Store Connect has an app record for bundle ID `com.paddletoday.mobile`.
-- EAS can manage or access the Apple distribution certificate and provisioning profile.
-
-After upload processing finishes in App Store Connect, add testers in TestFlight. Internal testers are App Store Connect users on your team. External testers can use a public invite link after Apple beta review approves the build.
-
-## 9. Evidence To Capture
+## 8. Evidence To Capture
 
 For each internal build, record:
 

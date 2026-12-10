@@ -1,5 +1,7 @@
 # Google Play Release Plan
 
+Archived release snapshot. For a new candidate, use the [mobile store release checklist](../../mobile-store-release-checklist.md).
+
 Status date: 2026-05-21.
 
 Goal: prepare PaddleToday for a first Google Play release using the existing Expo/EAS mobile app at `apps/mobile`.
