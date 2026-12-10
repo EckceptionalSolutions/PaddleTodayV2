@@ -3,8 +3,6 @@ import { execFileSync } from 'node:child_process';
 const resourceGroup = process.env.AZURE_RESOURCE_GROUP || 'paddletoday';
 const apiApp = process.env.AZURE_API_APP || 'paddletodayapi';
 const storageAccount = process.env.AZURE_STORAGE_ACCOUNT || 'paddletoday';
-const staticWebApp = process.env.AZURE_STATIC_WEB_APP || 'PaddleToday';
-const customHostname = process.env.AZURE_CUSTOM_HOSTNAME || 'www.paddletoday.com';
 
 const checks = [];
 const failures = [];
@@ -47,35 +45,16 @@ const restrictions = az(
   ['webapp', 'config', 'access-restriction', 'show', '--resource-group', resourceGroup, '--name', apiApp],
   'app-service-access-restrictions',
 );
-const linkedBackends = az(
-  ['staticwebapp', 'backends', 'show', '--resource-group', resourceGroup, '--name', staticWebApp],
-  'static-web-app-backend',
-);
-const hasLinkedBackend = Array.isArray(linkedBackends) && linkedBackends.length > 0;
 if (restrictions) {
   const mainRules = restrictions.ipSecurityRestrictions ?? restrictions.ip_security_restrictions ?? [];
   const scmRules = restrictions.scmIpSecurityRestrictions ?? restrictions.scm_ip_security_restrictions ?? [];
   const mainDefault = restrictions.ipSecurityRestrictionsDefaultAction ?? restrictions.ip_security_restrictions_default_action ?? null;
   const scmDefault = restrictions.scmIpSecurityRestrictionsDefaultAction ?? restrictions.scm_ip_security_restrictions_default_action ?? null;
-  if (hasLinkedBackend) {
-    checks.push({
-      id: 'app-service-origin',
-      status: 'accepted-constraint',
-      observed: {
-        linkedBackend: linkedBackends[0]?.backendResourceId ?? null,
-        defaultAction: mainDefault,
-        unrestrictedAllow: hasUnrestrictedAllow(mainRules),
-        ruleCount: mainRules.length,
-      },
-      expected: 'Static Web Apps linked App Service backends remain publicly reachable; use application authentication or a different architecture for full origin isolation.',
-    });
-  } else {
-    record('app-service-origin', !hasUnrestrictedAllow(mainRules) && String(mainDefault ?? '').toLowerCase() !== 'allow', {
-      defaultAction: mainDefault,
-      unrestrictedAllow: hasUnrestrictedAllow(mainRules),
-      ruleCount: mainRules.length,
-    }, 'No unrestricted Allow rule and a deny-by-default posture after the intended ingress is confirmed.');
-  }
+  record('app-service-origin', !hasUnrestrictedAllow(mainRules) && String(mainDefault ?? '').toLowerCase() !== 'allow', {
+    defaultAction: mainDefault,
+    unrestrictedAllow: hasUnrestrictedAllow(mainRules),
+    ruleCount: mainRules.length,
+  }, 'No unrestricted Allow rule and a deny-by-default posture after the intended ingress is confirmed.');
   record('scm-origin', !hasUnrestrictedAllow(scmRules) && String(scmDefault ?? '').toLowerCase() !== 'allow', {
     defaultAction: scmDefault,
     unrestrictedAllow: hasUnrestrictedAllow(scmRules),
@@ -102,17 +81,9 @@ if (storage) {
   record('storage-public-network', String(storage.publicNetworkAccess ?? '').toLowerCase() === 'disabled', storage.publicNetworkAccess ?? null, 'Disabled');
 }
 
-const hostname = az(
-  ['staticwebapp', 'hostname', 'show', '--resource-group', resourceGroup, '--name', staticWebApp, '--hostname', customHostname],
-  'custom-hostname',
-);
-if (hostname) {
-  record('custom-hostname', hostname.status === 'Ready', hostname.status ?? null, 'Ready');
-}
-
 const result = {
   passed: failures.length === 0,
-  scope: { resourceGroup, apiApp, storageAccount, staticWebApp, customHostname },
+  scope: { resourceGroup, apiApp, storageAccount },
   checks: [...checks, ...failures.filter((failure) => failure.status === 'blocked')],
   nextStep: failures.length === 0
     ? 'Retain this redacted output with the release record.'

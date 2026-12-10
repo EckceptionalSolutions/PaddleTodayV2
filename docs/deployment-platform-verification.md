@@ -2,7 +2,7 @@
 
 Status: required platform-side release evidence
 
-Hosting update, November 5, 2026: Cloudflare now serves the frontend and proxies the unchanged App Service API; the Azure Static Web App was retired. Public HTTPS, www redirects, authenticated requests and mobile associations passed verification. See the [current hosting evidence](audits/frontend-production-rollout-2026-11-05.md). Older Azure/SWA observations below are historical; this cost-saving rollout did not change App Service or SCM network restrictions.
+Cloudflare serves the frontend and proxies the App Service API. The November 5, 2026 cutover verified public HTTPS, www redirects, authenticated requests and mobile associations. [Hosting verification record](audits/frontend-production-rollout-2026-11-05.md)
 
 The application and deployment package are ready for verification, but these controls depend on the Azure subscription and are not provable from the repository alone. The platform owner should run the checks below against the production resource group and attach the redacted output to the deployment run record.
 
@@ -41,6 +41,6 @@ Record any exception with an owner, reason, expiry, and compensating control. Re
 
 ## Running the platform preflight
 
-`npm run deployment:azure:verify` checks App Service and storage settings and still queries the former Static Web App backend and hostname. A failure for the retired resource does not establish the current public hostname’s status. Use the App Service and storage checks above, then verify the public domain through Cloudflare. [Preflight source](../scripts/azure-platform-preflight.mjs) · [September verification record](audits/azure-perimeter-2026-09-04.md)
+`npm run deployment:azure:verify` reads the App Service access restrictions, App Service settings and storage account settings. It exits nonzero if a query is blocked or a check fails. To target another environment, set `AZURE_RESOURCE_GROUP`, `AZURE_API_APP` and `AZURE_STORAGE_ACCOUNT`. Verify the public domain through Cloudflare using the steps above. [Preflight source](../scripts/azure-platform-preflight.mjs) · [September verification record](audits/azure-perimeter-2026-09-04.md)
 
 Before restricting SCM or changing storage authorization, verify how the deployment workflow authenticates and how the API, worker and maintenance jobs access each container. Test replacement access before retiring credentials or changing network rules.
