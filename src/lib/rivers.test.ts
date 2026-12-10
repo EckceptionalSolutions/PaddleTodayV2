@@ -12,14 +12,29 @@ vi.mock('./weather', () => ({
   fetchWeatherSnapshot: vi.fn(async () => null),
 }));
 
-import { getAllRiverScores } from './rivers';
-import { getRiverScore, listRiverGroups, listRivers, listScoredRivers } from './rivers';
+import { distanceMiles } from '@paddletoday/api-contract';
+import { findNearestRouteOnAnotherRiver, getAllRiverScores, getRiverScore, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { fetchGaugeReading } from './gauges';
 import type { GaugeReading } from './types';
 
 beforeEach(() => {
   vi.mocked(fetchGaugeReading).mockReset();
   vi.mocked(fetchGaugeReading).mockResolvedValue(null);
+});
+
+describe('findNearestRouteOnAnotherRiver', () => {
+  it('includes a different river exactly at the cutoff and returns nothing below it', () => {
+    const [origin, ...routes] = listRivers();
+    const candidates = routes.filter(route => route.riverId !== origin.riverId)
+      .map(route => ({
+        route,
+        distanceMiles: distanceMiles(origin.latitude, origin.longitude, route.latitude, route.longitude),
+      }))
+      .sort((a, b) => a.distanceMiles - b.distanceMiles);
+    const closest = candidates[0];
+    expect(findNearestRouteOnAnotherRiver(origin, closest.distanceMiles)).toEqual(closest);
+    expect(findNearestRouteOnAnotherRiver(origin, closest.distanceMiles - 0.000001)).toBeNull();
+  });
 });
 
 describe('getAllRiverScores', () => {

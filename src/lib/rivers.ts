@@ -117,6 +117,18 @@ export function getRiversByRiverId(riverId: string): River[] {
   return [...(getRouteIndexes().routesByRiverId.get(riverId) ?? [])];
 }
 
+export function findNearestRouteOnAnotherRiver(river: River, radiusMiles: number) {
+  let nearest: { route: River; distanceMiles: number } | null = null;
+  for (const candidate of getRouteIndexes().routes) {
+    if (candidate.slug === river.slug || candidate.riverId === river.riverId) continue;
+    const miles = distanceMiles(river.latitude, river.longitude, candidate.latitude, candidate.longitude);
+    if (miles <= radiusMiles && (nearest === null || miles < nearest.distanceMiles)) {
+      nearest = { route: candidate, distanceMiles: miles };
+    }
+  }
+  return nearest;
+}
+
 export function listRiverGroups(): RiverGroup[] {
   return [...getRouteIndexes().riverGroups];
 }
