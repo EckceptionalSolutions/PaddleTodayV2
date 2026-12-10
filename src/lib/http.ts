@@ -1,4 +1,7 @@
 import { acquireUsgsRequest, type UsgsWork } from './usgs-quota';
+import { createNwsRequestGate } from './nws-request-gate';
+
+let nwsGate = createNwsRequestGate();
 
 export type FetchJsonDecoder<T> = (value: unknown) => T;
 
@@ -61,8 +64,11 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
   const retries = Math.max(1, options.retries ?? 2);
   const telemetry = telemetryFor(url);
   const requestStartedAt = Date.now();
+  const isNws = upstreamProvider(url) === 'api.weather.gov';
 
   for (let attempt = 1; attempt <= retries; attempt += 1) {
+    if (isNws) await nwsGate.acquire();
+    const startedAt = Date.now();
     const release = options.usgsWork
       ? await acquireUsgsRequest(options.usgsWork, options.headers?.['X-Api-Key'])
       : undefined;
@@ -86,6 +92,7 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
         release?.(response);
       }
 
+      if (isNws) nwsGate.observe(response, startedAt);
       if (response.status === 429) {
         telemetry.rateLimitedResponses += 1;
         failureKind = 'rate_limited';
@@ -138,7 +145,7 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
         telemetry.timeouts += 1;
       }
       recordFailedAttempt(telemetry, failureKind);
-      if (attempt < retries && !(error instanceof UpstreamRateLimitError && error.retryAfter)) {
+      if (attempt < retries && (isNws || !(error instanceof UpstreamRateLimitError && error.retryAfter))) {
         telemetry.retries += 1;
         await backoff(attempt);
         continue;
@@ -212,6 +219,7 @@ export function getUpstreamTelemetry() {
 }
 
 export function resetUpstreamTelemetryForTests() {
+  nwsGate = createNwsRequestGate();
   upstreamTelemetry.clear();
   globalTelemetry.__paddleTodayUpstreamTelemetryStartedAt = Date.now();
 }

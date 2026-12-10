@@ -1,4 +1,5 @@
 import { fetchJson } from './http';
+import { remember } from './server-cache';
 import { reportWeatherFailure } from './weather-error-logging';
 import { WEATHER_STALE_MINUTES } from './weather-freshness';
 import {
@@ -82,11 +83,26 @@ type NwsObservationResponse = {
   };
 };
 
+// Neighboring routes can resolve to the same grid or observation station.
+// Keep large grid payloads in a small separate cache from station observations.
+function fetchNwsResource<T>(url: string, kind: 'hourly' | 'grid' | 'stations' | 'observation') {
+  return remember<T>({
+    namespace: `nws-${kind}`,
+    key: url,
+    ttlMs: 10 * 60_000,
+    staleWhileErrorMs: 0,
+    maxEntries: kind === 'observation' ? 1024 : 64,
+    load: () => fetchJson<T>(url, { timeoutMs: 10_000, retries: 2, headers: NWS_HEADERS }),
+  });
+}
+
 export async function fetchNwsWeatherSnapshot(
   latitude: number,
   longitude: number
 ): Promise<WeatherSnapshot | null> {
-  const point = await fetchJson<NwsPointResponse>(`https://api.weather.gov/points/${latitude},${longitude}`, {
+  // The points service redirects higher-precision coordinates to four decimal places.
+  const coordinates = `${Number(latitude.toFixed(4))},${Number(longitude.toFixed(4))}`;
+  const point = await fetchJson<NwsPointResponse>(`https://api.weather.gov/points/${coordinates}`, {
     timeoutMs: 10_000,
     retries: 2,
     headers: NWS_HEADERS,
@@ -100,16 +116,8 @@ export async function fetchNwsWeatherSnapshot(
   }
 
   const [hourly, gridData, latestObservation] = await Promise.all([
-    fetchJson<NwsHourlyResponse>(forecastHourlyUrl, {
-      timeoutMs: 10_000,
-      retries: 2,
-      headers: NWS_HEADERS,
-    }),
-    forecastGridDataUrl ? fetchJson<NwsGridDataResponse>(forecastGridDataUrl, {
-      timeoutMs: 10_000,
-      retries: 2,
-      headers: NWS_HEADERS,
-    }).catch((error): NwsGridDataResponse => {
+    fetchNwsResource<NwsHourlyResponse>(forecastHourlyUrl, 'hourly'),
+    forecastGridDataUrl ? fetchNwsResource<NwsGridDataResponse>(forecastGridDataUrl, 'grid').catch((error): NwsGridDataResponse => {
       reportWeatherFailure('nws-grid', `${latitude},${longitude}`, error);
       return {};
     }) : Promise.resolve<NwsGridDataResponse>({}),
@@ -239,11 +247,7 @@ async function fetchLatestObservation(observationStationsUrl: string | undefined
     return null;
   }
 
-  const stations = await fetchJson<NwsStationCollection>(observationStationsUrl, {
-    timeoutMs: 10_000,
-    retries: 2,
-    headers: NWS_HEADERS,
-  }).catch(() => null);
+  const stations = await fetchNwsResource<NwsStationCollection>(observationStationsUrl, 'stations').catch(() => null);
   if (!stations) {
     return null;
   }
@@ -252,13 +256,9 @@ async function fetchLatestObservation(observationStationsUrl: string | undefined
     return null;
   }
 
-  return fetchJson<NwsObservationResponse>(
+  return fetchNwsResource<NwsObservationResponse>(
     `https://api.weather.gov/stations/${stationId}/observations/latest`,
-    {
-      timeoutMs: 10_000,
-      retries: 2,
-      headers: NWS_HEADERS,
-    }
+    'observation'
   ).catch(() => null);
 }
 
