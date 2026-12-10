@@ -5,11 +5,11 @@ import { publicRivers } from '../src/data/rivers';
 import { riverTripDetails } from '../src/data/river-trip-details';
 import { coordinateWithheldRouteSlugs } from '../src/data/generated/withheld-route-slugs';
 import type { River, RiverAccessPoint } from '../src/lib/types';
+import { distanceMiles, radians, type Coordinate as Point } from './lib/geo-distance';
 import { documentedHubTripPair, projectedOverlapMiles, tracesProperlyCross } from './lib/route-overlap-quality';
 import { corridorForSlug } from '../src/data/route-corridors';
 import { routePageConsolidationTarget } from '../src/data/route-page-consolidations';
 
-type Point = { latitude: number; longitude: number };
 type FindingType =
   | 'duplicate_or_reversed'
   | 'access_chain_contains'
@@ -77,37 +77,20 @@ const outputDir = path.join(root, 'tmp');
 const csvPath = path.join(outputDir, 'route-overlap-audit.csv');
 const markdownPath = path.join(outputDir, 'route-overlap-audit.md');
 
-const earthRadiusMiles = 3958.8;
 const endpointMatchMi = 0.08;
 const sharedEndpointMi = 0.18;
 const containedEndpointDistMi = 0.3;
 const collinearEndpointDistMi = 0.22;
 const collinearAngleDeg = 12;
 
-function degreesToRadians(value: number) {
-  return (value * Math.PI) / 180;
-}
-
 function radiansToDegrees(value: number) {
   return (value * 180) / Math.PI;
 }
 
-function distanceMiles(left: Point, right: Point) {
-  const deltaLat = degreesToRadians(right.latitude - left.latitude);
-  const deltaLon = degreesToRadians(right.longitude - left.longitude);
-  const leftLat = degreesToRadians(left.latitude);
-  const rightLat = degreesToRadians(right.latitude);
-  const haversine =
-    Math.sin(deltaLat / 2) ** 2 +
-    Math.cos(leftLat) * Math.cos(rightLat) * Math.sin(deltaLon / 2) ** 2;
-
-  return 2 * earthRadiusMiles * Math.asin(Math.sqrt(haversine));
-}
-
 function bearingDegrees(start: Point, end: Point) {
-  const startLat = degreesToRadians(start.latitude);
-  const endLat = degreesToRadians(end.latitude);
-  const deltaLon = degreesToRadians(end.longitude - start.longitude);
+  const startLat = radians(start.latitude);
+  const endLat = radians(end.latitude);
+  const deltaLon = radians(end.longitude - start.longitude);
   const y = Math.sin(deltaLon) * Math.cos(endLat);
   const x =
     Math.cos(startLat) * Math.sin(endLat) -
@@ -232,7 +215,7 @@ function hasSharedScope(a: AuditRoute, b: AuditRoute) {
 
 function projectPointToSegment(point: Point, start: Point, end: Point) {
   const latitudeScale = 69;
-  const longitudeScale = Math.cos(degreesToRadians(point.latitude)) * 69.172;
+  const longitudeScale = Math.cos(radians(point.latitude)) * 69.172;
 
   const px = point.longitude * longitudeScale;
   const py = point.latitude * latitudeScale;

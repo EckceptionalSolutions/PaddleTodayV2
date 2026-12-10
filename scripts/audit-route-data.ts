@@ -5,6 +5,7 @@ import { minnesotaPaddleGuideEntries } from '../src/data/minnesota-paddle-guide'
 import { isScoreEligible } from '../src/data/route-publication';
 import type { River, RiverAccessPoint } from '../src/lib/types';
 import { writeFileSync } from 'node:fs';
+import { distanceMiles } from './lib/geo-distance';
 import { validateScoringProfile } from '../src/lib/scoring-profile-validation';
 import {
   isPlanningCoordinateDeferred,
@@ -54,20 +55,6 @@ function addIssue(
     evidence,
     severity,
   });
-}
-
-function distanceMiles(left: RiverAccessPoint, right: RiverAccessPoint) {
-  const earthRadiusMiles = 3958.8;
-  const toRadians = (value: number) => (value * Math.PI) / 180;
-  const deltaLat = toRadians(right.latitude - left.latitude);
-  const deltaLon = toRadians(right.longitude - left.longitude);
-  const leftLat = toRadians(left.latitude);
-  const rightLat = toRadians(right.latitude);
-  const haversine =
-    Math.sin(deltaLat / 2) ** 2 +
-    Math.cos(leftLat) * Math.cos(rightLat) * Math.sin(deltaLon / 2) ** 2;
-
-  return 2 * earthRadiusMiles * Math.asin(Math.sqrt(haversine));
 }
 
 function parseMiles(label: string | undefined) {
