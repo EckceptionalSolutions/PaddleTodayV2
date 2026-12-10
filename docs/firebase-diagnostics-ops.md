@@ -2,80 +2,17 @@
 
 Use this after Firebase Analytics and Crashlytics are enabled for preview or production native builds.
 
-## Current Integration
+## Integration and event lookup
 
-PaddleToday mobile sends diagnostics through `apps/mobile/src/lib/observability.ts`.
+PaddleToday chose Firebase Analytics for product events and Crashlytics for native crashes and handled errors to keep launch diagnostics affordable. The [mobile observability wrapper](../apps/mobile/src/lib/observability.ts) forwards JavaScript events and exceptions in preview and production native builds. Development and Expo Go skip that forwarding. For native configuration, sign-in, and verification on a device, follow the [Firebase setup guide](mobile-firebase-setup.md).
 
-Enabled only when:
-
-- `EXPO_PUBLIC_APP_ENV` is `preview` or `production`
-- the app is not running in Expo Go
-- the native Firebase config files exist
-
-Required files:
-
-- `apps/mobile/firebase/GoogleService-Info.plist`
-- `apps/mobile/firebase/google-services.json`
-
-Release check:
+To find the event name and properties for a particular action, search its call site from the repository root:
 
 ```sh
-npm run mobile:release-check
-npm run mobile:typecheck
+rg -n 'trackAppEvent\(|captureAppException\(' apps/mobile/app apps/mobile/src
 ```
 
-## Firebase Products
-
-Configured:
-
-- Firebase Analytics for product events.
-- Firebase Crashlytics for native crashes and handled JavaScript errors.
-
-Not configured as part of this setup:
-
-- Ads or ad attribution.
-- Remote Config.
-- Performance Monitoring.
-- A/B Testing.
-
-## Event Registry
-
-Product events currently emitted by the mobile app:
-
-- `app_opened`
-- `route_opened`
-- `explore_filter_applied`
-- `route_planner_opened_from_filter`
-- `route_planner_viewed`
-- `route_segment_selected`
-- `saved_river_toggled`
-- `directions_opened`
-- `gauge_source_opened`
-- `route_share_started`
-- `route_share_completed`
-- `route_report_started`
-- `route_report_submitted`
-- `route_photo_contribution_started`
-- `route_photo_contribution_submitted`
-- `route_alert_sheet_opened`
-- `alert_create_started`
-- `alert_create_succeeded`
-- `native_alert_create_started`
-- `native_alert_create_succeeded`
-- `api_diagnostic_started`
-- `api_diagnostic_succeeded`
-- `api_diagnostic_failed`
-- `support_link_opened`
-
-Handled error names currently recorded:
-
-- `query_error`
-- `mutation_error`
-- `api_diagnostic_failed`
-- `route_report_failed`
-- `native_alert_create_failed`
-- `route_share_failed`
-- `route_photo_contribution_failed`
+The call sites cover route discovery, saves, reports, alerts, diagnostics, feedback and store reviews. The wrapper also records render failures. For an alert or support incident, use the event or error name from the affected version when filtering the console.
 
 ## Dashboard Checks
 
@@ -122,10 +59,12 @@ Keep private support details out of Firebase notes and public GitHub issues.
 
 ## Privacy Notes
 
+Keep session replay, ad attribution, campaign analytics, identity stitching and precise location tracking outside the launch scope. Area notifications record lifecycle events without coordinates. Feedback events may identify the category and source.
+
 Do not log:
 
 - email addresses
-- free-text route report bodies
+- free-text feedback, feedback reply addresses or route report bodies
 - photo contents or filenames
 - exact user location
 - health, rescue, legal, or private-property claims
