@@ -140,7 +140,9 @@ export function assessWinterConditions(input: {
   if (freshWater && value < 65) {
     waterCode = cold ? 'water' : 'cold-water';
     const label = severe ? 'Severe cold-water exposure' : cold ? 'Cold-water exposure' : 'Cold water';
-    warnings.push(label + ' · ' + formatTemperature(value, cold ? 60 : 65) + '.'
+    const temperature = cold && !severe && Number(value.toFixed(1)) === 40
+      ? 'above 40°F' : formatTemperature(value, cold ? 60 : 65);
+    warnings.push(label + ' · ' + temperature + '.'
       + (cold ? ' A capsize can cause cold shock.' : '') + ' Wear immersion protection appropriate for the water.');
   } else if (status === 'stale' && value != null && value < 65) {
     waterCode = 'stale-water';

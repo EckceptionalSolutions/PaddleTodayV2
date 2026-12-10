@@ -27,6 +27,7 @@ describe('winter ratings', () => {
       assess({ water: water(54), notices: [{ routes: ['reach'], location: 'take-out', sourceUrl: 'notice', effectiveAt: new Date(now).toISOString() }] }),
       assess({ water: water(null), weather: { ...weather, hourlyAir: { start: new Date(now).toISOString(), values: Array(6).fill(32) } } }),
     ]) expect(winterSuggestionAllowed(warning, true)).toBe(false);
+    expect(assess({ water: water(40.01) })?.reason).toContain('above 40°F');
     expect(assess({ water: water(54), iceObservedAt: new Date(now).toISOString() })?.reason).toContain('54°F');
   });
   it('retains cold water without weather and ignores invalid or unreviewed observations', () => {
