@@ -56,10 +56,10 @@ test('Today keeps the cold-water warning when the outing opts in', async ({ page
   await page.goto('/');
   const option = page.getByRole('checkbox', { name: 'Include cold-water trips' });
   await expect(option).not.toBeChecked();
-  await expect(page.getByText(row.winter.reason).first()).toHaveCount(0);
+  await expect(page.getByText(/54°F.*capsize can cause cold shock/).first()).toHaveCount(0);
   await option.click();
   await expect(option).toBeChecked();
-  await expect(page.getByText(row.winter.reason).first()).toBeVisible();
+  await expect(page.getByText(/54°F.*capsize can cause cold shock/).first()).toBeVisible();
   await option.click();
-  await expect(page.getByText(row.winter.reason).first()).toHaveCount(0);
+  await expect(page.getByText(/54°F.*capsize can cause cold shock/).first()).toHaveCount(0);
 });
