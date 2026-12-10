@@ -115,4 +115,4 @@ Synthetic fixtures verify behavior, not today's river conditions. Record fixture
 use in validation notes. The originally reported transient white rectangle while
 scrolling Home has not been reproduced conclusively; the confirmed tile,
 graphics, layout, and asynchronous fixes should not be described as proof of its
-root cause. Keep concise change and verification notes in `UI_POLISH_LOG.md`.
+root cause. Record reproduction steps and verification with the change. The [September map log](archive/2026-09/UI_POLISH_LOG.md) contains the original investigation.

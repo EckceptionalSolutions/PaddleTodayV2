@@ -14,6 +14,8 @@ npm run dev:all
 
 Open the URL printed by the launcher. It starts the website and local API together. For port overrides, preview builds, and troubleshooting, see [local development](docs/local-development.md). If Windows native bindings are missing, follow the [Windows install instructions](docs/local-development.md#windows-dependencies). For the Expo development client, see [mobile setup](docs/mobile-local-development.md).
 
+For operating procedures, release checklists, and evidence by topic, use the [documentation index](docs/README.md).
+
 ## Where to make a change
 
 | Area | Start here | Focused check from the repo root |

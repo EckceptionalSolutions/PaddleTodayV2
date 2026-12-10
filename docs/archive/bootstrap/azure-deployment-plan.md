@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-Hosting update, November 5, 2026: Cloudflare Workers Static Assets now serves production and proxies the unchanged B1 API. The Azure Static Web App was retired after verification. Use the [current README](../README.md#production-deployment), [deployment readiness](deployment-readiness.md), and [completed rollout/recovery instructions](audits/frontend-production-rollout-2026-11-05.md). The Azure frontend plan below is historical; recreating Azure hosting would require a new deployment and reviewed DNS configuration.
+Hosting update, November 5, 2026: Cloudflare Workers Static Assets now serves production and proxies the unchanged B1 API. The Azure Static Web App was retired after verification. Use the [current README](../../../README.md#production-deployment), [deployment readiness](../../deployment-readiness.md), and [completed rollout/recovery instructions](../../audits/frontend-production-rollout-2026-11-05.md). The Azure frontend plan below is historical; recreating Azure hosting would require a new deployment and reviewed DNS configuration.
 
 ## Original production shape
 

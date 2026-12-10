@@ -74,7 +74,7 @@ Native exports are available, but native gestures, device keyboard behavior,
 screen readers and platform date pickers still require device QA. Automatic
 approval review blocked the local Expo development-server command. Offline trip
 packets remain deferred until the native baseline and freshness boundaries are
-verified, as required by the [implementation plan](audits/mobile-improvement-plan-2026-09-08.md).
+verified, as required by the [implementation plan](../../audits/mobile-improvement-plan-2026-09-08.md).
 The Android marker snapshot correction is now included in clean installs and
 native build archives. It requires a rebuilt app and device verification; a web
 preview cannot confirm whether native score-bubble clipping is resolved.
