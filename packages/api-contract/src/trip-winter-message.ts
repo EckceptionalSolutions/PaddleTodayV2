@@ -23,4 +23,3 @@ export function tripWinterMessage(trip: TripPlan, result?: RiverDetailApiResult 
   if (!accessKnown && notices.some(n => n.accessIds?.length)) return 'Verify both access points against reported ice before launch.';
   return winter ? 'Verify before launch · ' + winter.reason : null;
 }
-

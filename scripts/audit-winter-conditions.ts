@@ -71,4 +71,3 @@ for (const item of board.rivers) {
 const report = { generatedAt: board.generatedAt, catalogScored: listScoredRivers().length, boardCount: board.rivers.length, matched: rows.length, counts, rows };
 writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify({ ...report, rows: undefined }, null, 2));
-

@@ -132,4 +132,3 @@ export function assessWinterConditions(input: {
 function formatTemperature(value: number, upper: number) {
   return value < upper && Number(value.toFixed(1)) >= upper ? 'below ' + upper + '°F' : Number(value.toFixed(1)) + '°F';
 }
-

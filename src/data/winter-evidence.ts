@@ -27,4 +27,3 @@ export const reviewedWaterStations: Readonly<Record<string, string>> = {
 
 // Add only dated, sourced obstructions. Remove or end a closure when reopened.
 export const winterNotices: readonly WinterNotice[] = [];
-

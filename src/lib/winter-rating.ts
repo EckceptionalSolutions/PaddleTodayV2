@@ -121,4 +121,3 @@ export function ratingForScore(score: number) {
   if (score >= 50) return 'Fair';
   return 'No-go';
 }
-
