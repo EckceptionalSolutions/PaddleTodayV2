@@ -2,7 +2,7 @@
 
 Prepared 2026-09-17 from `access-point-quality-audit.json` and the current local publication/withholding rules. This is the execution plan; no access corrections or rejection decisions have been made by this document.
 
-Execution update: [the first ten-site batch](access-remediation/2026-09-17-batch-01/README.md) is complete: three site corrections and seven publication rejections. Continue with the [step-by-step operator runbook](access-point-remediation-runbook.md). The figures below are the original planning baseline, not current post-remediation totals.
+Execution update: [the first ten-site batch](../../access-remediation/2026-09-17-batch-01/README.md) is complete: three site corrections and seven publication rejections. Continue with the [step-by-step operator runbook](../../access-point-remediation-runbook.md). The figures below are the original planning baseline, not current post-remediation totals.
 
 ## Baseline and priority
 
