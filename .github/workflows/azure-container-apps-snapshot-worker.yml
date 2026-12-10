@@ -164,6 +164,7 @@ jobs:
         env:
           SNAPSHOT_SAS_URL: ${{ secrets.RIVER_SNAPSHOT_CONTAINER_SAS_URL }}
           USGS_API_KEY: ${{ secrets.USGS_SNAPSHOT_API_KEY }}
+          WINTER_CONDITIONS_ROUTES: ${{ vars.WINTER_CONDITIONS_ROUTES }}
           SNAPSHOT_ALERT_EMAIL: ${{ vars.SNAPSHOT_ALERT_EMAIL || 'hello@paddletoday.com' }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
         run: |

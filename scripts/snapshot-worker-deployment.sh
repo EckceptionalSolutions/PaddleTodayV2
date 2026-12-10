@@ -23,6 +23,7 @@ const values = {
   usgsApiKey: env.USGS_API_KEY,
   provisionMonitoring: env.PROVISION_SNAPSHOT_MONITORING === 'true',
   snapshotDetailLayout: env.SNAPSHOT_DETAIL_LAYOUT || 'legacy',
+  ...(env.WINTER_CONDITIONS_ROUTES && { winterConditionsRoutes: env.WINTER_CONDITIONS_ROUTES }),
   image: env.SNAPSHOT_IMAGE,
 };
 for (const [key, value] of Object.entries(values)) if (value === undefined || value === '') throw new Error(`Missing parameter ${key}`);
