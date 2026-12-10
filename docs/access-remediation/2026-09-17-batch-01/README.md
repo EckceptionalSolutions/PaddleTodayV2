@@ -33,8 +33,8 @@ The edits update shared factory inputs and all seven Central Falls literals. The
 
 - [review.json](review.json): complete ten-site ledger, original/new coordinates, source findings, publication decisions, affected routes and reopening requirements.
 - [source-metadata.json](source-metadata.json): retrieved-document metadata and hashes of the preserved coordinate evidence. Bulky downloaded PDFs remain in the local cache; original links are retained.
-- [central-aerial.png](central-aerial.png) and [map extent](central-aerial.json): selected ramp-water-end pixel `(570,596)` in a 1200 × 1200 Esri World Imagery export. RI DEM ramp photographs and Watershed Council guidance corroborate identity.
-- [baldwin-aerial.png](baldwin-aerial.png) and [map extent](baldwin-aerial.json): selected shore-ramp pixel `(613,610)`. TECHE’s current dock listing and historical park map corroborate identity.
+- [central-aerial.png checksum](../local-artifacts-2026-09-22.json#L10) and [map extent](central-aerial.json): selected ramp-water-end pixel `(570,596)` in a 1200 × 1200 Esri World Imagery export. RI DEM ramp photographs and Watershed Council guidance corroborate identity.
+- [baldwin-aerial.png checksum](../local-artifacts-2026-09-22.json#L5) and [map extent](baldwin-aerial.json): selected shore-ramp pixel `(613,610)`. TECHE’s current dock listing and historical park map corroborate identity.
 - [sc9-official.json](sc9-official.json): exact SCDNR query response, including distinct boat-ramp BR506 and paddle-launch PL022 records. BR506 matches this boat-landing identity; they are not interchangeable anonymous points.
 - [validation.json](validation.json), [geometry-validation.json](geometry-validation.json), and the three `*-after.json` reports record the checks.
 
