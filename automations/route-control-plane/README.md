@@ -105,6 +105,8 @@ Claims and outcomes are retained in `state.json`. Completion reports are also co
 - `no_change`: bounded research found nothing new; requires a precise retry condition.
 - `invalidated`: new evidence rejects or deprecates a candidate.
 
+The [original controller design](../../docs/archive/2026-07/route-automation-control-plane.md) records the scheduling rationale and pilot criteria.
+
 ## Migration strategy
 
 Do not delete all state automations immediately.
