@@ -6,6 +6,9 @@ import { scoreRiverCondition } from './scoring';
 import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
+import { reviewedWaterStations } from '../data/winter-evidence';
+import { winterEnabled } from './winter-rating';
+import { fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
 import { mapWithConcurrency } from './async-concurrency';
@@ -202,18 +205,23 @@ export async function getRiverGroupScores(riverId: string): Promise<RiverScoreRe
 }
 
 async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<RiverScoreResult> {
-  const [gauge, weather] = await Promise.all([
+  const source = river.gaugeSource;
+  const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
+  const [gauge, weather, stationEvidence] = await Promise.all([
     getCachedGaugeReading(river).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return null;
     }),
     getCachedWeatherSnapshot(river).catch(() => null),
+    winterSource ? fetchUsgsWinterEvidence(source).catch(() => null) : null,
   ]);
 
   return scoreRiverCondition({
     river,
     gauge,
     weather,
+    independentWater: reviewedWaterStations[river.slug] === source.id ? stationEvidence?.water : undefined,
+    independentIce: stationEvidence?.iceObservedAt,
   });
 }
 
@@ -254,15 +262,16 @@ function gaugeCacheKey(river: River) {
 }
 
 async function getCachedWeatherSnapshot(river: River) {
+  const winter = winterEnabled(river.slug);
   return remember({
     // Route sections can share a forecast coordinate. Key by location rather
     // than slug so a refresh does not request identical weather repeatedly.
-    key: `weather:${river.latitude}:${river.longitude}`,
+    key: `weather:${river.latitude}:${river.longitude}${winter ? ":winter" : ""}`,
     namespace: 'weather',
     maxEntries: getUpstreamCacheLimits().weather,
     ttlMs: WEATHER_CACHE_TTL_MS,
     staleWhileErrorMs: STALE_WHILE_ERROR_MS,
-    load: () => fetchWeatherSnapshot(river.latitude, river.longitude),
+    load: () => fetchWeatherSnapshot(river.latitude, river.longitude, winter),
   });
 }
 

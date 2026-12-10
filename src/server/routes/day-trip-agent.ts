@@ -160,6 +160,16 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
       if (overnightPage) nextPages.push(overnightPage);
       while (nextPages.length && JSON.stringify(nextPages).length > 850) nextPages.shift();
       const answer = explorationAnswer(args, overnightCandidates ?? seen, turn.message, turn.exploration);
+      const winterBlocks = await Promise.all(answer.routes.map(async route => {
+        const current = await conditions(route.slug);
+        return current.status === 'current' && current.winterBlock ? { slug: route.slug, reason: route.name + ' — ' + current.winterBlock } : null;
+      }));
+      if (winterBlocks.some(Boolean)) {
+        const blocked = winterBlocks.filter(block => block !== null);
+        answer.routes = answer.routes.filter(route => !blocked.some(block => block.slug === route.slug));
+        answer.answer = 'Winter conditions rule out or require a recheck on these outings. ' + blocked.map(block => block.reason).join(' ');
+        if (answer.routes.length) answer.answer += ' Other routes to review: ' + answer.routes.map(route => route.name).join(', ') + '.';
+      }
       const note = await plannerConditionsNote(answer.routes, conditions);
       if (note) answer.answer += '\n\n' + note;
       if (answer.answer.length > 2000) throw new Error('Exploration answer too long');

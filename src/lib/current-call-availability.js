@@ -1,6 +1,7 @@
 /** Whether retained measurements cannot support a current conditions call. */
-export function isCurrentCallUnavailable(route) {
+export function isCurrentCallUnavailable(route, now = Date.now()) {
   if (!route) return false;
+  if (route.winterValidUntil && !(Date.parse(route.winterValidUntil) > now)) return true;
   if (route.readiness?.status === 'withheld') return true;
   const liveData = route.liveData;
   return liveData?.overall !== 'live'

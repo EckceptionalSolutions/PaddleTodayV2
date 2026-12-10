@@ -50,7 +50,7 @@ type ObservationPage = {
   features: Array<{ properties?: Record<string, unknown> }>;
   links?: Array<{ rel?: string; href?: string }>;
 };
-type SiteReadings = Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null>;
+type SiteReadings = Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null> & { water?: import('@paddletoday/api-contract').WinterWater; iceTime?: Partial<Record<'00060' | '00065', string>> };
 
 function getSiteReadings(siteId: string) {
   return remember({
@@ -105,6 +105,14 @@ export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
   }
 }
 
+export async function fetchUsgsWinterEvidence(source: RiverGaugeSource) {
+  const data = await getSiteReadings(source.siteId);
+  const code = source.metric === 'discharge_cfs' ? '00060' : '00065';
+  const flagged = data.iceTime?.[code];
+  const latest = data[code]?.observedAt;
+  return { water: data.water, iceObservedAt: flagged && (!latest || flagged >= latest) ? flagged : undefined };
+}
+
 export async function fetchUsgsGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
   const readings = await getSiteReadings(source.siteId);
   const reading = readings[source.metric === 'discharge_cfs' ? '00060' : '00065'];
@@ -134,6 +142,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
   // hybrid hydrograph or compare today's sensor with yesterday's other sensor.
   type SiteSeries = Map<ParameterCode, Map<string, Map<number, GaugeSample>>>;
   const sites = new Map<string, SiteSeries>();
+  const latestIce = new Map<string, NonNullable<SiteReadings['iceTime']>>();
   const visited = new Set<string>();
   const deadline = Date.now() + 20_000;
   const key = process.env.USGS_API_KEY?.trim();
@@ -160,18 +169,28 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
       if (!Object.hasOwn(EXPECTED_UNITS, code) || properties.unit_of_measure !== EXPECTED_UNITS[code]) continue;
       const { time, time_series_id: seriesId, value: raw } = properties;
       if (typeof time !== 'string' || typeof seriesId !== 'string' || !seriesId.trim()) continue;
-      if (typeof raw !== 'number' && !(typeof raw === 'string' && raw.trim())) continue;
       const timestamp = Date.parse(time);
+      if (!Number.isFinite(timestamp) || timestamp < start || timestamp > now) continue;
+      const ice = code !== '00010' && String(properties.qualifier ?? '').split(',').some(flag => flag.trim().toLowerCase() === 'ice');
+      if (ice) {
+        const flags = latestIce.get(siteId) ?? {};
+        const observedAt = new Date(timestamp).toISOString();
+        if (!flags[code] || flags[code]! < observedAt) flags[code] = observedAt;
+        latestIce.set(siteId, flags);
+      }
+      if (typeof raw !== 'number' && !(typeof raw === 'string' && raw.trim())) continue;
       const value = Number(raw);
-      if (!Number.isFinite(timestamp) || timestamp < start || timestamp > now ||
-          !Number.isFinite(value) || value <= -9999 || (code === '00060' && value < 0)) continue;
+      if (!Number.isFinite(value) || value <= -9999 || (code === '00010' && (value < -3 || value > 49)) || (code === '00060' && value < 0)) continue;
       const seriesByCode = sites.get(siteId) ?? new Map();
       sites.set(siteId, seriesByCode);
       const series = seriesByCode.get(code) ?? new Map<string, Map<number, GaugeSample>>();
       seriesByCode.set(code, series);
       const samples = series.get(seriesId) ?? new Map<number, GaugeSample>();
       series.set(seriesId, samples);
-      samples.set(timestamp, { observedAt: new Date(timestamp).toISOString(), value });
+      samples.set(timestamp, {
+        observedAt: new Date(timestamp).toISOString(), value,
+        ...(ice && { iceAffected: true }),
+      });
     }
     const link = response.links?.find((item) => item?.rel === 'next');
     if (link) {
@@ -188,7 +207,9 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
   }
   if (next) throw new Error('USGS scoring observation page limit exceeded');
 
-  return new Map([...sites].map(([siteId, series]) => [siteId, toSiteReadings(series)]));
+  return new Map(siteIds.map(siteId => [siteId, {
+    ...toSiteReadings(sites.get(siteId) ?? new Map()), iceTime: latestIce.get(siteId),
+  }]));
 }
 
 function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number, GaugeSample>>>): SiteReadings {
@@ -216,6 +237,7 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
     return {
       observedAt: latest.observedAt,
       current: latest.value,
+      iceObservedAt: latest.iceAffected ? latest.observedAt : undefined,
       trend: delta24h === null ? 'unknown' : classifyTrend(metric, delta24h, latest.value),
       delta24h,
       changePercent24h: comparison && comparison.value !== 0 ? ((latest.value - comparison.value) / comparison.value) * 100 : null,
@@ -227,7 +249,9 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
       waterTempSource: temperature ? 'USGS Water Data' : null,
     };
   };
-  return { '00060': toReading('discharge_cfs', flow), '00065': toReading('gage_height_ft', stage) };
+  return { '00060': toReading('discharge_cfs', flow), '00065': toReading('gage_height_ft', stage),
+    water: temperature && { waterTempF: temperature.value * 9 / 5 + 32,
+      waterTempObservedAt: temperature.observedAt, waterTempSource: 'USGS Water Data' } };
 }
 
 function decodeObservationPage(body: unknown): ObservationPage {

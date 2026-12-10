@@ -13,6 +13,7 @@ import type {
   WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 import { buildSourceStrengthViewModel, gaugeBandDisplayLabel, isColdWeatherDrivenCall } from '@paddletoday/api-contract';
+import { assessWinterDay, winterEnabled, winterTripEvidence } from './winter-rating';
 import { classifyCamping } from './camping-classification';
 import { gaugeDisplayForSource, thresholdAdapterForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
@@ -60,6 +61,8 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
     sources: summarySourceBadges(result),
     score: result.score,
     rating: result.rating,
+    winterValidUntil: result.winterValidUntil,
+    winter: result.winter,
     readiness: result.readiness,
     gaugeBandLabel: gaugeBandDisplayLabel(result.gaugeBand, result.gaugeBandLabel),
     explanation: result.explanation,
@@ -76,8 +79,8 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
       weatherDetail: result.liveData.weather.detail,
     },
     summary: {
-      cardText: compactCardSummary(result),
-      shortExplanation: shortCardExplanation(result),
+      cardText: result.winter?.reason ?? compactCardSummary(result),
+      shortExplanation: result.winter?.reason ?? shortCardExplanation(result),
       rawSignalLine: rawSignalLine(result),
       gaugeNow: gaugeValueText(result),
       confidenceText: `Evidence ${result.confidence.label} (${result.confidence.score}/100)`,
@@ -125,6 +128,7 @@ export function serializeWeekendSummaryResult(result: RiverScoreResult): Weekend
       segmentEdges: result.river.segmentEdges,
       logistics: serializeSummaryLogistics(result.river.logistics),
     },
+    winterValidUntil: result.winterValidUntil,
     current: {
       score: result.score,
       rating: result.rating,
@@ -138,7 +142,7 @@ export function serializeWeekendSummaryResult(result: RiverScoreResult): Weekend
       rating: weekend.rating,
       confidence: weekend.confidence,
       explanation: weekend.explanation,
-      summary: weekendSummaryText(result, weekend.rating),
+      summary: weekend.winter?.reason ?? weekendSummaryText(result, weekend.rating),
       signalLine: weekendSignalLine(result),
     },
     liveData: {
@@ -236,6 +240,9 @@ export function serializeDetailResult(result: RiverScoreResult): RiverDetailApiR
     sources: summarySourceBadges(result),
     score: result.score,
     rating: result.rating,
+    winterTrip: result.winterTrip,
+    winterValidUntil: result.winterValidUntil,
+    winter: result.winter,
     readiness: result.readiness,
     gaugeBand: result.gaugeBand,
     gaugeBandLabel: gaugeBandDisplayLabel(result.gaugeBand, result.gaugeBandLabel),
@@ -317,6 +324,9 @@ export function serializeRiverGroupResult(args: {
 
 export function serializePlanningRoute(route: River, weather: RiverScoreResult['weather'] = null): RiverDetailApiResult {
   const usesProxy = route.gaugeSource.kind === 'proxy';
+  const args = { river: route, gauge: null, weather, now: Date.now() };
+  const winterTrip = winterEnabled(route.slug) ? winterTripEvidence(args) : undefined;
+  const winter = winterTrip && assessWinterDay({ ...args, evidence: winterTrip });
   return {
     river: {
       riverId: route.riverId,
@@ -361,6 +371,8 @@ export function serializePlanningRoute(route: River, weather: RiverScoreResult['
       segmentEdges: route.segmentEdges,
       logistics: serializeLogistics(route.logistics),
     },
+    winterTrip,
+    winter: winter ?? undefined,
     sources: [],
     score: 0,
     rating: 'No-go',
@@ -373,9 +385,9 @@ export function serializePlanningRoute(route: River, weather: RiverScoreResult['
     },
     gaugeBand: 'unknown',
     gaugeBandLabel: 'Not scored',
-    explanation: usesProxy
+    explanation: winter?.reason ?? (usesProxy
       ? 'We do not issue a daily score for this trip because the gauge measures a different part of the river. Check water levels locally and read the access and hazard notes before launch.'
-      : 'We do not issue a daily score for this trip. Check local water levels, access and hazards before launch.',
+      : 'We do not issue a daily score for this trip. Check local water levels, access and hazards before launch.'),
     scoreBreakdown: {
       riverQuality: 0, windAdjustment: 0, temperatureAdjustment: 0, rainAdjustment: 0, comfortAdjustment: 0,
       rawTripScore: 0, finalScore: 0, capReasons: [], riverQualityExplanation: '', windExplanation: '',

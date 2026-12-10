@@ -18,7 +18,7 @@ const routeApiTimeoutMs = 14_000;
 // Use the same reach snapshot as the mobile route page, including its freshness metadata.
 export function plannerConditions(port: number) {
   const client = createPaddleTodayApiClient({ baseUrl: 'http://127.0.0.1:' + port, timeoutMs: routeApiTimeoutMs });
-  const cache = new Map<string, Promise<{ status: 'current' | 'stale' | 'unavailable'; noGo?: boolean; date?: string }>>();
+  const cache = new Map<string, Promise<{ status: 'current' | 'stale' | 'unavailable'; noGo?: boolean; winterBlock?: string; date?: string }>>();
   return (slug: string) => {
     const cached = cache.get(slug);
     if (cached) return cached;
@@ -26,6 +26,7 @@ export function plannerConditions(port: number) {
       if (result.river.slug !== slug || result.river.scoreEligibility === 'planning' || result.readiness?.status === 'withheld'
         || !Number.isFinite(Date.parse(generatedAt)) || !snapshotStatus) return { status: 'unavailable' } as const;
       return { status: snapshotStatus === 'stale' ? 'stale' as const : 'current' as const,
+        winterBlock: result.winter?.exclude ? result.winter.reason : undefined,
         noGo: result.rating === 'No-go' || result.readiness?.status === 'skip', date: generatedAt.slice(0, 10) };
     }).catch(() => ({ status: 'unavailable' } as const));
     cache.set(slug, request);
@@ -40,7 +41,8 @@ export async function plannerConditionsNote(routes: PlannerCard[], conditions: R
     const { name, reach } = routes[i];
     const label = routes.some((other, j) => j !== i && other.name === name) ? name + ' (' + reach + ')' : name;
     let warning: string;
-    if (reading.status === 'current' && reading.noGo) warning = 'currently rated No-go';
+    if (reading.status === 'current' && reading.winterBlock) warning = reading.winterBlock;
+    else if (reading.status === 'current' && reading.noGo) warning = 'currently rated No-go';
     else if (reading.status === 'stale' && reading.noGo) warning = 'last rated No-go on ' + reading.date + ' (stale)';
     else if (reading.status !== 'current') warning = 'current conditions unverified';
     else continue;
@@ -81,6 +83,7 @@ export async function catalogSearch(args: Record<string, unknown>, seen: Map<str
       if (!board.generatedAt || !['live', 'fresh'].includes(board.snapshotStatus ?? '')) throw new Error('Missing current board');
       generatedAt = board.generatedAt;
       for (const row of board.rivers) {
+        if (row.winterValidUntil && !(Date.parse(row.winterValidUntil) > Date.now())) continue;
         if ('weekend' in row) {
           const w = row.weekend;
           if (w.forecastStartDate && w.forecastEndDate && (w.rating === 'Good' || w.rating === 'Strong')) {

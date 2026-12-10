@@ -96,8 +96,8 @@ export function validTimeZone(v: unknown): v is string {
   try { new Intl.DateTimeFormat('en', { timeZone: v }).format(); return true; } catch { return false; }
 }
 /** Reject missing/repeated wall-clock times at daylight-saving transitions. */
-export function tripTimeIssue(date: string, time: string, timeZone: string): string | null {
-  if (!time || !date || !validTripDate(date, false) || !validTripTime(time) || !validTimeZone(timeZone)) return null;
+function tripTimeCandidates(date: string, time: string, timeZone: string): number[] {
+  if (!time || !date || !validTripDate(date, false) || !validTripTime(time) || !validTimeZone(timeZone)) return [];
   const local = Date.parse(`${date}T${time}:00Z`);
   const format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const asLocal = (epoch: number) => {
@@ -106,7 +106,15 @@ export function tripTimeIssue(date: string, time: string, timeZone: string): str
   };
   const offsets = new Set([-86400000, 0, 86400000].map(delta => Date.parse(asLocal(local + delta)) - (local + delta)));
   const candidates = [...offsets].filter(offset => asLocal(local - offset) === `${date}T${time}:00Z`);
-  return candidates.length === 1 ? null : 'That local time is skipped or repeated by daylight saving time. Choose a time outside the clock change, or leave the optional time blank.';
+  return candidates.map(offset => local - offset);
+}
+export function tripLocalEpoch(date: string, time: string, timeZone: string): number | null {
+  const candidates = tripTimeCandidates(date, time, timeZone);
+  return candidates.length === 1 ? candidates[0] : null;
+}
+export function tripTimeIssue(date: string, time: string, timeZone: string): string | null {
+  if (!time || !date || !validTripDate(date, false) || !validTripTime(time) || !validTimeZone(timeZone)) return null;
+  return tripLocalEpoch(date, time, timeZone) !== null ? null : 'That local time is skipped or repeated by daylight saving time. Choose a time outside the clock change, or leave the optional time blank.';
 }
 export function isTripRoute(v: unknown): v is TripRoute {
   return rec(v) && text(v.slug, 160) && (!v.slug || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v.slug))

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { assessWinterConditions, winterDayWindow, type WinterNotice } from './winter-conditions';
+import type { WeatherSnapshot } from './index';
+
+const now = Date.parse('2026-12-10T16:00:00Z');
+const window = winterDayWindow('2026-12-10', 'America/Chicago');
+const HOUR = 3_600_000;
+const water = (value: number | null, age = 0) => ({ waterTempF: value, waterTempObservedAt: new Date(now - age * HOUR).toISOString(), waterTempSource: 'Test station' });
+const weather = { todayHourly: [], hourlyAir: { start: new Date(now).toISOString(), values: [60, 60, 60, 60, 60, 60] } } as unknown as WeatherSnapshot;
+const base = { slug: 'reach', accessIds: ['end'], notices: [], water: water(66), representative: true, weather, now, window, forecastFresh: true };
+const assess = (extra: Partial<Parameters<typeof assessWinterConditions>[0]> = {}) => assessWinterConditions({ ...base, ...extra });
+
+describe('winter ratings', () => {
+  it.each([[59.99, 49], [60, 74], [64.99, 74], [65, undefined]])('applies the raw water cutoff at %s', (value, cap) => {
+    expect(assess({ water: water(value!) })?.cap).toBe(cap);
+  });
+  it('retains cold water without weather and ignores invalid or unreviewed observations', () => {
+    expect(assessWinterConditions({ ...base, weather: null, water: water(40) })?.code).toBe('water');
+    for (const observation of [water(-99999), water(NaN), water(40, -1), water(null)]) expect(assess({ water: observation })).toBeNull();
+    expect(assess({ water: water(40), representative: false })).toBeNull();
+    expect(assess({ water: water(40, 18) })?.code).toBe('water');
+    expect(assess({ water: water(40, 18.1) })?.code).toBe('stale-water');
+    expect(assess({ water: water(40, 169) })).toBeNull();
+  });
+  it('matches freezing and incomplete hours to the trip, including partial hours', () => {
+    const limited = { ...weather, hourlyAir: { start: new Date(now - HOUR).toISOString(), values: [27, 60, null, 32, 60, 60, 60] } };
+    expect(assess({ weather: limited })?.code).toBe('air');
+    expect(assess({ weather: limited, window: { start: now, end: now + HOUR } })).toBeNull();
+    expect(assess({ weather: limited, window: { start: now, end: now + 2 * HOUR } })?.code).toBe('coverage');
+    expect(assess({ weather: limited, window: { start: now + 2.9 * HOUR, end: now + 4 * HOUR } })?.code).toBe('air');
+    expect(assess({ weather: limited, forecastFresh: false })?.code).toBe('coverage');
+  });
+  it('uses previous freezes only for unresolved water and scopes closures to required access', () => {
+    const history = { ...weather, lastObservedFreezeAt: new Date(now - HOUR).toISOString() };
+    expect(assess({ weather: history })).toBeNull();
+    expect(assess({ weather: history, water: water(null) })?.code).toBe('possible-ice');
+    const notice: WinterNotice = { routes: ['reach'], accessIds: ['end'], location: 'Oak Landing', sourceUrl: 'https://example.org/notice', effectiveAt: new Date(now).toISOString() };
+    expect(assessWinterConditions({ ...base, notices: [notice] })?.code).toBe('ice');
+    expect(assessWinterConditions({ ...base, accessIds: ['other'], notices: [notice] })).toBeNull();
+    expect(assessWinterConditions({ ...base, notices: [{ ...notice, reviewAt: new Date(now).toISOString() }] })?.code).toBe('possible-ice');
+    expect(assessWinterConditions({ ...base, notices: [{ ...notice, endsAt: new Date(now).toISOString() }] })).toBeNull();
+  });
+  it('uses the route-local daytime window across both clock changes', () => {
+    expect(new Date(winterDayWindow('2026-03-08', 'America/Chicago').start).toISOString()).toBe('2026-03-08T15:00:00.000Z');
+    expect(new Date(winterDayWindow('2026-11-01', 'America/Chicago').start).toISOString()).toBe('2026-11-01T16:00:00.000Z');
+  });
+});
+
+
+it('rechecks selected trip hours and required landings from the recorded evidence', async () => {
+  const { tripWinterMessage } = await import('./trip-winter-message');
+  const trip = { date: '2026-12-10', launch: '10:00', expected: '12:00', timeZone: 'America/Chicago',
+    route: { slug: 'reach', putInId: 'start', takeOutId: 'end' } } as import('./trips').TripPlan;
+  const detail = { generatedAt: new Date(now).toISOString(), river: { slug: 'reach', accessPoints: [{ id: 'start' }, { id: 'end' }, { id: 'other' }] },
+    winterTrip: { water: water(66), representative: true, notices: [] },
+    weather: { ...weather, observedAt: new Date(now).toISOString(), hourlyAir: { start: new Date(now).toISOString(), values: [31, 65, 65, 65] } } } as unknown as import('./index').RiverDetailApiResult;
+  expect(tripWinterMessage(trip, detail, now)).toContain('No-go');
+  const later = { ...trip, launch: '11:00' };
+  expect(tripWinterMessage(later, detail, now)).toBeNull();
+  detail.winterTrip!.notices = [{ routes: ['reach'], accessIds: ['end'], location: 'Oak Landing', sourceUrl: 'https://example.org/notice', effectiveAt: new Date(now).toISOString() }];
+  expect(tripWinterMessage(later, detail, now)).toContain('Oak Landing');
+  expect(tripWinterMessage({ ...later, route: { ...later.route, takeOutId: 'other' } }, detail, now)).toBeNull();
+  expect(tripWinterMessage(later, detail, now + HOUR * 3)).toContain('Refresh');
+});
