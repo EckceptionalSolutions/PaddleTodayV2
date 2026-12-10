@@ -1535,7 +1535,7 @@ function updateFeaturedHero(nearbyItems, overallItems, unavailableState = null) 
       featuredPanel.classList.remove('hero-call--great', 'hero-call--good', 'hero-call--marginal', 'hero-call--no-go');
     }
     if (featuredLabel instanceof HTMLElement) {
-      featuredLabel.textContent = 'Today\'s Best';
+      featuredLabel.textContent = unavailableState ? 'Route to explore · call unavailable' : "Today's Best";
     }
     if (featuredState instanceof HTMLElement) {
       featuredState.hidden = locationReady;
