@@ -1,6 +1,10 @@
-/** Usage: npx tsx scripts/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPORT.json */
+/** Usage: npx tsx scripts/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPORT.json [PRIOR_CHECKOUT] */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { eligibleTodayPick } from '../apps/mobile/src/lib/ranking';
+import { isViableRecommendationItem } from '../src/scripts/board-domain.js';
+import { serializeSummaryResult } from '../src/lib/api-contract';
 import { winterDayWindow, winterAirCoverage, winterWaterStatus } from '@paddletoday/api-contract';
 import type { RiverDetailResponse, RiverSummaryResponse } from '@paddletoday/api-contract';
 import { getRiverBySlug, listScoredRivers } from '../src/lib/rivers';
@@ -10,9 +14,19 @@ import { reviewedWaterStations } from '../src/data/winter-evidence';
 import { scoreRiverCondition } from '../src/lib/scoring';
 import { WEATHER_STALE_MINUTES } from '../src/lib/weather-freshness';
 
-const [boardPath, directory, output] = process.argv.slice(2);
+const [boardPath, directory, output, priorCheckout] = process.argv.slice(2);
 if (!output) throw new Error('Pass the saved summary, route detail directory, and output JSON path.');
 const board: RiverSummaryResponse = JSON.parse(readFileSync(boardPath, 'utf8'));
+const priorScorer: typeof scoreRiverCondition | undefined = priorCheckout
+  ? (await import(pathToFileURL(resolve(priorCheckout, 'src/lib/scoring.ts')).href)).scoreRiverCondition : undefined;
+
+function suggestions(result: ReturnType<typeof scoreRiverCondition>, includeColdWaterTrips: boolean, now: number) {
+  const row = serializeSummaryResult(result);
+  return {
+    web: isViableRecommendationItem({ cardRoute: row }, includeColdWaterTrips, now),
+    mobile: eligibleTodayPick(row, includeColdWaterTrips, now),
+  };
+}
 const counts: Record<string, Record<string, number>> = {};
 function count(group: string, key: string) {
   const bucket = counts[group] ??= {};
@@ -54,6 +68,16 @@ for (const item of board.rivers) {
   count('iceFlag', gauge?.iceObservedAt ? 'flag present' : 'not recorded');
   const current = scoreRiverCondition({ river, gauge, weather, now: new Date(now), winterPolicy: false });
   const candidate = scoreRiverCondition({ river, gauge, weather, now: new Date(now), winterPolicy: true });
+  const prior = priorScorer?.({ river, gauge, weather, now: new Date(now), winterPolicy: true });
+  const priorPicks = prior && suggestions(prior, false, now);
+  const casual = suggestions(candidate, false, now);
+  const optedIn = suggestions(candidate, true, now);
+  for (const platform of ['web', 'mobile'] as const) {
+    for (const [label, picks] of [['prior', priorPicks], ['casual', casual], ['optedIn', optedIn]] as const) {
+      if (picks) count('suggestions-' + platform + '-' + label, picks[platform] ? 'eligible' : 'excluded');
+    }
+  }
+  if (prior) count('priorToRevised', prior.rating + ' -> ' + candidate.rating);
   const reason = candidate.winter?.code ?? 'none';
   count('replayBaselineAgreement', current.rating === item.rating ? 'matches published rating' : 'differs from published rating');
   count('replayTransitions', current.rating + ' -> ' + candidate.rating);
@@ -66,8 +90,12 @@ for (const item of board.rivers) {
   rows.push({ slug, state: river.state, provider: station?.provider ?? river.gaugeSource.provider,
     station: gauge?.sourceId ?? null, rawWater, water, waterF: gauge?.waterTempF ?? null, waterTime: gauge?.waterTempObservedAt ?? null,
     air: air?.complete ? 'complete' : 'incomplete', minimumAirF: Number.isFinite(air?.minimum) ? air?.minimum : null,
+    priorScore: prior?.score, priorRating: prior?.rating, priorPicks, casual, optedIn, warning: candidate.winter?.reason,
     oldScore: current.score, newScore: candidate.score, oldRating: current.rating, newRating: candidate.rating, reason, directRating });
 }
 const report = { generatedAt: board.generatedAt, catalogScored: listScoredRivers().length, boardCount: board.rivers.length, matched: rows.length, counts, rows };
-writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
+// Keep each reach on one line so changes are reviewable across full-catalog reruns.
+const summary = JSON.stringify({ ...report, rows: undefined }, null, 2);
+const rowLines = rows.map(row => '    ' + JSON.stringify(row));
+writeFileSync(output, summary.slice(0, -2) + ',\n  "rows": [\n' + rowLines.join(',\n') + '\n  ]\n}\n');
 console.log(JSON.stringify({ ...report, rows: undefined }, null, 2));

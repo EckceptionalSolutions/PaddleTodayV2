@@ -5,6 +5,7 @@ import {
   compareTodayLowestRisk,
   compareTodayStatusThenScore,
   callStateForDecision,
+  winterSuggestionAllowed,
   distancePenalty,
   estimateTravelMinutes,
   parsePaddleTimeHours,
@@ -53,16 +54,16 @@ export function normalizeHomePaddleTimeFilters(value) {
   return normalizeChoiceSet(value, ['any', ...HOME_PADDLE_TIME_OPTIONS]);
 }
 
-export function isViableRecommendationItem(item) {
-  return Boolean(item?.cardRoute?.rating && item.cardRoute.rating !== 'No-go' && !isCurrentCallUnavailable(item.cardRoute) && !item.cardRoute.winter?.exclude && !['skip', 'withheld'].includes(item.cardRoute.readiness?.status));
+export function isViableRecommendationItem(item, includeColdWaterTrips = false, now = Date.now()) {
+  return Boolean(item?.cardRoute?.rating && item.cardRoute.rating !== 'No-go' && !isCurrentCallUnavailable(item.cardRoute, now) && winterSuggestionAllowed(item.cardRoute.winter, includeColdWaterTrips) && !['skip', 'withheld'].includes(item.cardRoute.readiness?.status));
 }
 
 export function isGroupedItem(item) {
   return item?.kind === 'group' && item?.totalRouteCount > 1;
 }
 
-export function recommendationPoolForNearby(items) {
-  return items.filter(isViableRecommendationItem);
+export function recommendationPoolForNearby(items, includeColdWaterTrips = false) {
+  return items.filter(item => isViableRecommendationItem(item, includeColdWaterTrips));
 }
 
 export function buildBoardRecommendationItems(

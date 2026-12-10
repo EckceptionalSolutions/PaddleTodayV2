@@ -127,7 +127,7 @@ export function handlePlannerGuest(request: ApiRequest, response: ServerResponse
 export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'account' | 'guest', id: string,
   ip: string, port: number, cancelled: () => boolean, owner?: string): Promise<PlannerReply | undefined> {
   const model = plannerModel();
-  const conditions = plannerConditions(port);
+  const conditions = plannerConditions(port, turn.settings.includeColdWaterTrips);
   const seen = new Map<string, PlannerCard>();
   let overnightCandidates: Map<string, PlannerCard> | undefined;
   const observations: Observation[] = [];
@@ -154,7 +154,13 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
     const body = plannerProviderBody(turn, model, observations, !!owner, !!followup);
     const settle = await reservePlannerCall(storage, model, tier, id, ip);
     const { name, args } = await interpretDayTrip(body, key, settle);
-    if (!observations.length && (name === 'find_day_trips' || name === 'clarify_day_trip')) return nearbyReply(name, args);
+    if (!observations.length && (name === 'find_day_trips' || name === 'clarify_day_trip')) {
+      const reply = nearbyReply(name, args);
+      // A model refinement cannot enable this option on behalf of the paddler.
+      delete reply.action.settings.includeColdWaterTrips;
+      if (turn.settings.includeColdWaterTrips !== undefined) reply.action.settings.includeColdWaterTrips = turn.settings.includeColdWaterTrips;
+      return reply;
+    }
     if (!turn.exploration) throw new Error('Unexpected catalog request');
     if (observations.length && name === 'present_exploration') {
       if (overnightPage) nextPages.push(overnightPage);

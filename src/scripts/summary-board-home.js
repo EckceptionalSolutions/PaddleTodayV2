@@ -47,6 +47,7 @@ import { flashInteraction } from './interaction-feedback.js';
 import { conditionTierDisplayLabel, ratingDisplayLabel } from './ui-taxonomy.js';
 import {
   callStateForDecision,
+  winterSuggestionAllowed,
   compareTodayAlphabetically as compareAZ,
   compareTodayConfidenceStatusScore as compareConfidence,
   compareTodayLowestRisk as compareLowestRisk,
@@ -179,6 +180,8 @@ const recommendationSummary = document.querySelector('[data-recommendation-summa
 const recommendationTitle = document.querySelector('[data-recommendation-title]');
 const recommendationEmpty = document.querySelector('[data-recommendation-empty]');
 const recommendationCount = document.querySelector('[data-recommendation-count]');
+const coldWaterInput = document.querySelector('[data-include-cold-water]');
+const coldWaterOption = document.querySelector('[data-cold-water-option]');
 const nearbySortSelect = document.querySelector('[data-nearby-sort-select]');
 const nearbyLocationPanel = document.querySelector('[data-nearby-location-panel]');
 const homeJumpButtons = Array.from(document.querySelectorAll('[data-home-jump-target]'));
@@ -1519,9 +1522,9 @@ function updateFeaturedHeroAnimation(nextKey) {
 function updateFeaturedHero(nearbyItems, overallItems, unavailableState = null) {
   if (!hasLoadedBoardOnce) return;
   const locationReady = userLocationState === 'ready' && Boolean(userLocation);
-  const preferredNearbyItems = recommendationPoolForNearby(nearbyItems);
+  const preferredNearbyItems = recommendationPoolForNearby(nearbyItems, coldWaterInput?.checked);
   const nearbyReady = locationReady && preferredNearbyItems.length > 0;
-  const item = nearbyReady ? preferredNearbyItems[0] : locationReady ? null : recommendationPoolForNearby(overallItems)[0] ?? null;
+  const item = nearbyReady ? preferredNearbyItems[0] : locationReady ? null : recommendationPoolForNearby(overallItems, coldWaterInput?.checked)[0] ?? null;
   const activePreferenceText = homePreferenceSummaryTextClean();
   updateFeaturedHeroAnimation(item?.key || (locationReady ? 'empty' : 'locked'));
   if (!item) {
@@ -1532,7 +1535,7 @@ function updateFeaturedHero(nearbyItems, overallItems, unavailableState = null) 
       featuredPanel.classList.remove('hero-call--great', 'hero-call--good', 'hero-call--marginal', 'hero-call--no-go');
     }
     if (featuredLabel instanceof HTMLElement) {
-      featuredLabel.textContent = 'Today\'s Best';
+      featuredLabel.textContent = unavailableState ? 'Route to explore · call unavailable' : "Today's Best";
     }
     if (featuredState instanceof HTMLElement) {
       featuredState.hidden = locationReady;
@@ -2630,14 +2633,19 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
   // initial loading/error presentation until there is an actual board to filter.
   if (!hasLoadedBoardOnce) return;
   const locationReady = userLocationState === 'ready' && Boolean(userLocation);
+  if (coldWaterOption) coldWaterOption.hidden = !results.some(row => row.winterValidUntil || row.winter);
+  const includeInPicks = row => winterSuggestionAllowed(row.winter, coldWaterInput?.checked);
   const overallItems = locationReady ? [] : sortBoardItems(
-    buildDisplayItems(results, results, 'best-now'),
+    buildDisplayItems(results, results.filter(includeInPicks), 'best-now'),
     'best-now'
   );
   const nearbyPreferenceResults = results.filter(matchesHomeNearbyFilters);
-  const matchingPreferenceResults = locationReady
+  const inRangeResults = locationReady
     ? nearbyPreferenceResults.filter(resultWithinSelectedRadius)
     : nearbyPreferenceResults;
+  // Keep explicit Skip/No call browsing available. Filter winter suggestions before grouping reaches.
+  const matchingPreferenceResults = inRangeResults.filter(row => includeInPicks(row)
+    || ['No-go', 'unavailable'].includes(boardConditionCategory(row)));
   const summaryResults = matchingPreferenceResults.filter(
     (result) => boardConditionCategory(result) === 'unavailable' || visibleRatings.has(boardConditionCategory(result)),
   );
@@ -2677,6 +2685,15 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
   updateHomeNearbyCounters(summaryResults);
   updateHeroCallMix(matchingPreferenceResults);
   updateFeaturedHero(nearbyItems, overallItems, unavailableState);
+  if (locationReady && inRangeResults.length > matchingPreferenceResults.length
+    && !recommendationPoolForNearby(nearbyItems, coldWaterInput?.checked).length) {
+    setText(document, 'featured-rating', 'Verify conditions');
+    setText(document, 'featured-verdict', 'No matching picks');
+    if (featuredName) featuredName.textContent = 'No matching picks';
+    if (featuredDistance) featuredDistance.hidden = true;
+    if (featuredReach) featuredReach.textContent = 'Nearby routes need a winter conditions check.';
+    setText(document, 'featured-reason', 'Review the route warnings in Explore.');
+  }
 
   if (recommendationTitle instanceof HTMLElement) {
     recommendationTitle.textContent = 'Compare every route that fits your preferences';
@@ -2788,6 +2805,7 @@ function setHomeCampingFilter(value, { persist = true, rerender = true } = {}) {
 }
 
 function resetHomeFilters({ includeRadius = true, rerender = true } = {}) {
+  if (coldWaterInput) coldWaterInput.checked = false;
   visibleRatings = new Set(DEFAULT_VISIBLE_RATINGS);
   selectedHomeDifficulties = ['any'];
   selectedHomePaddleTimes = ['any'];
@@ -2839,6 +2857,7 @@ function applyHomePreset(preset) {
 }
 
 function setupFilters() {
+  if (coldWaterInput) coldWaterInput.onchange = () => renderHomepage(latestResults);
   for (const button of summaryScoreFilterButtons) {
     if (!(button instanceof HTMLButtonElement) || button.dataset.filterBound === 'true') continue;
     button.dataset.filterBound = 'true';

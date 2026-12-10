@@ -76,3 +76,32 @@ test('Home explains stale calls and lets paddlers reveal hidden skip routes', as
   await expect(notice).toBeHidden();
   await expect(page.getByRole('button', { name: /Fixture Skip River/ })).toBeVisible();
 });
+
+test('Today opts in for one outing and retains the cold-water warning on the pick', async ({ page }) => {
+  await page.clock.install({ time: FIXTURE_NOW });
+  const board = desktopBoardFixture('cautious');
+  const row = board.rivers[0];
+  row.winter = { code: 'water', reason: 'Cold-water exposure · 54°F. A capsize can cause cold shock.',
+    cap: 74, exclude: true, allowColdWaterTrip: true };
+  row.summary.shortExplanation = row.winter.reason;
+  await page.addInitScript(() => {
+    localStorage.setItem('paddleTodayAppPromptDismissedAt', String(Date.now()));
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.08, longitude: -93.2, label: 'Test city' }));
+  });
+  await page.route('**/api/rivers/summary.json*', route => route.fulfill({ json: board }));
+  await page.goto('/');
+  const option = page.getByRole('checkbox', { name: /Include cold-water trips/ });
+  await expect(option).toBeVisible();
+  await expect(option).not.toBeChecked();
+  const pick = page.locator('[data-featured-link][href^="/rivers/"]');
+  await expect(pick).toHaveCount(0);
+  await option.check();
+  await expect(pick).toBeVisible();
+  await expect(page.locator('[data-field="featured-reason"]')).toContainText('54°F');
+  await option.uncheck();
+  await expect(pick).toHaveCount(0);
+  await option.check();
+  await page.reload();
+  await expect(option).not.toBeChecked();
+  await expect(pick).toHaveCount(0);
+});

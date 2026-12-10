@@ -3,6 +3,7 @@ import {
   compareTodayBoardQuality,
   compareTodayScoreThenConfidence,
   todayBoardRank,
+  winterSuggestionAllowed,
   type RiverSummaryApiItem,
 } from '@paddletoday/api-contract';
 import {
@@ -19,6 +20,13 @@ export interface NearbyRiverPick extends RiverSummaryApiItem {
 }
 
 export const HOME_NEARBY_DISTANCE_MILES = 100;
+
+export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrips = false, now = Date.now()) {
+  return row.rating !== 'No-go' && row.liveData.overall === 'live'
+    && (!row.winterValidUntil || Date.parse(row.winterValidUntil) > now)
+    && !['skip', 'withheld'].includes(row.readiness?.status)
+    && winterSuggestionAllowed(row.winter, includeColdWaterTrips);
+}
 
 export function selectBestNowPicks(
   rivers: RiverSummaryApiItem[],
