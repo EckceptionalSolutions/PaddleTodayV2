@@ -56,7 +56,10 @@
         "EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED": "1"
       },
       "ios": {
-        "resourceClass": "m-medium"
+        "resourceClass": "m-medium",
+        "env": {
+          "ENTERPRISE_REPOSITORY": "https://repo.reactnative.dev/maven2"
+        }
       },
       "android": {
         "buildType": "app-bundle"
