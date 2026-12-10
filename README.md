@@ -26,7 +26,7 @@ Open the URL printed by the launcher. It starts the website and local API togeth
 | Hosting, snapshot worker, and CI | [Infrastructure](infra), [GitHub workflows](.github/workflows), [publication handoff](docs/operations/publication-handoff.md) | `npx vitest run scripts/lib/merged-deployments.test.ts scripts/lib/snapshot-execution.test.ts` for handoff changes |
 | Operations and task board | [Workflow runbook](docs/operations/workflow-runbook.md), [task board](docs/operations/tasks.json) | `npm run operations:tasks:check` |
 
-Use `npm run verify` for the test suites and production build. The pull-request gate also checks route safety, operations evidence, and rollback. See [verification and preview](docs/local-development.md#verification-and-preview).
+Use `npm run verify` for the test suites and production build. Pull requests that edit only the listed development guides get a short documentation check. Other changes also run the route safety, operations evidence, test, build, and rollback checks. See [verification and preview](docs/local-development.md#verification-and-preview).
 
 Keep disposable downloads, screenshots, and one-off script output under the ignored `tmp/` directory. The tracked root `tmp-summary.json` supplies a historical snapshot fixture and local fallback.
 
