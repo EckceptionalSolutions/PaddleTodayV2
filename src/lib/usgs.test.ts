@@ -117,6 +117,19 @@ describe('USGS scoring observations', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('resumes a limited later batch without refetching the successful station', async () => {
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+    const other = { ...discharge, siteId: '01255999' };
+    const fetch = vi.fn().mockResolvedValueOnce(page([point('00060', 0, '301')]))
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
+      .mockResolvedValueOnce(page([point('00060', 0, '120', { monitoring_location_id: 'USGS-01255999' })]));
+    vi.stubGlobal('fetch', fetch);
+    await prepareSnapshotGauges([discharge, other]);
+    expect((await fetchUsgsGaugeReading(discharge))?.current).toBe(301);
+    expect((await fetchUsgsGaugeReading(other))?.current).toBe(120);
+    expect(fetch.mock.calls.map(call => new URL(call[0]).searchParams.get('monitoring_location_id'))).toEqual([site, 'USGS-01255999', 'USGS-01255999']);
+  });
+
   it('fills complete snapshot batches and serves route scoring from the same site cache', async () => {
     const sources = [discharge, ...['12345671', '12345672', '12345673'].map(siteId => ({ ...discharge, siteId }))];
     const batches: string[][] = [];

@@ -56,25 +56,13 @@ function getSiteReadings(siteId: string) {
   return remember({
     namespace: 'usgs-scoring-site',
     key: siteId,
-    ttlMs: 5 * 60_000,
+    // The one-shot scheduled worker can pause during a provider cooldown.
+    // Keep the original observed timestamps when scoring its collected readings.
+    ttlMs: (process.env.USGS_SCORING_WORK === 'scheduled' ? 30 : 5) * 60_000,
     staleWhileErrorMs: 0, // The route cache owns stale-on-error fallback.
     maxEntries: 2048,
     load: () => queueSiteReadings(siteId),
   });
-}
-
-async function checkFirstSnapshotSite(siteId: string) {
-  try {
-    return await getSiteReadings(siteId);
-  } catch (error) {
-    if (!(error instanceof UpstreamRateLimitError) || process.env.USGS_SCORING_WORK !== 'scheduled') throw error;
-    const delay = usgsRetryDelayMs(error.retryAfter, Date.now());
-    // Leave ten minutes of the 30-minute execution slot for scoring and the Blob write.
-    if (!delay || delay > 20 * 60_000) throw error;
-    console.log(`[snapshots] USGS requested a ${Math.ceil(delay / 1000)}s cooldown before scoring`);
-    await new Promise(resolve => setTimeout(resolve, delay + 100));
-    return getSiteReadings(siteId);
-  }
 }
 
 // Fill the same cache used by route scoring. Form full batches across routes
@@ -82,16 +70,36 @@ async function checkFirstSnapshotSite(siteId: string) {
 export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
   const sites = [...new Set(sources.filter(source => source.provider === 'usgs').map(source => source.siteId))];
   const sitesPerWave = 6 * SITES_PER_REQUEST;
+  // Always leave the last ten minutes of the job for scoring and publication.
+  const waitDeadline = Date.now() + 20 * 60_000;
+  const scheduled = process.env.USGS_SCORING_WORK === 'scheduled';
+  let waited = false;
+  console.log(`[snapshots] preparing ${sites.length} USGS sites (${scheduled ? 'scheduled' : 'optional'})`);
   for (let i = 0; i < sites.length;) {
-    // One real site checks the quota before fan-out. Its readings are reused.
     const wave = sites.slice(i, i + (i === 0 ? 1 : sitesPerWave));
-    const results = await Promise.allSettled(wave.map(i === 0 ? checkFirstSnapshotSite : getSiteReadings));
-    for (const result of results) {
-      if (result.status === 'rejected' && result.reason instanceof UsgsQuotaDeferred) throw result.reason;
-      if (result.status === 'rejected' && result.reason instanceof UpstreamRateLimitError) {
-        throw new Error(`USGS gauge refresh rate limited. ${result.reason.message}. Existing snapshots were preserved.`);
+    let outstanding = wave;
+    while (outstanding.length) {
+      const results = await Promise.allSettled(outstanding.map(getSiteReadings));
+      const limited: string[] = [];
+      let longestWait = 0;
+      for (const [index, result] of results.entries()) {
+        if (result.status !== 'rejected') continue;
+        const error = result.reason;
+        if (error instanceof UsgsQuotaDeferred) throw error;
+        // Route scoring may retry other site-specific errors or use its fallback.
+        if (!(error instanceof UpstreamRateLimitError)) continue;
+        const delay = usgsRetryDelayMs(error.retryAfter, Date.now());
+        if (!scheduled || waited || !delay || Date.now() + delay > waitDeadline) {
+          throw new Error(`USGS gauge refresh rate limited after ${i} sites. ${error.message}. Existing snapshots were preserved.`);
+        }
+        limited.push(outstanding[index]);
+        longestWait = Math.max(longestWait, delay);
       }
-      // Scoring can retry an isolated site error and use its configured fallback.
+      if (!limited.length) break;
+      console.log(`[snapshots] USGS requested a ${Math.ceil(longestWait / 1000)}s cooldown after ${i} sites; resuming ${limited.length} rate-limited sites`);
+      waited = true;
+      await new Promise(resolve => setTimeout(resolve, longestWait + 100));
+      outstanding = limited;
     }
     i += wave.length;
   }
