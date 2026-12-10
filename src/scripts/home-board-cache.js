@@ -1,5 +1,5 @@
 import { readCachedPayload, writeCachedPayload } from './client-cache.js';
-import { snapshotFreshnessMetadata, staleSnapshotReadiness } from '@paddletoday/api-contract';
+import { ageBoardSnapshot } from './board-snapshot-age.js';
 
 const nationwideKey = 'river-summary:v2';
 const nearbyKey = 'home-nearby-summary:v1';
@@ -23,16 +23,8 @@ export function readHomeSnapshot(area) {
   const nearby = area && readCachedPayload(nearbyKey);
   const national = readCachedPayload(nationwideKey);
   if (nearby?.payload?.scope && areaCovers(nearby.payload.scope, area) &&
-      nearby.fetchedAt >= (national?.fetchedAt ?? 0)) return ageHomeSnapshot(nearby);
-  return ageHomeSnapshot(national);
-}
-
-function ageHomeSnapshot(entry) {
-  if (!Array.isArray(entry?.payload?.rivers)) return null;
-  const { payload } = entry;
-  if (snapshotFreshnessMetadata(payload)?.snapshotStatus === 'fresh' && payload.snapshotStatus !== 'stale') return entry;
-  return { ...entry, payload: { ...payload, snapshotStatus: 'stale',
-    rivers: payload.rivers.map(item => ({ ...item, readiness: item.readiness && staleSnapshotReadiness(item.readiness) })) } };
+      nearby.fetchedAt >= (national?.fetchedAt ?? 0)) return ageBoardSnapshot(nearby);
+  return ageBoardSnapshot(national);
 }
 
 // Keep one large response per kind. Cache Storage can hold the nationwide
@@ -49,7 +41,7 @@ export async function readLargeHomeSnapshot(area) {
       const entry = await response.json();
       if (areaCovers(entry.payload.scope, area) && entry.fetchedAt > (latest?.fetchedAt ?? 0)) latest = entry;
     }
-    return ageHomeSnapshot(latest);
+    return ageBoardSnapshot(latest);
   } catch { /* Storage can be unavailable in private browsing. */ }
   return null;
 }

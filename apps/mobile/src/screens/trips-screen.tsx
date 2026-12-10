@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef, useMemo, type ComponentProps } from 'react';
+import { useEffect, useState, useCallback, useRef, type ComponentProps } from 'react';
 import { Alert, AppState, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -18,9 +18,8 @@ import { radius, shadowForColors, spacing, typography, type AppColors } from '..
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { apiClient } from '../api/client';
 import { tripDeviceStorage } from '../lib/trip-device-storage';
-import { useExploreCatalogQuery } from '../api/queries';
+import { useRouteSearch } from '../api/route-search';
 import { RouteSearchModal } from '../components/route-search-modal';
-import { buildRouteGroupMeta } from '../lib/route-groups';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidBottomInset } from '../lib/safe-area';
 import { checkpointPaddleTrackingSession, clearPaddleTrackingSession, finishPaddleTracking, pausePaddleTracking, readPaddleTrackingSession, recoverPaddleTrackingSession, resumePaddleTracking, startPaddleTracking, type PaddleTrackingSession } from '../lib/paddle-tracking';
@@ -88,11 +87,7 @@ export default function TripsScreen() {
   const editorStorageKey = repo ? repo.storageKey + ':editor' : 'paddletoday:trip-guest-editor';
   const editorSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFocused = useIsFocused();
-  const routeCatalog = useExploreCatalogQuery(isFocused && routeSearchOpen);
-  const searchableRoutes = routeCatalog.data?.rivers ?? [];
-  const routeCounts = useMemo(() => buildRouteGroupMeta(searchableRoutes), [searchableRoutes]);
-  const routeMatches = useMemo(() => findTripRouteMatches(searchableRoutes, routeQuery).slice(0, 10), [searchableRoutes, routeQuery]);
-  const supportedStates = useMemo(() => [...new Set(searchableRoutes.map(item => item.river.state))].sort((a, b) => a.localeCompare(b)), [searchableRoutes]);
+  const routeSearch = useRouteSearch(isFocused && routeSearchOpen, routeQuery, 'trips');
   const state = repo?.getSnapshot(), trip = state?.trips[selected];
   const savedLog = state?.logs[viewLogId];
   const tripRecap = trip ? Object.values(state?.logs || {}).filter(l => l.sourceTripId === trip.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] : undefined;
@@ -679,14 +674,14 @@ export default function TripsScreen() {
   <RouteSearchModal
     visible={routeSearchOpen}
     query={routeQuery}
-    results={routeMatches}
-    routeCounts={routeCounts}
-    states={supportedStates}
+    results={routeSearch.results}
+    routeCounts={routeSearch.counts}
+    states={routeSearch.states}
     topInset={Math.max(insets.top, 0)}
     bottomInset={bottomContentInset}
-    loading={routeCatalog.isPending}
-    error={routeCatalog.isError ? 'Route search could not refresh. Try again to check the full catalog.' : undefined}
-    onRetry={() => void routeCatalog.refetch()}
+    loading={routeSearch.loading}
+    error={routeSearch.error ? 'Route search could not refresh. Try again to check the full catalog.' : undefined}
+    onRetry={() => void routeSearch.retry()}
     onChange={setRouteQuery}
     onClose={() => { setRouteSearchOpen(false); setRouteQuery(''); }}
     onOpenRiver={chooseRoute}
@@ -948,19 +943,3 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   photoItem: { gap: spacing.xs },
   row: { flexDirection: 'row', gap: 12 },
 });
-
-function findTripRouteMatches(routes: RiverSummaryApiItem[], query: string) {
-  const normalized = normalizeSearchText(query);
-  if (!normalized) return [];
-  return routes.filter(item => normalizeSearchText([
-    item.river.name, item.river.reach, item.river.region, item.river.state,
-    item.river.distanceLabel, item.river.difficulty, item.river.routeType,
-    item.river.putIn?.name, item.river.takeOut?.name, ...(item.river.accessPoints ?? []).map(point => point.name),
-  ].filter(Boolean).join(' ')).includes(normalized)).sort((left, right) => {
-    const rank = (item: RiverSummaryApiItem) => {
-      const name = normalizeSearchText(item.river.name), reach = normalizeSearchText(item.river.reach);
-      return name === normalized ? 0 : name.startsWith(normalized) ? 1 : reach.startsWith(normalized) ? 2 : 3;
-    };
-    return rank(left) - rank(right) || left.river.name.localeCompare(right.river.name) || left.river.reach.localeCompare(right.river.reach);
-  });
-}

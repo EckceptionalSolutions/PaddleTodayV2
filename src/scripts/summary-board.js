@@ -43,6 +43,7 @@ import {
 import { createBoardLocationService } from './board-location-service.js';
 import { createBoardLocationController } from './board-location-controller.js';
 import { createBoardGeolocationController } from './board-geolocation-controller.js';
+import { readExploreBoard, writeExploreBoard } from './explore-board-cache.js';
 import { createBoardLoaderController } from './board-loader-controller.js';
 import { createBoardStatusController } from './board-status-controller.js';
 import { createBoardPreferenceController } from './board-preference-controller.js';
@@ -889,6 +890,7 @@ const {
 const { hydrateBoardFromCache, loadBoard } = createBoardLoaderController({
   includeCatalog: Boolean(exploreSection),
   cacheKey: SUMMARY_CACHE_KEY,
+  ...(exploreSection ? { writeCache: writeExploreBoard } : {}),
   getState: () => ({
     hasLoadedBoardOnce,
     lastBoardGeneratedAt,
@@ -4617,7 +4619,7 @@ export function initSummaryBoard() {
     });
   }
 
-  const hydratedBoard = hydrateBoardFromCache();
+  const hydratedBoard = !exploreSection && hydrateBoardFromCache();
   bindFavoriteButtons(document);
   summaryMapController.updateView();
   if (isRiverFirstExploreMap()) {
@@ -4626,6 +4628,7 @@ export function initSummaryBoard() {
     ensureCanonicalRiverGeometries();
   }
   loadBoard({
+    readAdditionalCache: exploreSection ? () => readExploreBoard(SUMMARY_CACHE_KEY) : undefined,
     silent: hydratedBoard,
     preserveMapViewport: hydratedBoard,
   });

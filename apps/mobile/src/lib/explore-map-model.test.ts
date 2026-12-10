@@ -64,6 +64,10 @@ describe('Explore map grouping', () => {
         distanceMiles: 5,
       } as NonNullable<ExploreRiver['selectedSegment']>,
     }));
+    const mixed = [segments[0], routes[1]];
+    const individual = buildExploreMapPoints(mixed, counts, mixed, true);
+    expect(individual.map(point => point.id)).toEqual(['route:a', 'route:b']);
+    expect(buildExploreMapPoints([routes[1]], counts, mixed, true)).toEqual(individual);
     const points = buildExploreMapPoints(segments, counts);
     expect(points.map((point) => point.id)).toEqual(['segment:a', 'segment:b']);
     expect(points.map((point) => point.routeSlugs)).toEqual([['a'], ['b']]);

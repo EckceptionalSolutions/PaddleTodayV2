@@ -24,6 +24,39 @@ export function buildExploreMapPoints(
   allMatchingRoutes: ExploreRiver[] = results,
   individualRoutes = false
 ) {
+  if (individualRoutes) {
+    const seen = new Set<string>();
+    let individual = results;
+    if (results !== allMatchingRoutes) {
+      // A limited list can contain a whole-river representative or a single selected reach.
+      const groups = new Set(results.filter(route => !route.selectedSegment).map(riverGroupKeyForRoute));
+      const segments = new Set(results.filter(route => route.selectedSegment).map(route => route.river.slug));
+      individual = allMatchingRoutes.filter(route => groups.has(riverGroupKeyForRoute(route)) || segments.has(route.river.slug));
+    }
+    return individual.flatMap((route): ExploreMapPoint[] => {
+      if (seen.has(route.river.slug)) return [];
+      seen.add(route.river.slug);
+      const decision = mapDecision(route);
+      const span = routeSpanCoordinatesForRiver(route);
+      const center = coverageAnchorForRoute(route, span);
+      if (!center) return [];
+      return [{
+        id: `route:${route.river.slug}`,
+        routeSlug: route.river.slug,
+        routeSlugs: [route.river.slug],
+        label: route.river.name,
+        latitude: center.latitude,
+        longitude: center.longitude,
+        score: decision.score,
+        rating: decision.rating,
+        markerLabel: decision.markerLabel,
+        markerAccessibilityLabel: `${route.river.reach}, ${decision.description}`,
+        routeCount: 1,
+        spanSegments: span && span.length >= 2 ? [span] : [],
+        meta: [route.river.reach, decision.description].filter(Boolean).join(' - '),
+      }];
+    });
+  }
   const routesByRiver = new Map<string, ExploreRiver[]>();
   const routesBySlug = new Map<string, ExploreRiver>();
   for (const route of allMatchingRoutes) {
@@ -40,29 +73,6 @@ export function buildExploreMapPoints(
       ? [routesBySlug.get(river.river.slug)].filter((route): route is ExploreRiver => Boolean(route))
       : routesByRiver.get(riverKey) ?? [];
     const matchingRouteCount = matchingRiverRoutes.length;
-
-    if (individualRoutes) {
-      return matchingRiverRoutes.map((route) => {
-        const decision = mapDecision(route);
-        const center = coverageAnchorForRoute(route, routeSpanCoordinatesForRiver(route));
-        if (!center) return null;
-        return {
-          id: `route:${route.river.slug}`,
-          routeSlug: route.river.slug,
-          routeSlugs: [route.river.slug],
-          label: route.river.name,
-          latitude: center.latitude,
-          longitude: center.longitude,
-          score: decision.score,
-          rating: decision.rating,
-          markerLabel: decision.markerLabel,
-          markerAccessibilityLabel: `${route.river.reach}, ${decision.description}`,
-          routeCount: 1,
-          spanSegments: [routeSpanCoordinatesForRiver(route)].filter((span): span is MapCoordinate[] => Boolean(span && span.length >= 2)),
-          meta: [route.river.reach, decision.description].filter(Boolean).join(' - '),
-        };
-      }).filter(Boolean) as ExploreMapPoint[];
-    }
 
     return groupRoutesByConditionScore(matchingRiverRoutes).flatMap((group) => {
       const representative = group.representative;

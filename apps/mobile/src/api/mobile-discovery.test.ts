@@ -72,6 +72,28 @@ describe('mobile metadata reuse', () => {
     expect(result.groupCounts?.['far-away']).toBe(3);
     expect(apiClient.getMobileCatalog).toHaveBeenCalledTimes(1);
   });
+  it('reuses nationwide forecast metadata and replaces it when forecast coverage changes', async () => {
+    const queryClient = client();
+    const initial = { ...weekendConditions(), forecastCatalogKey: 'first' };
+    const metadata = catalog('current', ['a', 'far-away']);
+    vi.mocked(apiClient.getMobileWeekend)
+      .mockResolvedValueOnce({ ...initial, forecastCatalog: metadata })
+      .mockResolvedValueOnce(initial)
+      .mockResolvedValueOnce({ ...initial, alternatives: [], forecastCatalogKey: 'second', forecastCatalog: catalog() });
+    for (const expected of [['a', 'far-away'], ['a', 'far-away'], ['a']]) {
+      const board = await loadMobileWeekend(queryClient);
+      expect(board.rivers.map(row => row.river.slug)).toEqual(expected);
+      expect(board).not.toHaveProperty('forecastCatalog');
+    }
+    expect(apiClient.getMobileWeekend).toHaveBeenLastCalledWith({}, expect.objectContaining({ forecastCatalog: 'first' }));
+    expect(apiClient.getMobileCatalog).not.toHaveBeenCalled();
+  });
+  it('rejects mismatched inline forecast metadata', async () => {
+    vi.mocked(apiClient.getMobileWeekend).mockResolvedValue({
+      ...weekendConditions(), forecastCatalogKey: 'first', forecastCatalog: catalog('old'),
+    });
+    await expect(loadMobileWeekend(client())).rejects.toThrow('catalog changed');
+  });
   it('batches saved collections without losing routes beyond the request limit', async () => {
     const slugs = Array.from({ length: 205 }, (_, index) => `route-${index}`);
     vi.mocked(apiClient.getMobileCatalog).mockImplementation(async selected => catalog('current', selected!.slugs));

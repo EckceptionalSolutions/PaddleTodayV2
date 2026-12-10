@@ -27,6 +27,26 @@ describe('mobile discovery endpoints', () => {
     expect(weekend.payload.rivers).toEqual([]);
     expect(weekend.payload.withheldCount).toBe(1);
   });
+  it('returns only forecast metadata and changes the cache key when the forecast gains a route', async () => {
+    const routes = rivers.listRivers().filter(route => route.scoreEligibility !== 'planning').slice(0, 2);
+    const snapshot = { generatedAt: '2026-10-06T12:00:00Z', snapshotStatus: 'stale',
+      rivers: routes.map(river => ({ river, weekend: { rating: 'Good' } })) };
+    const stored = vi.spyOn(snapshots, 'getStoredWeekendSummarySnapshot');
+    type Snapshot = Awaited<ReturnType<typeof stored>>;
+    stored.mockResolvedValue({ ...snapshot, rivers: snapshot.rivers.slice(0, 1) } as Snapshot);
+    const path = '/api/mobile/weekend.json?forecastCatalog=';
+    const { payload: first } = await request(path + 'include');
+    expect(first.forecastCatalog.rivers.map((row: { slug: string }) => row.slug)).toEqual([routes[0].slug]);
+    expect(first.snapshotStatus).toBe('stale');
+    expect(first.forecastCatalog.states).toContain('Minnesota');
+    expect((await request(path + first.forecastCatalogKey)).payload.forecastCatalog).toBeUndefined();
+    expect((await request(path + 'full-' + first.catalogRevision)).payload.forecastCatalog).toBeUndefined();
+    stored.mockResolvedValue(snapshot as Snapshot);
+    const { payload: changed } = await request(path + first.forecastCatalogKey);
+    expect(changed.forecastCatalogKey).not.toBe(first.forecastCatalogKey);
+    expect(changed.forecastCatalog.rivers).toHaveLength(2);
+    expect((await request('/api/mobile/weekend.json')).payload.forecastCatalog).toBeUndefined();
+  });
   it('returns an unavailable response when both snapshots and live source evaluation fail', async () => {
     vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
     vi.spyOn(snapshots, 'getStoredWeekendSummarySnapshot').mockResolvedValue(null);

@@ -37,3 +37,15 @@ export function homeSearchSlugs(index: ReturnType<typeof prepareHomeSearch>, inp
   }
   return slugs;
 }
+
+export function tripSearchSlugs(index: ReturnType<typeof prepareHomeSearch>, input: string) {
+  const query = normalizeSearchText(input);
+  if (!query) return [];
+  const matches = index.filter(row => row.text.includes(query)).map(row => {
+    const rank = row.name === query ? 0 : row.name.startsWith(query) ? 1 : row.reach.startsWith(query) ? 2 : 3;
+    return { entry: row.entry, rank };
+  });
+  matches.sort((a, b) => a.rank - b.rank || a.entry.name.localeCompare(b.entry.name)
+    || a.entry.reach.localeCompare(b.entry.reach));
+  return matches.slice(0, 10).map(({ entry }) => entry.slug);
+}

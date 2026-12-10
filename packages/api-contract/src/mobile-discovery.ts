@@ -79,6 +79,8 @@ export interface MobileExploreResponse extends Omit<ExploreCatalogResponse, 'riv
 export interface MobileWeekendResponse extends Omit<WeekendSummaryResponse, 'rivers' | keyof MobileConditionsMetadata>, MobileConditionsMetadata {
   rivers: MobileWeekendCondition[];
   alternatives: MobileWeekendCondition[];
+  forecastCatalog?: MobileRouteCatalogResponse;
+  forecastCatalogKey?: string;
   alternativeCatalog?: Pick<MobileRouteCatalogResponse, 'rivers' | 'groupCounts'>;
 }
 

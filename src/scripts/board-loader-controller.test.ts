@@ -58,6 +58,16 @@ describe('board loader controller', () => {
     expect(callbacks.renderBoard).toHaveBeenCalledWith([{ id: 'planning-route' }], expect.anything());
     expect(callbacks.setRefreshState).toHaveBeenCalledWith('ready', expect.stringContaining('All 50 published routes'));
   });
+  it('keeps the network result when offline storage finishes reading later', async () => {
+    const { loader, callbacks } = harness();
+    let restore!: (value: unknown) => void;
+    const cache = new Promise(resolve => { restore = resolve; });
+    await loader.loadBoard({ readAdditionalCache: () => cache });
+    restore({ fetchedAt: 99, payload: { rivers: [{ id: 'cached' }] } });
+    await cache;
+    expect(callbacks.renderBoard).toHaveBeenCalledTimes(1);
+    expect(callbacks.renderBoard).toHaveBeenCalledWith([{ id: 'st-croix' }], expect.anything());
+  });
   afterEach(() => vi.useRealTimers());
 
   it.each([false, true])('recovers from a stalled response body with prior data: %s', async (hasPriorData) => {

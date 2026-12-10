@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { isScoreEligible } from '../../data/route-publication';
 import type { ServerResponse } from 'node:http';
 import { mobileSearchEntry } from '@paddletoday/api-contract';
@@ -72,12 +73,18 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
   const common = {
     requestId, catalogRevision: metadata.catalogRevision,
   };
-  if (kind === 'catalog') {
-    return sendJson(response, 200, {
+  function catalogFor(routes: typeof metadata.rivers) {
+    return {
       ...common, states: metadata.states,
-      groupCounts: Object.fromEntries([...new Set(selected.map(river => river.riverId || river.slug))].map(key => [key, metadata.groupCounts[key]])),
-      scope: mobileScopeMetadata(scope, selected.length, metadata.rivers.length), rivers: selected,
-    }, includeBody, 'public, max-age=300, s-maxage=600, stale-while-revalidate=1800');
+      groupCounts: Object.fromEntries(routes.map(river => {
+        const key = river.riverId || river.slug;
+        return [key, metadata.groupCounts[key]];
+      })),
+      scope: mobileScopeMetadata(scope, routes.length, metadata.rivers.length), rivers: routes,
+    };
+  }
+  if (kind === 'catalog') {
+    return sendJson(response, 200, catalogFor(selected), includeBody, 'public, max-age=300, s-maxage=600, stale-while-revalidate=1800');
   }
   const selectedSlugs = new Set(selected.map(river => river.slug));
   const { scoredSlugs } = metadata;
@@ -94,12 +101,22 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
       .filter(item => !selectedSlugs.has(item.river.slug) && (item.weekend.rating === 'Good' || item.weekend.rating === 'Strong'))
       .sort((a, b) => mobileDistanceMiles(scope, a.river) - mobileDistanceMiles(scope, b.river)).slice(0, 4)
       .map(({ river, ...condition }) => ({ slug: river.slug, ...condition })) : [];
+    const knownCatalog = url.searchParams.get('forecastCatalog');
+    let forecastCatalogKey: string | undefined;
+    let forecastCatalog: ReturnType<typeof catalogFor> | undefined;
+    if (knownCatalog) {
+      const slugs = [...rivers, ...alternatives].map(row => row.slug);
+      forecastCatalogKey = createHash('sha256').update(JSON.stringify([metadata.catalogRevision, slugs.sort()])).digest('hex').slice(0, 24);
+      if (knownCatalog !== forecastCatalogKey && knownCatalog !== 'full-' + metadata.catalogRevision) {
+        forecastCatalog = catalogFor(slugs.map(slug => metadata.bySlug.get(slug)!));
+      }
+    }
     const alternativeRivers = url.searchParams.get('includeAlternativeCatalog') === '1'
       ? alternatives.map(item => metadata.bySlug.get(item.slug)!) : undefined;
     return sendJson(response, 200, {
       ...common, generatedAt: snapshot.generatedAt, snapshotStatus: snapshot.snapshotStatus,
       snapshotAgeSeconds: snapshot.snapshotAgeSeconds, label: snapshot.label, withheldCount: snapshot.withheldCount,
-      riverCount: rivers.length, rivers, alternatives,
+      riverCount: rivers.length, rivers, alternatives, forecastCatalogKey, forecastCatalog,
       ...(alternativeRivers?.length ? { alternativeCatalog: {
         rivers: alternativeRivers, groupCounts: Object.fromEntries(alternativeRivers.map(river => {
           const key = river.riverId || river.slug;

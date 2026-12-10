@@ -61,10 +61,28 @@ export async function loadMobileExplore(client: QueryClient, scope: MobileRouteS
 }
 
 export async function loadMobileWeekend(client: QueryClient, scope: MobileRouteScope = {}, signal?: AbortSignal) {
-  const [initialCatalog, response] = await Promise.all([
-    client.fetchQuery(catalogOptions(scope)), apiClient.getMobileWeekend(scope, { signal }),
+  const nationwide = scope.latitude === undefined && !scope.state && scope.slugs === undefined;
+  const forecastKey = ['mobile-weekend-forecast-catalog'];
+  const cached = nationwide ? client.getQueryData<{ key: string; catalog: MobileRouteCatalogResponse }>(forecastKey) : undefined;
+  const full = nationwide ? client.getQueryData<MobileRouteCatalogResponse>(catalogOptions(scope).queryKey) : undefined;
+  const knownCatalog = cached?.key ?? (full ? 'full-' + full.catalogRevision : 'include');
+  const [initialCatalog, { forecastCatalog, forecastCatalogKey, ...response }] = await Promise.all([
+    nationwide ? undefined : client.fetchQuery(catalogOptions(scope)),
+    apiClient.getMobileWeekend(scope, { signal, ...(nationwide ? { forecastCatalog: knownCatalog } : {}) }),
   ]);
-  let catalog = await matchingCatalog(client, scope, initialCatalog, response.catalogRevision);
+  const rivers = [...response.rivers, ...response.alternatives];
+  const envelope = { ...response, riverCount: rivers.length, rivers };
+  if (nationwide && forecastCatalogKey) {
+    const metadata = forecastCatalog ?? (full?.catalogRevision === response.catalogRevision ? full
+      : cached?.key === forecastCatalogKey ? cached.catalog : undefined);
+    if (metadata) {
+      const weekend = assembleMobileWeekend(metadata, envelope);
+      if (forecastCatalog) client.setQueryData(forecastKey, { key: forecastCatalogKey, catalog: forecastCatalog });
+      return weekend;
+    }
+  }
+  // Servers predating inline forecast metadata still support the catalog endpoint.
+  let catalog = await matchingCatalog(client, scope, initialCatalog ?? await client.fetchQuery(catalogOptions(scope)), response.catalogRevision);
   if (response.alternatives.length) {
     const extraScope = { slugs: response.alternatives.map(item => item.slug) };
     // Older servers provide only alternative slugs.
@@ -73,6 +91,5 @@ export async function loadMobileWeekend(client: QueryClient, scope: MobileRouteS
     catalog = { ...catalog, groupCounts: { ...catalog.groupCounts, ...matchingExtras.groupCounts },
       rivers: [...catalog.rivers, ...matchingExtras.rivers] };
   }
-  const rivers = [...response.rivers, ...response.alternatives];
-  return assembleMobileWeekend(catalog, { ...response, riverCount: rivers.length, rivers });
+  return assembleMobileWeekend(catalog, envelope);
 }
