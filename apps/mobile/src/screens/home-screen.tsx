@@ -3,7 +3,6 @@ import { RouteSearchModal } from '../components/route-search-modal';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import {
   formatRouteSegmentLabel,
-  normalizeSearchText,
   routeSegmentSummary,
   type RiverSummaryApiItem,
 } from '@paddletoday/api-contract';
@@ -24,7 +23,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useExploreCatalogQuery, useRiverSummaryQuery } from '../api/queries';
+import { useHomeSearch } from '../api/home-search';
+import { useRiverSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
 import { ManualLocationModal } from '../components/manual-location-modal';
@@ -83,15 +83,12 @@ export default function HomeScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const { location } = useStoredLocation();
   const summaryQuery = useRiverSummaryQuery(isFocused && Boolean(location));
-  const searchCatalog = useExploreCatalogQuery(isFocused && searchOpen);
   const board = useBoardQueryState(summaryQuery);
-  const catalog = useBoardQueryState(searchCatalog);
-  return <HomeContent summaryQuery={board} searchCatalog={catalog} searchOpen={searchOpen} setSearchOpen={setSearchOpen} />;
+  return <HomeContent summaryQuery={board} searchOpen={searchOpen} setSearchOpen={setSearchOpen} />;
 }
 
-const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, searchOpen, setSearchOpen }: {
+const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSearchOpen }: {
   summaryQuery: ReturnType<typeof useBoardQueryState<ReturnType<typeof useRiverSummaryQuery>>>;
-  searchCatalog: ReturnType<typeof useBoardQueryState<ReturnType<typeof useExploreCatalogQuery>>>;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
 }) {
@@ -116,8 +113,8 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
   const modeWriteVersion = useRef(0);
 
   const rivers = summaryQuery.data?.rivers ?? [];
-  const searchableRivers = searchCatalog.data?.rivers ?? [];
-  const searchRouteCounts = useMemo(() => buildRouteGroupMeta(searchableRivers), [searchableRivers]);
+  const focused = useIsFocused();
+  const search = useHomeSearch(focused && searchOpen, routeQuery, summaryQuery.data?.states);
   const routeCounts = useMemo(() => summaryQuery.data?.groupCounts
     ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts]);
   const nearbyPicks = useMemo(
@@ -154,18 +151,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
   );
   const headline = data[0] ?? uniqueRoutesByRiver(bestPicks)[0] ?? null;
   const headlineMode = data[0] ? mode : 'best';
-  const knownRouteMatches = useMemo(
-    () => uniqueRoutesByRiver(findKnownRouteMatches(searchableRivers, routeQuery)).slice(0, 10),
-    [searchableRivers, routeQuery]
-  );
-  const supportedStates = useMemo(
-    () => [...new Set(searchableRivers.map((river) => river.river.state))].sort((left, right) => left.localeCompare(right)),
-    [searchableRivers]
-  );
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
   const zeroReady = !locationOutOfRange && scopedRoutes.length > 0 && snapshot.paddleable === 0;
 
-  const focused = useIsFocused();
   const timing = useRef<{ scope: string; start: number; reported: boolean } | null>(null);
   useEffect(() => {
     if (!focused || !location) {
@@ -381,12 +369,12 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchCatalog, sea
       <RouteSearchModal
         visible={searchOpen}
         query={routeQuery}
-        results={knownRouteMatches}
-        routeCounts={searchRouteCounts}
-        loading={searchCatalog.isPending}
-        error={searchCatalog.isError ? 'Route search could not refresh. Try again to check the full catalog.' : undefined}
-        onRetry={() => void searchCatalog.refetch()}
-        states={supportedStates}
+        results={search.results}
+        routeCounts={search.counts}
+        loading={search.loading}
+        error={search.error ? 'Route search could not refresh. Try again to check the full catalog.' : undefined}
+        onRetry={() => void search.retry()}
+        states={search.states}
         topInset={Math.max(insets.top, 0)}
         bottomInset={bottomContentInset}
         onChange={setRouteQuery}
@@ -1028,54 +1016,6 @@ function compareHomeCertainty(left: BoardItem, right: BoardItem) {
   return compareHomeScore(left, right);
 }
 
-function findKnownRouteMatches(rivers: RiverSummaryApiItem[], query: string) {
-  const normalized = normalizeSearchText(query);
-  if (!normalized) {
-    return [];
-  }
-
-  return rivers
-    .filter((river) => searchableRouteText(river).includes(normalized))
-    .sort((left, right) => {
-      return searchRank(left, normalized) - searchRank(right, normalized) || compareHomeScore(left, right);
-    });
-}
-
-function searchableRouteText(river: RiverSummaryApiItem) {
-  return normalizeSearchText([
-    river.river.name,
-    river.river.reach,
-    river.river.region,
-    river.river.state,
-    stateAbbreviation(river.river.state),
-    river.river.difficulty,
-    river.river.routeType,
-    river.river.distanceLabel,
-    river.river.estimatedPaddleTime,
-    river.river.putIn?.name,
-    river.river.takeOut?.name,
-    river.rating,
-    river.gaugeBandLabel,
-  ]
-    .filter(Boolean)
-    .join(' '));
-}
-
-function searchRank(river: RiverSummaryApiItem, query: string) {
-  const name = normalizeSearchText(river.river.name);
-  const reach = normalizeSearchText(river.river.reach);
-  const region = normalizeSearchText(river.river.region);
-  const state = normalizeSearchText(river.river.state);
-  const stateAbbr = normalizeSearchText(stateAbbreviation(river.river.state));
-  const access = normalizeSearchText([river.river.putIn?.name, river.river.takeOut?.name].filter(Boolean).join(' '));
-
-  if (name === query) return 0;
-  if (name.startsWith(query)) return 1;
-  if (reach.startsWith(query)) return 2;
-  if (region.startsWith(query) || state === query || stateAbbr === query) return 3;
-  if (access.includes(query)) return 4;
-  return 5;
-}
 function sectionSubtitleForMode(mode: BoardMode) {
   if (mode === 'closest') return 'Shortest drives first.';
   if (mode === 'score') return 'Rivers ordered by score.';

@@ -1,4 +1,4 @@
-import type { RiverSummaryApiItem, RouteSegment, RouteSegmentSummary } from '@paddletoday/api-contract';
+import type { RiverSummaryApiItem, RouteSegment } from '@paddletoday/api-contract';
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
 import { coverageAnchorForRoute, coverageCenter, groupRoutesByConditionScore } from './river-coverage';
 import { riverGroupKeyForRoute, routeGroupMetaForRoute } from './route-groups';
@@ -8,7 +8,6 @@ export interface ExploreRiver extends RiverSummaryApiItem {
   distanceMiles: number | null;
   travelLabel: string | null;
   selectedSegment: RouteSegment | null;
-  segmentSummary: RouteSegmentSummary | null;
 }
 
 export interface ExploreMapPoint extends RoutePlotPoint {

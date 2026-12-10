@@ -4,7 +4,10 @@ import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
 test('Today search keeps close, full route names and empty-result actions reachable', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.08, longitude: -93.2, label: 'Test city', source: 'search' }));
+  });
   const name = 'Long northern branch of the wandering river';
   const reach = 'Historic county park landing to the downstream nature preserve';
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));

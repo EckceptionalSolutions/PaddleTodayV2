@@ -28,6 +28,7 @@ import type {
   AccountSyncSnapshot,
   MobileRouteScope,
   MobileRouteCatalogResponse,
+  MobileSearchIndex,
   MobileSummaryResponse,
   MobileExploreResponse,
   MobileWeekendResponse,
@@ -63,6 +64,7 @@ export interface RiverHistoryRequestOptions extends RequestOptions {
 }
 
 export interface PaddleTodayApiClient {
+  getMobileSearchIndex(options?: RequestOptions): Promise<MobileSearchIndex>;
   getMobileCatalog(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileRouteCatalogResponse>;
   getMobileSummary(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileSummaryResponse>;
   getMobileExplore(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileExploreResponse>;
@@ -180,6 +182,9 @@ export function createPaddleTodayApiClient(args: {
   }
 
   return {
+    getMobileSearchIndex(options) {
+      return requestJson<MobileSearchIndex>('/api/mobile/search-index.json', options);
+    },
     getMobileCatalog(scope, options) {
       return requestJson<MobileRouteCatalogResponse>(mobileDiscoveryPath('catalog', scope), options);
     },

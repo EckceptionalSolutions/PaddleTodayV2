@@ -29,6 +29,34 @@ export interface MobileRouteCatalogResponse {
   rivers: RiverSummaryApiItem['river'][];
 }
 
+/** Small searchable fields and the score used to break ties between reaches. */
+export interface MobileSearchEntry {
+  slug: string;
+  group: string;
+  name: string;
+  reach: string;
+  region: string;
+  state: string;
+  access: string;
+  terms: string;
+  score: number;
+}
+
+export function mobileSearchEntry(
+  { river, score, rating, gaugeBandLabel }: RiverSummaryApiItem, aliases: readonly string[] = [],
+): MobileSearchEntry {
+  return {
+    slug: river.slug, group: river.riverId || river.slug, name: river.name, reach: river.reach,
+    region: river.region, state: river.state, score,
+    access: [river.putIn?.name, river.takeOut?.name].filter(Boolean).join(' '),
+    terms: [river.difficulty, river.routeType, river.distanceLabel, river.estimatedPaddleTime,
+      river.putIn?.name, river.takeOut?.name, rating, gaugeBandLabel, river.slug,
+      ...(river.accessPoints ?? []).map(point => point.name), ...aliases].filter(Boolean).join(' '),
+  };
+}
+
+export type MobileSearchIndex = { entries: MobileSearchEntry[]; catalogRevision: string };
+
 export type MobileScoreBreakdown = Pick<ScoreBreakdown,
   'riverQuality' | 'windAdjustment' | 'temperatureAdjustment' | 'rainAdjustment' |
   'comfortAdjustment' | 'rawTripScore' | 'finalScore' | 'capReasons'>;

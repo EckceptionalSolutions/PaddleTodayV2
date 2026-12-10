@@ -4,7 +4,10 @@ import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
 test('requesting an unfound route carries over the search without submitting it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.08, longitude: -93.2, label: 'Test city', source: 'search' }));
+  });
   let submissions = 0;
   await page.route('**/api/**', route => {
     if (route.request().method() === 'POST') submissions++;

@@ -3,12 +3,15 @@ import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
 test('Home search and Explore discover planning routes absent from the scored summary', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.08, longitude: -93.2, label: 'Test city', source: 'search' }));
+  });
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   const scored = { ...fixture.result, summary: { gaugeNow: 'Check source', shortExplanation: 'QA fixture.' } };
   const planning = { ...scored, river: { ...scored.river, name: 'Erie Canal', slug: 'erie-canal-fairport', riverId: 'erie-canal', reach: 'Fairport', state: 'NY', scoreEligibility: 'planning' },
     readiness: { status: 'withheld', label: 'Withheld', reason: 'Planning route; check local sources.' } };
-  const fulfillMobile = await installMobileBoardFixtures(page);
+  const fulfillMobile = await installMobileBoardFixtures(page, [scored, planning]);
   await page.route('**/api/mobile/summary.json**', route => fulfillMobile(route, { json: { rivers: [scored] } }));
   await page.route('**/api/mobile/explore.json**', route => fulfillMobile(route, { json: { generatedAt: null, snapshotStatus: 'unavailable', rivers: [scored, planning] } }));
   await page.goto('/');

@@ -1,8 +1,7 @@
+import { exploreSegmentLabel } from '../lib/explore-segments';
 import {
-  formatRouteSegmentLabel,
   type RiverSummaryApiItem,
   type RouteSegment,
-  type RouteSegmentSummary,
 } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { Dispatch, SetStateAction } from 'react';
@@ -27,7 +26,6 @@ export interface ExploreDrawerRiver extends RiverSummaryApiItem {
   distanceMiles: number | null;
   travelLabel: string | null;
   selectedSegment?: RouteSegment | null;
-  segmentSummary?: RouteSegmentSummary | null;
 }
 
 interface ExploreRouteDrawerProps {
@@ -73,7 +71,7 @@ export function ExploreRouteDrawer({
   const full = sheetSnap === 'full';
   const decision = routeDecisionPresentation(selectedRiver);
   const tone = decisionColors(selectedRiver.rating, decision.readiness, colors);
-  const segmentLabel = formatRouteSegmentLabel(selectedRiver.segmentSummary ?? null, selectedRiver.selectedSegment ?? null);
+  const segmentLabel = exploreSegmentLabel(selectedRiver.river, selectedRiver.selectedSegment ?? null);
   const photo = <RoutePhotoCard key={`photo:${selectedRiver.river.slug}`} river={selectedRiver.river} compact
     height={full ? 86 : 78} onContributePhotos={() => onContributePhotos(selectedRiver.river.slug)} />;
 

@@ -3,7 +3,7 @@ import type { PersistedClient } from '@tanstack/react-query-persist-client';
 export const MAX_CACHE_BYTES = 8 * 1024 * 1024;
 const MAX_CACHED_QUERIES = 20;
 const publicQueryKeys = new Set([
-  'mobile-route-catalog',
+  'mobile-route-catalog', 'mobile-search-index',
   'river-summary', 'weekend-summary', 'river-detail', 'river-group',
   'river-geometry', 'river-history', 'river-community',
 ]);

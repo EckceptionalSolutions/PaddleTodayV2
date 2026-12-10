@@ -27,37 +27,41 @@ export type {
   WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 
+export function serializeSummaryRiver(river: River): RiverSummaryApiItem['river'] {
+  return {
+    riverId: river.riverId,
+    scoreEligibility: river.scoreEligibility,
+    scoreEligibilityReason: river.scoreEligibilityReason,
+    conditionZoneId: conditionZoneIdForRiver(river),
+    corridorId: river.corridorId,
+    corridorLabel: river.corridorLabel,
+    continuityStatus: river.continuityStatus,
+    slug: river.slug,
+    name: river.name,
+    reach: river.reach,
+    state: river.state,
+    region: river.region,
+    latitude: river.latitude,
+    longitude: river.longitude,
+    distanceLabel: river.logistics?.distanceLabel ?? '',
+    estimatedPaddleTime: river.logistics?.estimatedPaddleTime ?? '',
+    difficulty: river.profile.difficulty,
+    routeType: river.routeType ?? 'recreational',
+    putIn: river.putIn,
+    takeOut: river.takeOut,
+    accessPoints: river.accessPoints,
+    segmentEdges: river.segmentEdges,
+    logistics: serializeSummaryLogistics(river.logistics),
+  };
+}
+
 export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryApiItem {
   const thresholdModelFactor = result.factors.find((factor) => factor.id === 'threshold-model');
   const thresholdEvidenceFactor = result.factors.find((factor) => factor.id === 'threshold-quality');
   const difficultyFactor = result.factors.find((factor) => factor.id === 'difficulty');
 
   return {
-    river: {
-      riverId: result.river.riverId,
-      scoreEligibility: result.river.scoreEligibility,
-      scoreEligibilityReason: result.river.scoreEligibilityReason,
-      conditionZoneId: conditionZoneIdForRiver(result.river),
-      corridorId: result.river.corridorId,
-      corridorLabel: result.river.corridorLabel,
-      continuityStatus: result.river.continuityStatus,
-      slug: result.river.slug,
-      name: result.river.name,
-      reach: result.river.reach,
-      state: result.river.state,
-      region: result.river.region,
-      latitude: result.river.latitude,
-      longitude: result.river.longitude,
-      distanceLabel: result.river.logistics?.distanceLabel ?? '',
-      estimatedPaddleTime: result.river.logistics?.estimatedPaddleTime ?? '',
-      difficulty: result.river.profile.difficulty,
-      routeType: result.river.routeType ?? 'recreational',
-      putIn: result.river.putIn,
-      takeOut: result.river.takeOut,
-      accessPoints: result.river.accessPoints,
-      segmentEdges: result.river.segmentEdges,
-      logistics: serializeSummaryLogistics(result.river.logistics),
-    },
+    river: serializeSummaryRiver(result.river),
     sources: summarySourceBadges(result),
     score: result.score,
     rating: result.rating,
