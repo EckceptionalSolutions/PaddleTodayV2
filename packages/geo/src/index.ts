@@ -174,14 +174,23 @@ export function endpointSnappedRiverLine(
   // half-unit rounding error while still requiring identical requested
   // endpoints and an explicitly closed source trace.
   const compactedCoordinateTolerance = 0.0000005001;
-  if (first[0] === last[0] && first[1] === last[1]
-    && start.longitude === end.longitude && start.latitude === end.latitude
-    && Math.abs(start.longitude - first[0]) <= compactedCoordinateTolerance
-    && Math.abs(start.latitude - first[1]) <= compactedCoordinateTolerance) {
+  const endsAtLoopLaunch = first[0] === last[0] && first[1] === last[1]
+    && Math.abs(end.longitude - last[0]) <= compactedCoordinateTolerance
+    && Math.abs(end.latitude - last[1]) <= compactedCoordinateTolerance;
+  if (endsAtLoopLaunch && start.longitude === end.longitude && start.latitude === end.latitude) {
     return {
       coordinates: line,
       errorSquared: projected.reduce((sum, point) => sum + point.distanceSquared, 0) / projected.length,
     };
+  }
+
+  // The start and finish of a closed loop share a coordinate but have different
+  // measures. Use the finish when exporting the leg back to the launch.
+  const startsAwayFromLaunch = Math.abs(start.longitude - first[0]) > compactedCoordinateTolerance
+    || Math.abs(start.latitude - first[1]) > compactedCoordinateTolerance;
+  const totalMeasure = measurements[measurements.length - 1];
+  if (endsAtLoopLaunch && startsAwayFromLaunch && projected[0].measure < totalMeasure) {
+    projected[projected.length - 1].measure = totalMeasure;
   }
 
   const coordinates = sliceLine(

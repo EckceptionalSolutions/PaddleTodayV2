@@ -157,7 +157,11 @@ export const allagashImage = 'https://www.maine.gov/dacf/parks/publications_maps
 
 function reviewedAllagashUpperPlan(route: River): River {
   route.logistics!.distanceLabel = 'About 14 miles: 9 river miles plus 5 lake miles to the public launch';
-  route.logistics!.accessCaveats.push('Map shows access facilities only: the former route line started at Bissonette Bridge and is withheld along with GPX export until a complete Churchill-to-Umsaskis corridor is reviewed. The Churchill facility requires a northbound carry; no line across the dam is implied.');
+  route.logistics!.accessCaveats.push('The Northern Forest Canoe Trail line includes the Churchill carry across the logging road and continues through Chase Rapids. Check in with the ranger about releases, the below-dam entry and shuttle options before departure.');
+  route.accessPoints!.splice(1, 0, {
+    id: 'churchill-below-dam-reentry', name: 'Churchill Dam portage re-entry', latitude: 46.493551, longitude: -69.28792,
+    mileFromStart: 0.08, segmentKind: 'transition', accessPointRole: 'navigation-waypoint', note: 'End of the northbound carry. Confirm the entry with the ranger.',
+  });
   route.sourceLinks.push(
     { label: 'Maine DACF Allagash access and watercraft rules', url: allagashRulesUrl, provider: 'local' },
     { label: 'Maine DACF Allagash conditions and alerts', url: allagashConditionsUrl, provider: 'local' },

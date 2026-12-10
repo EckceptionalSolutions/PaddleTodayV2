@@ -1,3 +1,8 @@
+import { acquireUsgsRequest, type UsgsWork } from './usgs-quota';
+import { createNwsRequestGate } from './nws-request-gate';
+
+let nwsGate = createNwsRequestGate();
+
 export type FetchJsonDecoder<T> = (value: unknown) => T;
 
 type FetchJsonOptions<T = unknown> = {
@@ -5,7 +10,14 @@ type FetchJsonOptions<T = unknown> = {
   retries?: number;
   headers?: Record<string, string>;
   decoder?: FetchJsonDecoder<T>;
+  usgsWork?: UsgsWork;
 };
+
+export class UpstreamRateLimitError extends Error {
+  constructor(readonly retryAfter: string | null) {
+    super(retryAfter ? `HTTP 429. Retry-After: ${retryAfter}` : 'HTTP 429');
+  }
+}
 
 type UpstreamFailureKind =
   | 'timeout'
@@ -52,11 +64,15 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
   const retries = Math.max(1, options.retries ?? 2);
   const telemetry = telemetryFor(url);
   const requestStartedAt = Date.now();
-
-  telemetry.requests += 1;
-  let lastError: unknown = null;
+  const isNws = upstreamProvider(url) === 'api.weather.gov';
 
   for (let attempt = 1; attempt <= retries; attempt += 1) {
+    if (isNws) await nwsGate.acquire();
+    const startedAt = Date.now();
+    const release = options.usgsWork
+      ? await acquireUsgsRequest(options.usgsWork, options.headers?.['X-Api-Key'])
+      : undefined;
+    if (attempt === 1) telemetry.requests += 1;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let failureKind: UpstreamFailureKind = 'network_error';
@@ -65,17 +81,22 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
     telemetry.lastAttemptAt = new Date().toISOString();
 
     try {
-      const response = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          accept: 'application/json',
-          ...(options.headers ?? {}),
-        },
-      });
+      let response: Response | undefined;
+      try {
+        response = await fetch(url, {
+          signal: controller.signal,
+          ...(options.usgsWork ? { redirect: 'error' as const } : {}),
+          headers: { accept: 'application/json', ...(options.headers ?? {}) },
+        });
+      } finally {
+        release?.(response);
+      }
 
+      if (isNws) nwsGate.observe(response, startedAt);
       if (response.status === 429) {
         telemetry.rateLimitedResponses += 1;
         failureKind = 'rate_limited';
+        throw new UpstreamRateLimitError(response.headers.get('retry-after'));
       } else if (response.status >= 500) {
         telemetry.serverErrorResponses += 1;
         failureKind = 'upstream_server_error';
@@ -83,7 +104,7 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
         failureKind = 'http_client_error';
       }
 
-      if ((response.status === 429 || response.status >= 500) && attempt < retries) {
+      if (response.status >= 500 && attempt < retries) {
         recordFailedAttempt(telemetry, failureKind);
         telemetry.retries += 1;
         await backoff(attempt);
@@ -119,24 +140,24 @@ export async function fetchJson<T = unknown>(url: string, options: FetchJsonOpti
       recordRequestSuccess(telemetry, requestStartedAt);
       return decoded;
     } catch (error) {
-      lastError = error;
       if (controller.signal.aborted) {
         failureKind = 'timeout';
         telemetry.timeouts += 1;
       }
       recordFailedAttempt(telemetry, failureKind);
-      if (attempt < retries) {
+      if (attempt < retries && (isNws || !(error instanceof UpstreamRateLimitError && error.retryAfter))) {
         telemetry.retries += 1;
         await backoff(attempt);
         continue;
       }
       recordRequestFailure(telemetry, requestStartedAt, failureKind);
+      throw error;
     } finally {
       clearTimeout(timer);
     }
   }
 
-  throw lastError ?? new Error(`Request failed for ${url}`);
+  throw new Error(`Request failed for ${url}`);
 }
 
 export function getUpstreamTelemetry() {
@@ -198,6 +219,7 @@ export function getUpstreamTelemetry() {
 }
 
 export function resetUpstreamTelemetryForTests() {
+  nwsGate = createNwsRequestGate();
   upstreamTelemetry.clear();
   globalTelemetry.__paddleTodayUpstreamTelemetryStartedAt = Date.now();
 }

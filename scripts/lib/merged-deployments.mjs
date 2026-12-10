@@ -152,7 +152,7 @@ export async function dispatchMergedDeployments({ api, repository, gateRunId, sl
   } catch (error) { report.error = error.message; report.status = 'failed'; save(); throw error; }
 }
 
-export async function waitForDeployments({ api, runIds, expectedSources = {}, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now, timeoutMs = 35 * 60000, onReport = () => {} }) {
+export async function waitForDeployments({ api, runIds, expectedSources = {}, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now, timeoutMs = 65 * 60000, onReport = () => {} }) {
   assert.ok(runIds.length && runIds.every(id => Number.isSafeInteger(id) && id > 0));
   const deadline = now() + timeoutMs;
   while (true) {

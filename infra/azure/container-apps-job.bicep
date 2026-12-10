@@ -26,6 +26,10 @@ param image string
 @description('Read/write SAS URL for the existing river snapshot Blob container.')
 param snapshotContainerSasUrl string
 
+@secure()
+@description('USGS Water Data API key dedicated to the twice-hourly scoring worker.')
+param usgsApiKey string
+
 @description('Blob prefix used by the snapshot worker and API.')
 param snapshotBlobPrefix string = 'river-snapshots'
 
@@ -67,7 +71,8 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
     configuration: {
       triggerType: 'Schedule'
       replicaTimeout: 1800
-      replicaRetryLimit: 3
+      // A failed full capture can consume another snapshot’s gauge allowance on each replica retry.
+      replicaRetryLimit: 0
       scheduleTriggerConfig: {
         cronExpression: cronExpression
         parallelism: 1
@@ -81,6 +86,10 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
         {
           name: 'ghcr-pull-token'
           value: registryPullToken
+        }
+        {
+          name: 'usgs-api-key'
+          value: usgsApiKey
         }
       ]
       registries: [
@@ -104,6 +113,14 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
             {
               name: 'RIVER_SNAPSHOT_CONTAINER_SAS_URL'
               secretRef: 'snapshot-container-sas-url'
+            }
+            {
+              name: 'USGS_SCORING_WORK'
+              value: 'scheduled'
+            }
+            {
+              name: 'USGS_API_KEY'
+              secretRef: 'usgs-api-key'
             }
             {
               name: 'RIVER_SNAPSHOT_BLOB_PREFIX'
@@ -153,7 +170,7 @@ resource consecutiveSnapshotFailures 'Microsoft.Insights/scheduledQueryRules@202
   location: location
   properties: {
     displayName: 'Paddle Today snapshot job failed twice consecutively'
-    description: 'The two most recent terminal snapshot job executions both exhausted their retry limit.'
+    description: 'The two most recent terminal snapshot job executions both failed.'
     severity: 1
     enabled: true
     evaluationFrequency: 'PT15M'

@@ -5,6 +5,10 @@ import { classifyCamping } from './camping-classification';
 import { scoreRiverCondition } from './scoring';
 import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
+import { UsgsQuotaDeferred } from './usgs-quota';
+import { reviewedWaterStations } from '../data/winter-evidence';
+import { winterEnabled } from './winter-rating';
+import { fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
 import { mapWithConcurrency } from './async-concurrency';
@@ -99,12 +103,12 @@ export async function getRiverWeather(slug: string) {
   return getCachedWeatherSnapshot(river);
 }
 
-export async function getAllRiverScores(options?: { concurrency?: number }): Promise<RiverScoreResult[]> {
+export async function getAllRiverScores(options?: { concurrency?: number; failOnGaugeDeferral?: boolean }): Promise<RiverScoreResult[]> {
   const routes = listScoredRivers();
   return mapWithConcurrency(
     routes,
     options?.concurrency ?? ALL_RIVER_SCORE_CONCURRENCY,
-    (river) => scoreRiver(river),
+    (river) => scoreRiver(river, options?.failOnGaugeDeferral),
   );
 }
 
@@ -200,16 +204,24 @@ export async function getRiverGroupScores(riverId: string): Promise<RiverScoreRe
   return results.sort((left, right) => right.score - left.score);
 }
 
-async function scoreRiver(river: River): Promise<RiverScoreResult> {
-  const [gauge, weather] = await Promise.all([
-    getCachedGaugeReading(river).catch(() => null),
+async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<RiverScoreResult> {
+  const source = river.gaugeSource;
+  const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
+  const [gauge, weather, stationEvidence] = await Promise.all([
+    getCachedGaugeReading(river).catch(error => {
+      if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
+      return null;
+    }),
     getCachedWeatherSnapshot(river).catch(() => null),
+    winterSource ? fetchUsgsWinterEvidence(source).catch(() => null) : null,
   ]);
 
   return scoreRiverCondition({
     river,
     gauge,
     weather,
+    independentWater: reviewedWaterStations[river.slug] === source.id ? stationEvidence?.water : undefined,
+    independentIce: stationEvidence?.iceObservedAt,
   });
 }
 
@@ -227,13 +239,18 @@ async function getCachedGaugeReading(river: River) {
 async function fetchGaugeReadingWithFallback(river: River) {
   const sources = [river.gaugeSource, ...(river.fallbackGaugeSources ?? [])];
 
+  let upstreamError: unknown;
   for (const source of sources) {
-    const reading = await fetchGaugeReading(source).catch(() => null);
-    if (reading) {
-      return reading;
+    try {
+      const reading = await fetchGaugeReading(source);
+      if (reading) return reading;
+    } catch (error) {
+      if (!(upstreamError instanceof UsgsQuotaDeferred)) upstreamError = error;
     }
   }
 
+  // Let the route cache retain its previous reading after an upstream error.
+  if (upstreamError !== undefined) throw upstreamError;
   return null;
 }
 
@@ -245,15 +262,16 @@ function gaugeCacheKey(river: River) {
 }
 
 async function getCachedWeatherSnapshot(river: River) {
+  const winter = winterEnabled(river.slug);
   return remember({
     // Route sections can share a forecast coordinate. Key by location rather
     // than slug so a refresh does not request identical weather repeatedly.
-    key: `weather:${river.latitude}:${river.longitude}`,
+    key: `weather:${river.latitude}:${river.longitude}${winter ? ":winter" : ""}`,
     namespace: 'weather',
     maxEntries: getUpstreamCacheLimits().weather,
     ttlMs: WEATHER_CACHE_TTL_MS,
     staleWhileErrorMs: STALE_WHILE_ERROR_MS,
-    load: () => fetchWeatherSnapshot(river.latitude, river.longitude),
+    load: () => fetchWeatherSnapshot(river.latitude, river.longitude, winter),
   });
 }
 

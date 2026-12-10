@@ -1,3 +1,5 @@
+import { acquireUsgsRequest } from '../lib/usgs-quota';
+
 const API = 'https://api.waterdata.usgs.gov/nims/v0';
 const TTL = 15 * 60_000;
 
@@ -20,10 +22,17 @@ export function createCameraService(fetcher: typeof fetch = fetch, now = Date.no
     if (now() >= expires) {
       pending ??= (async () => {
         try {
-          const response = await fetcher(`${API}/cameras`, {
-            signal: AbortSignal.timeout(8000),
-            headers: process.env.USGS_API_KEY ? { 'X-Api-Key': process.env.USGS_API_KEY } : {},
-          });
+          const key = process.env.USGS_API_KEY?.trim();
+          const release = await acquireUsgsRequest('optional', key, fetcher);
+          let response: Response | undefined;
+          try {
+            response = await fetcher(`${API}/cameras`, {
+              signal: AbortSignal.timeout(8000), redirect: 'error',
+              headers: key ? { 'X-Api-Key': key } : {},
+            });
+          } finally {
+            release?.(response);
+          }
           if (!response.ok) throw new Error(`NIMS ${response.status}`);
           const data: unknown = await response.json();
           if (!Array.isArray(data)) throw new Error('Invalid NIMS catalog');

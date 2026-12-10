@@ -47,6 +47,11 @@ const homepageStructuredData = [
   description="Find the best paddle near you today. Compare the latest available river levels, weather, and route details, then enter a city or ZIP to find nearby options."
   structuredData={homepageStructuredData}
 >
+  <Fragment slot="head">
+    <script>
+      import "../scripts/home-page.js";
+    </script>
+  </Fragment>
   <section class="home-hero hero">
     <div class="home-hero__intro">
       <div class="home-hero__copy">
@@ -144,11 +149,11 @@ const homepageStructuredData = [
           hidden
         ></p>
 
-        <details class="home-preferences" data-home-preferences open>
+        <details class="home-preferences" data-home-preferences>
         <summary class="home-location-bar__refine" data-home-refine-row>
           <div class="home-location-bar__refine-copy">
             <p class="home-location-bar__step home-location-bar__step--refine">
-              Preferences (optional)
+              Trip preferences
             </p>
             <span class="home-preferences__summary" data-home-preferences-summary>Within 50 miles · Any difficulty · Any time</span>
             <p
@@ -402,7 +407,7 @@ const homepageStructuredData = [
             </li>
             <li>
               <span aria-hidden="true"><FeatureIcon name="compass" size={16} /></span>
-              <p><strong>Your trip.</strong> Use the preferences above to narrow routes to the paddle you have in mind.</p>
+              <p><strong>Your trip.</strong> Use trip preferences to narrow routes to the paddle you have in mind.</p>
             </li>
           </ul>
           <p class="home-how-it-works__note">
@@ -802,8 +807,4 @@ const homepageStructuredData = [
   </section>
 
   <RouteBoardCardTemplate />
-
-  <script>
-    import "../scripts/home-page.js";
-  </script>
 </BaseLayout>

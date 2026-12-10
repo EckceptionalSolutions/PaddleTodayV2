@@ -26,9 +26,9 @@ function currentDetail(item: RiverDetailApiResult, now: number): RiverDetailApiR
   return gauge === item.liveData.gauge && weather === item.liveData.weather && summary === item.liveData.summary
     ? item : { ...item, liveData: { ...item.liveData, gauge, weather, summary } };
 }
-type Snapshot = SnapshotResponseMetadata & { generatedAt: string };
+type Snapshot = SnapshotResponseMetadata & { generatedAt: string; winterValidUntil?: string };
 function expired(snapshot: Snapshot, now: number) {
-  return snapshot.snapshotStatus === 'stale' || snapshotFreshnessMetadata(snapshot, now)?.snapshotStatus !== 'fresh';
+  return (snapshot.winterValidUntil != null && !(Date.parse(snapshot.winterValidUntil) > now)) || snapshot.snapshotStatus === 'stale' || snapshotFreshnessMetadata(snapshot, now)?.snapshotStatus !== 'fresh';
 }
 function metadata(snapshot: Snapshot, now: number) {
   return { snapshotStatus: 'stale' as const, snapshotAgeSeconds: snapshotFreshnessMetadata(snapshot, now)?.snapshotAgeSeconds };

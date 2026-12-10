@@ -1,4 +1,5 @@
 ---
+import globalStylesUrl from '../../public/global.css?url';
 import FeatureIcon from '../components/FeatureIcon.astro';
 import AccountMenu from '../components/AccountMenu.astro';
 import BrandLockup from '../components/BrandLockup.astro';
@@ -100,7 +101,7 @@ const pageClass = [generatedPageClass, bodyClass].filter(Boolean).join(' ');
 const umamiWebsiteId =
   import.meta.env.PUBLIC_UMAMI_WEBSITE_ID || 'ce97ebc3-44ba-4c12-898e-666c904bc6b6';
 const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_SRC || 'https://cloud.umami.is/script.js';
-const assetVersion = import.meta.env.PUBLIC_ASSET_VERSION || '20261008-page-entry-fix';
+const assetVersion = import.meta.env.PUBLIC_ASSET_VERSION || '20261124-reading-layout';
 const routeDetailPage = pageClass.split(/\s+/).includes('page-route-detail');
 const appDownloadConfigJson = JSON.stringify({
   appStoreUrl,
@@ -141,6 +142,7 @@ const appDownloadConfigJson = JSON.stringify({
         />
       )
     }
+    <slot name="head" />
     {
       !privatePage && import.meta.env.PROD && umamiWebsiteId && <script defer src={umamiScriptSrc} data-website-id={umamiWebsiteId}></script>
     }
@@ -148,7 +150,7 @@ const appDownloadConfigJson = JSON.stringify({
     <link rel="icon" type="image/png" href="/brand/paddle-today-logo-transparent-512.png" />
     <link rel="shortcut icon" href="/brand/paddle-today-logo-transparent-512.png" />
     <link rel="apple-touch-icon" href="/brand/paddle-today-logo-transparent-512.png" />
-    <link rel="stylesheet" href={`/global.css?v=${assetVersion}`} />
+    <link rel="stylesheet" href={globalStylesUrl} />
     <link rel="stylesheet" href={`/styles/account-menu.css?v=${assetVersion}`} />
     <link rel="stylesheet" href={`/styles/loading-feedback.css?v=${assetVersion}`} />
     {pageClass.split(/\s+/).includes('page-home') && <link rel="stylesheet" href={`/styles/home-base.css?v=${assetVersion}`} />}

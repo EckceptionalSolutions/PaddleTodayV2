@@ -1,6 +1,6 @@
 import { endpointSnappedRiverGeometry, stitchRiverLines } from './endpoint-snapped-river-geometry.js';
 import { staticAssetUrl } from './static-asset-url.js';
-import { isRouteGeometryHeld } from './route-geometry-review-holds.js';
+import { acceptsRouteGeometry, isRouteGeometryHeld } from './route-geometry-review-holds.js';
 
 const canonicalGeometryPromises = new Map();
 const canonicalRouteGeometryPromises = new Map();
@@ -78,7 +78,7 @@ function flattenGeometry(geometry) {
 
 /** Convert a canonical route feature into a section snapped to access points. */
 export function canonicalRiverRouteLineFromFeature(feature, routePoints) {
-  if (isRouteGeometryHeld(feature?.properties?.routeId)) return null;
+  if (!acceptsRouteGeometry(feature?.properties?.routeId, feature)) return null;
   if (!feature || !Array.isArray(routePoints) || routePoints.length < 2) return null;
 
   const stitchTolerance = routeStitchTolerances.get(feature.properties?.routeId);

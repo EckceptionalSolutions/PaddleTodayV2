@@ -31,7 +31,7 @@ for (const format of ['gpx', 'ics'] as const) test(`Close cancels ${format} befo
   const sheet = page.getByRole('dialog');
   const note = sheet.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
   await note.fill('Keep the shuttle note when storage fails.');
-  const action = sheet.getByRole('button', { name: format === 'gpx' ? 'Download GPX' : 'Add to calendar', exact: true });
+  const action = sheet.getByRole('button', { name: format === 'gpx' ? 'Check GPX availability' : 'Add to calendar', exact: true });
   await action.click();
   await expect.poll(() => Boolean(pending)).toBe(true);
   const close = sheet.getByRole('button', { name: 'Close prepare trip', exact: true });
@@ -48,6 +48,14 @@ for (const format of ['gpx', 'ics'] as const) test(`Close cancels ${format} befo
   await action.click();
   await expect.poll(() => Boolean(pending)).toBe(true);
   await pending!.fulfill({ status: 200, body: '' });
+  if (format === 'gpx') {
+    const download = sheet.getByRole('button', { name: 'Download GPX', exact: true });
+    await expect(download).toBeVisible();
+    pending = undefined;
+    await download.click();
+    await expect.poll(() => Boolean(pending)).toBe(true);
+    await pending!.fulfill({ status: 200, body: '' });
+  }
   await expect.poll(() => page.evaluate(() => (window as any).opened.length)).toBe(1);
   await close.click();
   await expect(sheet).toBeHidden();

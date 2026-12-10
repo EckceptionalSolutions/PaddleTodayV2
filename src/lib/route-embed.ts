@@ -52,7 +52,7 @@ export function routeEmbedSnippet(url: URL, title: string) {
 }
 
 export type EmbedReadingInput = Pick<RiverDetailApiResult, 'gauge' | 'liveData' | 'generatedAt'>;
-export type EmbedConditionsInput = Pick<RiverDetailApiResult, 'river' | 'score' | 'rating' | 'readiness' | 'confidence' | 'gauge' | 'gaugeBand' | 'gaugeBandLabel' | 'liveData' | 'weather' | 'generatedAt'>;
+export type EmbedConditionsInput = Pick<RiverDetailApiResult, 'river' | 'score' | 'rating' | 'winter' | 'winterValidUntil' | 'readiness' | 'confidence' | 'gauge' | 'gaugeBand' | 'gaugeBandLabel' | 'liveData' | 'weather' | 'generatedAt'>;
 
 /** Prefer the forecast location's timezone, retaining an explicit source-time fallback. */
 export function embedDateTime(timestamp: string | null | undefined, reference = timestamp, timeZone?: string | null) {
@@ -134,7 +134,8 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
   const validScore = !!result && finite(result.score) && result.score >= 0 && result.score <= 100
     && ['Strong', 'Good', 'Fair', 'No-go'].includes(result.rating);
   const scoreAvailable = validScore && !isPlanning && !failed && !!reading && !reading.stale
-    && snapshotStatus !== 'stale' && fresh(result?.generatedAt) && !isCurrentCallUnavailable(result)
+    && (!result?.winterValidUntil || Date.parse(result.winterValidUntil) > now)
+    && snapshotStatus !== 'stale' && fresh(result?.generatedAt) && !isCurrentCallUnavailable(result, now)
     && (!weatherAvailable || !weatherStale);
   const state = scoreAvailable ? callStateForDecision(result!.rating, result!.readiness?.status) : 'unavailable';
   return {
@@ -147,7 +148,7 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
       label: isPlanning ? 'Planning route' : scoreAvailable ? callLabelForDecision(result!.rating, result!.readiness?.status) : 'Score unavailable',
       tone: state,
       detail: isPlanning ? 'This trip does not receive a daily score.' : scoreAvailable
-        ? `${result!.confidence?.label ?? 'Unknown'} data confidence` : 'Waiting for current conditions.',
+        ? result!.winter?.reason ?? `${result!.confidence?.label ?? 'Unknown'} data confidence` : 'Waiting for current conditions.',
     },
     weather: {
       available: weatherAvailable, stale: weatherStale,

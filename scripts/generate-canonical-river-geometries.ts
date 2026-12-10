@@ -33,6 +33,7 @@ interface CanonicalFeature {
     source: string;
     traceMode?: 'network-traced' | 'named-fallback' | 'curated-access-fallback';
     endpointSnapMaxFeet?: number | null;
+    fullRouteReviewedOn?: string;
     generalizedPlanningLine?: boolean;
     planningLineDescription?: string;
   };
@@ -641,6 +642,7 @@ const officialNamedRouteAliases: Record<string, string[]> = {
   'ichetucknee-river-north-launch-dampiers': ['Ichetucknee River'],
   'ichetucknee-river-dampiers-south-takeout': ['Ichetucknee River'],
   'suwannee-river-stephen-foster-woods-ferry': ['Suwannee River'],
+  'suwannee-river-wayside-woods-ferry': ['Suwannee River'],
   'suwannee-river-woods-ferry-spirit': ['Suwannee River'],
   'suwannee-river-stephen-foster-spirit': ['Suwannee River'],
   'suwannee-river-gibson-suwannee-state-park': ['Suwannee River'],
@@ -1010,6 +1012,7 @@ const endpointBoundedNamedRoutes = new Set([
   'ichetucknee-river-north-launch-dampiers',
   'ichetucknee-river-dampiers-south-takeout',
   'suwannee-river-stephen-foster-woods-ferry',
+  'suwannee-river-wayside-woods-ferry',
   'suwannee-river-woods-ferry-spirit',
   'suwannee-river-stephen-foster-spirit',
   'suwannee-river-gibson-suwannee-state-park',
@@ -1630,6 +1633,21 @@ const officialCuratedRouteCoordinates: Record<string, Point[]> = {
     [-73.8577209, 42.1791263],
     [-73.8595606, 42.1801906],
     [-73.8625475, 42.1819615],
+    [-73.8595606, 42.1801906],
+    [-73.8577209, 42.1791263],
+    [-73.856734, 42.172329],
+    [-73.855682, 42.170946],
+    [-73.854609, 42.1690514],
+    [-73.8542966, 42.1677314],
+    [-73.8524956, 42.1664571],
+    [-73.8517672, 42.164418],
+    [-73.8507038, 42.162628],
+    [-73.8496499, 42.1599806],
+    [-73.8484727, 42.1576374],
+    [-73.8465196, 42.1553231],
+    [-73.8450326, 42.1547836],
+    [-73.8445927, 42.1543686],
+    [-73.8446109, 42.1535916],
   ],
   'owego-creek-lower-owego-out-and-back': [
     [-76.277277, 42.096933],
@@ -1637,6 +1655,10 @@ const officialCuratedRouteCoordinates: Record<string, Point[]> = {
     [-76.276445, 42.116126],
     [-76.278287, 42.121434],
     [-76.2705556, 42.1291667],
+    [-76.278287, 42.121434],
+    [-76.276445, 42.116126],
+    [-76.275732, 42.104887],
+    [-76.277277, 42.096933],
   ],
   'seneca-river-howland-island-loop': [
     [-76.703729, 43.078410],
@@ -3702,9 +3724,15 @@ async function main() {
   const networkPreferredCuratedFallbacks = builtInCuratedFeatures.filter((feature) =>
     networkPreferredCuratedRouteIds.has(feature.properties.routeId),
   );
+  // These checked-in itineraries include reviewed land carries, locks or loop boundaries.
+  // A freshly generated river centerline cannot reconstruct those from the access pins.
+  const reviewedItineraries = existingFeatures.filter(feature =>
+    feature.properties.fullRouteReviewedOn && !isRouteGeometryHeld(feature.properties.routeId));
+  const reviewedIds = new Set(reviewedItineraries.map(feature => feature.properties.routeId));
   let curatedFeatures = [
+    ...reviewedItineraries,
     ...existingFeatures.filter((feature) =>
-      !isRouteGeometryHeld(feature.properties.routeId)
+      !reviewedIds.has(feature.properties.routeId) && !isRouteGeometryHeld(feature.properties.routeId)
       && !networkPreferredCuratedRouteIds.has(feature.properties.routeId)
       && (reuseExisting || !builtInCuratedFeatures.some((curated) => curated.properties.routeId === feature.properties.routeId))
       // Reuse mode preserves reviewed assets; a route-scoped refresh preserves
@@ -3714,7 +3742,7 @@ async function main() {
         ? feature.properties.routeId !== requestedRouteId
         : reuseExisting || !endpointBoundedNamedRoutes.has(feature.properties.routeId))),
     ...builtInCuratedFeatures.filter((feature) =>
-      !networkPreferredCuratedRouteIds.has(feature.properties.routeId)
+      !reviewedIds.has(feature.properties.routeId) && !networkPreferredCuratedRouteIds.has(feature.properties.routeId)
       && !(reuseExisting && existingFeatures.some(
         (existing) => existing.properties.routeId === feature.properties.routeId,
       )),
@@ -3727,7 +3755,7 @@ async function main() {
     while (nextRouteIndex < routes.length) {
       const route = routes[nextRouteIndex];
       nextRouteIndex += 1;
-    if (isRouteGeometryHeld(route.id)) continue;
+    if (isRouteGeometryHeld(route.id) || reviewedIds.has(route.id)) continue;
     // A route-scoped curated refresh already has the replacement line. Do not
     // require an unused hydrography request before writing that reviewed asset.
     if ((reuseExisting || requestedRouteId) && curatedFeatures.some(feature => feature.properties.routeId === route.id)) continue;

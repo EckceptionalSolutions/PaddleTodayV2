@@ -162,7 +162,7 @@ for (const format of ['GPX', 'calendar'] as const) for (const outcome of ['close
     const prepare = page.getByRole('button', { name: 'Prepare this trip', exact: true });
     await prepare.click();
     const dialog = page.getByRole('dialog');
-    const exportButton = dialog.getByRole('button', { name: format === 'GPX' ? 'Download GPX' : 'Add to calendar', exact: true });
+    const exportButton = dialog.getByRole('button', { name: format === 'GPX' ? 'Check GPX availability' : 'Add to calendar', exact: true });
     await exportButton.click();
     await expect.poll(() => pending !== null).toBe(true);
     await expect(exportButton).toBeDisabled();

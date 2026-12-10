@@ -195,6 +195,7 @@ export {
 
 export {
   buildRiverDetailLogisticsViewModel,
+  hasDocumentedShuttleFreeReturn,
   compactLogisticsValue,
   type RiverDetailLogisticsViewModel,
 } from './river-detail-logistics-view-model';
@@ -219,6 +220,7 @@ export interface RiverAccessPoint {
 }
 
 export interface RiverRouteAccessPoint extends RiverAccessPoint {
+  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id: string;
   mileFromStart: number;
   segmentKind: 'lake' | 'transition' | 'creek';
@@ -363,11 +365,13 @@ export interface ApprovedTripReport {
 }
 
 export interface GaugeSample {
+  iceAffected?: boolean;
   observedAt: string;
   value: number;
 }
 
 export interface GaugeReading {
+  iceObservedAt?: string;
   sourceId: string;
   observedAt: string;
   current: number;
@@ -412,7 +416,13 @@ export interface HourlyWeatherPoint {
   conditionLabel: string | null;
 }
 
+export * from './winter-conditions';
+export * from './trip-winter-message';
+
 export interface WeatherSnapshot {
+  hourlyAir?: { start: string; values: Array<number | null> };
+  stationTemperature?: { time: string; value: number };
+  lastObservedFreezeAt?: string;
   /** IANA timezone from the forecast location; older snapshots may omit it. */
   timeZone?: string | null;
   observedAt: string | null;
@@ -479,6 +489,7 @@ export interface DecisionChecklistItem {
 }
 
 export interface RiverOutlook {
+  winter?: import('./winter-conditions').WinterAssessment;
   id: 'tomorrow' | 'weekend';
   label: string;
   availability: OutlookAvailability;
@@ -531,6 +542,8 @@ export interface ExploreCatalogResponse {
 }
 
 export interface RiverSummaryApiItem {
+  winterValidUntil?: string;
+  winter?: import('./winter-conditions').WinterAssessment;
   river: {
     scoreEligibility?: 'scored' | 'planning';
     scoreEligibilityReason?: 'proxy_gauge';
@@ -593,6 +606,7 @@ export interface RiverSummaryApiItem {
 }
 
 export interface WeekendSummaryApiItem {
+  winterValidUntil?: string;
   river: {
     scoreEligibility?: 'scored' | 'planning';
     scoreEligibilityReason?: 'proxy_gauge';
@@ -647,8 +661,12 @@ export interface WeekendSummaryApiItem {
 }
 
 export * from './route-planning';
+export * from './day-trip-agent';
 
 export interface RiverDetailApiResult {
+  winterValidUntil?: string;
+  winterTrip?: import('./winter-conditions').WinterTripEvidence;
+  winter?: import('./winter-conditions').WinterAssessment;
   river: {
     scoreEligibility?: 'scored' | 'planning';
     scoreEligibilityReason?: 'proxy_gauge';
@@ -1046,7 +1064,7 @@ export interface CreateRouteContributionResponse {
 
 export * from './saved-route-changes';
 
-export { parsePaddleTimeHours, formatPaddleTimeLabel } from './paddle-duration';
+export { parsePaddleTimeHours, formatPaddleTimeLabel, fitsPaddleTimeLimit } from './paddle-duration';
 export { normalizeSearchText } from './search-text';
 
 /** Public route metadata, independent of live scoring and snapshot coverage. */

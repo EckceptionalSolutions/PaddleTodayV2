@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetCache } from './server-cache';
+import type { RiverGaugeSource } from './types';
+import { fetchUsgsGaugeReading, fetchUsgsWinterEvidence, prepareSnapshotGauges } from './usgs';
+
+const now = new Date('2026-11-30T15:00:00Z');
+const site = 'USGS-05331000';
+const discharge: RiverGaugeSource = { id: 'test-flow', provider: 'usgs', siteId: '05331000', metric: 'discharge_cfs', unit: 'cfs', kind: 'proxy', siteName: 'Test gauge' };
+const stage: RiverGaugeSource = { ...discharge, id: 'test-stage', metric: 'gage_height_ft', unit: 'ft' };
+
+function point(code: string, hoursAgo: number, value: unknown, props: Record<string, unknown> = {}) {
+  return { properties: { monitoring_location_id: site, statistic_id: '00011', parameter_code: code,
+    time: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(), value,
+    time_series_id: code, unit_of_measure: code === '00060' ? 'ft^3/s' : code === '00065' ? 'ft' : 'degC', ...props } };
+}
+
+function page(features: unknown[], next?: string) {
+  return new Response(JSON.stringify({ features, links: next ? [{ rel: 'next', href: next }] : [] }),
+    { headers: { 'content-type': 'application/geo+json' } });
+}
+
+describe('USGS scoring observations', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    forgetCache(discharge.siteId);
+    vi.stubEnv('USGS_API_KEY', '');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('preserves flagged ice and independent temperature when discharge is missing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(page([
+      point('00060', 0, null, { qualifier: 'ICE' }), point('00010', 1, '4'),
+      point('00010', 0, ''), point('00010', 0, '-999999'),
+    ])));
+    const [flow, winter] = await Promise.all([fetchUsgsGaugeReading(discharge), fetchUsgsWinterEvidence(discharge)]);
+    expect(flow).toBeNull();
+    expect(winter).toMatchObject({ water: { waterTempF: 39.2 }, iceObservedAt: now.toISOString() });
+  });
+
+  it('reads all pages, shares a site across metrics, and keeps matching sensor history and units', async () => {
+    vi.stubEnv('USGS_API_KEY', 'test-key');
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+    const fetch = vi.fn()
+      .mockImplementationOnce(async () => page([
+        point('00060', 12, '174'), point('00060', 24, '100'),
+        point('00060', 25, 80), point('00060', 24, '900', { time_series_id: 'other' }),
+        point('00065', 24, '4.5'), point('00010', 0.5, '10'), point('00065', 0, 5),
+      ], '?cursor=next&api_key=discard-me'))
+      .mockImplementationOnce(async () => page([
+        point('00060', 0, '200'), point('00060', 24, '100'), point('00060', -1, '9999'),
+        point('00060', 0, '9999', { unit_of_measure: 'm3/s' }),
+        point('00060', 0, '9999', { monitoring_location_id: 'USGS-00000000' }),
+        point('00065', 0.1, '9999', { statistic_id: '00003' }),
+      ]));
+    vi.stubGlobal('fetch', fetch);
+
+    const [flow, height] = await Promise.all([fetchUsgsGaugeReading(discharge), fetchUsgsGaugeReading(stage)]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe('/ogcapi/v1/collections/continuous/items');
+    expect(url.searchParams.get('monitoring_location_id')).toBe(site);
+    expect(url.searchParams.get('datetime')).toBe('2026-11-23T15:00:00.000Z/2026-11-30T15:00:00.000Z');
+    expect(url.searchParams.get('parameter_code')).toBe('00065,00060,00010');
+    expect(new URL(fetch.mock.calls[1][0]).searchParams.has('api_key')).toBe(false);
+    expect(fetch.mock.calls[1][1].headers['X-Api-Key']).toBe('test-key');
+    expect(flow).toMatchObject({ sourceId: 'test-flow', current: 200, delta24h: 100, trend: 'rising',
+      gaugeHeightNow: 5, dischargeNow: 200, waterTempF: 50 });
+    expect(flow?.recentSamples.map(s => s.value)).toEqual([80, 100, 174, 200]);
+    expect(height).toMatchObject({ sourceId: 'test-stage', current: 5, delta24h: 0.5, trend: 'rising' });
+  });
+
+  it('batches concurrent sites without mixing observations between locations', async () => {
+    const otherSite = '05333500';
+    forgetCache(otherSite);
+    const fetch = vi.fn(async () => page([
+      point('00060', 0, '100'),
+      point('00060', 0, '300', { monitoring_location_id: `USGS-${otherSite}` }),
+    ]));
+    vi.stubGlobal('fetch', fetch);
+    const [first, second] = await Promise.all([
+      fetchUsgsGaugeReading(discharge),
+      fetchUsgsGaugeReading({ ...discharge, id: 'other', siteId: otherSite }),
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(first?.current).toBe(100);
+    expect(second?.current).toBe(300);
+  });
+
+  it('checks the quota once before snapshot fan-out and respects Retry-After', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 429, headers: { 'retry-after': '1200' } }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(prepareSnapshotGauges([discharge, { ...discharge, siteId: '05333500' }])).rejects.toThrow('Retry-After: 1200');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('defers an optional continuation at the reserve while scheduled scoring still completes', async () => {
+    vi.stubEnv('USGS_API_KEY', 'reserve-integration');
+    vi.stubEnv('USGS_SCORING_WORK', '');
+    const firstPage = page([point('00060', 0, '200')], '?cursor=next');
+    firstPage.headers.set('X-RateLimit-Remaining', '250');
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { headers: { 'X-RateLimit-Remaining': '251' } }))
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce(page([point('00060', 0, '300')]));
+    vi.stubGlobal('fetch', fetch);
+    await expect(prepareSnapshotGauges([discharge])).rejects.toThrow('250-request snapshot reserve');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+    await prepareSnapshotGauges([discharge]);
+    expect((await fetchUsgsGaugeReading(discharge))?.current).toBe(300);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('waits once on the first scheduled station when the cooldown fits in the slot', async () => {
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
+      .mockResolvedValueOnce(page([point('00060', 0, '301')]));
+    vi.stubGlobal('fetch', fetch);
+    await prepareSnapshotGauges([discharge]);
+    expect((await fetchUsgsGaugeReading(discharge))?.current).toBe(301);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('resumes a limited later batch without refetching the successful station', async () => {
+    vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+    const other = { ...discharge, siteId: '01255999' };
+    const fetch = vi.fn().mockResolvedValueOnce(page([point('00060', 0, '301')]))
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
+      .mockResolvedValueOnce(page([point('00060', 0, '120', { monitoring_location_id: 'USGS-01255999' })]));
+    vi.stubGlobal('fetch', fetch);
+    await prepareSnapshotGauges([discharge, other]);
+    expect((await fetchUsgsGaugeReading(discharge))?.current).toBe(301);
+    expect((await fetchUsgsGaugeReading(other))?.current).toBe(120);
+    expect(fetch.mock.calls.map(call => new URL(call[0]).searchParams.get('monitoring_location_id'))).toEqual([site, 'USGS-01255999', 'USGS-01255999']);
+  });
+
+  it('fills complete snapshot batches and serves route scoring from the same site cache', async () => {
+    const sources = [discharge, ...['12345671', '12345672', '12345673'].map(siteId => ({ ...discharge, siteId }))];
+    const batches: string[][] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const ids = new URL(input).searchParams.get('monitoring_location_id')!.split(',');
+      batches.push(ids);
+      return page(ids.map(id => point('00060', 0, '200', { monitoring_location_id: id })));
+    }));
+    await prepareSnapshotGauges([...sources, stage]);
+    for (const source of sources) expect((await fetchUsgsGaugeReading(source))?.current).toBe(200);
+    expect(batches.map(batch => batch.length)).toEqual([1, 3]);
+  });
+
+  it('retains the seven-day range while capping the chart to 56 points', async () => {
+    const series = Array.from({ length: 673 }, (_, i) => point('00060', i / 4, i + 25));
+    vi.stubGlobal('fetch', vi.fn(async () => page(series)));
+    const reading = await fetchUsgsGaugeReading(discharge);
+    expect(reading?.recentSamples).toHaveLength(56);
+    expect(reading?.recentSamples.at(0)?.value).toBe(697);
+    expect(reading?.recentSamples.at(-1)?.value).toBe(25);
+    expect(reading).toMatchObject({ delta24h: -96, trend: 'falling' });
+  });
+
+  it('does not invent a 24-hour change or substitute a different metric for a missing sensor', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => page([
+      point('00065', 0, '-0.2'), point('00065', 30, 3), point('00065', 24, 20, { time_series_id: 'old' }),
+      point('00060', 0, '-999999'), point('00060', 0, ' '), point('00060', 0, null),
+      point('00010', 1, 'NaN'), point('00010', 0, -999999),
+    ])));
+    expect(await fetchUsgsGaugeReading(stage)).toMatchObject({ current: -0.2, delta24h: null,
+      trend: 'unknown', dischargeNow: null, waterTempF: null });
+    expect(await fetchUsgsGaugeReading(discharge)).toBeNull();
+  });
+
+  it('rejects a foreign pagination link without sending the API key to it', async () => {
+    const fetch = vi.fn(async () => page([], 'https://example.com/next'));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchUsgsGaugeReading(discharge)).rejects.toThrow('Unexpected USGS scoring pagination URL');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails instead of scoring a partially paginated hydrograph', async () => {
+    let n = 0;
+    const fetch = vi.fn(async () => page([point('00060', 0, '101')], `?cursor=${++n}`));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchUsgsGaugeReading(discharge)).rejects.toThrow('page limit');
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+});

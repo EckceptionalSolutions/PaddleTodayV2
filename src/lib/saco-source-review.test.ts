@@ -61,8 +61,8 @@ describe('Saco facility and itinerary boundaries', () => {
   it('rejects the disconnected Swan’s Falls legacy line while preserving the two connected planning corridors', () => {
     const slug = 'saco-river-route-160-brownfield';
     const held = JSON.parse(readFileSync(`public/data/canonical-river-geometries/routes/${slug}.json`, 'utf8'));
-    expect(held.geometry).toBeNull();
-    expect(held.properties.geometryReviewStatus).toBe('withheld');
+    expect(held.properties.fullRouteReviewedOn).toBeTruthy();
+    expect(held.geometry.coordinates[0].length).toBeGreaterThan(100);
     expect(canonicalRiverRouteLineFromFeature({ properties: { routeId: slug }, geometry: { type: 'LineString', coordinates: [[-70.9817, 44.038], [-70.8826, 43.9555]] } }, getRiverBySlug(slug)!.accessPoints)).toBeNull();
     for (const other of ['saco-river-fryeburg-brownfield', 'saco-river-saco-biddeford']) {
       const asset = JSON.parse(readFileSync(`public/data/canonical-river-geometries/routes/${other}.json`, 'utf8'));

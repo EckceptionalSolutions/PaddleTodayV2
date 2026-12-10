@@ -40,24 +40,26 @@ describe('board recommendation domain', () => {
     expect(isViableRecommendationItem(item(null))).toBe(false);
   });
 
-  it('uses viable items when available and otherwise preserves the fallback pool', () => {
+  it('keeps the recommendation pool empty when all routes are No-go', () => {
     const noGo = item('No-go');
     const good = item('Good');
     expect(recommendationPoolForNearby([noGo, good])).toEqual([good]);
-    expect(recommendationPoolForNearby([noGo])).toEqual([noGo]);
+    expect(recommendationPoolForNearby([noGo])).toEqual([]);
+    expect(buildBoardRecommendationItems([], [noGo])).toEqual([]);
+    expect(recommendationPoolForNearby([{ cardRoute: { rating: 'Fair', winter: { exclude: true } } }])).toEqual([]);
   });
 
   it('selects recommendation slots with confidence and river diversity', () => {
     const items = [
-      { key: 'first', kind: 'route', cardRoute: { confidence: { label: 'Medium' }, score: 90 } },
-      { key: 'high', kind: 'route', cardRoute: { confidence: { label: 'High' }, score: 80 } },
+      { key: 'first', kind: 'route', cardRoute: { rating: 'Good', confidence: { label: 'Medium' }, score: 90 } },
+      { key: 'high', kind: 'route', cardRoute: { rating: 'Good', confidence: { label: 'High' }, score: 80 } },
       {
         key: 'group',
         kind: 'group',
         totalRouteCount: 2,
-        cardRoute: { confidence: { label: 'Medium' }, score: 70 },
+        cardRoute: { rating: 'Good', confidence: { label: 'Medium' }, score: 70 },
       },
-      { key: 'fourth', kind: 'route', cardRoute: { confidence: { label: 'High' }, score: 60 } },
+      { key: 'fourth', kind: 'route', cardRoute: { rating: 'Good', confidence: { label: 'High' }, score: 60 } },
     ];
 
     expect(buildBoardRecommendationItems([], items)).toEqual(items.slice(0, 3));

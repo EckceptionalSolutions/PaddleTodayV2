@@ -67,7 +67,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 65
 
     steps:
       - name: Validate pinned source revision
@@ -103,7 +103,12 @@ jobs:
           SNAPSHOT_SAS_URL: ${{ secrets.RIVER_SNAPSHOT_CONTAINER_SAS_URL }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
           GHCR_PUSH_TOKEN: ${{ secrets.GHCR_PUSH_TOKEN }}
+          USGS_API_KEY: ${{ secrets.USGS_SNAPSHOT_API_KEY }}
         run: |
+          if [ -z "$USGS_API_KEY" ]; then
+            echo 'Configure USGS_SNAPSHOT_API_KEY before deploying the scoring worker.'
+            exit 1
+          fi
           node scripts/deployment-config.mjs snapshot
           if [ "$REQUIRE_EXISTING_IMAGE" != true ] && [ -z "$GHCR_PUSH_TOKEN" ]; then
             echo 'Missing GHCR_PUSH_TOKEN for publishing worker images.'
@@ -155,27 +160,20 @@ jobs:
           echo "SNAPSHOT_IMAGE=$SNAPSHOT_IMAGE_REPOSITORY@$digest" >> "$GITHUB_ENV"
 
       - name: Deploy scheduled Container Apps Job
+        id: deploy
         env:
           SNAPSHOT_SAS_URL: ${{ secrets.RIVER_SNAPSHOT_CONTAINER_SAS_URL }}
+          USGS_API_KEY: ${{ secrets.USGS_SNAPSHOT_API_KEY }}
           SNAPSHOT_ALERT_EMAIL: ${{ vars.SNAPSHOT_ALERT_EMAIL || 'hello@paddletoday.com' }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
         run: |
           bash scripts/snapshot-worker-deployment.sh validate
+          echo "started_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
           bash scripts/snapshot-worker-deployment.sh create
 
-      - name: Start one verification execution
-        id: verification
-        run: |
-          execution_name="$(az containerapp job start \
-            --name "$AZURE_CONTAINER_APPS_JOB" \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --query name --output tsv)"
-          [[ "$execution_name" =~ ^[a-z0-9-]+$ ]] || { echo 'Missing verification execution name'; exit 1; }
-          echo "execution_name=$execution_name" >> "$GITHUB_OUTPUT"
-
-      - name: Wait for verification execution and image identity
+      - name: Verify the scheduled production refresh and image identity
         env:
-          SNAPSHOT_EXECUTION_NAME: ${{ steps.verification.outputs.execution_name }}
+          SNAPSHOT_DEPLOYMENT_START: ${{ steps.deploy.outputs.started_at }}
         run: node scripts/wait-for-snapshot-execution.mjs
 
       - uses: actions/upload-artifact@v4

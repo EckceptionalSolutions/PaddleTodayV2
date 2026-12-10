@@ -20,6 +20,7 @@ const values = {
   jobName: env.AZURE_CONTAINER_APPS_JOB,
   snapshotAlertEmail: env.SNAPSHOT_ALERT_EMAIL,
   snapshotContainerSasUrl: env.SNAPSHOT_SAS_URL,
+  usgsApiKey: env.USGS_API_KEY,
   provisionMonitoring: env.PROVISION_SNAPSHOT_MONITORING === 'true',
   snapshotDetailLayout: env.SNAPSHOT_DETAIL_LAYOUT || 'legacy',
   image: env.SNAPSHOT_IMAGE,

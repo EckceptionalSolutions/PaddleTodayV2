@@ -6,12 +6,13 @@ import { readFileSync } from 'node:fs';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 
 describe('Allagash source-boundary review',()=>{
-  it('withholds the incomplete trace instead of snapping it to the corrected Churchill start',()=>{
+  it('includes the Churchill carry and still rejects the old Bissonette-start track',()=>{
     const slug='allagash-river-churchill-dam-umsaskis';
     const asset=JSON.parse(readFileSync(`public/data/canonical-river-geometries/routes/${slug}.json`,'utf8'));
-    expect(asset.geometry).toBeNull();expect(asset.properties.geometryReviewStatus).toBe('withheld');
+    expect(asset.geometry.coordinates[0][0]).toEqual([-69.288744, 46.493378]);
+    expect(asset.geometry.coordinates[0]).toContainEqual([-69.288468, 46.493823]); // land carry across the logging road
     const manifest=JSON.parse(readFileSync('public/data/canonical-river-geometries.json','utf8'));
-    expect(manifest.unmatchedRouteIds).toContain(slug);
+    expect(manifest.unmatchedRouteIds).not.toContain(slug);
     const old={properties:{routeId:slug},geometry:{type:'MultiLineString',coordinates:[[[-69.31511,46.53624],[-69.3936,46.6141]]]}};
     expect(canonicalRiverRouteLineFromFeature(old,getRiverBySlug(slug)!.accessPoints)).toBeNull();
   });

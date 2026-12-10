@@ -14,7 +14,8 @@ import { clearGuestImportConsent, grantGuestImportConsent } from '../lib/account
 import { PENDING_EMAIL, PENDING_EMAIL_ACTION, PENDING_EMAIL_RETURN_TO } from '../lib/auth-secure-store-keys';
 import { emailLinkDomainOption } from '../lib/email-link-domain';
 import { completeWelcome, consumePendingLaunchTarget } from '../lib/onboarding';
-import { colors, radius, spacing, typography } from '../theme/tokens';
+import { radius, spacing, typography, type AppColors } from '../theme/tokens';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 const LINK_DOMAIN = process.env.EXPO_PUBLIC_FIREBASE_AUTH_LINK_DOMAIN?.trim();
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
@@ -27,6 +28,8 @@ export default function AccountEntryScreen({ isWelcome = false, defaultReturnTo 
 }
 
 function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolean; defaultReturnTo: string }) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{ returnTo?: string | string[] }>();
   const insets = useSafeAreaInsets();
@@ -354,7 +357,7 @@ function safeReturnTo(value: string | undefined, fallback: string) {
   return value;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   scroll: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.md, gap: spacing.md },
   backToMore: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.xs },
@@ -365,11 +368,11 @@ const styles = StyleSheet.create({
   hero: { minHeight: 270, justifyContent: 'flex-end', overflow: 'hidden', borderRadius: radius.lg, backgroundColor: '#2F5D53' },
   heroCompact: { minHeight: 205 },
   heroImage: { borderRadius: radius.lg },
-  heroShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(7, 28, 23, 0.38)' },
+  heroShade: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.photoScrim },
   heroCopy: { padding: spacing.lg, gap: spacing.sm },
-  kicker: { color: '#E2EFE7', fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
-  title: { color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: '900', maxWidth: 400 },
-  benefit: { color: '#FFFFFF', fontSize: 16, lineHeight: 23, fontWeight: '600', maxWidth: 420 },
+  kicker: { color: colors.onImage, fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
+  title: { color: colors.onImage, fontSize: 34, lineHeight: 40, fontWeight: '900', maxWidth: 400 },
+  benefit: { color: colors.onImage, fontSize: 16, lineHeight: 23, fontWeight: '600', maxWidth: 420 },
   accountIntro: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
   accountIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   accountTitle: { ...typography.title, color: colors.text, fontSize: 27, lineHeight: 33, textAlign: 'center' },

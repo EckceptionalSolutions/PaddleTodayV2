@@ -1478,3 +1478,28 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
     expect(result.outlooks.find((outlook) => outlook.id === 'weekend')?.availability).toBe('withheld');
   });
 });
+
+describe('winter policy through route scoring', () => {
+  const now = new Date('2026-06-10T16:00:00Z');
+  const forecast: WeatherSnapshot = { ...weather, timeZone: 'America/Chicago', observedAt: now.toISOString(),
+    hourlyAir: { start: now.toISOString(), values: Array(168).fill(70) } };
+  const station = { ...makeGauge(500, 'steady', 0), observedAt: now.toISOString(), waterTempF: null, waterTempObservedAt: null };
+  const input = { river: baseRiver, gauge: station, now, weather: forecast, winterPolicy: true };
+  const measured = { waterTempF: 48, waterTempObservedAt: now.toISOString(), waterTempSource: 'Test station' };
+  it('caps the score and readiness when flow is ideal, including without flow or weather', () => {
+    const result = scoreRiverCondition({ ...input, independentWater: measured });
+    expect(result).toMatchObject({ rating: 'No-go', readiness: { status: 'skip' }, winter: { code: 'water' }, scoreBreakdown: { finalScore: result.score } });
+    expect(result.explanation).toContain('48°F');
+    const missing = scoreRiverCondition({ ...input, gauge: null, weather: null, independentWater: measured });
+    expect(missing).toMatchObject({ rating: 'No-go', readiness: { status: 'withheld' }, winter: { code: 'water' } });
+    expect(scoreRiverCondition({ ...input, independentIce: now.toISOString() }).winter?.code).toBe('possible-ice');
+    expect(scoreRiverCondition({ ...input, winterPolicy: false, independentWater: measured }).winter).toBeUndefined();
+  });
+  it('keeps a later water observation dated and caps both ends of the forecast range', () => {
+    const result = scoreRiverCondition({ ...input, independentWater: measured });
+    const tomorrow = result.outlooks.find(o => o.id === 'tomorrow');
+    expect(tomorrow).toMatchObject({ availability: 'available', winter: { code: 'stale-water' } });
+    expect(tomorrow?.scoreRange?.max).toBeLessThanOrEqual(74);
+    expect(tomorrow?.explanation).toContain('2026-06-10');
+  });
+});

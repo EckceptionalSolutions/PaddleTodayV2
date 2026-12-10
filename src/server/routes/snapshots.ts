@@ -3,7 +3,8 @@ import { timingSafeEqual } from 'node:crypto';
 import type { ApiRequest } from '../http';
 import { clean, sendJson } from '../http';
 import { captureHistorySnapshotForResults } from '../../lib/history';
-import { captureRiverSnapshots } from '../../lib/river-snapshots';
+import { captureRiverSnapshots, scoreRoutesForSnapshot } from '../../lib/river-snapshots';
+import { UsgsQuotaDeferred } from '../../lib/usgs-quota';
 import { getAllRiverScores } from '../../lib/rivers';
 
 type RiverSnapshotCapture = Awaited<ReturnType<typeof captureRiverSnapshots>>;
@@ -33,7 +34,13 @@ export async function handleHistorySnapshot(
     );
   }
 
-  const results = await getAllRiverScores();
+  let results;
+  try {
+    results = await getAllRiverScores({ failOnGaugeDeferral: true });
+  } catch (error) {
+    if (error instanceof UsgsQuotaDeferred) return sendJson(response, 503, { requestId, status: 'deferred', message: error.message }, includeBody, 'no-store');
+    throw error;
+  }
   const captured = await captureHistorySnapshotForResults({ results });
 
   return sendJson(
@@ -119,7 +126,13 @@ export async function handleRiverSnapshotRefresh(
     );
   }
 
-  const captured = await captureProductionRiverSnapshots();
+  let captured: RiverSnapshotCapture;
+  try {
+    captured = await captureProductionRiverSnapshots();
+  } catch (error) {
+    if (error instanceof UsgsQuotaDeferred) return sendJson(response, 503, { requestId, status: 'deferred', message: error.message }, includeBody, 'no-store');
+    throw error;
+  }
 
   return sendJson(
     response,
@@ -135,7 +148,7 @@ export async function handleRiverSnapshotRefresh(
 }
 
 async function captureProductionRiverSnapshots(): Promise<RiverSnapshotCapture> {
-  const results = await getAllRiverScores({ concurrency: 12 });
+  const results = await scoreRoutesForSnapshot(12);
   const captured = await captureRiverSnapshots({ results });
 
   if (captured.storage !== 'blob') {

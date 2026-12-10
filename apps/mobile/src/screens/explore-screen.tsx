@@ -10,6 +10,8 @@ import {
   selectRouteSegment,
   type RouteSegment,
   type RiverSummaryApiItem,
+  type MobileRouteScope,
+  type ExploreCatalogResponse,
 } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,7 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction, type ReactNode } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { riverDetailQueryOptions, riverGroupQueryOptions, useRiverGeometryQuery, useExploreCatalogQuery } from '../api/queries';
+import { riverDetailQueryOptions, riverGroupQueryOptions, riverQueryKeys, useRiverGeometryQuery, useExploreCatalogQuery } from '../api/queries';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
 import { AppButton } from '../components/app-button';
 import { ExploreSearchBar } from '../components/explore-controls';
@@ -65,7 +67,8 @@ import {
 } from '../lib/route-groups';
 import { isRecord, parseJson } from '../lib/storage';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
-import { colors, radius, spacing } from '../theme/tokens';
+import { radius, spacing, type AppColors } from '../theme/tokens';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 interface ExplorePreferences {
   filters: ExploreFilters;
@@ -127,16 +130,34 @@ export default function ExploreScreen() {
   const requestedIntentKey = requestedIntent ? `${requestedIntent}:${params.intentKey ?? 'initial'}:${locationReady ? 'location' : 'no-location'}` : null;
   const requestedResetKey = requestedReset ? `reset:${params.intentKey ?? 'initial'}` : null;
   const requestedStateKey = requestedState ? `state:${requestedState}:${params.intentKey ?? 'initial'}` : null;
-  const scopeForFilters = (value: ExploreFilters) => value.query.trim() || nationwide ? {}
+  const scopeForFilters = (value: ExploreFilters): MobileRouteScope => value.query.trim() || nationwide ? {}
     : value.state ? { state: value.state }
-    : location ? { latitude: location.latitude, longitude: location.longitude, radiusMiles: 300 }
+    : location ? { latitude: location.latitude, longitude: location.longitude,
+      radiusMiles: value.distance === 'any' ? 300 : Number(value.distance) }
     : {};
-  const discoveryScope = scopeForFilters(filters);
+  const requestedScope = scopeForFilters(filters);
+  // Narrow an already loaded map immediately. Keep the server request small
+  // when the selected range is the first one opened on this device.
+  let discoveryScope = requestedScope;
+  if (requestedScope.radiusMiles !== undefined) {
+    let smallest = Infinity;
+    for (const [, response] of queryClient.getQueriesData<ExploreCatalogResponse>({ queryKey: riverQueryKeys.explore })) {
+      const area = response?.scope;
+      if (area?.kind !== 'nearby' || area.latitude !== requestedScope.latitude || area.longitude !== requestedScope.longitude) continue;
+      if (area.radiusMiles !== undefined && area.radiusMiles >= requestedScope.radiusMiles && area.radiusMiles < smallest) {
+        smallest = area.radiusMiles;
+        discoveryScope = { ...requestedScope, radiusMiles: smallest };
+      }
+    }
+  }
   const navigationFiltersApplied = requestedIntent ? appliedIntentRef.current === requestedIntentKey
     : requestedReset ? appliedResetRef.current === requestedResetKey
     : requestedState ? appliedStateRef.current === requestedStateKey : true;
   const summaryQuery = useExploreCatalogQuery(isFocused && status !== 'loading' && preferencesHydrated && navigationFiltersApplied, discoveryScope);
-  const draftMatchesLoadedScope = JSON.stringify(scopeForFilters(draftFilters)) === JSON.stringify(discoveryScope);
+  const draftScope = scopeForFilters(draftFilters);
+  const draftMatchesLoadedScope = draftScope.radiusMiles !== undefined && discoveryScope.radiusMiles !== undefined
+    ? draftScope.radiusMiles <= discoveryScope.radiusMiles
+    : JSON.stringify(draftScope) === JSON.stringify(discoveryScope);
 
   const rivers = summaryQuery.data?.rivers ?? [];
   const routeCounts = useMemo(() => summaryQuery.data?.groupCounts
@@ -331,7 +352,7 @@ export default function ExploreScreen() {
     <>
       <FullScreenExploreMap
         preferenceNotice={<>
-          {summaryQuery.data?.scope?.kind === 'nearby' ? <AppButton label="Within 300 mi · Search nationwide" variant="secondary"
+          {summaryQuery.data?.scope?.kind === 'nearby' ? <AppButton label={`Within ${requestedScope.radiusMiles} mi · Search nationwide`} variant="secondary"
             onPress={() => { setNationwide(true); setFilters(current => ({ ...current, state: '' })); }} /> : nationwide && location ? <AppButton label="Show nearby routes" variant="secondary"
               onPress={() => { setNationwide(false); setFilters(current => ({ ...current, state: '', query: '' })); }} /> : null}
           {preferenceSaveError ? <AppButton label="Filters not saved · Retry" accessibilityLabel="Retry saving Explore filters"
@@ -520,6 +541,8 @@ function FullScreenExploreMap({
   onUseLocation: () => void;
   isSaved: (slug: string) => boolean;
 }) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   const [sheetSnap, setSheetSnap] = useState<MapSheetSnap>('half');
   const [controlsHeight, setControlsHeight] = useState(topInset + 200);
   const [mapFrameHeight, setMapFrameHeight] = useState(mapHeight);
@@ -690,7 +713,7 @@ function FullScreenExploreMap({
           >
             <MaterialCommunityIcons
               name="tune-variant"
-              color={activeFilterCount > 0 ? colors.surfaceStrong : colors.accent}
+              color={activeFilterCount > 0 ? colors.onAccent : colors.accent}
               size={19}
             />
             <Text style={[styles.mapFilterButtonText, activeFilterCount > 0 ? styles.mapFilterButtonTextActive : null]}>
@@ -838,6 +861,8 @@ function ExploreListView({
   onViewModeChange: (mode: 'map' | 'list') => void;
   isSaved: (slug: string) => boolean;
 }) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   const groupedResults = useMemo(() => dedupeExploreRoutes(results), [results]);
 
   function openRoute(route: ExploreRiver) {
@@ -890,7 +915,7 @@ function ExploreListView({
               accessibilityRole="button"
               accessibilityLabel={activeFilterCount > 0 ? `${activeFilterCount} active filters` : 'Filters'}
             >
-              <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.surfaceStrong : colors.accent} size={18} />
+              <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={18} />
               <Text style={[styles.listFilterButtonText, activeFilterCount > 0 ? styles.listFilterButtonTextActive : null]}>
                 {activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
               </Text>
@@ -929,6 +954,8 @@ function ExploreEmptyResults({ map = false, query, callRecovery, onClear, onFilt
   onClear: () => void;
   onFilterPress: () => void;
 }) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   const hasQuery = Boolean(query.trim());
   return (
     <View style={styles.emptyResultsCopy}>
@@ -956,6 +983,8 @@ function ExploreViewToggle({
   mode: 'map' | 'list';
   onChange: (mode: 'map' | 'list') => void;
 }) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.viewModeToggle} accessibilityRole="tablist" accessibilityLabel="Explore view">
       {(['map', 'list'] as const).map((option, index) => {
@@ -973,7 +1002,7 @@ function ExploreViewToggle({
           >
             <MaterialCommunityIcons
               name={option === 'map' ? 'map-outline' : 'format-list-bulleted'}
-              color={selected ? colors.surfaceStrong : colors.accent}
+              color={selected ? colors.onAccent : colors.accent}
               size={16}
             />
             <Text style={[styles.viewModeButtonText, selected ? styles.viewModeButtonTextSelected : null]}>
@@ -1129,7 +1158,7 @@ function isExplorePreferences(value: unknown): value is ExplorePreferences {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   fullMapScreen: {
     flex: 1,
     backgroundColor: colors.canvas,
@@ -1159,7 +1188,7 @@ const styles = StyleSheet.create({
   mapFilterButton: {
     minHeight: 42,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.97)',
+    backgroundColor: colors.surfaceOverlay,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 14,
@@ -1181,7 +1210,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   mapFilterButtonTextActive: {
-    color: colors.surfaceStrong,
+    color: colors.onAccent,
   },
   mapFilterCount: {
     minWidth: 20,
@@ -1195,7 +1224,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surfaceStrong,
   },
   mapFilterCountText: {
-    color: colors.surfaceStrong,
+    color: colors.onAccent,
     fontSize: 11,
     fontWeight: '900',
   },
@@ -1203,7 +1232,7 @@ const styles = StyleSheet.create({
     minHeight: 34,
     maxWidth: '58%',
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: colors.surfaceOverlay,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 12,
@@ -1226,7 +1255,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: colors.surfaceOverlay,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 3,
@@ -1253,7 +1282,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   viewModeButtonTextSelected: {
-    color: colors.surfaceStrong,
+    color: colors.onAccent,
   },
   exploreListScreen: {
     flex: 1,
@@ -1307,7 +1336,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   listFilterButtonTextActive: {
-    color: colors.surfaceStrong,
+    color: colors.onAccent,
   },
   exploreListSeparator: {
     height: spacing.md,
@@ -1332,7 +1361,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyResultsActionText: {
-    color: colors.surfaceStrong,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: '800',
     textAlign: 'center',
@@ -1342,7 +1371,7 @@ const styles = StyleSheet.create({
     right: spacing.md,
     minHeight: 44,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: colors.surfaceOverlay,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 12,
@@ -1369,7 +1398,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: colors.surfaceOverlay,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -1387,7 +1416,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: colors.surfaceOverlay,
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',

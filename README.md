@@ -60,7 +60,9 @@ This uses the modern USGS OGC v1 continuous/latest-daily APIs and Statistics v0 
 Changes require the same sensor series and a nearby baseline (within 20 minutes for short windows, one hour for temperature's 24-hour window); ice-affected comparisons are withheld.
 Seasonal context compares a completed daily mean with approved historical daily-mean quartiles for the same calendar day and series, requiring at least ten historical daily values. It is separate from paddling suitability.
 Each measurement retains its observation date; older observations and cached updates are labeled. Shared per-gauge results cache for five minutes, with a bounded 30-minute outage fallback; historical statistics cache for one day.
-This supplementary endpoint does not change score generation. The existing primary scoring reader in `src/lib/usgs.ts` still uses the legacy service; migrating that reader requires parity checks on site/series selection, units, missing values, qualifiers, sampling and scoring before switching production snapshots.
+The supplementary endpoint does not change score generation. The scoring reader in `src/lib/usgs.ts` also uses OGC v1 `continuous`, independently of the detail panel. It keeps the seven-day observation window and 56-point chart, uses the freshest sensor series for each metric (with a stable tie break), and skips non-measurements such as the old `-999999` sentinel. It attributes a 24-hour change only when there is a same-series observation at or up to one hour before the comparison time. The scoring weights and thresholds are unchanged.
+
+**USGS scoring rollout:** Configure `USGS_SNAPSHOT_API_KEY` in GitHub for the Azure scheduled worker and manual snapshot workflow, `USGS_HISTORY_API_KEY` for the independent hourly history capture, and `USGS_API_KEY` in the API App Service for detail context and live fallback. Use dedicated keys or verify the combined hourly allowance. Existing deployments and secrets are not changed by this code until deployed. The scoring reader batches up to three nearby concurrent site loads, shares a five-minute per-site cache, and uses bounded OGC pagination. Before promoting, run a full worker capture against nonproduction snapshot storage with a real key; compare live gauge coverage, `api.waterdata.usgs.gov` request/retry/429 counts, and wall time against the job interval, and check the API serves the verified snapshot revision. A successful single-gauge anonymous request does not establish full-catalog capacity. Never put keys in URLs or commit their values. See [USGS API key and quota guidance](https://api.waterdata.usgs.gov/docs/ogcapi/keys/).
 
 - Astro 5
 - static Astro UI
@@ -133,6 +135,20 @@ For deployment-style startup after a build, run `npm run start`. The Node server
 ## Mobile app
 
 The repo now includes an Expo / React Native MVP app in `apps/mobile`.
+
+Under **More → Appearance**, choose **System**, **Light**, or **Dark**. System is
+the default and follows device changes while the app is open. The choice is saved
+on this device; if storage fails, the app keeps the current session usable and
+shows a retry message. Theme palettes and cached styles live in
+`apps/mobile/src/theme`. Screens and sheets use `useAppTheme` and
+`useThemedStyles` so changing appearance preserves their current state.
+
+Native builds include `expo-system-ui` and automatic interface style support.
+Rebuild the native app to include these changes; verify system changes, keyboards,
+date pickers, map colors, and status/navigation bars on iOS and Android. Run
+`npm run test:mobile:web:export -- tests/mobile-web/appearance.spec.ts` for the
+browser checks, alongside `npm run mobile:typecheck` and
+`npm run test --workspace @paddletoday/mobile`.
 
 Shared mobile-safe code is intentionally small:
 

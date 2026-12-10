@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import RiverOutfitters from '../../../components/RiverOutfitters.astro';
 import PaddlePlanningGuide from '../../../components/PaddlePlanningGuide.astro';
 import AccessPlanningContext from '../../../components/AccessPlanningContext.astro';
 import { riverTripDetailsHref } from '../../../lib/trip-actions';
@@ -426,6 +427,7 @@ const woonasquatucketZones = isWoonasquatucketHub
 const suwanneeSections = isSuwanneeHub
   ? [
       { slug: 'suwannee-river-stephen-foster-woods-ferry', label: 'Stephen Foster State Park to Woods Ferry River Camp', distance: 'about 10.3 mi' },
+      { slug: 'suwannee-river-wayside-woods-ferry', label: 'Suwannee River Wayside Park to Woods Ferry River Camp', distance: 'about 12–13 mi' },
       { slug: 'suwannee-river-woods-ferry-spirit', label: 'Woods Ferry River Camp to Spirit of the Suwannee', distance: '10.8 mi' },
       { slug: 'suwannee-river-stephen-foster-spirit', label: 'Stephen Foster State Park to Spirit of the Suwannee', distance: 'about 20.2 mi · advanced day trip' },
       { slug: 'suwannee-river-gibson-suwannee-state-park', label: 'Gibson County Park to Suwannee River State Park', distance: 'about 7.7 mi' },
@@ -1204,7 +1206,7 @@ const groupStructuredData = [
           <p class="river-route-picker__results-summary" data-group-results-summary aria-live="polite">
             {isAccessPlanningHub ? `${group.routeCount} access ${group.routeCount === 1 ? 'plan' : 'plans'}` : `Showing all ${group.routeCount} trips.`}
           </p>
-          <div class="river-group-page__route-list" data-group-route-list>
+          <div class:list={['river-group-page__route-list', { 'trip-ledger': !isAccessPlanningHub }]} data-group-route-list>
             {staticRoutes.map((route, index) => {
               const active = index === 0;
               return (
@@ -1242,7 +1244,7 @@ const groupStructuredData = [
                       <span class="route-choice__facts">
                         {route.logistics?.distanceLabel ? <span class="route-choice__fact route-choice__fact--distance">{route.logistics.distanceLabel}</span> : null}
                         {route.logistics?.estimatedPaddleTime ? <span class="route-choice__fact route-choice__fact--time">{shortTimeLabel(route.logistics.estimatedPaddleTime)}</span> : null}
-                        {!isAccessPlanningHub && <span class="route-choice__fact">{route.profile.difficulty} difficulty</span>}
+                        {!isAccessPlanningHub && <span class="route-choice__fact route-choice__fact--difficulty">{route.profile.difficulty} difficulty</span>}
                       </span>
                     </span>
                     {!isAccessPlanningHub && <span class="route-choice__score-compact">
@@ -1322,6 +1324,8 @@ const groupStructuredData = [
         <ul>{sourceGroup.routes.map(route => <li><a href={routeDetailHref(route)}>{route.reach}</a></li>)}</ul>
       </details>}
     </section>
+
+    <RiverOutfitters riverId={group.riverId} trips={sourceGroup.routes} />
 
     {isWinooskiHub ? (
       <section class="river-group-page__panel" aria-labelledby="winooski-river-sections-title">
@@ -2922,7 +2926,7 @@ const groupStructuredData = [
             <article class="river-hub-context__item">
               <h3>West Enfield Dam · take out and portage</h3>
               <p>
-                The trail identifies Merrill Brook at river mile 38.2 as the take-out above the dam and Howland at mile 39.6 as the downstream relaunch. Plan a legal land transfer between them; river-mile totals that cross this boundary are not continuous paddle distances. The documented day trips split at Merrill Brook and resume at Howland.
+                The trail identifies Merrill Brook at river mile 38.2 as the take-out above the dam and Howland at mile 39.6 as the downstream relaunch. Through paddlers can use the signed 0.46-mile land portage from Merrill Brook to the re-entry below the dam. Howland is a separate launch farther downstream. The documented day trips split at Merrill Brook and resume at Howland.
               </p>
               <a href="#trip-penobscot-river-lincoln-howland">Review the Lincoln–Howland transfer notes</a>
               {' '}
