@@ -35,6 +35,7 @@ Keep disposable downloads, screenshots, and one-off script output under the igno
 Cloudflare serves the website and proxies API requests to Azure App Service. A scheduled Azure Container Apps Job writes river snapshots to Blob Storage. The frontend workflow retains its historical Azure filename, and the Cloudflare packager reads `staticwebapp.config.json` for routes and headers.
 
 - [Deployment checks and CI recovery](docs/operations/deployment-workflow.md)
+- [Mobile store release checklist](docs/mobile-store-release-checklist.md)
 - [Account and trip release guide](docs/trip-features-release-setup.md)
 - [Runtime configuration and readiness checks](docs/deployment-readiness.md)
 - [Snapshot worker schedule and recovery](docs/azure-container-apps-snapshots.md)
