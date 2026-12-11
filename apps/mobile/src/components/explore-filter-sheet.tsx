@@ -8,7 +8,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { ChoiceChip, isExploreSort, type ExploreSort } from './explore-controls';
 import { androidBottomInset } from '../lib/safe-area';
 import { isRecord } from '../lib/storage';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 export type DifficultyFilter = 'any' | 'easy' | 'easy-moderate' | 'moderate' | 'hard';
@@ -588,7 +588,7 @@ function PresetChip({ label, selected, onPress }: { label: string; selected: boo
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       aria-pressed={selected}
-      android_ripple={{ color: colors.accentSoft }}
+      android_ripple={foregroundRipple}
     >
       <View style={[styles.presetIcon, selected ? styles.presetIconSelected : null]}>
         <MaterialCommunityIcons

@@ -6,7 +6,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { routePreviewFactItems } from '../lib/route-facts';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { routeGroupMetaForRoute } from '../lib/route-groups';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 import { QualityPill, decisionColors } from './rating-pill';
@@ -134,7 +134,7 @@ export function RouteSearchModal({
                         accessibilityLabel={`Browse ${stateLabel(state)} routes`}
                         style={styles.searchStateChip}
                         onPress={() => onExploreState(state)}
-                        android_ripple={{ color: colors.canvasMuted }}
+                        android_ripple={foregroundRipple}
                       >
                         <Text style={styles.searchStateText}>{stateLabel(state)}</Text>
                       </Pressable>

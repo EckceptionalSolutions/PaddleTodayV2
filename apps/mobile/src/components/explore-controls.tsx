@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 export type ExploreSort = 'best' | 'nearest' | 'confidence' | 'score' | 'name';
@@ -103,7 +103,7 @@ export function ExploreSortFilterBar({
         onPress={onFilterPress}
         accessibilityRole="button"
         accessibilityLabel={filterActive ? `${activeFilterCount} active filters` : 'Filters'}
-        android_ripple={{ color: colors.canvasMuted }}
+        android_ripple={foregroundRipple}
       >
         <MaterialCommunityIcons
           name="tune-variant"
@@ -127,7 +127,6 @@ export function ChoiceChip({
   selected: boolean;
   onPress: () => void;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -141,7 +140,7 @@ export function ChoiceChip({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       aria-pressed={selected}
-      android_ripple={{ color: colors.canvasMuted }}
+      android_ripple={foregroundRipple}
     >
       <Text style={[styles.choiceChipText, selected ? styles.choiceChipTextSelected : null]}>{label}</Text>
     </Pressable>

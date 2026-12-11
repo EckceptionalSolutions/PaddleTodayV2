@@ -52,7 +52,7 @@ import {
   type NearbyRiverPick,
 } from '../lib/ranking';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
@@ -474,7 +474,7 @@ function BoardHero({
           </View>
 
           {headline ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`View ${headline.river.name}: ${headline.river.reach}`} style={styles.heroContent} onPress={onOpen} android_ripple={{ color: 'rgba(255,255,255,0.16)' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`View ${headline.river.name}: ${headline.river.reach}`} style={styles.heroContent} onPress={onOpen} android_ripple={foregroundRipple}>
               <View style={styles.heroScoreRow}>
                 <View style={[styles.scoreOrb, { backgroundColor: decisionColors(headline.rating, routeDecisionPresentation(headline).readiness, colors).backgroundColor }]}>
                   <Text style={[styles.heroVerdictText, { color: decisionColors(headline.rating, routeDecisionPresentation(headline).readiness, colors).textColor }]}>
@@ -634,10 +634,9 @@ function RiverImageCard({
   onToggleSaved: () => void;
   onOpen: () => void;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onPress={onOpen} android_ripple={{ color: colors.canvasMuted }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onPress={onOpen} android_ripple={foregroundRipple}>
       <ImageBackground
         source={{ uri: photoForRiver(river.river) }}
         style={styles.imageCardMedia}
@@ -781,7 +780,7 @@ function ExploreActionChip({
       aria-busy={Boolean(disabled)}
       disabled={disabled}
       onPress={onPress}
-      android_ripple={{ color: colors.canvasMuted }}
+      android_ripple={foregroundRipple}
     >
       <MaterialCommunityIcons name={icon} color={colors.accent} size={16} />
       <Text style={styles.exploreActionText}>{label}</Text>
@@ -793,7 +792,7 @@ function KnownRouteSearch({ onOpen }: { onOpen: () => void }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route" style={styles.knownSearchCard} onPress={onOpen} android_ripple={{ color: colors.canvasMuted }}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route" style={styles.knownSearchCard} onPress={onOpen} android_ripple={foregroundRipple}>
       <Text style={styles.knownSearchLabel}>Know where you want to go?</Text>
       <View style={styles.knownSearchInputRow}>
         <MaterialCommunityIcons name="magnify" color={colors.accent} size={18} />
@@ -842,16 +841,11 @@ function ModeTabs({
   saveError: boolean;
   onRetrySave: () => void;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.previewSortCard}>
       <Text style={styles.previewSortLabel}>Sort today’s routes</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.modeTabs}
-      >
+      <View style={styles.modeTabs}>
         {(['best', 'closest', 'score', 'certain'] as const).map((item) => {
           const active = item === mode;
           const requestingLocation = item === 'closest' && !hasLocation && locationStatus === 'requesting';
@@ -870,7 +864,7 @@ function ModeTabs({
               aria-busy={requestingLocation}
               aria-pressed={active}
               onPress={() => { if (!requestingLocation) onChange(item); }}
-              android_ripple={{ color: colors.border, borderless: true }}
+              android_ripple={foregroundRipple}
             >
               <Text style={[styles.modeTabText, active ? styles.modeTabTextActive : null]}>
                 {item === 'closest' && !hasLocation ? 'Nearest' : modeLabels[item]}
@@ -878,7 +872,7 @@ function ModeTabs({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
       {saveError ? <>
         <Text style={styles.emptyText} accessibilityLiveRegion="polite">Your sort is applied, but could not be saved on this device.</Text>
         <AppButton label="Retry saving sort" variant="secondary" onPress={onRetrySave} />
@@ -946,7 +940,7 @@ function SnapshotPill({ label, value, tone, onPress }: { label: string; value: n
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable style={[styles.snapshotPill, tone]} onPress={onPress} android_ripple={{ color: colors.canvasMuted }}
+    <Pressable style={[styles.snapshotPill, tone]} onPress={onPress} android_ripple={foregroundRipple}
       accessibilityRole="button" accessibilityLabel={`${value} ${label} ${value === 1 ? 'route' : 'routes'}`} accessibilityHint={`Show ${label.toLowerCase()} routes in Explore.`}>
       <View>
         <Text style={styles.snapshotValue}>{value}</Text>
@@ -1325,7 +1319,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '900',
   },
   snapshotLabel: {
-    color: colors.textMuted,
+    color: colors.text,
     fontSize: 11,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -1451,8 +1445,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   modeTabs: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
-    paddingRight: spacing.md,
   },
   modeTab: {
     minHeight: 34,

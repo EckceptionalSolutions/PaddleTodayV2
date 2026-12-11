@@ -74,7 +74,7 @@ for (const [path, heading] of [
   });
 }
 
-test('updates an open location sheet and keeps the typed search', async ({ page }) => {
+test('updates the open sheet and Today controls when switching between themes', async ({ page }) => {
   const fulfill = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers: [{
     ...fixture.result, summary: { gaugeNow: 'QA', shortExplanation: 'Stored QA fixture' },
@@ -95,6 +95,31 @@ test('updates an open location sheet and keeps the typed search', async ({ page 
   await expect(input).toBeHidden();
   await expect(page.getByRole('button', { name: 'Change planning location', exact: true })).toBeVisible();
   await page.screenshot({ path: 'tmp/appearance-dark-today.png' });
+
+  const paddle = page.getByRole('button', { name: /^\d+ Paddle routes?$/ });
+  const recommended = page.getByRole('button', { name: 'Recommended', exact: true });
+  const score = page.getByRole('button', { name: 'Score ranking', exact: true });
+  const plan = page.getByRole('button', { name: 'Full day', exact: true });
+  await expect(paddle).toHaveCSS('background-color', 'rgb(35, 62, 49)');
+  await expect(recommended).toHaveCSS('background-color', 'rgb(131, 207, 174)');
+
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await expect(paddle).toHaveCSS('background-color', 'rgb(224, 239, 233)');
+  await expect(paddle.getByText('Paddle', { exact: true })).toHaveCSS('color', 'rgb(31, 42, 36)');
+  await expect(recommended).toHaveCSS('background-color', 'rgb(47, 107, 89)');
+  await expect(recommended.getByText('Recommended')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(score).toHaveCSS('background-color', 'rgb(251, 248, 241)');
+  await expect(plan).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(plan.getByText('Full day')).toHaveCSS('color', 'rgb(31, 42, 36)');
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  const evidence = page.getByRole('button', { name: 'Evidence first', exact: true });
+  await evidence.scrollIntoViewIfNeeded();
+  await expect(recommended).toBeInViewport({ ratio: 1 });
+  await expect(evidence).toBeInViewport({ ratio: 1 });
+  await score.click();
+  await expect(score).toHaveCSS('background-color', 'rgb(47, 107, 89)');
+  await expect(recommended).toHaveCSS('background-color', 'rgb(251, 248, 241)');
 });
 
 test('a preference read failure falls back to the device and allows a new choice', async ({ page }) => {

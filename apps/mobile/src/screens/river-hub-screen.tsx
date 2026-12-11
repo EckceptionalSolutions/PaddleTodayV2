@@ -48,7 +48,7 @@ import { androidBottomInset } from '../lib/safe-area';
 import { radioKeyboardProps } from '../lib/selection-keyboard';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
 import { trackAppEvent } from '../lib/observability';
-import { radius, shadowForColors, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, shadowForColors, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 const SORT_MODES = ['Best', 'Shortest', 'Easiest', 'Confidence'] as const;
@@ -577,7 +577,7 @@ function RouteChoiceCard({
         {rank ? <Text style={styles.routeRank}>Rank #{rank}</Text> : null}
         <SaveToggleButton routeSlug={route.river.slug} routeLabel={`${route.river.name}: ${route.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`View route: ${route.river.name}, ${route.river.reach}`} style={styles.routeMainRow} onPress={onOpen} android_ripple={{ color: colors.canvasMuted }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`View route: ${route.river.name}, ${route.river.reach}`} style={styles.routeMainRow} onPress={onOpen} android_ripple={foregroundRipple}>
         <View style={styles.routeThumb}>
           <ImageBackground
             source={{ uri: photoForRiver(route.river) }}

@@ -18,6 +18,7 @@ describe('theme readability', () => {
           [colors.text, colors.textMuted, colors.accentDeep].map(foreground => [foreground, background])),
         [colors.onAccent, colors.accent], [colors.onAccent, colors.accentDeep],
         ...[colors.strong, colors.fair, colors.noGo, colors.textMuted].map(marker => [colors.onAccent, marker]),
+        ...[colors.strongSoft, colors.fairSoft, colors.noGoSoft].map(tile => [colors.text, tile]),
         [colors.strong, colors.strongSoft], [colors.good, colors.goodSoft],
         [colors.fair, colors.fairSoft], [colors.noGo, colors.noGoSoft],
       ];

@@ -4,7 +4,7 @@ import type { GestureResponderEvent } from 'react-native';
 import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePressMotion } from '../hooks/use-press-motion';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -67,7 +67,7 @@ export function SaveToggleButton({
         aria-busy={busy}
         accessibilityState={{ selected: saved, disabled: busy, busy }}
         aria-pressed={saved}
-        android_ripple={{ color: colors.canvasMuted, borderless: true }}
+        android_ripple={foregroundRipple}
       >
         <Animated.View style={{ transform: [{ scale: iconScale }] }} pointerEvents="none">
         {busy ? <ActivityIndicator size="small" color={saved ? colors.onAccent : colors.accent} /> : <MaterialCommunityIcons
@@ -92,7 +92,7 @@ export function SaveToggleButton({
       aria-busy={busy}
       accessibilityState={{ selected: saved, disabled: busy, busy }}
       aria-pressed={saved}
-      android_ripple={{ color: colors.accentSoft }}
+      android_ripple={foregroundRipple}
     >
       <View style={styles.row}>
         <Animated.View style={{ transform: [{ scale: iconScale }] }} pointerEvents="none">

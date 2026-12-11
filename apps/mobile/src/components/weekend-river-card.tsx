@@ -5,8 +5,8 @@ import { MotionPhotoBackground } from './motion-photo-background';
 import { callForRating, normalizeApiText } from '../lib/format';
 import { compactPaddleTime, routePreviewFactItems } from '../lib/route-facts';
 import { useRoutePhoto } from '../hooks/use-route-photo';
-import { radius, spacing, type AppColors } from '../theme/tokens';
-import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
+import { useThemedStyles } from '../theme/theme-provider';
 import { QualityPill } from './rating-pill';
 import { SaveToggleButton } from './save-toggle-button';
 import { RoutePhotoFallback } from './route-photo-fallback';
@@ -26,7 +26,6 @@ export function WeekendRiverCard({
   onToggleSaved?: () => void;
   onPress: () => void;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const riskExplanation = cardRiskExplanation(river);
   const { photo, unavailable, onError } = useRoutePhoto(river.river);
@@ -36,7 +35,7 @@ export function WeekendRiverCard({
     <Pressable
       style={styles.card}
       onPress={onPress}
-      android_ripple={{ color: colors.canvasMuted }}
+      android_ripple={foregroundRipple}
       accessibilityRole="button"
       accessibilityLabel={`${river.river.name}, ${river.river.reach}, ${isStale ? 'saved forecast, update needed, ' : ''}${callForRating(river.weekend.rating, 'weekend')}, score ${river.weekend.score}`}
       accessibilityHint="Opens the weekend route details."
