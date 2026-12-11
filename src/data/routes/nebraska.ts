@@ -1,6 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
 const routeSources = {
   "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance": {
     "label": "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance",
@@ -350,15 +352,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Nebraska Game and Parks says this lower-Platte reach is often highest in May and June, can become dangerous after heavy rain in any month, and usually drops lower from July until irrigation season ends in September. Check same-day flow, channel shape, weather, wind, and park access status.",
       "difficulty": "easy",
       "difficultyNotes": "The route is a short designated water-trail day when flows are in range, but the Platte is a braided sandy river with shifting channels, debris at bridge pilings, private banks and sandbars, wind exposure, and low-water dragging risk.",
@@ -468,15 +462,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Nebraska Game and Parks says this lower-Platte reach is often highest in May and June, can become dangerous after heavy rain in any month, and usually drops lower from July until irrigation season ends in September. Check same-day flow, channel shape, weather, wind, and park access status.",
       "difficulty": "easy",
       "difficultyNotes": "The route is a short designated water-trail day when flows are in range, but the Platte is a braided sandy river with shifting channels, debris at bridge pilings, private banks and sandbars, wind exposure, and low-water dragging risk.",
@@ -581,15 +567,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Nebraska Game and Parks says this lower-Platte reach is often highest in May and June, can become dangerous after heavy rain in any month, and usually drops lower from July until irrigation season ends in September. Check same-day flow, channel shape, weather, wind, and park access status.",
       "difficulty": "easy",
       "difficultyNotes": "The route is a short designated water-trail day when flows are in range, but the Platte is a braided sandy river with shifting channels, debris at bridge pilings, private banks and sandbars, wind exposure, and low-water dragging risk.",
@@ -690,15 +668,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "Nebraska Game and Parks says March through June usually has more water, while summer is usually lower but still often navigable because Loup Power District maintains at least 275 cfs in the river. Check same-day flow, wind, channel shape, and fresh wood before committing.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short scenic sand-bed river day, but the route still asks paddlers to pick the deepest braid, manage wind exposure, avoid fresh wood, and stay disciplined about the Monroe take-out.",
@@ -798,15 +768,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "Spring usually offers more water, but summer remains paddlable when the maintained baseflow and same-day channel shape cooperate. Check wind, fresh wood, and finish access before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "Technically straightforward paddling, but the 16-mile middle segment is a committed day that asks for steady pace, route-finding discipline, and a real shuttle plan.",
@@ -896,15 +858,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "Spring usually offers more water, but this full route can still go in summer at maintained baseflow if channel selection and wind are manageable. Rising water and storms make the long commitment less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "Technically straightforward paddling, but the full 24-mile water-trail continuation demands stamina, route-finding discipline, and a real all-day mindset.",
@@ -994,15 +948,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "This long lower continuation shares the same Genoa-gauge reality as the upstream trail: spring usually offers more water, while summer is still possible at maintained baseflow if wind, channel shape, and downstream access all cooperate.",
       "difficulty": "moderate",
       "difficultyNotes": "Technically straightforward paddling, but the 20.5-mile continuation asks for stamina, route-finding discipline, and a careful finish plan at a simple leased access area.",
@@ -1093,15 +1039,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "This short lower segment shares the same Genoa-gauge reality as the upstream trail. Low summer water can still go, but wind, exposed bars, and any muddy industrial-bank finish should be checked the same day.",
       "difficulty": "easy",
       "difficultyNotes": "This is the easiest mileage in the Loup chain, but it still expects paddlers to read the deepest braid, manage wind, and finish at a simple access point rather than a marina.",
@@ -1191,15 +1129,7 @@ export const nebraskaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "Spring usually offers the cleanest water and easiest channels, but the full continuation can still go in summer when maintained baseflow, weather, and the simple downstream access all cooperate. Rising water and storms make the route substantially less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "Technically straightforward paddling, but the 28.5-mile full continuation is a serious all-day river commitment that demands pace, route-finding discipline, and clean shuttle execution.",

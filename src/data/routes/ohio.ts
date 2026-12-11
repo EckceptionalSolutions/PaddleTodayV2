@@ -1,6 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
 const routeSources = {
   "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance": {
     "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
@@ -495,17 +497,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the normal local training window when the Hamilton gauge is in range. Avoid recent high-water debris, fast rises, and any uncertainty about strainers at Denny's Run or the Dravo take-out maze.",
       "difficulty": "hard",
       "difficultyNotes": "AW rates the reach Class I-II, but route reports and feature notes make it unsuitable for casual recreational kayakers: expect wave trains, eddyline practice, shallow ledges, rescues/strainer history at Denny's Run, and wood at the take-out.",
@@ -643,15 +635,7 @@ export const ohioRoutes: River[] = [
       "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Warm-season trips are most practical, but same-day rain matters more than the calendar because Little Beaver is flashy and can move wood quickly after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "The guide calls the upper section Class I-II and suitable for beginner/intermediate paddlers, but it still includes real rapids, current-reading decisions, and changing wood.",
@@ -752,15 +736,7 @@ export const ohioRoutes: River[] = [
       "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Warm-weather runs are most practical, but the main decision is same-day flow and weather. Little Beaver is flashy, and the lower section gets less forgiving after rain.",
       "difficulty": "hard",
       "difficultyNotes": "The official guide explicitly upgrades the lower section to intermediate/advanced because Eagle Rapid becomes a stronger Class II to near-Class III feature at higher levels.",
@@ -856,15 +832,7 @@ export const ohioRoutes: River[] = [
       "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This is a committed warm-season whitewater day when same-day rain, wood, and the long shuttle matter more than any generic seasonal assumption.",
       "difficulty": "hard",
       "difficultyNotes": "The full route combines the upper Class I-II training section with the lower intermediate/advanced run and is too consequential to treat as a casual scenic float.",
@@ -967,15 +935,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the normal recreational window. Spring and post-rain water can be pushy or muddy, while late-summer flows may get shallow enough for dragging; check the live gauge and recent rain before committing.",
       "difficulty": "easy",
       "difficultyNotes": "Short Class I scenic-river day with riffles and current but no shipped whitewater/play framing. It still needs basic moving-water judgment around wood, bridges, shallow bars, and fast post-storm water.",
@@ -1100,17 +1060,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring and rain-refreshed periods are best for the AW play levels. Summer recreational floating may still occur below the app target, but this route score is calibrated to the Kelley-to-Milford Class I-II feature guidance rather than livery-style low-water floating.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the reach Class I-II overall. PaddleToday's separate advanced risk label reflects Boathouse Rapid and old low-head-dam remnants, small holes and ledges, and pushier water above the preferred range.",
@@ -1244,17 +1194,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring and rain-refreshed shoulder-season windows are the safest bet. Low summer water can get thin, while post-rain spikes quickly make the current pushier and can carry more wood.",
       "difficulty": "moderate",
       "difficultyNotes": "AW rates the route Class I-II with islands, rapids, and strainers. This is approachable for paddlers with current-reading basics, but it is not a lazy stillwater lap.",
@@ -1366,17 +1306,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall can work when Old Portage is in range. Treat recent rain, snowmelt, and fast rises as reasons to scout rather than trusting the gauge alone.",
       "difficulty": "moderate",
       "difficultyNotes": "AW rates the reach Class I and describes only a few rapids between flatwater stretches, but strainers, long-boat handling, training attainments, poor water quality, and changing post-storm wood keep this from being a simple beginner float.",
@@ -1508,17 +1438,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This is a short, flexible shoulder-season and summer route when the Jaite gauge is in range, but recent rain, snowmelt, or cold weather should push you toward more scouting and more conservative group choices.",
       "difficulty": "moderate",
       "difficultyNotes": "AW rates the run Class I-II and calls it a good novice/open-canoe section, but the first half-mile still has enough current, wave trains, and wood potential to require basic moving-water skills.",

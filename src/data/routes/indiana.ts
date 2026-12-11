@@ -1,6 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
 const routeSources = {
   "Wells County Trails Wabash River kayaking stage guidance": {
     "label": "Wells County Trails Wabash River kayaking stage guidance",
@@ -447,17 +449,7 @@ export const indianaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window, but Big Pine is highly rain-sensitive. The lower Harrison-to-Twin-Bridges section can stay runnable after the upper Rocky Ford reach drops out, while thunderstorms and fresh runoff can quickly turn the creek pushy and debris-heavy.",
       "difficulty": "moderate",
       "difficultyNotes": "Guarded novice-whitewater / swiftwater route. Lower-section reports describe class I rapids and ledges with easy surfing potential, but low-water rock contact, fast rises, private-bank limits, and simple bridge-access landings keep it out of casual-float territory.",
@@ -664,15 +656,7 @@ export const indianaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. Sugar Creek is one of Indiana's most popular scenic paddles, but the corridor gets crowded in warm weather and can rise quickly after rain.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly gentle current and a well-known shuttle, but the 14-mile length, limited long-term parking at the landings, slippery banks, and fast-rise behavior mean this is still a real river day rather than a lazy pond float.",
@@ -807,15 +791,7 @@ export const indianaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Wildcat Creek calls this one of the better canoeing sections in the valley with reliable water, but low water, fresh wood, and higher or rising flow can still change the feel of the riffles and Pyrmont bypass quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly a gentle scenic canoe route with short riffles and better-than-average depth for the corridor, but the old Pyrmont Dam bypass, 9-plus-mile length, simple carry-down accesses, and private-bank limits still require prepared same-day judgment.",
@@ -951,16 +927,7 @@ export const indianaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can turn this longer rural run into a debris-heavy commitment.",
       "difficulty": "easy",
       "difficultyNotes": "The current is generally mellow, but 9.5 miles of river with limited legal exits make this more of a real day plan than the shorter Wells County links.",
@@ -1050,16 +1017,7 @@ export const indianaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can push this slow rural-to-town river into stronger current, debris, and flood-stage hazards.",
       "difficulty": "easy",
       "difficultyNotes": "The reach remains a straightforward flatwater day, but it is longer than the White Bridge segment and finishes in town where footing, current, and take-out traffic need attention.",
@@ -1160,16 +1118,7 @@ export const indianaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can tighten the current, increase debris, and make the simple Hale finish more awkward.",
       "difficulty": "easy",
       "difficultyNotes": "The current is usually mellow, but the route still needs attention for wood, private banks, and the simpler earthen Hale finish once you enter the Bluffton corridor.",
@@ -1262,16 +1211,7 @@ export const indianaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can push this rural-to-town river into stronger current, debris, and flood-stage hazards.",
       "difficulty": "easy",
       "difficultyNotes": "The current stays relatively mellow, but nearly 12 miles of river, sparse legal exits, and the simple Hale Street finish make this a more serious day-planning route than the shorter Wells County slugs.",
@@ -1369,15 +1309,7 @@ export const indianaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Prairie Creek Reservoir regulation and municipal diversions affect flow, so check the live Muncie stage even during otherwise dry weather and reassess after thunderstorms.",
       "difficulty": "easy",
       "difficultyNotes": "The short mileage and gentle city reach suit newer paddlers at ordinary levels, but it is still moving water with bridges, possible wood, variable shallow riffles, and an urban take-out that must not be missed.",
@@ -1492,15 +1424,7 @@ export const indianaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Canoe Country operates seasonally with reduced spring and post-Labor-Day hours. Confirm the landing and shuttle plan directly, and remember that the upstream Muncie gauge may lag or understate a fresh local thunderstorm downstream.",
       "difficulty": "easy",
       "difficultyNotes": "The outfitter presents this as a scenic three-hour trip, but moving current, shallow riffles, wood, private banks, and the private take-out require more planning than the easy label alone suggests.",
@@ -1599,15 +1523,7 @@ export const indianaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the normal operating season. Confirm the private launch and shuttle, check the Muncie stage and trend, and make a local weather call because storms between Muncie and Anderson can change this downstream reach before the proxy gauge reflects it.",
       "difficulty": "moderate",
       "difficultyNotes": "Canoe Country calls out many small rapids. The 11-mile commitment, moving-water features, possible wood, limited confirmed exits, and upstream proxy gauge make this a moderate river day even though it is a standard livery trip at ordinary levels.",

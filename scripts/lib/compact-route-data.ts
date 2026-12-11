@@ -81,3 +81,30 @@ export function compactRouteSources(source: string) {
   });
 }
 
+export function compactSeasonMonths(source: string) {
+  const tree = ts.createSourceFile('routes.ts', source, ts.ScriptTarget.Latest, true);
+  const edits: { start: number; end: number; text: string }[] = [];
+  function visit(node: ts.Node) {
+    if (ts.isArrayLiteralExpression(node) && propertyName(node.parent) === 'seasonMonths') {
+      const literal = node.getText(tree);
+      if (!literal.includes('\n') || !/^\[[\s\d,]+\]$/.test(literal)) return;
+      const months = node.elements.map(element => Number(element.getText(tree)));
+      const first = months[0], last = months[months.length - 1];
+      if (months.length > 1 && first >= 1 && last <= 12 && months.every((month, i) => month === first + i)) {
+        edits.push({ start: node.getStart(tree), end: node.end, text: `monthsInRange(${first}, ${last})` });
+      }
+      return;
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(tree);
+  if (!edits.length) return source;
+  const firstDeclaration = tree.statements.find(node => !ts.isImportDeclaration(node))!;
+  const offset = firstDeclaration.getStart(tree);
+  edits.push({ start: offset, end: offset, text: "import { monthsInRange } from '../route-season';\n\n" });
+  return applyEdits(source, edits);
+}
+
+export function compactStateRouteModule(source: string) {
+  return compactSeasonMonths(compactRouteSources(source));
+}

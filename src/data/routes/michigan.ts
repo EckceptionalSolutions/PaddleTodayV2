@@ -1,6 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
 const routeSources = {
   "RiverScout Kalamazoo River optimal estimate": {
     "label": "RiverScout Kalamazoo River optimal estimate",
@@ -664,15 +666,7 @@ export const michiganRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the main practical window. This upper Pine section is less permit-crowded than the Scenic River corridor downstream, but rain can quickly make the fast wooded turns, sweepers, and logjams more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates Edgetts to Lincoln Bridge Class I-II and describes shallow fast current, tight turns, occasional low Class II spots, and logs or stumps piled into bends. It is a skilled moving-water route, not a casual tube float.",
@@ -807,15 +801,7 @@ export const michiganRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Pine is commonly paddleable spring through fall, but it responds to rain and recent storm damage. Check the Forest Service river permit page, same-day gauge, and recent logjam reports before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "The Forest Service describes the Pine as swift with challenging rapids, sharp turns, and narrow passages. Treat Peterson to Low Bridge as a skilled moving-water trip, especially for canoes, loaded boats, cold water, or groups unfamiliar with quick wood-choked turns.",
@@ -931,14 +917,7 @@ export const michiganRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The city livery season generally runs spring through fall. Summer weekends can be crowded, and rain or dam operations can change the Argo Cascades and downstream current quickly enough that paddlers should still make a visual check before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short urban river trip, but the Argo Cascades are a manmade series of drops, rock chutes, and pools. HRWC calls the Cascades a moderate rapid run, and American Whitewater treats the Ann Arbor feature as Class I(II), so the route is hidden from casual Explore discovery.",
@@ -1050,15 +1029,7 @@ export const michiganRoutes: River[] = [
       "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical paddling season. This urban section can rise quickly after rain, and CRWC warns that high water can carry woody debris, create blocked passages, and raise water-quality concerns from sewage overflows.",
       "difficulty": "moderate",
       "difficultyNotes": "This urban corridor remains moderate because CRWC warns that wood, swift current, bridges, and stormwater can change conditions quickly.",
@@ -1162,15 +1133,7 @@ export const michiganRoutes: River[] = [
       "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical paddling season. This lowest Clinton reach is slower than upstream swiftwater, but rain can still push wood and stormwater through the river while Lake St. Clair conditions can add wind, waves, and motorboat exposure near the finish.",
       "difficulty": "moderate",
       "difficultyNotes": "The river mileage is straightforward, but this is not the same beginner call as the protected Budd-to-Mount-Clemens reach. Treat the final approach to Harley Ensign as exposed lower-river paddling where motorboat traffic, wind, waves, open-water proximity, and urban water quality matter.",
@@ -1289,15 +1252,7 @@ export const michiganRoutes: River[] = [
       "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. This short city reach is still sensitive to rain spikes, floating wood, and water-quality issues despite its modest mileage.",
       "difficulty": "easy",
       "difficultyNotes": "Mileage is short and the corridor is slower than the open-water mouth section, but the Mount Clemens finish still demands attention to signage, obstructions, and any posted dam or weir warnings.",

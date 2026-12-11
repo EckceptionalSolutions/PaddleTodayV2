@@ -1,6 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
 const routeSources = {
   "South Dakota GFP paddling": {
     "label": "South Dakota GFP paddling",
@@ -104,15 +106,7 @@ export const southDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Skunk Creek is an urban prairie creek that often needs spring water or recent rain to avoid dragging. Rain can improve depth but can also worsen bacteria, stormwater runoff, debris, and landing conditions.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short urban flatwater-to-easy-current paddle between Sioux Falls parks. Treat it as easy only at ordinary levels; low water means scraping and walking, while high or rising water can hide debris, sharpen bridge approaches, and complicate the Farm Field take-out near the Big Sioux confluence.",
@@ -241,15 +235,7 @@ export const southDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Sioux Empire Paddlers says the favored Lien Park-to-Newton Hills stretch can usually be paddled spring and summer. For this shorter city reach, recent rain can improve depth but can also worsen debris, bacteria, stormwater, and landing conditions.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short urban flatwater-to-easy-current paddle between city park accesses. Treat it as easy only at ordinary levels; low water means scraping and walking, while high or rising water can hide debris, sharpen bridge approaches, and complicate landings.",
@@ -373,15 +359,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Sioux Falls / Brandon Big Sioux corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm park and arboretum access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short public water-trail segment with easy current at ordinary levels. Treat it as easy only after checking the proxy gauge and current conditions; low water means scraping, and high or rising water can hide wood and sharpen bridge approaches.",
@@ -499,15 +477,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The south-of-Sioux-Falls Big Sioux corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm access status before driving.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a longer public water-trail day segment with easy current at ordinary levels. Treat it as moderate because of mileage, limited intermediate public egress, private-bank exposure, possible fences or wood, and water-quality sensitivity after rain.",
@@ -630,15 +600,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The south-of-Sioux-Falls Big Sioux corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a public water-trail day segment with easy current at ordinary levels. Treat it as easy only after checking the gauge and current conditions; low water means scraping, and high or rising water can hide wood, fences, and rock crossings.",
@@ -746,15 +708,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm public access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a public water-trail day segment with easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water means scraping, and high or rising water can hide wood, fences, and private-bank hazards.",
@@ -875,15 +829,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm county/city access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a public water-trail day segment with easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water means scraping, and high or rising water can hide wood, fences, and private-bank hazards.",
@@ -1004,15 +950,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county/city access status and flood closures before driving.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is generally easy at ordinary levels, but the 19-mile distance, sparse public exits, open wind exposure, muddy banks, and possible fences or wood make this a committed moderate day. Low water can turn it into a long scrape-and-drag outing.",
@@ -1134,15 +1072,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county/city access status and flood closures before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short lower Big Sioux segment with generally easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water can mean scraping and walking, while high or rising water can hide wood, fences, and muddy bank hazards.",
@@ -1264,15 +1194,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county/city access status and flood closures before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a lower Big Sioux segment with generally easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water can mean scraping and walking, while high or rising water can hide wood, fences, and muddy bank hazards.",
@@ -1393,15 +1315,7 @@ export const southDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county access status and flood closures before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a lower Big Sioux segment with generally easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water can mean scraping and walking, while high or rising water can hide wood, fences, and muddy bank hazards.",
@@ -1524,16 +1438,7 @@ export const southDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Split Rock Creek is small and rain-sensitive. Spring and post-rain windows are the most reliable; summer can be too shallow, while high water quickly raises the consequence of ledges, fences, wood, and tight banks.",
       "difficulty": "moderate",
       "difficultyNotes": "Sioux Empire Paddlers describes this 2.8-mile route as Class I to II, with some Class III features around 1,000 cfs. The short mileage does not make it beginner water; scout ledges and avoid the route if fences, strainers, or high water exceed the group.",

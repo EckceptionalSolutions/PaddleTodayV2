@@ -1,6 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
 const routeSources = {
   "USFS Sheyenne River Water Trail river conditions": {
     "label": "USFS Sheyenne River Water Trail river conditions",
@@ -80,13 +82,7 @@ export const northDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. The river can freeze in winter, and rain or dam operations can change current, debris, and access conditions.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short Valley City day segment with accessible launches and gentle-water character at ordinary flows, but paddlers still need to account for exposed sand or gravel at low water, faster current and edge wood at high water, bridge areas, and the Chautauqua Park take-out.",
@@ -197,13 +193,7 @@ export const northDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short, gentle grassland float at ordinary levels, but the semi-primitive hand launches, exposed bars at low water, shoreline wood at higher water, and limited mid-route services still require a prepared same-day check.",
@@ -307,13 +297,7 @@ export const northDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is one of the shortest Sheyenne National Grassland options at ordinary levels, but the semi-primitive hand launches, exposed bars at low water, and shoreline wood at higher water still require a prepared same-day check.",
@@ -412,13 +396,7 @@ export const northDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "easy",
       "difficultyNotes": "The river remains gentle at ordinary levels, but this downstream leg is materially longer than the Brome split and uses semi-primitive hand launches, so the day can stretch if low water, wood, or wind slow progress.",
@@ -527,13 +505,7 @@ export const northDakotaRoutes: River[] = [
       "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The river itself stays gentle at ordinary levels, but roughly 13 miles of semi-primitive Sheyenne corridor with limited bailout certainty, wood, and sandbar decisions create a longer day that deserves more than casual flatwater expectations.",
@@ -645,12 +617,7 @@ export const northDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8
-      ],
+      "seasonMonths": monthsInRange(5, 8),
       "seasonNotes": "ND Parks and North Dakota Tourism frame Pembina Gorge paddling as condition-dependent and most common around May and June, while local outfitter-style use can continue into summer when water remains adequate. Check the gauge, recent rain, state-park notices, and local access status before committing to the shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater lists the reach as Class I but describes boulder-garden rapids, small ledges and drops, strainers, quicksand-like mud or sand, steep banks, and exposed rocks at low water. Paddle it as a filtered whitewater/swiftwater route, not as a casual flatwater float.",
@@ -762,11 +729,7 @@ export const northDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6
-      ],
+      "seasonMonths": monthsInRange(4, 6),
       "seasonNotes": "NPS says Little Missouri river ice usually breaks up by early April, May and June are usually best, and some years the river is not deep enough for float trips or sections may dry up. Thunderstorms can raise the river rapidly and create debris hazards.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short three-mile reach, but it is still a remote Badlands river decision with shallow dragging below the NPS floor, fast-changing thunderstorms, cold spring water, fences, debris, mud, limited services, and no drinking water except at nearby developed locations.",
