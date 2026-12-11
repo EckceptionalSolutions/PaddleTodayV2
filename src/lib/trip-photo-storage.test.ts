@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { newTripPlan } from '@paddletoday/api-contract';
@@ -170,4 +170,23 @@ describe('binary private-photo lifecycle and legacy compatibility', () => {
     expect(await second.store.binary.read(second.key)).toBeNull();
     expect(Object.values((await store.storage.readJson<any>(indexKey)).photos)).toHaveLength(10);
   });
+});
+
+it('serves smaller owner-only history previews for current and legacy photos', async () => {
+  const { store, id, photoId, key } = await fixture();
+  const input = await sharp(randomBytes(1200 * 900 * 3), { raw: { width: 1200, height: 900, channels: 3 } }).jpeg().toBuffer();
+  await store.photo('alice', id, photoId, input.toString('base64'), 'Private');
+  const original = await store.readPhoto('alice', id, photoId);
+  const preview = await store.readPhoto('alice', id, photoId, 'thumbnail');
+  expect(preview.length).toBeLessThan(original.length);
+  expect(await sharp(preview).metadata()).toMatchObject({ format: 'jpeg', width: 640, height: 480 });
+  await expect(store.readPhoto('bob', id, photoId, 'thumbnail')).rejects.toMatchObject({ status: 404 });
+  expect(await store.readPhoto('alice', id, photoId)).toEqual(original);
+  await store.binary.delete(key);
+  await store.storage.writeJson(`trip-photos/${owner}/${id}/${photoId}.json`, {
+    kind: 'photo', uid: 'alice', logId: id, id: photoId, at: '2026-10-01T00:00:00Z', data: original.toString('base64'),
+  });
+  expect(await store.readPhoto('alice', id, photoId, 'thumbnail')).toEqual(preview);
+  await store.removePhoto('alice', id, photoId);
+  await expect(store.readPhoto('alice', id, photoId, 'thumbnail')).rejects.toMatchObject({ status: 404 });
 });

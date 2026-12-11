@@ -305,14 +305,25 @@ export class TripStorage {
     }
     return this.getLog(uid, logId);
   }
-  async readPhoto(uid: string, logId: string, id: string) {
+  async readPhoto(uid: string, logId: string, id: string, size?: 'thumbnail') {
     const log = await this.getLog(uid, logId);
-    if (!log.photos.some(p => p.id === id)) fail(404, 'photo_unavailable', 'Photo unavailable.');
-    const bytes = await this.binary.read(photoBytesKey(uid, logId, id));
-    if (bytes) return bytes;
-    const doc = await this.storage.readJson<PhotoDocument>(photoKey(uid, logId, id));
-    if (!doc || doc.uid !== uid || doc.logId !== logId || doc.id !== id) fail(404, 'photo_unavailable', 'Photo unavailable.');
-    return Buffer.from(doc!.data, 'base64');
+    const photo = log.photos.find(item => item.id === id);
+    if (!photo) return fail(404, 'photo_unavailable', 'Photo unavailable.');
+    let bytes = await this.binary.read(photoBytesKey(uid, logId, id));
+    if (!bytes) {
+      const doc = await this.storage.readJson<PhotoDocument>(photoKey(uid, logId, id));
+      if (!doc || doc.uid !== uid || doc.logId !== logId || doc.id !== id) return fail(404, 'photo_unavailable', 'Photo unavailable.');
+      bytes = Buffer.from(doc.data, 'base64');
+    }
+    if (size !== 'thumbnail' || Math.max(photo.width, photo.height) <= 640) return bytes;
+    try {
+      const preview = await sharp(bytes, { limitInputPixels: 40_000_000 }).rotate()
+        .resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer();
+      return preview.length < bytes.length ? preview : bytes;
+    } catch {
+      // Older attachments can still be served if a preview cannot be decoded.
+      return bytes;
+    }
   }
   async removePhoto(uid: string, logId: string, id: string) {
     await this.active(uid);

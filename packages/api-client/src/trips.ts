@@ -30,8 +30,10 @@ export function createTripsClient(baseUrl: string, getToken: () => Promise<strin
     export: () => request<{ trips: Trip[]; logs: PaddleLog[]; recovery: Record<string, string> }>('/api/trips/export'),
     uploadPhoto: (logId: string, id: string, data: string, caption: string, queueAgeMs?: number) => request<{ log: PaddleLog }>(`/api/paddle-logs/${logId}/photos/${id}`, 'POST', { data, caption }, false, queueAgeMs),
     removePhoto: (logId: string, id: string) => request<{ removed: boolean }>(`/api/paddle-logs/${logId}/photos/${id}`, 'DELETE'),
-    async photo(logId: string, id: string) {
-      const response = await fetcher(new URL(`/api/paddle-logs/${logId}/photos/${id}`, baseUrl), { headers: { authorization: `Bearer ${await getToken()}` }, cache: 'no-store' });
+    async photo(logId: string, id: string, size?: 'thumbnail') {
+      const url = new URL(`/api/paddle-logs/${logId}/photos/${id}`, baseUrl);
+      if (size) url.searchParams.set('size', size);
+      const response = await fetcher(url, { headers: { authorization: `Bearer ${await getToken()}` }, cache: 'no-store' });
       if (!response.ok) throw new TripApiError(response.status, 'photo_unavailable', 'Photo unavailable.');
       return response.blob();
     },
