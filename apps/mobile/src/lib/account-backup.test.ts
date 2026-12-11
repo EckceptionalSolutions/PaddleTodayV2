@@ -116,6 +116,18 @@ describe('account preparation and backup', () => {
     expect(local.acknowledge).not.toHaveBeenCalled();
   });
 
+  it('retains both edits when an older snapshot has repeated route slugs', async () => {
+    const original = { slug: 'shared', name: 'River', reach: 'Reach', savedAt: '2026-10-01T12:00:00Z' };
+    const device = { ...original, notes: 'Device edit' };
+    const cloud = { ...original, notes: 'Cloud edit' };
+    state.values.set('paddletoday:saved-rivers', JSON.stringify([device]));
+    state.values.set('paddletoday:account-baseline:account-a', JSON.stringify({ ...snapshot(), routes: [original, device] }));
+    api.getAccountSync.mockResolvedValueOnce({ snapshot: { ...snapshot(), routes: [cloud, device] } });
+    expect((await syncAccountBackup('token', 'account-a')).conflicts).toBe(1);
+    const conflict = state.values.get('paddletoday:account-conflict:account-a:route:shared');
+    expect(JSON.parse(conflict!)).toEqual({ kind: 'route', local: device, cloud });
+  });
+
   it('lets an already prepared account continue while the cloud request remains pending', async () => {
     local.active.mockResolvedValue(true);
     let release!: (value: unknown) => void;
