@@ -937,24 +937,6 @@ html body.page-route-detail [data-river-detail] .route-condition-card__details d
   line-height: 1.25;
 }
 
-
-html body.page-route-detail [data-river-detail] .route-overview-facts {
-  grid-column: 1 / -1;
-}
-
-html body.page-route-detail [data-river-detail] .route-overview-facts > div {
-  min-height: 4.7rem;
-  padding: 0.62rem 0.72rem;
-  background: rgba(255, 255, 255, 0.76);
-}
-
-html body.page-route-detail [data-river-detail] .route-overview-facts strong {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 html body.page-route-detail [data-river-detail] .route-overview-support {
   display: grid;
   grid-template-columns: minmax(20rem, 0.9fr) minmax(0, 1.1fr);
@@ -981,16 +963,6 @@ html body.page-route-detail [data-river-detail] .river-detail__hero-side {
   align-items: start;
 }
 
-html body.page-route-detail [data-river-detail] .route-live-support-panel {
-  display: grid;
-  grid-template-columns: minmax(16rem, 1fr) minmax(14rem, 0.8fr) minmax(15rem, 0.9fr);
-  gap: 0.58rem;
-  padding: 0.72rem;
-  border: 1px solid rgba(16, 35, 45, 0.09);
-  border-radius: 19px;
-  background: rgba(255, 255, 255, 0.68);
-}
-
 html body.page-route-detail [data-river-detail] .route-live-support-panel__heading {
   grid-column: 1 / -1;
 }
@@ -1010,19 +982,9 @@ html body.page-route-detail [data-river-detail] .route-live-support-panel__meta 
   grid-template-columns: minmax(0, 1fr) !important;
 }
 
-html body.page-route-detail [data-river-detail] .route-live-support-panel > .river-link--wide {
-  grid-column: 3;
-  align-self: end;
-}
-
 @media (max-width: 1050px) {
   html body.page-route-detail [data-river-detail] .route-decision-dashboard__grid {
     grid-template-columns: minmax(15rem, 0.85fr) minmax(18rem, 1.15fr);
-  }
-
-
-  html body.page-route-detail [data-river-detail] .route-live-support-panel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   html body.page-route-detail [data-river-detail] .route-live-support-panel__meta,
@@ -1078,11 +1040,6 @@ html body.page-route-detail [data-river-detail] .route-overview-primary {
   display: grid;
   gap: 0.62rem;
   min-width: 0;
-}
-
-
-html body.page-route-detail [data-river-detail] .route-overview-primary .route-overview-facts {
-  grid-column: auto;
 }
 
 html body.page-route-detail [data-river-detail] .route-decision-dashboard__grid {
@@ -1466,10 +1423,6 @@ html body.page-route-detail [data-river-detail] .river-why-panel__visuals {
   html body.page-route-detail [data-river-detail] .route-condition-card {
     min-height: 0;
   }
-
-  html body.page-route-detail [data-river-detail] .route-overview-facts {
-    grid-row: 3;
-  }
 }
 
 @media (max-width: 760px) {
@@ -1602,16 +1555,6 @@ html body.page-route-detail [data-river-detail] .planning-status-card--overview 
     display: none;
   }
 
-
-  html body.page-route-detail [data-river-detail] .route-overview-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  html body.page-route-detail [data-river-detail] .route-overview-facts > div {
-    min-height: 4.35rem;
-    padding: 0.55rem 0.6rem;
-  }
-
   html body.page-route-detail [data-river-detail] .route-overview-support,
 html body.page-route-detail [data-river-detail] .river-detail__hero-side,
 html body.page-route-detail [data-river-detail] .route-live-support-panel {
@@ -1620,10 +1563,6 @@ html body.page-route-detail [data-river-detail] .route-live-support-panel {
 
   html body.page-route-detail [data-river-detail] .route-overview-photo img {
     height: 12rem;
-  }
-
-  html body.page-route-detail [data-river-detail] .route-live-support-panel > .river-link--wide {
-    grid-column: auto;
   }
 }
 html body.page-route-detail [data-river-detail] .route-decision-dashboard__grid {
@@ -1956,11 +1895,6 @@ html body.page-route-detail [data-river-detail] .route-gallery__empty-art img {
     font-size: 0.72rem;
   }
 
-  .page-route-detail .route-live-support-panel {
-    grid-column: 1 / -1;
-    grid-row: 5;
-  }
-
   .page-route-detail .route-decision-dashboard {
     border-radius: 20px;
   }
@@ -2002,19 +1936,6 @@ html body.page-route-detail [data-river-detail] .route-decision-dashboard__fresh
   border-top: 1px solid rgba(16, 35, 45, 0.1);
 }
 
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.42rem 0.72rem;
-  padding: 0.76rem 0 0.16rem;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit > div {
-  display: grid;
-  min-width: 0;
-  gap: 0.1rem;
-}
-
 html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit span,
 html body.page-route-detail [data-river-detail] .route-decision-dashboard__safety-label,
 html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness > span {
@@ -2024,13 +1945,6 @@ html body.page-route-detail [data-river-detail] .route-decision-dashboard__fresh
   letter-spacing: 0.1em;
   line-height: 1.1;
   text-transform: uppercase;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit strong {
-  color: var(--ink-soft);
-  font-size: 0.76rem;
-  line-height: 1.22;
-  overflow-wrap: anywhere;
 }
 
 html body.page-route-detail [data-river-detail] .route-decision-dashboard__safety-signal {
@@ -2081,34 +1995,9 @@ html body.page-route-detail [data-river-detail] .route-decision-dashboard__safet
   margin: 0;
 }
 
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.42rem;
-  color: var(--ink-muted);
-  font-size: 0.61rem;
-  line-height: 1.3;
-  padding: 0.62rem 0 0;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness strong {
-  color: var(--ink-soft);
-  font-size: 0.65rem;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness small {
-  margin-left: auto;
-  font-size: 0.61rem;
-}
-
 @media (min-width: 1181px) {
   html body.page-route-detail [data-river-detail] .river-detail__hero {
     grid-template-rows: max-content minmax(0, max-content) auto;
-  }
-
-  html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit {
-    gap: 0.32rem 0.56rem;
-    padding-top: 0.64rem;
   }
 
   html body.page-route-detail [data-river-detail] .route-decision-dashboard__safety-signal {
@@ -2124,13 +2013,6 @@ html body.page-route-detail [data-river-detail] .route-decision-dashboard__fresh
     right: 0;
     width: 100%;
     z-index: 3;
-  }
-}
-
-@media (max-width: 760px) {
-  html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness small {
-    flex-basis: 100%;
-    margin-left: 0;
   }
 }
 
@@ -2332,49 +2214,6 @@ html body.page-route-detail [data-river-detail] .route-overview-source:hover {
   html body.page-route-detail [data-river-detail] .route-decision-dashboard__heading {
     align-items: flex-start;
   }
-}
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.18rem 0.42rem;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness small {
-  grid-column: 1 / -1;
-  margin-left: 0;
-  padding-top: 0.08rem;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness small span {
-  color: var(--ink-soft);
-  font-weight: 700;
-}
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit {
-  gap: 0.42rem;
-  padding-top: 0.72rem;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit > div {
-  gap: 0.18rem;
-  padding: 0.42rem 0.48rem 0.46rem;
-  border: 1px solid rgba(16, 35, 45, 0.1);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.46);
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit span {
-  color: var(--river-deep);
-  font-size: 0.56rem;
-  letter-spacing: 0.12em;
-}
-
-html body.page-route-detail [data-river-detail] .route-decision-dashboard__trip-fit strong {
-  color: var(--ink);
-  font-family: var(--serif);
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.18;
 }
 html body.page-route-detail [data-river-detail] .river-conditions-disclosure {
   overflow: hidden;
@@ -2613,9 +2452,6 @@ html body.page-route-detail [data-river-detail] .route-decision-dashboard__headi
   min-width: 0;
 }
 @container route-decision (max-width: 18rem) {
-  html body.page-route-detail [data-river-detail] .route-decision-dashboard__freshness {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   html body.page-route-detail [data-river-detail] .route-decision-dashboard .route-today-score,
 html body.page-route-detail [data-river-detail] .route-decision-dashboard .route-current-conditions {
