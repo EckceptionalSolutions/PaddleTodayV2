@@ -5,6 +5,7 @@ import {
   buildIcs,
   estimateSegmentDurationMinutes,
   orientRouteCoordinates,
+  parseDistanceMiles,
   tripPackFilename,
   type GpxTripPlan,
 } from './index';
@@ -62,6 +63,12 @@ describe('trip pack serializers', () => {
     expect(message).toContain('Party: 2 paddlers');
     expect(message).toContain('PaddleToday float plan - not live tracking');
     expect(message).toContain('does not monitor this trip');
+  });
+
+  it('uses the first mileage in a label and leaves missing or zero distances for the caller to handle', () => {
+    expect(parseDistanceMiles('About 8.5–10 mi')).toBe(8.5);
+    expect(parseDistanceMiles('Not tracked')).toBeNull();
+    expect(parseDistanceMiles('0 mi')).toBeNull();
   });
 
   it('shares the same segment-time estimate used by planning', () => {

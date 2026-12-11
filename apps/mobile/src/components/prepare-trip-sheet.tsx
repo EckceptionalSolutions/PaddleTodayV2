@@ -35,7 +35,7 @@ type PrepareTripSheetProps = {
 export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn, takeOut, accessPoints, onClose, onAction }: PrepareTripSheetProps) {
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
-  const distanceMiles = selectedDistance(accessPoints, putIn, takeOut, detail);
+  const distanceMiles = selectedSegmentDistance(accessPoints, putIn, takeOut, detail.river.distanceLabel);
   const estimated = distanceMiles ? estimateSegmentDurationMinutes(detail.river.distanceLabel, detail.river.estimatedPaddleTime, distanceMiles) : null;
   const defaults = useMemo(() => ({ ...defaultTimes(estimated?.max ?? 240), groupSize: '', boat: '', vehicle: '', note: '' }), [estimated?.max, visible]);
   const { session: draftSession, state: draftState } = useTripDraft({ routeSlug: detail.river.slug, putInId: putIn?.id ?? null, takeOutId: takeOut?.id ?? null,
@@ -396,10 +396,6 @@ function defaultTimes(durationMinutes: number) {
   launchDate.setMinutes(0, 0, 0);
   const expectedDate = new Date(launchDate.getTime() + Math.max(60, durationMinutes + 60) * 60 * 1000);
   return { launch: localInput(launchDate), expected: localInput(expectedDate), checkIn: localInput(new Date(expectedDate.getTime() + 30 * 60 * 1000)) };
-}
-
-function selectedDistance(points: RiverRouteAccessPoint[], putIn: RiverAccessPoint | undefined, takeOut: RiverAccessPoint | undefined, detail: RiverDetailApiResult) {
-  return selectedSegmentDistance(points, putIn, takeOut, detail.river.distanceLabel);
 }
 
 function buildPlan(detail: RiverDetailApiResult, putIn: RiverAccessPoint | undefined, takeOut: RiverAccessPoint | undefined, distanceMiles: number | null, launch: string, expected: string, checkIn: string, groupSize: string, boat: string, vehicle: string, note: string): TripPlanInput {

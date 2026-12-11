@@ -39,6 +39,7 @@ import {
   type ScoreBreakdown,
 } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { parseDistanceMiles } from '@paddletoday/trip-pack';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -2538,16 +2539,6 @@ function estimateSegmentPaddleTime(detail: RiverDetailApiResult, distanceMiles: 
 
   const ratio = Math.min(1, Math.max(0, distanceMiles / fullDistance));
   return formatPaddleTimeRange(fullTime.min * ratio, fullTime.max * ratio);
-}
-
-function parseDistanceMiles(value: string) {
-  const match = value.match(/(\d+(?:\.\d+)?)/);
-  if (!match) {
-    return null;
-  }
-
-  const miles = Number(match[1]);
-  return Number.isFinite(miles) && miles > 0 ? miles : null;
 }
 
 function openGaugeSource(detail: RiverDetailApiResult, url: string, target: 'detail' | 'hydrograph') {

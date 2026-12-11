@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { WeekendSummaryApiItem } from '@paddletoday/api-contract';
+import { isLowerCommitmentWeekendRoute, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
 import {
   buildWeekendPlan,
   parseWeekendDistanceLimit,
@@ -84,6 +84,45 @@ describe('weekend planning', () => {
 
     expect(ranked.map((route) => route.river.slug)).toEqual(['near', 'far']);
     expect(ranked[0].travelLabel).toMatch(/^Est\. \d+ min drive$/);
+  });
+
+  it('breaks tied ranks by score without a location and retains fully tied input order', () => {
+    const ranked = rankWeekendRoutes([
+      weekendRoute('first', { score: 80, confidence: 'High' }),
+      weekendRoute('second', { score: 80, confidence: 'High' }),
+      weekendRoute('higher-score', { score: 83, confidence: 'Medium' }),
+    ], null);
+
+    expect(ranked.map(route => route.river.slug)).toEqual(['higher-score', 'first', 'second']);
+    for (const route of ranked) {
+      expect(route).toMatchObject({ weekendRank: 89, distanceMiles: null, travelMinutes: null, travelLabel: null });
+    }
+  });
+
+  it('breaks a tied rank by the shorter drive once both travel penalties are capped', () => {
+    const ranked = rankWeekendRoutes([
+      weekendRoute('far', { latitude: 50 }),
+      weekendRoute('near', { latitude: 48 }),
+    ], { latitude: 44.98, longitude: -93.27, label: 'Minneapolis' });
+
+    expect(ranked[0].weekendRank).toBe(ranked[1].weekendRank);
+    expect(ranked.map(route => route.river.slug)).toEqual(['near', 'far']);
+  });
+
+  it('includes the distance and drive-time boundaries for lower-commitment picks', () => {
+    const [eightMiles, longer, easy, fair] = [
+      weekendRoute('eight', { distanceLabel: '8 mi' }),
+      weekendRoute('longer', { distanceLabel: '8.1 mi' }),
+      weekendRoute('easy', { difficulty: 'easy' }),
+      weekendRoute('fair', { rating: 'Fair', difficulty: 'easy' }),
+    ].map(route => rankWeekendRoutes([route], null)[0]);
+
+    expect(isLowerCommitmentWeekendRoute(eightMiles)).toBe(true);
+    expect(isLowerCommitmentWeekendRoute(longer)).toBe(false);
+    expect(isLowerCommitmentWeekendRoute({ ...longer, travelMinutes: 120 })).toBe(true);
+    expect(isLowerCommitmentWeekendRoute({ ...longer, travelMinutes: 121 })).toBe(false);
+    expect(isLowerCommitmentWeekendRoute(easy)).toBe(true);
+    expect(isLowerCommitmentWeekendRoute(fair)).toBe(false);
   });
 
   it('applies distance and camping filters to the map route set', () => {

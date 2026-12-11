@@ -25,7 +25,7 @@ function projectedPoint(coordinate: Coordinate, referenceLatitude: number) {
   return { x: coordinate[0] * latitudeScale, y: coordinate[1] };
 }
 
-function distanceToSegmentSquared(
+export function distanceToSegmentSquared(
   point: { x: number; y: number },
   start: { x: number; y: number },
   end: { x: number; y: number },
