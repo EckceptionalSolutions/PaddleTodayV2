@@ -20,7 +20,7 @@ let storageQueue: Promise<unknown> = Promise.resolve();
 let storageRevision = 0;
 
 export function createRouteQueryPersister(policy?: RestorePolicy, onCatalog?: (rows: RouteQuery[]) => void): Persister & {
-  restoreCatalog(): Promise<RouteQuery[]>;
+  restoreCatalog(searchOnly?: boolean): Promise<RouteQuery[]>;
   restoreHome(buster: string, maxAge: number): Promise<PersistedClient | undefined>;
 } {
   const serialize = createRouteCacheSerializer();
@@ -53,7 +53,7 @@ export function createRouteQueryPersister(policy?: RestorePolicy, onCatalog?: (r
     },
     write: (path, value) => web ? AsyncStorage.setItem(path, value) : replaceFile(path, value),
     remove: path => web ? AsyncStorage.removeItem(path) : Files.deleteAsync(path, { idempotent: true }),
-  }, key);
+  }, key, !web);
   let reportedFailure = false;
   let pending: PersistedClient | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -90,7 +90,7 @@ export function createRouteQueryPersister(policy?: RestorePolicy, onCatalog?: (r
       if (!parts) throw new Error('Route cache directory is unavailable.');
       let kept = false;
       if (parts.deferred) {
-        if (!catalog) kept = await parts.writeKeepingCatalog(main, mainCount, client.buster, mainBytes);
+        kept = await parts.writeKeepingCatalog(main, mainCount, client.buster, mainBytes, catalog);
         if (!kept) {
           const previous = await parts.takeCatalog(report, client.buster);
           if (previous.length) onCatalog?.(previous);
@@ -114,11 +114,11 @@ export function createRouteQueryPersister(policy?: RestorePolicy, onCatalog?: (r
     } catch (error) { report(error); }
   }
   return {
-    restoreCatalog() {
+    restoreCatalog(searchOnly = false) {
       return serial(async () => {
         if (!parts) return [];
         if (parts.deferred && knownRevision !== storageRevision) await parts.restore(report, policy);
-        const rows = await parts.takeCatalog(report);
+        const rows = await parts.takeCatalog(report, undefined, searchOnly);
         if (rows.length) onCatalog?.(rows);
         return rows;
       }).catch(error => { report(error); return []; });
@@ -171,7 +171,7 @@ export function createRouteQueryPersister(policy?: RestorePolicy, onCatalog?: (r
           if (key) {
             const keys = [key, catalogCacheKey(key, 0), catalogCacheKey(key, 1)];
             if (web) await AsyncStorage.multiRemove(keys);
-            else if (homeFile) await Promise.all([...keys, homeFile].flatMap(path => [path, path + '.tmp'])
+            else if (homeFile) await Promise.all([...keys, ...keys.slice(1).map(path => path + '.search'), homeFile].flatMap(path => [path, path + '.tmp'])
               .map(path => Files.deleteAsync(path, { idempotent: true })));
           }
         } catch (error) { report(error); }

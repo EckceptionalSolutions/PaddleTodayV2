@@ -71,19 +71,20 @@ export function AppProviders({ children }: PropsWithChildren) {
     }, queries => hydrate(queryClient, { mutations: [], queries }));
     let finishHead!: () => void;
     const headReady = new Promise<void>(resolve => { finishHead = resolve; });
-    if (native) registerRouteCatalog(queryClient, async () => {
+    if (native) registerRouteCatalog(queryClient, async searchOnly => {
       await headReady;
-      await queryPersister.restoreCatalog();
+      await queryPersister.restoreCatalog(searchOnly);
     });
     return {
       ...queryPersister,
       async restoreClient() {
         try {
-          if (native) {
-            const home = await queryPersister.restoreHome(QUERY_CACHE_BUSTER, SNAPSHOT_MAX_AGE_MS);
+          if (!native) return await queryPersister.restoreClient();
+          const preview = queryPersister.restoreHome(QUERY_CACHE_BUSTER, SNAPSHOT_MAX_AGE_MS).then(home => {
             if (home) hydrate(queryClient, home.clientState);
-          }
-          return await queryPersister.restoreClient();
+          });
+          const [head] = await Promise.all([queryPersister.restoreClient(), preview]);
+          return head;
         } finally { finishHead(); }
       },
     };

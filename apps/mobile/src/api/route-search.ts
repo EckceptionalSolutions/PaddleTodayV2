@@ -51,12 +51,13 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
     const timer = setTimeout(() => setSettled(query), 150);
     return () => clearTimeout(timer);
   }, [open, query]);
-  const catalogReady = useRouteCatalogReady(open);
+  const indexReady = useRouteCatalogReady(open, 'search');
   const browseStates = open && !query && !knownStates?.length;
-  const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: browseStates && catalogReady, subscribed: browseStates });
+  const stateCatalogReady = useRouteCatalogReady(browseStates && indexReady);
+  const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: browseStates && stateCatalogReady, subscribed: browseStates });
   const index = useQuery({
     queryKey: ['mobile-search-index'],
-    enabled: open && Boolean(query) && catalogReady,
+    enabled: open && Boolean(query) && indexReady,
     subscribed: open && Boolean(query),
     staleTime: 5 * 60_000,
     retry: false,

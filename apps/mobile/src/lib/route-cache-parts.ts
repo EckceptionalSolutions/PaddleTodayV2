@@ -3,7 +3,7 @@ import { transformCatalogEndpoints } from './catalog-endpoints';
 import { catalogCacheKey } from './query-cache';
 import { isCatalogQuery, MAX_CACHE_BYTES, MAX_CACHED_QUERIES, shouldPersistRouteQuery, utf8Bytes, type SerializedCatalog } from './query-cache-serializer';
 
-type Reference = { slot: 0 | 1; generation: string; positions: number[]; bytes?: number; asOf?: number };
+type Reference = { slot: 0 | 1; generation: string; positions: number[]; bytes?: number; asOf?: number; search?: { index: number; bytes: number } };
 type StoredClient = PersistedClient & { catalog?: Reference };
 export type RouteQuery = PersistedClient['clientState']['queries'][number];
 type CacheIO = {
@@ -28,21 +28,36 @@ function withReference(main: string, ref: Reference) {
 }
 
 /** Calls are serialized by the persister, including across supported browser tabs. */
-export function createRouteCacheParts(io: CacheIO, key: string) {
+export function createRouteCacheParts(io: CacheIO, key: string, splitSearch = false) {
   let lastCatalog: SerializedCatalog | undefined;
   let lastRef: Reference | undefined;
   let restored: { generation: string; rows: RouteQuery[] } | undefined;
-  let pending: { ref: Reference; budget: number; expires: number; buster: string } | undefined;
+  let pending: { ref: Reference; budget: number; expires: number; buster: string; searchRow?: RouteQuery } | undefined;
 
-  async function readRows(ref: Reference, budget: number): Promise<RouteQuery[]> {
-    const data = await io.read(catalogCacheKey(key, ref.slot), budget);
+  async function readSearch(ref: Reference, budget: number): Promise<RouteQuery> {
+    const search = ref.search!;
+    if (!Number.isInteger(search.index) || search.index < 0 || search.index >= ref.positions.length ||
+        !Number.isSafeInteger(search.bytes) || search.bytes <= 0 || search.bytes > budget) {
+      throw Error('Invalid search checkpoint reference.');
+    }
+    const data = await io.read(catalogCacheKey(key, ref.slot) + '.search', search.bytes);
+    const part = data?.bytes === search.bytes && JSON.parse(data.text);
+    if (part?.generation !== ref.generation || part.query?.queryKey?.[0] !== 'mobile-search-index' ||
+        !shouldPersistRouteQuery(part.query)) throw Error('Search checkpoint is unavailable.');
+    return part.query;
+  }
+  async function readRows(ref: Reference, budget: number, searchRow?: RouteQuery): Promise<RouteQuery[]> {
+    const search = ref.search ? searchRow ?? await readSearch(ref, budget) : undefined;
+    const data = await io.read(catalogCacheKey(key, ref.slot), budget - (ref.search?.bytes ?? 0));
     const part = data && JSON.parse(data.text);
     const rows = part?.queries ?? part?.packedQueries;
     if (!part || part.generation !== ref.generation || !Array.isArray(rows) ||
-        rows.length !== ref.positions.length || !rows.every((q: RouteQuery) => isCatalogQuery(q) && shouldPersistRouteQuery(q))) {
+        rows.length + Number(Boolean(search)) !== ref.positions.length ||
+        !rows.every((q: RouteQuery) => isCatalogQuery(q) && shouldPersistRouteQuery(q))) {
       throw Error('Route catalog checkpoint is unavailable.');
     }
     const queries = part.queries ? rows : transformCatalogEndpoints(rows, true);
+    if (ref.search && search) queries.splice(ref.search.index, 0, search);
     restored = { generation: ref.generation, rows: queries };
     return queries;
   }
@@ -50,19 +65,35 @@ export function createRouteCacheParts(io: CacheIO, key: string) {
   return {
     reset,
     get deferred() { return Boolean(pending); },
-    async takeCatalog(report: (error: unknown) => void, buster?: string) {
+    async takeCatalog(report: (error: unknown) => void, buster?: string, searchOnly = false) {
       const saved = pending;
-      pending = undefined;
-      if (!saved || Date.now() > saved.expires || (buster !== undefined && saved.buster !== buster)) return [];
-      try { return await readRows(saved.ref, saved.budget); }
+      if (!saved) return [];
+      if (Date.now() > saved.expires || (buster !== undefined && saved.buster !== buster)) {
+        pending = undefined;
+        return [];
+      }
+      try {
+        if (searchOnly && saved.ref.search) {
+          saved.searchRow ??= await readSearch(saved.ref, saved.budget);
+          return [saved.searchRow];
+        }
+        pending = undefined;
+        return await readRows(saved.ref, saved.budget, saved.searchRow);
+      }
       catch (error) { report(error); return []; }
     },
     // Conditions may change during a Home-only visit. Carry forward the unopened
     // catalog if it fits. If limits compete, let the normal serializer rank all rows.
-    async writeKeepingCatalog(main: string, dynamicCount: number, buster: string, mainBytes: number) {
+    async writeKeepingCatalog(main: string, dynamicCount: number, buster: string, mainBytes: number, catalog?: SerializedCatalog) {
       if (!pending || pending.buster !== buster || Date.now() > pending.expires) return false;
+      if (catalog) {
+        const row = catalog.queries[0];
+        if (catalog.queries.length !== 1 || !pending.searchRow || row.state.data !== pending.searchRow.state.data ||
+            queryEnvelope(row) !== queryEnvelope(pending.searchRow)) return false;
+      }
       const ref = pending.ref;
-      const bytes = ref.bytes ?? await io.size(catalogCacheKey(key, ref.slot));
+      const catalogBytes = ref.bytes ?? await io.size(catalogCacheKey(key, ref.slot));
+      const bytes = ref.bytes ?? (catalogBytes === undefined ? undefined : catalogBytes + (ref.search?.bytes ?? 0));
       if (bytes === undefined || !Number.isSafeInteger(bytes) || bytes <= 0 || dynamicCount + ref.positions.length > MAX_CACHED_QUERIES) return false;
       const positions = ref.positions.map((position, i) => Math.min(position, dynamicCount + i));
       const next = { ...ref, bytes, positions };
@@ -89,16 +120,25 @@ export function createRouteCacheParts(io: CacheIO, key: string) {
             return query.state.data === row.state.data && queryEnvelope(query) === queryEnvelope(row);
           });
         if (previous && ((catalog === lastCatalog && previous.generation === lastRef?.generation) || sameRestore)) {
-          next = { slot: previous.slot, generation: previous.generation, bytes: previous.bytes, positions };
+          next = { ...previous, positions };
         } else {
           const slot = previous?.slot === 0 ? 1 : 0;
           const generation = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-          const packed = transformCatalogEndpoints(catalog.queries, false);
+          const index = splitSearch && catalog.queries.length > 1
+            ? catalog.queries.findIndex(query => query.queryKey[0] === 'mobile-search-index') : -1;
+          let search: Reference['search'];
+          if (index >= 0) {
+            const value = JSON.stringify({ generation, query: catalog.queries[index] });
+            search = { index, bytes: utf8Bytes(value) };
+            await io.write(catalogCacheKey(key, slot) + '.search', value);
+          }
+          const rows = search ? catalog.queries.filter((_, i) => i !== index) : catalog.queries;
+          const packed = transformCatalogEndpoints(rows, false);
           const value = packed === catalog.queries
             ? '{"generation":' + JSON.stringify(generation) + ',"queries":' + catalog.json + '}'
             : JSON.stringify({ generation, packedQueries: packed });
           await io.write(catalogCacheKey(key, slot), value);
-          next = { slot, generation, positions };
+          next = { slot, generation, positions, search };
         }
       }
       await io.write(key, next ? withReference(main, next) : main);
@@ -106,7 +146,11 @@ export function createRouteCacheParts(io: CacheIO, key: string) {
       lastCatalog = catalog;
       lastRef = next;
       pending = undefined;
-      if (previous && previous.slot !== next?.slot) await io.remove(catalogCacheKey(key, previous.slot));
+      if (previous && previous.slot !== next?.slot) {
+        const path = catalogCacheKey(key, previous.slot);
+        await io.remove(path);
+        if (previous.search) await io.remove(path + '.search');
+      }
     },
 
     async restore(report: (error: unknown) => void, policy?: RestorePolicy) {

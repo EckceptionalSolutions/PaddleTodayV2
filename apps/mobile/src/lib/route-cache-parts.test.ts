@@ -4,7 +4,7 @@ import { createRouteCacheSerializer, type SerializedCatalog } from './query-cach
 import { dehydrate, hydrate, QueryClient } from '@tanstack/react-query';
 
 const policy = { buster: 'build', maxAge: 60_000, deferCatalog: true };
-function fixture() {
+function fixture(withSearch = false) {
   const disk = new Map<string, string>();
   const io = {
     read: vi.fn(async (key: string, limit: number) => {
@@ -15,7 +15,7 @@ function fixture() {
     write: vi.fn(async (key: string, text: string) => { disk.set(key, text); }),
     remove: async (key: string) => { disk.delete(key); },
   };
-  const make = () => createRouteCacheParts(io, 'board');
+  const make = () => createRouteCacheParts(io, 'board', withSearch);
   const writer = make();
   const cache = new QueryClient();
   const point = { name: 'Landing', latitude: 40, longitude: -92 };
@@ -23,6 +23,7 @@ function fixture() {
   const rivers = [{ accessPoints: [access], putIn: point, takeOut: { ...point, note: 'other metadata' } }];
   cache.setQueryData(['mobile-route-catalog'], { rivers });
   cache.setQueryData(['river-summary'], { score: 65 });
+  if (withSearch) cache.setQueryData(['mobile-search-index'], { entries: [{ name: 'Rivière' }] });
   const serialize = createRouteCacheSerializer();
   function envelope(source: QueryClient) {
     let catalog: SerializedCatalog | undefined;
@@ -70,6 +71,48 @@ describe('on-demand catalog checkpoints', () => {
     const changed = f.envelope(cache);
     await restart.write(changed.main, changed.catalog, changed.positions, true);
     expect(f.disk.has('board.catalog-1')).toBe(true);
+  });
+
+  it('reads the index independently, carries it across a save, and restores every row once', async () => {
+    const f = fixture(true);
+    await f.seed();
+    const reader = f.make();
+    const head = await reader.restore(report, policy);
+    f.io.read.mockClear();
+    const index = await reader.takeCatalog(report, undefined, true);
+    expect(index.map(row => row.queryKey)).toEqual([['mobile-search-index']]);
+    expect(f.io.read.mock.calls.map(([key]) => key)).toEqual(['board.catalog-0.search']);
+    const cache = new QueryClient();
+    hydrate(cache, head!.clientState);
+    hydrate(cache, { mutations: [], queries: index });
+    const update = f.envelope(cache);
+    expect(await reader.writeKeepingCatalog(update.main, 1, 'build', Buffer.byteLength(update.main), update.catalog)).toBe(true);
+    const rows = await reader.takeCatalog(report);
+    expect(rows.find(row => row.queryKey[0] === 'mobile-search-index')).toBe(index[0]);
+    expect(f.io.read.mock.calls.map(([key]) => key)).toEqual(['board.catalog-0.search', 'board.catalog-0']);
+    expect((await f.make().restore(report))?.clientState.queries.map(row => row.queryHash))
+      .toEqual((await reader.restore(report))?.clientState.queries.map(row => row.queryHash));
+    expect(rows.find(row => row.queryKey[0] === 'mobile-route-catalog')?.state.data).toEqual({ rivers: f.rivers });
+    cache.setQueryData(['mobile-search-index'], { entries: [{ name: 'New reach' }] });
+    hydrate(cache, { mutations: [], queries: rows });
+    const changed = f.envelope(cache);
+    await reader.write(changed.main, changed.catalog, changed.positions, true);
+    expect(f.disk.has('board.catalog-0.search')).toBe(false);
+    expect(f.disk.has('board.catalog-1.search')).toBe(true);
+  });
+
+  it('rejects an index from a different generation', async () => {
+    const f = fixture(true);
+    await f.seed();
+    const path = 'board.catalog-0.search';
+    const part = JSON.parse(f.disk.get(path)!);
+    part.generation = 'x'.repeat(part.generation.length);
+    f.disk.set(path, JSON.stringify(part));
+    const reader = f.make();
+    await reader.restore(report, policy);
+    const errors = vi.fn();
+    expect(await reader.takeCatalog(errors, undefined, true)).toEqual([]);
+    expect(errors).toHaveBeenCalledOnce();
   });
 
   it.each(['expired', 'different build'])('skips the catalog for a %s head', async reason => {
