@@ -1,7 +1,10 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it, vi } from 'vitest';
-import { handleRiverCatalog } from './public-rivers';
-import { listRivers } from '../../lib/rivers';
+import { handleRiverCatalog, handleRiverDetail } from './public-rivers';
+import * as snapshots from '../../lib/river-snapshots';
+import { serializeDetailResult } from '../../lib/api-contract';
+import { scoreRiverCondition } from '../../lib/scoring';
+import { listScoredRivers, listRivers } from '../../lib/rivers';
 
 it('lists every public route, including New York and planning routes, without presenting conditions', () => {
   const response = { writeHead: vi.fn(), end: vi.fn() };
@@ -12,4 +15,21 @@ it('lists every public route, including New York and planning routes, without pr
   const planning = listRivers().find(route => route.scoreEligibility === 'planning')!;
   expect(payload.rivers.some((item: { river: { slug: string } }) => item.river.slug === planning.slug)).toBe(true);
   expect(payload.rivers.every((item: object) => !('score' in item) && !('rating' in item))).toBe(true);
+});
+
+it('includes the public sibling count in a stored detail response', async () => {
+  const routes = listRivers();
+  const river = listScoredRivers().find(row => routes.some(other => other.riverId === row.riverId && other.slug !== row.slug))!;
+  const result = serializeDetailResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+  const stored = vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockResolvedValue({
+    result, generatedAt: result.generatedAt, snapshotStatus: 'fresh', snapshotAgeSeconds: 0,
+  });
+  try {
+    const response = { writeHead: vi.fn(), end: vi.fn() };
+    await handleRiverDetail(response as unknown as ServerResponse, 'sibling-test', true, river.slug, true);
+    const payload = JSON.parse(response.end.mock.calls[0][0].toString());
+    expect(payload.groupCounts).toEqual({ [river.riverId]: routes.filter(row => row.riverId === river.riverId).length });
+  } finally {
+    stored.mockRestore();
+  }
 });

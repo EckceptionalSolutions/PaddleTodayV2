@@ -1,3 +1,4 @@
+import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect, type Route } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
@@ -38,4 +39,43 @@ test('cached route details stay usable during a failed refresh and explicit retr
   await pending!.fulfill({ json: fixture });
   await expect(retry).toBeHidden();
   await expect(page.getByRole('button', { name: 'Prepare this trip', exact: true })).toBeVisible();
+});
+
+for (const hasCount of [true, false]) {
+  test(`route details show the sibling count with ${hasCount ? 'inline metadata' : 'a legacy group lookup'}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+    await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+    const { river } = fixture.result;
+    await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+      ...fixture, ...(hasCount && { groupCounts: { [river.riverId]: 3 } }),
+    } }));
+    let groupRequests = 0;
+    await page.route('**/api/river-groups/' + river.riverId + '.json', route => {
+      groupRequests++;
+      return route.fulfill({ json: { ...fixture, result: { routes: [fixture.result, fixture.result, fixture.result] } } });
+    });
+    await page.goto('/river/' + river.slug);
+    await expect(page.getByRole('button', { name: 'Compare 3 routes on ' + river.name })).toBeVisible();
+    expect(groupRequests).toBe(hasCount ? 0 : 1);
+  });
+}
+
+test('opening a legacy detail from Explore reuses its catalog count across reaches', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  const { river } = fixture.result;
+  const row = { ...fixture.result, river: { ...river, difficulty: 'easy' },
+    summary: { gaugeNow: 'QA', shortExplanation: 'QA fixture' },
+    liveData: { overall: 'stale', summary: 'Check current conditions.' } };
+  const sibling = { ...row, river: { ...row.river, slug: 'another-reach' } };
+  const fulfillMobile = await installMobileBoardFixtures(page, [row, sibling]);
+  await page.route('**/api/mobile/explore.json**', route => fulfillMobile(route, { json: { rivers: [row] } }));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: fixture }));
+  let groupRequests = 0;
+  await page.route('**/api/river-groups/**', route => { groupRequests++; return route.fulfill({ status: 404, json: {} }); });
+  await page.goto('/explore?intent=no-call');
+  await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).first().press('Enter');
+  await page.getByRole('button', { name: 'Open route: ' + river.name + ', ' + river.reach }).first().click();
+  await expect(page.getByRole('button', { name: 'Compare 2 routes on ' + river.name })).toBeVisible();
+  expect(groupRequests).toBe(0);
 });

@@ -125,8 +125,15 @@ function RiverHubContent({ riverId }: { riverId: string }) {
     region: regionFilter,
   }), [difficultyFilter, distanceFilter, regionFilter]);
   const filteredRoutes = useMemo(() => filterRiverHubRoutes(allRoutes, filters), [allRoutes, filters]);
-  const bestRoute = useMemo(() => [...filteredRoutes].sort(compareBestRoute)[0] ?? null, [filteredRoutes]);
   const routes = useMemo(() => sortedRoutes(filteredRoutes, sortMode), [filteredRoutes, sortMode]);
+  const bestRoute = useMemo(() => {
+    if (sortMode === 'Best') return routes[0] ?? null;
+    let best: RiverDetailApiResult | null = null;
+    for (const route of filteredRoutes) {
+      if (!best || compareBestRoute(route, best) < 0) best = route;
+    }
+    return best;
+  }, [filteredRoutes, routes, sortMode]);
   useEffect(() => () => {
     routeCardScrollRequestRef.current = null;
     if (routeCardScrollTimerRef.current !== null) clearTimeout(routeCardScrollTimerRef.current);

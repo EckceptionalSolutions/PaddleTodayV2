@@ -1,4 +1,5 @@
 import { accessCoordinate, isGeoPoint } from '@paddletoday/geo';
+import { useQueryClient } from '@tanstack/react-query';
 import { compactPaddleTime } from '../lib/route-facts';
 import { refreshDeviceConnectivity, useOnlineStatus } from '../hooks/use-online-status';
 import { AlertSetupSheet } from '../components/alert-setup-sheet';
@@ -26,12 +27,14 @@ import {
   type ApprovedCommunityPhoto,
   type ApprovedTripReport,
   type DecisionChecklistItem,
+  type ExploreCatalogResponse,
   type DecisionReadinessStatus,
   type RiverAccessPoint,
   type RiverRouteAccessPoint,
   type RiverAlertThreshold,
   type CreateRouteContributionRequest,
   type RiverDetailApiResult,
+  type RiverGeometryResponse,
   type RiverSummaryApiItem,
   type RiverOutlook,
   type ScoreBreakdown,
@@ -56,6 +59,8 @@ import {
   View,
 } from 'react-native';
 import {
+  riverQueryKeys,
+  EXPLORE_STALE_TIME,
   useCreateRiverAlertMutation,
   useCreateRouteContributionMutation,
   useRiverGeometryQuery,
@@ -228,25 +233,39 @@ export default function RiverDetailScreen() {
   }, [slug, selectedPutInId, selectedTakeOutId]);
 
   const geometryQuery = useRiverGeometryQuery(slug, activeSection === 'Access' || prepareTripVisible);
+  const snapAccessSpan = useMemo(() => accessSpanResolver(geometryQuery.data), [geometryQuery.data]);
   const historyQuery = useRiverHistoryQuery(slug, 7, activeSection === 'More');
   const communityQuery = useRouteCommunityQuery(slug, activeSection === 'Reports' || reportSheetVisible);
-  // Explore already has the catalog; don't download a river group just to count it.
   const summaryQuery = useRiverSummaryQuery(false);
   const summaryRoute = useMemo(
     () => summaryQuery.data?.rivers.find((route) => route.river.slug === slug),
     [slug, summaryQuery.data?.rivers]
   );
-  const summarySiblingCount = useMemo(() => {
-    if (!summaryRoute?.river.riverId) return null;
-    const catalogCount = summaryQuery.data?.groupCounts?.[summaryRoute.river.riverId];
-    if (catalogCount !== undefined) return catalogCount;
-    return summaryQuery.data!.rivers.filter((route) => route.river.riverId === summaryRoute.river.riverId).length;
-  }, [summaryQuery.data, summaryRoute]);
-
   const detail = detailQuery.data?.result ?? null;
+  const riverId = detail?.river.riverId;
+  const detailCounts = detailQuery.data?.groupCounts;
+  const queryClient = useQueryClient();
+  const knownSiblingCount = useMemo(() => {
+    if (!riverId) return null;
+    const count = detailCounts?.[riverId] ?? summaryQuery.data?.groupCounts?.[riverId];
+    if (count !== undefined) return count;
+    let newest = 0;
+    let exploreCount: number | null = null;
+    for (const query of queryClient.getQueryCache().findAll({ queryKey: riverQueryKeys.explore })) {
+      const cached = (query.state.data as ExploreCatalogResponse | undefined)?.groupCounts?.[riverId];
+      if (cached !== undefined && query.state.dataUpdatedAt > newest && !query.isStaleByTime(EXPLORE_STALE_TIME)) {
+        exploreCount = cached;
+        newest = query.state.dataUpdatedAt;
+      }
+    }
+    if (exploreCount !== null) return exploreCount;
+    if (!summaryRoute || summaryRoute.river.riverId !== riverId) return null;
+    return summaryQuery.data!.rivers.filter(route => route.river.riverId === riverId).length;
+  }, [riverId, detailCounts, summaryQuery.data, summaryRoute, queryClient]);
+
   useRecentRoute(detail?.river);
   const isPlanningRoute = detail?.river.scoreEligibility === 'planning';
-  const groupQuery = useRiverGroupQuery(detail?.river.riverId ?? '', summarySiblingCount === null);
+  const groupQuery = useRiverGroupQuery(riverId ?? '', knownSiblingCount === null);
   const history = historyQuery.data?.result ?? null;
   const community = communityQuery.data ?? null;
   const checklist = useMemo(() => (detail ? detail.checklist.slice(0, 4) : []), [detail]);
@@ -255,25 +274,9 @@ export default function RiverDetailScreen() {
   const selectedTakeOutAccess = selectedTakeOutId ? accessPoints.find((point) => point.id === selectedTakeOutId) : undefined;
   const selectedPutIn = selectedPutInAccess ?? detail?.river.putIn;
   const selectedTakeOut = selectedTakeOutAccess ?? detail?.river.takeOut;
-  const routePlotPoints = useMemo(
-    () => (detail ? buildDetailRoutePoints(detail, selectedPutIn, selectedTakeOut) : []),
-    [detail, selectedPutIn, selectedTakeOut]
-  );
-  const routeBackgroundSpan = useMemo(
-    () => (detail ? fullRouteSpanCoordinates(detail) : null),
-    [detail]
-  );
-  const canonicalRouteSpan = useMemo(
-    () => (detail ? endpointSnappedRouteCoordinates(geometryQuery.data, routeBackgroundSpan) : null),
-    [detail, geometryQuery.data, routeBackgroundSpan]
-  );
-  const canonicalSelectedSpan = useMemo(
-    () => (detail ? endpointSnappedRouteCoordinates(geometryQuery.data, selectedSegmentSpanCoordinates(selectedPutIn, selectedTakeOut)) : null),
-    [detail, geometryQuery.data, selectedPutIn, selectedTakeOut]
-  );
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
-  const siblingRouteCount = summarySiblingCount ?? groupQuery.data?.result.routes.length ?? 0;
+  const siblingRouteCount = knownSiblingCount ?? groupQuery.data?.result.routes.length ?? 0;
   const detailSlug = detail?.river.slug ?? null;
 
   useEffect(() => {
@@ -417,7 +420,6 @@ export default function RiverDetailScreen() {
   const effectiveLiveData = readiness.effectiveLiveData;
   const weatherView = currentWeatherView(detail.weather, isStaleSnapshot || effectiveLiveData.weather.state !== 'live');
   const riverSlug = detail.river.slug;
-  const riverId = detail.river.riverId;
   function updatePlannerParams(putInId: string | null, takeOutId: string | null, distanceMiles: number | null) {
     if (!putInId || !takeOutId) {
       return;
@@ -1154,17 +1156,7 @@ export default function RiverDetailScreen() {
               title="Route logistics"
               subtitle="Access, shuttle, and route basics."
             >
-              {routePlotPoints.length > 0 ? (
-                <RoutePlotMap
-                  points={routePlotPoints}
-                  selectedId={routePlotPoints[0]?.id ?? null}
-                  backgroundSpanCoordinates={canonicalRouteSpan ?? routeBackgroundSpan}
-                  canonicalSpans={canonicalSelectedSpan ? new Map([['put-in', canonicalSelectedSpan]]) : undefined}
-                  height={220}
-                  showFooter={false}
-                  markerMode="pin"
-                />
-              ) : null}
+              <DetailAccessMap detail={detail} putIn={selectedPutIn} takeOut={selectedTakeOut} snap={snapAccessSpan} />
               <View style={styles.accessBlock}>
                 <AccessPlanner
                   detail={detail}
@@ -2303,6 +2295,38 @@ function AccessMetrics({
     {paddleTime ? <Text style={styles.accessPlannerRoute}>Selected paddle time: {normalizeApiText(paddleTime)}</Text> : null}
     </>
   );
+}
+
+function accessSpanResolver(geometry: RiverGeometryResponse | undefined) {
+  // Keep the background and latest selection when the Access section unmounts.
+  type Entry = { key: string; span: RouteSpanCoordinate[] | null };
+  const recent: { background?: Entry; selection?: Entry } = {};
+  return (kind: keyof typeof recent, points: RouteSpanCoordinate[] | null) => {
+    if (!geometry || !points?.length) return null;
+    const key = JSON.stringify(points.map(({ latitude, longitude }) => [latitude, longitude]));
+    const match = recent.background?.key === key ? recent.background : recent.selection?.key === key ? recent.selection : undefined;
+    const entry = match ?? { key, span: endpointSnappedRouteCoordinates(geometry, points) };
+    recent[kind] = entry;
+    return entry.span;
+  };
+}
+
+function DetailAccessMap({ detail, putIn, takeOut, snap }: {
+  detail: RiverDetailApiResult;
+  putIn?: RiverAccessPoint;
+  takeOut?: RiverAccessPoint;
+  snap: ReturnType<typeof accessSpanResolver>;
+}) {
+  const points = useMemo(() => buildDetailRoutePoints(detail, putIn, takeOut), [detail, putIn, takeOut]);
+  const background = useMemo(() => fullRouteSpanCoordinates(detail), [detail]);
+  const canonical = useMemo(() => snap('background', background), [snap, background]);
+  const selectedSpans = useMemo(() => {
+    const span = snap('selection', selectedSegmentSpanCoordinates(putIn, takeOut));
+    return span ? new Map([['put-in', span]]) : undefined;
+  }, [snap, putIn, takeOut]);
+  if (!points.length) return null;
+  return <RoutePlotMap points={points} selectedId={points[0].id} backgroundSpanCoordinates={canonical ?? background}
+    canonicalSpans={selectedSpans} height={220} showFooter={false} markerMode="pin" />;
 }
 
 function buildDetailRoutePoints(
