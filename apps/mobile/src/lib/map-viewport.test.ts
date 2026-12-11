@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
-import { clusterFocusRegion, individualRoutesAtZoom, isMapCluster, mapViewportPoints, mapScoreLayout } from './map-viewport';
+import { createViewportLookup, clusterFocusRegion, individualRoutesAtZoom, isMapCluster, mapViewportPoints, mapScoreLayout } from './map-viewport';
 
 const region = { latitude: 45, longitude: -93, latitudeDelta: 4, longitudeDelta: 4 };
 const point = (id: string, latitude = 45, longitude = -93): RoutePlotPoint => ({ id, label: id, latitude, longitude });
@@ -80,4 +80,17 @@ describe('Native map viewport rendering', () => {
     expect(individualRoutesAtZoom(true, 8.1)).toBe(false);
     expect(individualRoutesAtZoom(true, NaN)).toBe(true);
   });
+});
+
+it('keeps indexed viewport results and labels in the same order across wrapped and broad pans', () => {
+  const points = Array.from({ length: 2000 }, (_, i) => point(String(i), (i * 13 % 160) - 80, (i * 37 % 360) - 180));
+  points.push(point('z', 1, 179.9), point('a', 1.001, -179.9), point('edge', 2.8, 180));
+  const lookup = createViewportLookup(points);
+  for (const [latitude, longitude, delta] of [[0, 180, 4], [2, -180, 6], [48, -94, 0.1], [30, 50, 60]]) {
+    const view = { latitude, longitude, latitudeDelta: delta, longitudeDelta: delta };
+    const candidates = lookup(view);
+    if (delta === 4) expect(candidates.length).toBeLessThan(points.length / 4);
+    expect(mapViewportPoints(candidates, view, 390, 844)).toEqual(mapViewportPoints(points, view, 390, 844));
+    expect(mapScoreLayout(candidates, view, 390, 844, 'a')).toEqual(mapScoreLayout(points, view, 390, 844, 'a'));
+  }
 });

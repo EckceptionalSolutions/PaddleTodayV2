@@ -1,5 +1,7 @@
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
 
+const { compare: compareMarkerIds } = new Intl.Collator();
+
 export interface MapViewport {
   latitude: number;
   longitude: number;
@@ -13,6 +15,44 @@ export interface MapCluster extends RoutePlotPoint {
 
 export function isMapCluster(point: RoutePlotPoint): point is MapCluster {
   return 'members' in point;
+}
+
+// Return candidates in their input order so marker ordering and text stay stable.
+export function createViewportLookup(points: RoutePlotPoint[]) {
+  const degrees = 2;
+  const columns = 360 / degrees;
+  let tiles: Map<number, number[]> | undefined;
+  return (region: MapViewport) => {
+    if (points.length < 256 || !(region.latitudeDelta > 0 && region.latitudeDelta <= 36)
+      || !(region.longitudeDelta > 0 && region.longitudeDelta <= 72)
+      || !Number.isFinite(region.longitude) || Math.abs(region.longitude) > 360 || Math.abs(region.latitude) > 90 || !Number.isFinite(region.latitude)) return points;
+    if (!tiles) {
+      tiles = new Map();
+      for (let index = 0; index < points.length; index++) {
+        const { latitude, longitude } = points[index];
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+        const key = Math.floor(latitude / degrees) * columns + Math.floor((normalizeLongitude(longitude) + 180) / degrees) % columns;
+        const members = tiles.get(key);
+        if (members) members.push(index);
+        else tiles.set(key, [index]);
+      }
+    }
+    const west = normalizeLongitude(region.longitude) + 180;
+    const firstColumn = Math.floor((west - region.longitudeDelta * 0.7 - 1e-9) / degrees);
+    const lastColumn = Math.floor((west + region.longitudeDelta * 0.7 + 1e-9) / degrees);
+    const firstRow = Math.floor((region.latitude - region.latitudeDelta * 0.7 - 1e-9) / degrees);
+    const lastRow = Math.floor((region.latitude + region.latitudeDelta * 0.7 + 1e-9) / degrees);
+    const indices: number[] = [];
+    for (let row = firstRow; row <= lastRow; row++) {
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        const members = tiles.get(row * columns + (column + columns) % columns);
+        if (!members) continue;
+        if (indices.length + members.length > points.length / 3) return points;
+        for (const index of members) indices.push(index);
+      }
+    }
+    return indices.sort((a, b) => a - b).map(index => points[index]);
+  };
 }
 
 // A world-anchored grid keeps membership stable when panning at the same zoom.
@@ -43,16 +83,30 @@ export function mapViewportPoints(
     if (members.length === 1) return members[0];
     // Membership IDs prevent a recycled native marker from animating to an
     // unrelated cluster when the grid changes on zoom.
-    const id = `cluster:${members.map((point) => point.id).sort().join('|')}`;
-    const names = [...new Set(members.map(point => point.label))];
-    const locations = names.slice(0, 3).join(', ') + (names.length > 3 ? `, and ${names.length - 3} more` : '');
+    const ids: string[] = [];
+    const names = new Set<string>();
+    const firstNames: string[] = [];
+    let sorted = true;
+    let latitude = 0;
+    let longitude = 0;
+    for (const point of members) {
+      if (ids.length && point.id < ids[ids.length - 1]) sorted = false;
+      ids.push(point.id);
+      if (firstNames.length < 3 && !names.has(point.label)) firstNames.push(point.label);
+      names.add(point.label);
+      latitude += point.latitude;
+      longitude += longitudeNear(point.longitude, region.longitude);
+    }
+    if (!sorted) ids.sort();
+    const id = `cluster:${ids.join('|')}`;
+    const locations = firstNames.join(', ') + (names.size > 3 ? `, and ${names.size - 3} more` : '');
     return {
       id,
       label: `${members.length} map locations`,
       markerLabel: `${members.length}+`,
       markerAccessibilityLabel: `${locations}. Zoom in to explore these locations`,
-      latitude: members.reduce((sum, point) => sum + point.latitude, 0) / members.length,
-      longitude: normalizeLongitude(members.reduce((sum, point) => sum + longitudeNear(point.longitude, region.longitude), 0) / members.length),
+      latitude: latitude / members.length,
+      longitude: normalizeLongitude(longitude / members.length),
       members,
     } as MapCluster;
   });
@@ -99,7 +153,7 @@ export function mapScoreLayout(
   const south = mercator(region.latitude - region.latitudeDelta / 2);
   const cells = new Map<string, Array<{ x: number; y: number }>>();
   const spacing = 44; // 36px badge, selected border, and breathing room.
-  const ordered = [...visible].sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || a.id.localeCompare(b.id));
+  const ordered = [...visible].sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || compareMarkerIds(a.id, b.id));
   for (const point of ordered) {
     const x = (0.5 + (longitudeNear(point.longitude, region.longitude) - region.longitude) / region.longitudeDelta) * width;
     const y = (north - mercator(point.latitude)) / Math.max(north - south, 0.000001) * height;

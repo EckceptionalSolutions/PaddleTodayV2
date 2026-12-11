@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildExploreMapPoints, type ExploreRiver } from './explore-map-model';
+import { routeSpanCoordinatesForRiver, buildExploreMapPoints, type ExploreRiver } from './explore-map-model';
 import { buildRouteGroupMeta } from './route-groups';
 
 function route(slug: string, riverId: string, zone: string, score = 80): ExploreRiver {
@@ -72,4 +72,23 @@ describe('Explore map grouping', () => {
     expect(points.map((point) => point.id)).toEqual(['segment:a', 'segment:b']);
     expect(points.map((point) => point.routeSlugs)).toEqual([['a'], ['b']]);
   });
+});
+
+it('reuses static spans across conditions and invalidates on catalog and segment changes', () => {
+  const original = route('reach', 'river', 'zone');
+  const changed = { ...original, score: 50 };
+  const counts = buildRouteGroupMeta([original]);
+  const markers = (row: ExploreRiver) => buildExploreMapPoints([row], counts, [row], true)[0];
+  const before = markers(original);
+  const after = markers(changed);
+  expect(after.spanSegments![0]).toBe(before.spanSegments![0]);
+  expect(after.score).toBe(50);
+  const corrected = { ...changed, river: { ...changed.river, takeOut: { ...changed.river.takeOut, latitude: 46 } } } as ExploreRiver;
+  expect(routeSpanCoordinatesForRiver(corrected)).not.toEqual(routeSpanCoordinatesForRiver(original));
+  const segment = { putIn: { latitude: 45.05, longitude: -93.05, mileFromStart: 1 },
+    takeOut: { latitude: 45.15, longitude: -93.15, mileFromStart: 2 } } as ExploreRiver['selectedSegment'];
+  const selected = { ...original, selectedSegment: segment };
+  expect(routeSpanCoordinatesForRiver(selected)).not.toEqual(routeSpanCoordinatesForRiver(original));
+  expect(routeSpanCoordinatesForRiver({ ...selected, selectedSegment: { ...segment!, putIn: { ...segment!.putIn } } } as ExploreRiver))
+    .toBe(routeSpanCoordinatesForRiver(selected));
 });

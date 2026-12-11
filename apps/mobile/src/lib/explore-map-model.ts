@@ -38,8 +38,10 @@ export function buildExploreMapPoints(
       if (seen.has(route.river.slug)) return [];
       seen.add(route.river.slug);
       const decision = mapDecision(route);
-      const span = routeSpanCoordinatesForRiver(route);
-      const center = coverageAnchorForRoute(route, span);
+      const shape = routeMapShape(route);
+      const { span } = shape;
+      if (shape.center === undefined) shape.center = coverageAnchorForRoute(route, span);
+      const center = shape.center;
       if (!center) return [];
       return [{
         id: `route:${route.river.slug}`,
@@ -124,9 +126,45 @@ export function dedupeExploreRoutes(results: ExploreRiver[]) {
 }
 
 export function routeSpanCoordinatesForRiver(river: RiverSummaryApiItem): MapCoordinate[] | null {
-  const selectedSegment = 'selectedSegment' in river
-    ? (river as ExploreRiver).selectedSegment
-    : null;
+  return routeMapShape(river).span;
+}
+
+interface RouteShape {
+  span: MapCoordinate[] | null;
+  center?: MapCoordinate | null;
+}
+
+interface CachedShapes {
+  full?: RouteShape;
+  segment?: { selection: RouteSegment; shape: RouteShape };
+}
+
+// Conditions change independently of catalog metadata. Replacing the metadata
+// object also replaces the cached shape, including after an access correction.
+const shapesByMetadata = new WeakMap<RiverSummaryApiItem['river'], CachedShapes>();
+
+function sameAccessPoint(a: RouteSegment['putIn'], b: RouteSegment['putIn']) {
+  return a.latitude === b.latitude && a.longitude === b.longitude && a.mileFromStart === b.mileFromStart;
+}
+
+function routeMapShape(route: RiverSummaryApiItem): RouteShape {
+  let entry = shapesByMetadata.get(route.river);
+  if (!entry) {
+    entry = {};
+    shapesByMetadata.set(route.river, entry);
+  }
+  const selection = (route as Partial<ExploreRiver>).selectedSegment;
+  if (!selection) return entry.full ??= { span: buildRouteSpan(route, null) };
+  const previous = entry.segment;
+  if (previous && sameAccessPoint(previous.selection.putIn, selection.putIn) && sameAccessPoint(previous.selection.takeOut, selection.takeOut)) {
+    return previous.shape;
+  }
+  const shape = { span: buildRouteSpan(route, selection) };
+  entry.segment = { selection, shape };
+  return shape;
+}
+
+function buildRouteSpan(river: RiverSummaryApiItem, selectedSegment: RouteSegment | null): MapCoordinate[] | null {
   if (selectedSegment) {
     const segmentStart = Math.min(selectedSegment.putIn.mileFromStart, selectedSegment.takeOut.mileFromStart);
     const segmentEnd = Math.max(selectedSegment.putIn.mileFromStart, selectedSegment.takeOut.mileFromStart);
