@@ -5,8 +5,10 @@ import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 import type { PaddleTrack, TripRoute } from '@paddletoday/api-contract';
 
+import { createPaddleTrackStorage } from './paddle-track-storage';
+export { PADDLE_TRACK_STORAGE_KEY } from './paddle-track-storage';
+
 export const PADDLE_TRACK_TASK = 'paddletoday-paddle-track-v1';
-export const PADDLE_TRACK_STORAGE_KEY = 'paddletoday:paddle-track:v1';
 const MAX_TRACKED_POINTS = 6000;
 const MAX_TRACK_SEGMENTS = 100;
 const MAX_ENCODED_PATH_LENGTH = 48000;
@@ -30,7 +32,7 @@ export interface PaddleTrackingSession {
   track?: PaddleTrack;
 }
 
-let sessionWrites = Promise.resolve();
+const trackStorage = createPaddleTrackStorage(AsyncStorage, () => Crypto.randomUUID());
 // Android can retain task registration after killing its recording service.
 // Only a recording started in this runtime can be treated as still running.
 let activeRecordingId: string | null = null;
@@ -68,14 +70,8 @@ export function decodePaddleTrackPolylines(track: PaddleTrack) {
 }
 
 export async function readPaddleTrackingSession() {
-  await sessionWrites.catch(() => {});
-  try {
-    const raw = await AsyncStorage.getItem(PADDLE_TRACK_STORAGE_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as PaddleTrackingSession;
-    if (!value || !['recording', 'paused', 'finished'].includes(value.status) || !Array.isArray(value.segments)) return null;
-    return value;
-  } catch { return null; }
+  try { return await trackStorage.read(); }
+  catch { return null; }
 }
 
 export async function recoverPaddleTrackingSession() {
@@ -86,7 +82,7 @@ export async function recoverPaddleTrackingSession() {
   if (taskStarted && activeRecordingId === session.logId) return session;
   await stopLocationUpdates();
   const now = Date.now();
-  return mutateSession(latest => latest?.status === 'recording'
+  return trackStorage.update(latest => latest?.status === 'recording'
     ? { ...latest, status: 'paused', pausedAt: Math.max(latest.startedAt, Math.min(now, latest.lastRecordedAt ?? latest.lastPoint?.timestamp ?? latest.startedAt)), interruptedAt: now, lastPoint: null }
     : latest);
 }
@@ -94,7 +90,7 @@ export async function recoverPaddleTrackingSession() {
 /** Save live elapsed time even when stationary GPS points are filtered out. */
 export async function checkpointPaddleTrackingSession() {
   if (!activeRecordingId) return readPaddleTrackingSession();
-  return mutateSession(session => session?.status === 'recording' && session.logId === activeRecordingId
+  return trackStorage.update(session => session?.status === 'recording' && session.logId === activeRecordingId
     ? { ...session, lastRecordedAt: Date.now() } : session);
 }
 
@@ -115,9 +111,12 @@ export async function startPaddleTracking(route: TripRoute, sourceTripId: string
     status: 'recording', route, ownerUid, sourceTripId, logId: existingLogId || Crypto.randomUUID(), startedAt: now, endedAt: null, pausedAt: null, interruptedAt: null,
     lastRecordedAt: now, pausedDurationMs: 0, distanceMeters: 0, segments: [[firstPoint]], lastPoint: firstPoint,
   };
-  await writeSession(session);
+  await trackStorage.update(current => {
+    if (current) throw new Error('A GPS recording is already saved on this device.');
+    return session;
+  });
   try { await Location.startLocationUpdatesAsync(PADDLE_TRACK_TASK, locationOptions()); activeRecordingId = session.logId; }
-  catch (error) { await removeStoredSession(); throw error; }
+  catch (error) { await trackStorage.clear(); throw error; }
   return session;
 }
 
@@ -140,7 +139,7 @@ async function ensureRecordingLocation() {
 
 export async function pausePaddleTracking() {
   await stopLocationUpdates();
-  return mutateSession(session => session && session.status === 'recording'
+  return trackStorage.update(session => session && session.status === 'recording'
     ? { ...session, status: 'paused', pausedAt: Date.now(), lastPoint: null }
     : session);
 }
@@ -154,14 +153,14 @@ export async function resumePaddleTracking() {
   const point = toRecordedPoint(current);
   if (!point) throw new Error('Could not get an accurate location. Move to an open area and try again.');
   const now = Date.now();
-  const resumed = await mutateSession(latest => {
+  const resumed = await trackStorage.update(latest => {
     if (!latest || latest.status !== 'paused') throw new Error('This paddle recording changed. Reopen it and try again.');
     return { ...latest, status: 'recording', pausedDurationMs: latest.pausedDurationMs + Math.max(0, now - (latest.pausedAt ?? now)), pausedAt: null,
       interruptedAt: null, lastRecordedAt: now, segments: [...latest.segments, [point]], lastPoint: point };
   });
   try { await Location.startLocationUpdatesAsync(PADDLE_TRACK_TASK, locationOptions()); activeRecordingId = session.logId; }
   catch (error) {
-    await mutateSession(latest => latest ? { ...latest, status: 'paused', pausedAt: Date.now(), lastPoint: null } : latest);
+    await trackStorage.update(latest => latest ? { ...latest, status: 'paused', pausedAt: Date.now(), lastPoint: null } : latest);
     throw error;
   }
   return resumed;
@@ -169,7 +168,7 @@ export async function resumePaddleTracking() {
 
 export async function finishPaddleTracking() {
   await stopLocationUpdates();
-  return mutateSession(session => {
+  return trackStorage.update(session => {
     if (!session || session.status === 'finished') return session;
     const now = Date.now();
     const pausedDurationMs = session.pausedDurationMs + (session.pausedAt === null ? 0 : Math.max(0, now - session.pausedAt));
@@ -185,7 +184,7 @@ export async function finishPaddleTracking() {
 
 export async function clearPaddleTrackingSession() {
   await stopLocationUpdates();
-  await removeStoredSession();
+  await trackStorage.clear();
 }
 
 function locationOptions(): Location.LocationTaskOptions {
@@ -292,32 +291,9 @@ function encodePolyline(points: RecordedTrackPoint[]) {
   return output;
 }
 
-async function mutateSession(change: (session: PaddleTrackingSession | null) => PaddleTrackingSession | null) {
-  const operation = sessionWrites.then(async () => {
-    const session = await readStoredSession();
-    const next = change(session);
-    if (next) await AsyncStorage.setItem(PADDLE_TRACK_STORAGE_KEY, JSON.stringify(next));
-    else await AsyncStorage.removeItem(PADDLE_TRACK_STORAGE_KEY);
-    return next;
-  });
-  sessionWrites = operation.then(() => {}, () => {});
-  return operation;
-}
-
-async function writeSession(session: PaddleTrackingSession) {
-  await mutateSession(() => session);
-}
-async function removeStoredSession() { await mutateSession(() => null); }
-async function readStoredSession(): Promise<PaddleTrackingSession | null> {
-  try {
-    const raw = await AsyncStorage.getItem(PADDLE_TRACK_STORAGE_KEY);
-    return raw ? JSON.parse(raw) as PaddleTrackingSession : null;
-  } catch { return null; }
-}
-
 TaskManager.defineTask<{ locations?: Location.LocationObject[] }>(PADDLE_TRACK_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
-  await mutateSession(session => {
+  await trackStorage.update(session => {
     if (!session || session.status !== 'recording') return session;
     appendLocations(session, data.locations!);
     return session;
