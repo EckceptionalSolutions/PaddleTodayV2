@@ -23,7 +23,7 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await expect(dialog.getByText(/Ready for offline reference/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Close prepare trip', exact: true }).click();
   await page.goto('/saved');
-  await page.getByRole('tab', { name: 'Trips', exact: true }).click();
+  await page.getByRole('tab', { name: 'Offline', exact: true }).click();
   await expect(page.getByText('Offline trips', { exact: true })).toBeVisible();
   await page.evaluate(() => {
     const key = 'paddletoday:trip-draft:v1:["rice-creek-peltier-to-long-lake","peltier-lake","long-lake"]';
@@ -34,7 +34,7 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   });
   await page.evaluate(() => localStorage.removeItem('paddletoday-mobile-query-cache'));
   await page.reload();
-  await page.getByRole('tab', { name: 'Trips', exact: true }).click();
+  await page.getByRole('tab', { name: 'Offline', exact: true }).click();
   await expect(page.getByRole('button', { name: /Open offline trip for Rice Creek:/ })).toBeVisible();
   await expect(page.getByText('Offline copy differs from your saved draft: notes.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Update offline copy', exact: true }).click();
