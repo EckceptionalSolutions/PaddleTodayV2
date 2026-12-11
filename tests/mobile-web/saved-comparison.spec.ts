@@ -48,8 +48,8 @@ for (const stale of [false, true]) {
     const sheet = page.getByRole('dialog');
     await expect(sheet.getByText('River 1', { exact: true })).toBeVisible();
     await expect(sheet.getByText('River 2', { exact: true })).toBeAttached();
-    await expect(sheet.getByText('Moderate', { exact: true })).toHaveCount(3);
-    await expect(sheet.getByText(stale ? 'Current score unavailable' : '95', { exact: true })).toHaveCount(3);
+    await expect(sheet.getByText('Difficulty: Moderate', { exact: true })).toHaveCount(3);
+    await expect(sheet.getByText(stale ? 'Score: Current score unavailable' : 'Score: 95', { exact: true })).toHaveCount(3);
     expect(detailRequests).toBe(0);
     await page.screenshot({ path: `tmp/saved-comparison-${stale}-${page.viewportSize()!.width}.png` });
     await sheet.getByRole('button', { name: 'Remove from comparison: River 3: Park to bridge', exact: true }).click();
@@ -60,8 +60,8 @@ for (const stale of [false, true]) {
     if (!stale) {
       await select(4).click();
       await page.getByRole('button', { name: 'Compare 3 selected saved routes', exact: true }).click();
-      await expect(sheet.getByText('Current score unavailable', { exact: true })).toHaveCount(1);
-      await expect(sheet.getByText('95', { exact: true })).toHaveCount(2);
+      await expect(sheet.getByText('Score: Current score unavailable', { exact: true })).toHaveCount(1);
+      await expect(sheet.getByText('Score: 95', { exact: true })).toHaveCount(2);
       await sheet.getByRole('button', { name: 'Remove from comparison: River 4: Park to bridge', exact: true }).click();
       await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
       await compareTwo.click();

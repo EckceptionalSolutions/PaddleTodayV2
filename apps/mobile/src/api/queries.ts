@@ -45,7 +45,7 @@ export function useRiverCatalogQuery() {
   });
 }
 
-export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRouteScope) {
+export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRouteScope, cachedSupersetSlugs?: string[]) {
   const client = useQueryClient();
   const { location, status } = useStoredLocation();
   const scope = requestedScope ?? (location ? { latitude: location.latitude, longitude: location.longitude, radiusMiles: HOME_NEARBY_DISTANCE_MILES } : {});
@@ -63,7 +63,8 @@ export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRout
   );
   // Reuse a persisted pre-upgrade Today board, including on the first
   // offline launch. Retain its original age so refresh timing stays accurate.
-  const previousKey = !requestedScope && location
+  const previousKey = cachedSupersetSlugs ? [...riverQueryKeys.summary, mobileScopeKey({ slugs: cachedSupersetSlugs })]
+    : !requestedScope && location
     ? [...riverQueryKeys.summary, { latitude: location.latitude, longitude: location.longitude, radiusMiles: 300 }]
     : undefined;
   return useQuery({
@@ -72,6 +73,12 @@ export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRout
     subscribed: enabled,
     initialData: () => {
       const previous = previousKey && client.getQueryData<RiverSummaryResponse>(previousKey);
+      if (previous && cachedSupersetSlugs && requestedScope?.slugs) {
+        const wanted = new Set(requestedScope.slugs);
+        const rivers = previous.rivers.filter(row => wanted.has(row.river.slug));
+        return { ...previous, rivers, riverCount: rivers.length,
+          scope: previous.scope && { ...previous.scope, returnedRoutes: rivers.length } };
+      }
       if (!previous?.scope || !location) return undefined;
       const rivers = previous.rivers.filter(({ river }) => distanceMiles(
         location.latitude, location.longitude, river.latitude, river.longitude,

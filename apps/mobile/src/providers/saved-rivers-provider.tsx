@@ -151,17 +151,18 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
     return result;
   }
 
+  const savedSlugs = useMemo(() => new Set(savedRivers.map(river => river.slug)), [savedRivers]);
   const value = useMemo<SavedRiversContextValue>(
     () => ({
       isHydrated,
       hasLoadError: loadError,
       savedRivers,
-      isSaved: (slug) => savedRivers.some((item) => item.slug === slug),
+      isSaved: (slug) => savedSlugs.has(slug),
       isUpdatingSavedRiver: (slug) => pending.has(slug),
       toggleSavedRiver,
       updateSavedRiverNotes,
     }),
-    [isHydrated, loadError, savedRivers, pending]
+    [isHydrated, loadError, savedRivers, savedSlugs, pending]
   );
 
   return (
