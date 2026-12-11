@@ -36,15 +36,13 @@ import { createBoardLoaderController } from './board-loader-controller.js';
 import { createBoardStatusController } from './board-status-controller.js';
 import { createBoardPreferenceController } from './board-preference-controller.js';
 import {
-  formatMixedFilterSummary,
-  formatMixedPaginationSummary,
   formatMixedResultCount,
   mixedResultsEmptyText,
   mixedResultsTitle,
 } from './board-copy.js';
 import { bindFavoriteButtons, decorateFavoriteButton, refreshFavoriteButtons } from './favorites-ui.js';
 import { flashInteraction } from './interaction-feedback.js';
-import { conditionTierDisplayLabel, ratingDisplayLabel } from './ui-taxonomy.js';
+import { conditionTierDisplayLabel } from './ui-taxonomy.js';
 import {
   callStateForDecision,
   winterSuggestionAllowed,
@@ -58,20 +56,15 @@ import {
 } from '@paddletoday/api-contract';
 import {
   createBoardDisplayItemBuilder,
-  createBoardResultFilter,
   DEFAULT_RADIUS_MILES,
   formatHomeChoiceSummary,
   isChoiceSetAny,
   isGroupedItem,
-  joinWithBullet,
   nextRadiusSuggestionMiles,
-  normalizeBoardSortMode,
   normalizeChoiceSet,
   normalizeHomeDifficultyFilters,
   normalizeHomePaddleTimeFilters,
   normalizeRadiusMiles,
-  paginateItems,
-  paddleTimeBucketForLabel,
   paddleTimePreferenceLabel,
   radiusIndexForMiles,
   radiusMilesForIndex,
@@ -90,7 +83,6 @@ import {
   distanceBucketLabel,
   boardConditionCategory,
   homeUnavailableState,
-  exploreSortSummaryLabel,
   formatBoardRefreshCopy,
   formatGeneratedFreshness,
   formatTravelLabel,
@@ -209,10 +201,6 @@ const homeResultsRail = document.querySelector('[data-home-results-rail]');
 const homeResultsEmpty = document.querySelector('[data-home-results-empty]');
 const homeSetupNote = document.querySelector('[data-home-setup-note]');
 const homeSetupPills = document.querySelector('[data-home-setup-pills]');
-const glanceFilterButtons = Array.from(document.querySelectorAll('[data-glance-filter]'));
-const exploreGrid = document.querySelector('[data-explore-grid]');
-const exploreShell = document.querySelector('[data-explore-shell]');
-const exploreContent = document.querySelector('[data-explore-content]');
 const cardTemplate = document.querySelector('[data-river-card-template]');
 const recommendationTemplate = document.querySelector('[data-recommendation-card-template]');
 
@@ -247,7 +235,6 @@ const renderFeaturedPhoto = createFeaturedPhotoRenderer({
   contribute: document.querySelector('[data-featured-gallery-contribute]'),
 });
 const recommendationSection = document.querySelector('.decision-section--recommended');
-const exploreSection = document.querySelector('.decision-section--explore');
 const homeFreshnessNodes = Array.from(document.querySelectorAll('[data-home-freshness]'));
 const homeFreshnessWraps = Array.from(document.querySelectorAll('[data-home-freshness-wrap]'));
 const homeStrongCount = document.querySelector('[data-home-strong-count]');
@@ -257,32 +244,12 @@ const homeNoGoCount = document.querySelector('[data-home-no-go-count]');
 const homeUnavailableCount = document.querySelector('[data-home-unavailable-count]');
 const homeTrackedCounts = Array.from(document.querySelectorAll('[data-home-tracked-count]'));
 
-const summaryHeadline = document.querySelector('[data-summary-headline]');
-const summaryDetail = document.querySelector('[data-summary-detail]');
-const boardStatusBanner = document.querySelector('[data-board-status-banner]');
-const boardBannerTitle = document.querySelector('[data-board-banner-title]');
-const boardBannerDetail = document.querySelector('[data-board-banner-detail]');
 const boardFetchBanner = document.querySelector('[data-board-fetch-banner]');
 const boardFetchTitle = document.querySelector('[data-board-fetch-title]');
 const boardFetchDetail = document.querySelector('[data-board-fetch-detail]');
 const boardRefreshButton = document.querySelector('[data-board-refresh]');
 const boardRefreshNote = document.querySelector('[data-board-refresh-note]');
-const exploreResetButton = document.querySelector('[data-explore-reset]');
 
-const filterSummary = document.querySelector('[data-filter-summary]');
-const filterPills = document.querySelector('[data-filter-pills]');
-const filterButtons = Array.from(document.querySelectorAll('[data-filter-toggle]'));
-const filterSearch = document.querySelector('[data-filter-search]');
-const filterState = document.querySelector('[data-filter-state]');
-const filterDifficulty = document.querySelector('[data-filter-difficulty]');
-const filterDistance = document.querySelector('[data-filter-distance]');
-const filterPaddleTime = document.querySelector('[data-filter-paddle-time]');
-const sortSelect = document.querySelector('[data-sort-select]');
-const explorePagination = document.querySelector('[data-explore-pagination]');
-const explorePaginationSummary = document.querySelector('[data-explore-pagination-summary]');
-const explorePageLabel = document.querySelector('[data-explore-page]');
-const explorePrevButton = document.querySelector('[data-explore-prev]');
-const exploreNextButton = document.querySelector('[data-explore-next]');
 const locationIndicator = document.querySelector('[data-location-indicator]');
 const locationIndicatorLabel = document.querySelector('[data-location-indicator-label]');
 
@@ -333,17 +300,6 @@ const featuredUnlockedWithoutLocation =
 const DEFAULT_VISIBLE_RATINGS = ['Strong', 'Good', 'Fair'];
 let visibleRatings = new Set(DEFAULT_VISIBLE_RATINGS);
 
-const activeFilters = {
-  paddleable: false,
-  rating: '',
-  search: '',
-  state: '',
-  difficulty: '',
-  distance: '',
-  paddleTime: '',
-  sort: 'best-now',
-};
-
 let latestResults = [];
 let hasLoadedBoardOnce = false;
 let lastBoardSuccessAt = null;
@@ -371,9 +327,6 @@ let selectedHomePaddleTimes = ['any'];
 let selectedHomePaddleLengths = ['any'];
 let selectedHomeCamping = 'any';
 let nearbySortMode = 'best-score';
-let currentExplorePage = 1;
-let exploreLockedHeight = 0;
-let exploreLayoutKey = '';
   let lastBoardGeneratedAt = null;
   let summaryMapCollapsed = phoneBreakpoint.matches;
   let summaryMapMobileView = summaryMapSupportsMobileViews && phoneBreakpoint.matches
@@ -497,7 +450,6 @@ const {
   setHomePaddleTimeFilter,
   setNearbySortMode,
   setRadiusMiles,
-  updateFilterButtonStates,
 } = createBoardPreferenceController({
   getResults: () => latestResults,
   renderBoard: (results) => renderHomepage(results),
@@ -532,9 +484,6 @@ const {
     },
     select: nearbySortSelect,
   },
-  filterButtons,
-  glanceFilterButtons,
-  getActiveFilters: () => activeFilters,
 });
 const {
   distanceForResult,
@@ -556,24 +505,16 @@ const {
   getUserLocation: () => userLocation,
   getSelectedRadius: () => selectedRadiusMiles,
   distanceBetween: distanceMiles,
-  getSortMode: () => activeFilters.sort,
   setLocationState: (location, state) => {
     userLocation = location;
     userLocationState = state;
     locationEditing = false;
     refreshHomeArea();
   },
-  setSortMode: (mode) => {
-    activeFilters.sort = mode;
-  },
   saveLocation,
   removeLocation: removeStoredLocation,
-  resetPagination: () => {
-    currentExplorePage = 1;
-  },
   renderBoard: (results) => renderHomepage(results),
   updateLocationStatus: () => updateLocationStatus(),
-  sortSelect,
   locationInput,
 });
 const {
@@ -659,7 +600,6 @@ const summaryMapController = createBoardMapController({
     selectionFallback: 'first',
   },
 });
-const EXPLORE_PAGE_SIZE = 12;
 const SUMMARY_CACHE_KEY = 'river-summary:v2';
 let requestedArea;
 let homeStarted = false;
@@ -691,17 +631,11 @@ const {
   setBoardRefreshState,
   setCachedRefreshNote,
   showInitialFailure: showBoardInitialFailure,
-  updateSummaryStatus,
 } = createBoardStatusController({
   getLastSuccessAt: () => lastBoardSuccessAt,
-  getHasLoadedBoard: () => hasLoadedBoardOnce,
   refreshReadyLabel: 'Refresh board',
   formatRefreshCopy: formatBoardRefreshCopy,
-  joinWithBullet,
   elements: {
-    summaryHeadline,
-    summaryDetail,
-    boardStatusBanner,
     boardFetchBanner,
     boardFetchTitle,
     boardFetchDetail,
@@ -907,7 +841,7 @@ function pulseHomeResultsSurface() {
   const setup = JSON.stringify([
     userLocation?.latitude, userLocation?.longitude, selectedRadiusMiles,
     selectedHomeDifficulties, selectedHomePaddleTimes, selectedHomePaddleLengths,
-    selectedHomeCamping, activeFilters.rating,
+    selectedHomeCamping,
   ]);
   const changed = lastHomeResultsSetup && lastHomeResultsSetup !== setup;
   lastHomeResultsSetup = setup;
@@ -1375,81 +1309,6 @@ function supportingReasonList(item, nearbyReady) {
   return Array.from(new Set(reasons)).slice(0, 2);
 }
 
-function currentExploreLayoutKey() {
-  if (window.innerWidth <= 760) return 'mobile';
-  if (window.innerWidth <= 1100) return 'tablet';
-  if (window.innerWidth >= 1480) return 'wide';
-  return 'desktop';
-}
-
-function syncExploreShellHeight() {
-  if (!(exploreShell instanceof HTMLElement) || !(exploreGrid instanceof HTMLElement)) {
-    return;
-  }
-
-  const layoutKey = currentExploreLayoutKey();
-  if (layoutKey !== exploreLayoutKey) {
-    exploreLayoutKey = layoutKey;
-    exploreLockedHeight = 0;
-  }
-
-  const cards = Array.from(exploreGrid.children).filter((node) => node instanceof HTMLElement);
-  if (cards.length === 0) {
-    if (exploreLockedHeight > 0) {
-      exploreShell.style.minHeight = `${Math.ceil(exploreLockedHeight)}px`;
-    } else {
-      exploreShell.style.removeProperty('min-height');
-    }
-    return;
-  }
-
-  const styles = getComputedStyle(exploreGrid);
-  const rowGap = Number.parseFloat(styles.rowGap || styles.gap || '0') || 0;
-  const rows = new Map();
-
-  for (const card of cards) {
-    const top = Math.round(card.offsetTop);
-    const height = card.getBoundingClientRect().height;
-    rows.set(top, Math.max(rows.get(top) ?? 0, height));
-  }
-
-  const rowHeights = Array.from(rows.values());
-  const measuredHeight =
-    rowHeights.reduce((total, height) => total + height, 0) + Math.max(0, rowHeights.length - 1) * rowGap;
-
-  exploreLockedHeight = Math.max(exploreLockedHeight, measuredHeight);
-  exploreShell.style.minHeight = `${Math.ceil(exploreLockedHeight)}px`;
-}
-
-function updateExplorePagination(pagination) {
-  if (!(explorePagination instanceof HTMLElement)) {
-    return;
-  }
-
-  const shouldShow = pagination.totalItems > EXPLORE_PAGE_SIZE;
-  explorePagination.hidden = !shouldShow;
-
-  if (explorePaginationSummary instanceof HTMLElement) {
-      if (pagination.totalItems === 0) {
-        explorePaginationSummary.textContent = 'No results match these filters.';
-      } else {
-        explorePaginationSummary.textContent = formatMixedPaginationSummary(pagination);
-      }
-  }
-
-  if (explorePageLabel instanceof HTMLElement) {
-    explorePageLabel.textContent = `Page ${pagination.currentPage} of ${pagination.totalPages}`;
-  }
-
-  if (explorePrevButton instanceof HTMLButtonElement) {
-    explorePrevButton.disabled = pagination.currentPage <= 1;
-  }
-
-  if (exploreNextButton instanceof HTMLButtonElement) {
-    exploreNextButton.disabled = pagination.currentPage >= pagination.totalPages;
-  }
-}
-
 function updateFeaturedHeroAnimation(nextKey) {
   if (!(featuredPanel instanceof HTMLElement)) {
     return;
@@ -1694,60 +1553,6 @@ function updateFeaturedHero(nearbyItems, overallItems, unavailableState = null) 
   }
 }
 
-const matchesRouteFilters = createBoardResultFilter({
-  getFilters: () => activeFilters,
-  getVisibleRatings: () => visibleRatings,
-  getUserLocation: () => userLocation,
-  distanceForResult,
-  includeAliases: false,
-  matchesPaddleFilters: (result, filters) =>
-    !filters.paddleTime
-    || paddleTimeBucketForLabel(result?.river?.estimatedPaddleTime ?? '') === filters.paddleTime,
-});
-
-function getFilteredResults(results) {
-  return results.filter(matchesRouteFilters);
-}
-
-function resetExploreFilters({ rerender = true } = {}) {
-  activeFilters.paddleable = false;
-  visibleRatings = new Set(DEFAULT_VISIBLE_RATINGS);
-  activeFilters.rating = '';
-  activeFilters.search = '';
-  activeFilters.state = '';
-  activeFilters.difficulty = '';
-  activeFilters.distance = '';
-  activeFilters.paddleTime = '';
-  activeFilters.sort = userLocationState === 'ready' && userLocation ? 'near-you' : 'best-now';
-  currentExplorePage = 1;
-
-  if (filterSearch instanceof HTMLInputElement) {
-    filterSearch.value = '';
-  }
-  if (filterState instanceof HTMLSelectElement) {
-    filterState.value = '';
-  }
-  if (filterDifficulty instanceof HTMLSelectElement) {
-    filterDifficulty.value = '';
-  }
-  if (filterDistance instanceof HTMLSelectElement) {
-    filterDistance.value = '';
-  }
-  if (filterPaddleTime instanceof HTMLSelectElement) {
-    filterPaddleTime.value = '';
-  }
-  if (sortSelect instanceof HTMLSelectElement) {
-    sortSelect.value = activeFilters.sort;
-  }
-
-  updateFilterButtonStates();
-  updateLocationIndicator();
-
-  if (rerender && latestResults.length > 0) {
-    renderHomepage(latestResults);
-  }
-}
-
 function updateLocationStatus() {
   const locationReady = Boolean(userLocation && userLocationState === 'ready');
 
@@ -1896,14 +1701,6 @@ function updateLocationStatus() {
     locationClearButton.hidden = !userLocation;
   }
 
-  if (filterDistance instanceof HTMLSelectElement) {
-    filterDistance.disabled = !locationReady;
-    if (!locationReady && activeFilters.distance) {
-      activeFilters.distance = '';
-      filterDistance.value = '';
-    }
-  }
-
   const searchField = locationInput instanceof HTMLInputElement
     ? locationInput.closest('.location-panel__search')
     : null;
@@ -1934,178 +1731,6 @@ function updateHomeNearbyCounters(results) {
     if (!(node instanceof HTMLElement)) continue;
     node.textContent = matchingCopy;
   }
-}
-
-function updateFilterSummary(exploreItems) {
-  if (!(filterSummary instanceof HTMLElement)) {
-    return;
-  }
-  if (!hasLoadedBoardOnce) {
-    filterSummary.textContent = 'Loading routes…';
-    return;
-  }
-
-  const sortLabel = exploreSortSummaryLabel(activeFilters.sort);
-  if (exploreItems.length === 0) {
-    filterSummary.textContent = 'No results match these filters.';
-    updateExploreFilterPills();
-    return;
-  }
-
-  const locationLabel =
-    userLocationState === 'ready' && userLocation && (activeFilters.sort === 'near-you' || activeFilters.sort === 'nearest')
-      ? ` from ${shortLocationLabel()}`
-      : '';
-  const ratingLabel = activeFilters.rating ? ` / ${ratingDisplayLabel(activeFilters.rating)} only` : '';
-  filterSummary.textContent = formatMixedFilterSummary(exploreItems.length, { sortLabel, locationLabel, ratingLabel });
-  updateExploreFilterPills();
-}
-
-function buildExploreFilterPills() {
-  const pills = [];
-  const normalizedSortMode = normalizeBoardSortMode(
-    activeFilters.sort,
-    userLocationState === 'ready' && Boolean(userLocation)
-  );
-
-  if (normalizedSortMode === 'near-you') {
-    pills.push({
-      label: 'Best by drive time',
-      tone: 'sort',
-    });
-  } else if (normalizedSortMode === 'nearest') {
-    pills.push({
-      label: 'Closest first',
-      tone: 'sort',
-    });
-  } else if (normalizedSortMode === 'highest-confidence') {
-    pills.push({
-      label: 'Highest data confidence',
-      tone: 'sort',
-    });
-  } else if (normalizedSortMode === 'lowest-risk') {
-    pills.push({
-      label: 'Lowest-risk',
-      tone: 'sort',
-    });
-  } else if (normalizedSortMode === 'a-z') {
-    pills.push({
-      label: 'A-Z',
-      tone: 'sort',
-    });
-  } else {
-    pills.push({
-      label: 'Top picks today',
-      tone: 'sort',
-    });
-  }
-
-  if (userLocationState === 'ready' && userLocation && (normalizedSortMode === 'near-you' || normalizedSortMode === 'nearest')) {
-    pills.push({
-      label: shortLocationLabel(),
-      tone: 'location',
-    });
-  }
-
-  if (activeFilters.search) {
-    pills.push({
-      label: `Search: ${activeFilters.search}`,
-      tone: 'filter',
-    });
-  }
-
-  if (activeFilters.state) {
-    pills.push({
-      label: activeFilters.state,
-      tone: 'filter',
-    });
-  }
-
-  if (activeFilters.difficulty) {
-    pills.push({
-      label: titleCase(activeFilters.difficulty),
-      tone: 'filter',
-    });
-  }
-
-  if (activeFilters.distance && userLocation) {
-    pills.push({
-      label: `Within ${activeFilters.distance} mi`,
-      tone: 'filter',
-    });
-  }
-
-  if (activeFilters.paddleTime) {
-    pills.push({
-      label: paddleTimePreferenceLabel(activeFilters.paddleTime),
-      tone: 'filter',
-    });
-  }
-
-  if (activeFilters.paddleable) {
-    pills.push({
-      label: 'Paddle routes',
-      tone: 'filter',
-    });
-  }
-
-  if (activeFilters.rating) {
-    pills.push({
-      label: `${activeFilters.rating} only`,
-      tone: 'filter',
-    });
-  }
-
-  return pills;
-}
-
-function updateExploreFilterPills() {
-  if (!(filterPills instanceof HTMLElement)) {
-    return;
-  }
-
-  const pills = buildExploreFilterPills();
-  filterPills.innerHTML = pills
-    .map(({ label, tone }) => `<span class="explore-workspace__filter-pill explore-workspace__filter-pill--${tone}">${escapeHtml(label)}</span>`)
-    .join('');
-}
-
-function updateBoardStatusBanner(items) {
-  if (!(boardStatusBanner instanceof HTMLElement)) {
-    return;
-  }
-
-  const liveCount = items.filter((item) => item.cardRoute.liveData.overall === 'live').length;
-  const degradedCount = items.filter((item) => item.cardRoute.liveData.overall === 'degraded').length;
-  const offlineCount = items.filter((item) => item.cardRoute.liveData.overall === 'offline').length;
-
-  boardStatusBanner.classList.remove('status-banner--live', 'status-banner--degraded', 'status-banner--offline', 'status-banner--loading');
-
-  if (offlineCount > 0) {
-    boardStatusBanner.classList.remove('status-banner--hidden');
-    boardStatusBanner.classList.add('status-banner--offline');
-    if (boardBannerTitle instanceof HTMLElement) {
-        boardBannerTitle.textContent = `${offlineCount} results have live-feed issues.`;
-    }
-    if (boardBannerDetail instanceof HTMLElement) {
-      boardBannerDetail.textContent = 'Look for the warning icon on affected cards before you drive.';
-    }
-    return;
-  }
-
-  if (degradedCount > 0) {
-    boardStatusBanner.classList.remove('status-banner--hidden');
-    boardStatusBanner.classList.add('status-banner--degraded');
-    if (boardBannerTitle instanceof HTMLElement) {
-        boardBannerTitle.textContent = `${degradedCount} results have limited live reads.`;
-    }
-    if (boardBannerDetail instanceof HTMLElement) {
-      boardBannerDetail.textContent = 'Those cards are still usable, but some live inputs are stale or partial.';
-    }
-    return;
-  }
-
-  boardStatusBanner.classList.add('status-banner--hidden');
 }
 
 function clearHomeConditionMarkers() {
@@ -2323,12 +1948,6 @@ function openSummaryMapItem(key) {
 function expandMobileSectionsForTarget(targetId) {
   if (!phoneBreakpoint.matches) {
     return;
-  }
-
-  if (targetId === 'explore' || targetId === 'explore-map') {
-    if (exploreContent instanceof HTMLElement) {
-      exploreContent.hidden = false;
-    }
   }
 
   if (targetId === 'explore-map') {
@@ -2658,26 +2277,10 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
       : `Full board view. Add your location to personalize the map and route order.`;
   }
 
-  const filteredRoutes = getFilteredResults(results);
-  const normalizedSortMode = normalizeBoardSortMode(
-    activeFilters.sort,
-    userLocationState === 'ready' && Boolean(userLocation)
-  );
-  const exploreItems = sortBoardItems(
-    buildDisplayItems(results, filteredRoutes, normalizedSortMode),
-    normalizedSortMode,
-    { hasUserLocation: Boolean(userLocation) }
-  );
-  const summaryMapItems = summaryItems;
-
-  updateFilterButtonStates();
   updateLocationIndicator();
   updateLocationStatus();
-  updateFilterSummary(exploreItems);
-  updateSummaryStatus(exploreItems, results);
-  updateBoardStatusBanner(exploreItems);
   renderHomeSetupBar();
-  renderSummaryMap(summaryMapItems, { preserveViewport: preserveMapViewport });
+  renderSummaryMap(summaryItems, { preserveViewport: preserveMapViewport });
   if (animateResults) {
     pulseHomeResultsSurface();
   }
@@ -2691,14 +2294,6 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
     syncMap: true,
   });
   updateHomeRailSelection(selectedSummaryMapKey);
-
-  const explorePaginationState = paginateItems(exploreItems, EXPLORE_PAGE_SIZE, currentExplorePage);
-  currentExplorePage = explorePaginationState.currentPage;
-  updateExplorePagination(explorePaginationState);
-  renderCardGrid(exploreGrid, explorePaginationState.items, {
-    showDistance: userLocationState === 'ready' && userLocation,
-  });
-  syncExploreShellHeight();
 }
 
 function saveHomePaddleLengthFilter(value) {
@@ -2823,7 +2418,6 @@ function setupFilters() {
       } else {
         visibleRatings.add(rating);
       }
-      currentExplorePage = 1;
       renderHomepage(latestResults, {
         preserveMapViewport: true,
         animateResults: false,
@@ -2835,94 +2429,6 @@ function setupFilters() {
           window.scrollBy(0, offset);
         }
       });
-    });
-  }
-
-  for (const button of glanceFilterButtons) {
-    if (!(button instanceof HTMLButtonElement) || button.dataset.filterBound === 'true') continue;
-    button.dataset.filterBound = 'true';
-    button.addEventListener('click', () => {
-      const rating = button.dataset.glanceFilter || '';
-      activeFilters.rating = activeFilters.rating === rating ? '' : rating;
-      currentExplorePage = 1;
-      renderHomepage(latestResults);
-    });
-  }
-
-  for (const button of filterButtons) {
-    if (!(button instanceof HTMLButtonElement) || button.dataset.filterBound === 'true') continue;
-    button.dataset.filterBound = 'true';
-    button.addEventListener('click', () => {
-      const key = button.dataset.filterToggle;
-      if (!key) return;
-      activeFilters[key] = !activeFilters[key];
-      currentExplorePage = 1;
-      renderHomepage(latestResults);
-    });
-  }
-
-  if (filterSearch instanceof HTMLInputElement && filterSearch.dataset.filterBound !== 'true') {
-    filterSearch.dataset.filterBound = 'true';
-    filterSearch.addEventListener('input', () => {
-      activeFilters.search = filterSearch.value.trim();
-      currentExplorePage = 1;
-      renderHomepage(latestResults);
-    });
-  }
-
-  if (filterState instanceof HTMLSelectElement && filterState.dataset.filterBound !== 'true') {
-    filterState.dataset.filterBound = 'true';
-    filterState.addEventListener('change', () => {
-      activeFilters.state = filterState.value;
-      currentExplorePage = 1;
-      renderHomepage(latestResults);
-    });
-  }
-
-  if (filterDifficulty instanceof HTMLSelectElement && filterDifficulty.dataset.filterBound !== 'true') {
-    filterDifficulty.dataset.filterBound = 'true';
-    filterDifficulty.addEventListener('change', () => {
-      activeFilters.difficulty = filterDifficulty.value;
-      currentExplorePage = 1;
-      renderHomepage(latestResults);
-    });
-  }
-
-  if (filterDistance instanceof HTMLSelectElement && filterDistance.dataset.filterBound !== 'true') {
-    filterDistance.dataset.filterBound = 'true';
-    filterDistance.addEventListener('change', () => {
-      activeFilters.distance = filterDistance.value;
-      currentExplorePage = 1;
-      renderHomepage(latestResults);
-    });
-  }
-
-  if (filterPaddleTime instanceof HTMLSelectElement && filterPaddleTime.dataset.filterBound !== 'true') {
-    filterPaddleTime.dataset.filterBound = 'true';
-    filterPaddleTime.addEventListener('change', () => {
-      activeFilters.paddleTime = filterPaddleTime.value;
-      currentExplorePage = 1;
-      renderHomepage(latestResults);
-    });
-  }
-
-  if (sortSelect instanceof HTMLSelectElement && sortSelect.dataset.filterBound !== 'true') {
-    sortSelect.dataset.filterBound = 'true';
-    sortSelect.addEventListener('change', () => {
-      activeFilters.sort = sortSelect.value;
-      currentExplorePage = 1;
-      if ((activeFilters.sort === 'near-you' || activeFilters.sort === 'nearest') && !userLocation) {
-        requestUserLocation();
-      } else {
-        renderHomepage(latestResults);
-      }
-    });
-  }
-
-  if (exploreResetButton instanceof HTMLButtonElement && exploreResetButton.dataset.filterBound !== 'true') {
-    exploreResetButton.dataset.filterBound = 'true';
-    exploreResetButton.addEventListener('click', () => {
-      resetExploreFilters();
     });
   }
 
@@ -3020,12 +2526,8 @@ export function initSummaryBoard() {
   if (storedLocation) {
     userLocation = storedLocation;
     userLocationState = 'ready';
-    activeFilters.sort = 'near-you';
     if (locationInput instanceof HTMLInputElement) {
       locationInput.value = storedLocation.label;
-    }
-    if (sortSelect instanceof HTMLSelectElement) {
-      sortSelect.value = 'near-you';
     }
   }
 
@@ -3039,20 +2541,6 @@ export function initSummaryBoard() {
   if (boardRefreshButton instanceof HTMLButtonElement) {
     boardRefreshButton.addEventListener('click', () => {
       loadBoard({ preserveMapViewport: true });
-    });
-  }
-
-  if (explorePrevButton instanceof HTMLButtonElement) {
-    explorePrevButton.addEventListener('click', () => {
-      currentExplorePage = Math.max(1, currentExplorePage - 1);
-      renderHomepage(latestResults);
-    });
-  }
-
-  if (exploreNextButton instanceof HTMLButtonElement) {
-    exploreNextButton.addEventListener('click', () => {
-      currentExplorePage += 1;
-      renderHomepage(latestResults);
     });
   }
 
@@ -3097,7 +2585,6 @@ export function initSummaryBoard() {
 
   window.addEventListener('resize', () => {
     syncAppMobileViewportHeight();
-    syncExploreShellHeight();
     summaryMapController.updateView();
   });
 
@@ -3108,7 +2595,6 @@ export function initSummaryBoard() {
     syncAppMobileViewportHeight();
     updateLocationStatus();
     summaryMapController.updateView();
-    syncExploreShellHeight();
   });
 
   window.visualViewport?.addEventListener('resize', () => {

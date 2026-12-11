@@ -9,7 +9,7 @@ test('manual location search cancels cleanly, preserves failed queries, and retr
   const requests: Route[] = [];
   await page.route('https://geocoding-api.open-meteo.com/**', (route) => { requests.push(route); });
   await page.goto('/');
-  const open = page.getByRole('button', { name: 'Set city or ZIP code', exact: true });
+  const open = page.getByRole('button', { name: 'Choose a city or ZIP', exact: true });
   await open.click();
   const dialog = page.getByRole('dialog');
   const input = dialog.getByRole('textbox', { name: 'City, state, or ZIP code', exact: true });

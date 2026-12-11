@@ -1,3 +1,4 @@
+import { ProjectedRouteSpan } from './projected-route-span';
 import { RouteMapFooter } from './route-map-footer';
 import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.types';
 import { darkMapStyle } from '../theme/native-map-style';
@@ -19,7 +20,6 @@ import {
   markerAccessibilityLabelForPoint,
   nativeMarkerLabelsForPoint,
   projectPoint,
-  projectPointNumber,
   routeSpanSegments,
   shouldShowProjectedScoreMarkers,
   shouldShowScoreMarkers,
@@ -643,38 +643,6 @@ function ShowAllButton({ onPress, mapHeight }: { onPress: () => void; mapHeight:
   );
 }
 
-function ProjectedRouteSpan({
-  coordinates,
-  bounds,
-  tone,
-}: {
-  coordinates: RouteSpanCoordinate[];
-  bounds: { minLat: number; maxLat: number; minLon: number; maxLon: number };
-  tone: 'background' | 'selected';
-}) {
-  const styles = useThemedStyles(createStyles);
-  const projected = coordinates.map((point) => projectPointNumber(point.latitude, point.longitude, bounds));
-  const left = Math.min(...projected.map((point) => point.left));
-  const right = Math.max(...projected.map((point) => point.left));
-  const top = Math.min(...projected.map((point) => point.top));
-  const bottom = Math.max(...projected.map((point) => point.top));
-
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        tone === 'selected' ? styles.projectedRouteSpanSelected : styles.projectedRouteSpanBackground,
-        {
-          left: `${left}%`,
-          top: `${top}%`,
-          width: `${Math.max(right - left, 3)}%`,
-          height: `${Math.max(bottom - top, 3)}%`,
-        },
-      ]}
-    />
-  );
-}
-
 function compareMapPointIds(left: RoutePlotPoint, right: RoutePlotPoint) {
   return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
 }
@@ -872,24 +840,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     marginTop: -25,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  projectedRouteSpanBackground: {
-    position: 'absolute',
-    minWidth: 26,
-    minHeight: 26,
-    borderRadius: 999,
-    borderWidth: 3,
-    borderColor: 'rgba(37, 99, 235, 0.24)',
-    backgroundColor: 'rgba(37, 99, 235, 0.06)',
-  },
-  projectedRouteSpanSelected: {
-    position: 'absolute',
-    minWidth: 26,
-    minHeight: 26,
-    borderRadius: 999,
-    borderWidth: 3,
-    borderColor: 'rgba(37, 99, 235, 0.42)',
-    backgroundColor: 'rgba(37, 99, 235, 0.1)',
   },
   markerSelectedRing: {
     position: 'absolute',

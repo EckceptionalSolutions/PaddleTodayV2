@@ -2861,19 +2861,6 @@ function recentRainSummary(weather) {
   return `Recent rain: ${recent24} / ${recent72}`;
 }
 
-function describeHistoryBand(score) {
-  const tens = Math.max(0, Math.min(90, Math.floor(score / 10) * 10));
-  const ones = score - tens;
-
-  if (tens >= 100) {
-    return 'around 100';
-  }
-
-  if (ones <= 2) return `low ${tens}s`;
-  if (ones <= 6) return `mid-${tens}s`;
-  return `high ${tens}s`;
-}
-
 function weatherHourlyNote(weather) {
   if (!weather || !Array.isArray(weather.todayHourly) || weather.todayHourly.length === 0) {
   return "Hourly forecast isn't available right now.";
@@ -3052,31 +3039,6 @@ function bestShortRouteWindow(weather) {
   }
 
   return 'Short-route conditions look fairly steady through the next several hours.';
-}
-
-function weatherNowSummary(weather) {
-  if (!weather) {
-    return 'Unavailable';
-  }
-
-  const parts = [];
-  if (typeof weather.conditionLabel === 'string' && weather.conditionLabel.trim()) {
-    parts.push(weather.conditionLabel.trim());
-  }
-  if (typeof weather.temperatureF === 'number') {
-    parts.push(`${Math.round(weather.temperatureF)}\u00B0F now`);
-  }
-
-  const firstRainHour = findFirstHourlyRain(weather);
-  if (firstRainHour) {
-    parts.push(`rain around ${firstRainHour.label}`);
-  } else if ((weather.next12hPrecipProbabilityMax ?? 0) < 25) {
-    parts.push('mostly dry');
-  } else {
-    parts.push('rain later today');
-  }
-
-  return parts.join(' \u2022 ');
 }
 
 function renderHourlyWeather(weather) {

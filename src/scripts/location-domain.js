@@ -1,65 +1,14 @@
-const US_STATE_ABBREVIATIONS = Object.freeze({
-  Alabama: 'AL',
-  Alaska: 'AK',
-  Arizona: 'AZ',
-  Arkansas: 'AR',
-  California: 'CA',
-  Colorado: 'CO',
-  Connecticut: 'CT',
-  Delaware: 'DE',
-  Florida: 'FL',
-  Georgia: 'GA',
-  Hawaii: 'HI',
-  Idaho: 'ID',
-  Illinois: 'IL',
-  Indiana: 'IN',
-  Iowa: 'IA',
-  Kansas: 'KS',
-  Kentucky: 'KY',
-  Louisiana: 'LA',
-  Maine: 'ME',
-  Maryland: 'MD',
-  Massachusetts: 'MA',
-  Michigan: 'MI',
-  Minnesota: 'MN',
-  Mississippi: 'MS',
-  Missouri: 'MO',
-  Montana: 'MT',
-  Nebraska: 'NE',
-  Nevada: 'NV',
-  'New Hampshire': 'NH',
-  'New Jersey': 'NJ',
-  'New Mexico': 'NM',
-  'New York': 'NY',
-  'North Carolina': 'NC',
-  'North Dakota': 'ND',
-  Ohio: 'OH',
-  Oklahoma: 'OK',
-  Oregon: 'OR',
-  Pennsylvania: 'PA',
-  'Rhode Island': 'RI',
-  'South Carolina': 'SC',
-  'South Dakota': 'SD',
-  Tennessee: 'TN',
-  Texas: 'TX',
-  Utah: 'UT',
-  Vermont: 'VT',
-  Virginia: 'VA',
-  Washington: 'WA',
-  'West Virginia': 'WV',
-  Wisconsin: 'WI',
-  Wyoming: 'WY',
-});
+import { usStateAbbreviations } from '@paddletoday/api-contract';
 
 const STATE_NAMES_BY_ABBREVIATION = Object.fromEntries(
-  Object.entries(US_STATE_ABBREVIATIONS).map(([name, abbreviation]) => [abbreviation.toLowerCase(), name])
+  Object.entries(usStateAbbreviations).map(([name, abbreviation]) => [abbreviation.toLowerCase(), name])
 );
 const SEARCH_FOOTPRINT_STATE_ABBREVIATIONS = new Set(['MN', 'WI', 'IA', 'IL', 'SD', 'ND']);
 
 export function formatLocationLabel(name, admin1, country = '') {
   const labelName = typeof name === 'string' ? name.trim() : '';
   if (!labelName) return country || 'your current location';
-  const admin = US_STATE_ABBREVIATIONS[admin1] || admin1 || country || '';
+  const admin = usStateAbbreviations[admin1] || admin1 || country || '';
   return admin ? `${labelName}, ${admin}` : labelName;
 }
 
@@ -70,10 +19,10 @@ export function normalizeStateQueryToken(value) {
   const lower = normalized.toLowerCase();
   const abbreviationMatch = STATE_NAMES_BY_ABBREVIATION[lower];
   if (abbreviationMatch) {
-    return { name: abbreviationMatch, abbreviation: US_STATE_ABBREVIATIONS[abbreviationMatch] };
+    return { name: abbreviationMatch, abbreviation: usStateAbbreviations[abbreviationMatch] };
   }
 
-  const stateEntry = Object.entries(US_STATE_ABBREVIATIONS).find(([name]) => name.toLowerCase() === lower);
+  const stateEntry = Object.entries(usStateAbbreviations).find(([name]) => name.toLowerCase() === lower);
   return stateEntry ? { name: stateEntry[0], abbreviation: stateEntry[1] } : null;
 }
 
@@ -156,7 +105,7 @@ export function fuzzyMatchesCityForGeocodeResult(result, city) {
 
 export function stateAbbreviationForGeocodeResult(result) {
   const admin1 = typeof result?.admin1 === 'string' ? result.admin1.trim() : '';
-  return admin1 ? US_STATE_ABBREVIATIONS[admin1] || admin1.toUpperCase() : '';
+  return admin1 ? usStateAbbreviations[admin1] || admin1.toUpperCase() : '';
 }
 
 export function geocodeCandidateScore(result, parsed) {
