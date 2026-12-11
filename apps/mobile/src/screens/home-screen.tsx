@@ -40,7 +40,7 @@ import { formatTravelTime } from '../lib/location';
 import { normalizeApiText } from '../lib/format';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { type ExploreIntentId } from '../lib/explore-intents';
-import { photoForRiver } from '../lib/route-photos';
+import { useRoutePhoto } from '../hooks/use-route-photo';
 import { buildRouteGroupMeta, routeGroupMetaForRoute, uniqueRoutesByRiver } from '../lib/route-groups';
 import { androidBottomInset } from '../lib/safe-area';
 import { isRecord, parseJson } from '../lib/storage';
@@ -434,7 +434,7 @@ function BoardHero({
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const imageUri = photoForRiver(headline?.river ?? { slug: 'fallback' }, 'hero');
+  const image = useRoutePhoto(headline?.river ?? { slug: 'fallback' }, 'hero');
 
   const decision = headline && routeDecisionPresentation(headline);
   const badge = headline && decision && decisionColors(headline.rating, decision.readiness, colors);
@@ -443,7 +443,7 @@ function BoardHero({
 
   return (
     <View style={styles.heroShell}>
-      <ImageBackground source={{ uri: imageUri }} style={[styles.heroImage, !headline && styles.heroImageEmpty]} imageStyle={styles.heroImageRadius}>
+      <ImageBackground source={image.unavailable ? undefined : { uri: image.photo.uri }} onError={image.onError} style={[styles.heroImage, !headline && styles.heroImageEmpty]} imageStyle={styles.heroImageRadius}>
         <View style={[styles.heroOverlay, !headline && styles.heroOverlayEmpty]}>
           <View>
             <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
@@ -610,10 +610,12 @@ function RiverImageCard({
   onOpen: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const image = useRoutePhoto(river.river);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onPress={onOpen} android_ripple={foregroundRipple}>
       <ImageBackground
-        source={{ uri: photoForRiver(river.river, 'card') }}
+        source={image.unavailable ? undefined : { uri: image.photo.uri }}
+        onError={image.onError}
         style={styles.imageCardMedia}
         imageStyle={styles.imageCardImage}
       >

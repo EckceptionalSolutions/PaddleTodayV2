@@ -223,7 +223,10 @@ const server = createServer(async (request, response) => {
       );
     }
 
-    const publicAsset = resolvePublicAssetFile(requestUrl.pathname, publicDir);
+    const size = requestUrl.searchParams.get('imageSize');
+    const variant = staticDir && (size === 'card' || size === 'hero') && requestUrl.pathname.startsWith('/gallery/')
+      ? resolvePublicAssetFile('/gallery/variants/' + size + '/' + requestUrl.pathname.slice('/gallery/'.length) + '.webp', staticDir) : null;
+    const publicAsset = variant || resolvePublicAssetFile(requestUrl.pathname, publicDir);
     if (publicAsset) {
       return sendStatic(response, publicAsset, includeBody);
     }
