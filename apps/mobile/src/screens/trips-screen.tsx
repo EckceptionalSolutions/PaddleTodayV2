@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef, type ComponentProps } from 'react';
-import { Alert, AppState, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect, useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
@@ -34,7 +34,8 @@ import { TripSyncRecoveryCard } from '../components/trip-sync-recovery-card';
 import { TripTimeField, type TripTimeFieldHandle } from '../components/trip-time-field';
 import { TripOverview, TripScreenHeader, TripFact, rsvpLabel, readableTripDate, type TripPanel } from '../components/trip-overview';
 import { NextPaddleCard } from '../components/next-paddle-card';
-import { indexPaddleLogs, nextDatedTrip, tripLocalToday, paddleLogSchedule } from '../lib/trip-dashboard';
+import { historyRows, upcomingTripRows, tripLibraryKey, type TripLibraryRow } from '../lib/trip-library-rows';
+import { indexPaddleLogs, nextDatedTrip, paddleLogSchedule } from '../lib/trip-dashboard';
 import { parseEditorDraft, type EditorDraft, type LogMode } from '../lib/trip-editor-draft';
 import { tripTitleForRoute, titleFollowsRoute } from '../lib/trip-title';
 import { tripSyncRecovery } from '../lib/trip-sync-recovery';
@@ -74,6 +75,11 @@ export default function TripsScreen() {
   const [viewLogId, setViewLogId] = useState('');
   const [draft, setDraft] = useState<EditorDraft | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlatList<TripLibraryRow>>(null);
+  function scrollToTop(animated: boolean) {
+    scrollRef.current?.scrollTo({ y: 0, animated });
+    listRef.current?.scrollToOffset({ offset: 0, animated });
+  }
   const [search, setSearch] = useState(''), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<TextInput>(null);
@@ -95,7 +101,7 @@ export default function TripsScreen() {
   const { paddleLogs, latestByTrip } = useMemo(() => indexPaddleLogs(state?.logs), [state?.logs]);
   const tripRecap = trip ? latestByTrip.get(trip.id) : undefined;
   const screenKey = editing ? `edit:${editId}:${planStep}` : log ? `recap-edit:${logId}:${logMode}` : viewLogId ? `recap:${viewLogId}` : `${selected}:${panel || ''}:${vehicleFormOpen}`;
-  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [screenKey, tab]);
+  useEffect(() => { scrollToTop(false); }, [screenKey, tab]);
   useEffect(() => observePaddleTracking(next => {
     setTracking(next?.ownerUid === repo?.uid ? next : null);
   }), [repo?.uid, isFocused, tracking?.status]);
@@ -175,7 +181,7 @@ export default function TripsScreen() {
   }, [sync]));
   const run = (action: () => Promise<void>) => {
     if (busy) return;
-    setBusy(true); void action().catch(e => { setMessage(e instanceof Error ? e.message : 'Could not complete this action.'); scrollRef.current?.scrollTo({ y: 0, animated: true }); }).finally(() => setBusy(false));
+    setBusy(true); void action().catch(e => { setMessage(e instanceof Error ? e.message : 'Could not complete this action.'); scrollToTop(true); }).finally(() => setBusy(false));
   };
   const command = async (c: TripCommand) => { if (!repo) return; setMessage(''); await repo.command(selected, c); await sync(); };
   function confirm(title: string, action: () => Promise<void>) { Alert.alert(title, undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Continue', style: 'destructive', onPress: () => run(action) }]); }
@@ -375,8 +381,7 @@ export default function TripsScreen() {
   const recentRoutes = [...new Map([...trips, ...paddleLogs].filter(item => item.route.name.trim()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map(item => [JSON.stringify(item.route), item.route] as const)).values()].slice(0, 3);
   const searchTerm = search.trim().toLocaleLowerCase();
-  const nextTrip = nextDatedTrip(upcomingTrips, new Date(calendarNow));
-  const featuredTrip = overview && tab === 'upcoming' && !searchTerm ? nextTrip : undefined;
+  const featuredTrip = overview && tab === 'upcoming' && !searchTerm ? nextDatedTrip(upcomingTrips, new Date(calendarNow)) : undefined;
   const filteredUpcoming = upcomingTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm));
   const filteredPastTrips = pastTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm));
   const filteredPaddleLogs = paddleLogs.filter(l => l.route.name.toLocaleLowerCase().includes(searchTerm));
@@ -393,9 +398,10 @@ export default function TripsScreen() {
     onDiscard={() => Alert.alert('Discard this recording?', 'This removes the unsaved GPS track from this device.', [
       { text: 'Keep track', style: 'cancel' }, { text: 'Discard track', style: 'destructive', onPress: () => run(discardRecording) },
     ])} onOpen={onOpen} /> : null;
-  return <>
-  <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={headerHeight}>
-  <ScrollView ref={scrollRef} style={{ marginTop: stackScreen ? 0 : insets.top, backgroundColor: colors.canvas }} contentContainerStyle={[styles.page, { paddingTop: spacing.md, paddingBottom: 32 + bottomContentInset }]} keyboardShouldPersistTaps="handled">
+  const libraryVisible = repo && !params.view && !editing && !log && !savedLog && !trip && (hasRecords || !overview);
+  const rows = !libraryVisible ? [] : tab === 'past' ? historyRows(filteredPaddleLogs, filteredPastTrips)
+    : upcomingTripRows(filteredUpcoming, featuredTrip?.id, new Date(calendarNow));
+  const header = <>
     {overview ? <TripsHero compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : !params.view ? <TripScreenHeader
       title={editing ? (editId ? 'Edit trip' : 'Plan a trip') : log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
       context={editing ? (editId ? trip?.title : undefined) : log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
@@ -432,7 +438,7 @@ export default function TripsScreen() {
       </View>
     </View> : null}
     {invitation && params.id ? <SectionCard title={invitePreview?.title || 'Trip invitation'} subtitle={invitePreview ? 'Joining lets you view and edit the shared itinerary.' : undefined}><Text style={styles.body}>{invitePreview ? `${invitePreview.route.name} · ${invitePreview.date || 'Date to be decided'}` : inviteError || 'Checking this invitation…'}</Text>{invitePreview && state?.trips[selected] ? <Text style={styles.hint}>You already have access to this trip.</Text> : repo && invitePreview ? <AppButton disabled={busy} label="Join trip" onPress={() => run(async () => { await command({ type: 'join', token: invitation }); if (repo.getSnapshot().trips[selected]) setInvitation(''); })} /> : !repo && invitePreview ? <Text style={styles.hint}>Sign in to join this trip.</Text> : null}</SectionCard> : null}
-    {state?.pending.length ? <SectionCard title={`${state.pending.length} saved change${state.pending.length === 1 ? '' : 's'} waiting to sync`}><AppButton disabled={busy} label="Sync now" variant="secondary" onPress={() => run(sync)} />{state.pending.filter(p => p.error).map(p => <AppButton disabled={busy} key={p.key} label={`Review ${tripSyncRecovery(p).title.toLowerCase()}`} onPress={() => { setRecover(p); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} variant="secondary" />)}</SectionCard> : null}
+    {state?.pending.length ? <SectionCard title={`${state.pending.length} saved change${state.pending.length === 1 ? '' : 's'} waiting to sync`}><AppButton disabled={busy} label="Sync now" variant="secondary" onPress={() => run(sync)} />{state.pending.filter(p => p.error).map(p => <AppButton disabled={busy} key={p.key} label={`Review ${tripSyncRecovery(p).title.toLowerCase()}`} onPress={() => { setRecover(p); scrollToTop(true); }} variant="secondary" />)}</SectionCard> : null}
     {recover ? <TripSyncRecoveryCard key={recover.key} work={state?.pending.find(p => p.key === recover.key) || recover} busy={busy}
       onRetry={() => run(async () => {
         const before = new Set(repo!.getSnapshot().pending.map(p => p.key));
@@ -610,7 +616,7 @@ export default function TripsScreen() {
         onRoute={() => router.push({ pathname: '/river/[slug]', params: { slug: trip.route.slug, putin: trip.route.putInId, takeout: trip.route.takeOutId } })}
         onPlanAgain={() => startPlanning(trip.route)} />
       {state?.recovery[trip.id] ? <SectionCard title="Recovered plan"><Text style={styles.hint}>Confirm the time zone before sharing.</Text><Text selectable style={styles.hint}>{state.recovery[trip.id]}</Text></SectionCard> : null}
-    </> : repo && !params.view && (hasRecords || !overview) ? <>
+    </> : libraryVisible ? <>
       <View style={styles.libraryTools}>
         <TripTabs tab={tab} upcomingCount={upcomingTrips.length} pastCount={pastCount} onSelect={setTab} />
         <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search trips and routes'} accessibilityState={{ expanded: searchOpen }} onPress={() => { setSearchOpen(value => !value); if (searchOpen) setSearch(''); }} style={styles.searchToggle}>
@@ -624,14 +630,6 @@ export default function TripsScreen() {
       </View> : null}
       {tab === 'upcoming' ? <>
         {featuredTrip ? <NextPaddleCard trip={featuredTrip} disabled={busy} unread={(state?.viewed[featuredTrip.id] ?? 0) < featuredTrip.revision} onOpen={() => { setSelected(featuredTrip.id); void repo.markViewed(featuredTrip.id); }} /> : null}
-        {[
-          { title: 'Scheduled plans', items: filteredUpcoming.filter(t => t.id !== featuredTrip?.id && t.date && t.date >= tripLocalToday(t, new Date(calendarNow))) },
-          { title: 'Choose a date later', items: filteredUpcoming.filter(t => !t.date) },
-          { title: 'Earlier plans · review when ready', items: filteredUpcoming.filter(t => t.date && t.date < tripLocalToday(t, new Date(calendarNow))) },
-        ].filter(group => group.items.length).map(group => <View key={group.title} style={styles.planGroup}>
-          <Text accessibilityRole="header" style={styles.groupHeading}>{group.title}</Text>
-          {group.items.map(t => <UpcomingTripCard key={t.id} trip={t} unread={(state?.viewed[t.id] ?? 0) < t.revision} onOpen={() => { setSelected(t.id); void repo.markViewed(t.id); }} />)}
-        </View>)}
         {!filteredUpcoming.length ? <TripsEmptyState
           icon={search ? 'text-search' : 'calendar-plus-outline'}
           title={search ? 'No plans found' : 'Your next paddle starts here'}
@@ -640,19 +638,6 @@ export default function TripsScreen() {
           onAction={search ? () => setSearch('') : () => startPlanning()}
         /> : null}
       </> : <>
-        {filteredPaddleLogs.map(l => <PaddleLogCard
-          key={l.id}
-          log={l}
-          repo={repo}
-          onOpen={() => setViewLogId(l.id)}
-          onPlanAgain={() => startPlanning(l.route)}
-        />)}
-        {filteredPastTrips.map(t => <PastTripCard
-          key={t.id}
-          trip={t}
-          onOpen={() => setSelected(t.id)}
-          onLog={() => startLog(t)}
-        />)}
         {!visiblePastCount ? <TripsEmptyState
           icon={search ? 'text-search' : 'notebook-plus-outline'}
           title={search ? 'No paddles found' : 'Your paddle log starts here'}
@@ -662,12 +647,32 @@ export default function TripsScreen() {
         /> : null}
       </>}
     </> : null}
-    {overview ? <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/saved', params: { tab: 'offline' } })} style={styles.offlineLink}>
+  </>;
+  const footer = overview ? <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/saved', params: { tab: 'offline' } })} style={styles.offlineLink}>
       <MaterialCommunityIcons name="download-box-outline" size={19} color={colors.accentDeep} />
       <Text style={styles.offlineLinkText}>Offline downloads & local drafts</Text>
       <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
-    </Pressable> : null}
-  </ScrollView>
+    </Pressable> : null;
+  const pageStyle = { marginTop: stackScreen ? 0 : insets.top, backgroundColor: colors.canvas };
+  const contentStyle = [styles.page, { paddingTop: spacing.md, paddingBottom: 32 + bottomContentInset }];
+  return <>
+  <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={headerHeight}>
+  {libraryVisible ? <FlatList<TripLibraryRow>
+    ref={listRef} style={pageStyle} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled"
+    data={rows} keyExtractor={tripLibraryKey} initialNumToRender={6} windowSize={5}
+    ListHeaderComponent={<View style={styles.libraryHeader}>{header}</View>} ListFooterComponent={footer}
+    renderItem={({ item }) => {
+      if (item.kind === 'heading') return <Text accessibilityRole="header" style={styles.groupHeading}>{item.title}</Text>;
+      if (item.kind === 'log') return <PaddleLogCard log={item.log} repo={repo}
+        onOpen={() => setViewLogId(item.log.id)} onPlanAgain={() => startPlanning(item.log.route)} />;
+      const rowTrip = item.trip;
+      if (item.kind === 'past') return <PastTripCard trip={rowTrip} onOpen={() => setSelected(rowTrip.id)} onLog={() => startLog(rowTrip)} />;
+      return <UpcomingTripCard trip={rowTrip} unread={(state?.viewed[rowTrip.id] ?? 0) < rowTrip.revision}
+        onOpen={() => { setSelected(rowTrip.id); void repo.markViewed(rowTrip.id); }} />;
+    }}
+  /> : <ScrollView ref={scrollRef} style={pageStyle} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">
+    {header}{footer}
+  </ScrollView>}
   </KeyboardAvoidingView>
   <RouteSearchModal
     visible={routeSearchOpen}
@@ -871,7 +876,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surfaceStrong },
   searchInput: { flex: 1, minHeight: 48, paddingVertical: 10, fontSize: 15, color: colors.text },
   clearSearch: { minWidth: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  planGroup: { gap: spacing.sm },
+  libraryHeader: { gap: 14 },
   groupHeading: { color: colors.textMuted, fontSize: 13, fontWeight: '800' },
   primaryActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   primaryAction: { flexGrow: 1, flexBasis: 130, minWidth: 0, paddingHorizontal: spacing.sm },
