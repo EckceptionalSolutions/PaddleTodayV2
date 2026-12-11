@@ -1,5 +1,7 @@
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
 
+const { compare: compareMarkerIds } = new Intl.Collator();
+
 export interface MapViewport {
   latitude: number;
   longitude: number;
@@ -17,7 +19,7 @@ export function isMapCluster(point: RoutePlotPoint): point is MapCluster {
 
 // Return candidates in their input order so marker ordering and text stay stable.
 export function createViewportLookup(points: RoutePlotPoint[]) {
-  const degrees = 4;
+  const degrees = 2;
   const columns = 360 / degrees;
   let tiles: Map<number, number[]> | undefined;
   return (region: MapViewport) => {
@@ -151,7 +153,7 @@ export function mapScoreLayout(
   const south = mercator(region.latitude - region.latitudeDelta / 2);
   const cells = new Map<string, Array<{ x: number; y: number }>>();
   const spacing = 44; // 36px badge, selected border, and breathing room.
-  const ordered = [...visible].sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || a.id.localeCompare(b.id));
+  const ordered = [...visible].sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || compareMarkerIds(a.id, b.id));
   for (const point of ordered) {
     const x = (0.5 + (longitudeNear(point.longitude, region.longitude) - region.longitude) / region.longitudeDelta) * width;
     const y = (north - mercator(point.latitude)) / Math.max(north - south, 0.000001) * height;
