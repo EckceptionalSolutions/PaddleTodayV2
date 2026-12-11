@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  getStoredRiverDetailSnapshot,
   getStoredRiverSummarySnapshot,
   getStoredWeekendSummarySnapshot,
   getStoredRiverGroupSnapshot,
@@ -83,6 +84,32 @@ describe('stored river snapshot freshness', () => {
     });
     expect(storedSnapshotMetadata({ generatedAt: 'not-a-date' })).toBeNull();
     expect(storedSnapshotMetadata({ generatedAt: '2026-07-27T04:05:00.001Z' })).toBeNull();
+  });
+
+  it('rebuilds a missing detail blob from an older summary and applies the stale policy on read', async () => {
+    const original = await mockCurrentSummary();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(Date.parse(original.generatedAt) + 1000));
+    const summary = await getStoredRiverSummarySnapshot();
+    const item = summary!.rivers[0];
+    const fresh = await getStoredRiverDetailSnapshot(item.river.slug);
+    expect(fresh).toMatchObject({
+      snapshotStatus: 'fresh',
+      result: {
+        river: { slug: item.river.slug, gaugeSource: { siteName: getRiverBySlug(item.river.slug)!.gaugeSource.siteName } },
+        readiness: item.readiness,
+        scoreBreakdown: { finalScore: item.score, windAdjustment: 0 },
+        confidence: { score: item.confidence.score, label: item.confidence.label },
+        gauge: null, weather: null, outlooks: [],
+      },
+    });
+
+    vi.setSystemTime(new Date(Date.parse(original.generatedAt) + 7_200_001));
+    await expect(getStoredRiverDetailSnapshot(item.river.slug)).resolves.toBeNull();
+    const stale = await getStoredRiverDetailSnapshot(item.river.slug, { allowStale: true });
+    expect(stale?.snapshotStatus).toBe('stale');
+    expect(stale?.result.scoreBreakdown).toEqual(fresh!.result.scoreBreakdown);
+    expect(stale?.result.liveData.summary).toContain('latest successful Paddle Today snapshot');
   });
 
   it('serves an allowed stale summary with degraded route states', async () => {

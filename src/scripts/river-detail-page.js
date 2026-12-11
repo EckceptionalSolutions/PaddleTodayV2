@@ -263,14 +263,12 @@ const ROUTE_PHOTO_ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/web
 let lastDetailSuccessAt = null;
 let hasLoadedDetailOnce = false;
 const detailCacheKey = `river-detail:${slug}:v1`;
-const historyCacheKey = `river-history:${slug}:7:v1`;
 const contributionCooldown = createSubmissionCooldown(`route-photo:${slug}:last-submitted`);
 let photoSubmitting = false;
 let reportSubmitting = false;
 const phoneBreakpoint = window.matchMedia('(max-width: 760px)');
 let detailMapCollapsed = phoneBreakpoint.matches;
 const detailRequestGuard = createRequestGuard();
-const historyRequestGuard = createRequestGuard();
 let approvedRoutePhotos = parseApprovedRoutePhotos(routeGallery instanceof HTMLElement ? routeGallery.dataset.approvedPhotos : '[]');
 let selectedRoutePhotoFiles = [];
 let submittedRoutePhotoPreviews = [];
@@ -1771,27 +1769,6 @@ function decisionStatement(result) {
 }
 
 
-function formatHistoryDate(dateString) {
-  const parsed = new Date(`${dateString}T12:00:00`);
-  if (!Number.isFinite(parsed.getTime())) {
-    return dateString;
-  }
-
-  return parsed.toLocaleDateString([], {
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
-function formatHistoryDayLabel(dateString) {
-  const parsed = new Date(`${dateString}T12:00:00`);
-  if (!Number.isFinite(parsed.getTime())) {
-    return dateString;
-  }
-
-  return parsed.toLocaleDateString([], { weekday: 'short' });
-}
-
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
@@ -2895,23 +2872,6 @@ function describeHistoryBand(score) {
   if (ones <= 2) return `low ${tens}s`;
   if (ones <= 6) return `mid-${tens}s`;
   return `high ${tens}s`;
-}
-
-function historyTrendSummary(days) {
-  const average = Math.round(days.reduce((sum, day) => sum + day.avgScore, 0) / days.length);
-  const first = days[0]?.avgScore ?? average;
-  const latest = days.at(-1)?.avgScore ?? average;
-  const delta = latest - first;
-
-  if (Math.abs(delta) <= 4) {
-    return `Holding steady this week (${describeHistoryBand(average)}).`;
-  }
-
-  if (delta > 0) {
-    return `Improving this week (${describeHistoryBand(average)}).`;
-  }
-
-  return `Sliding this week (${describeHistoryBand(average)}).`;
 }
 
 function weatherHourlyNote(weather) {
@@ -4768,11 +4728,11 @@ function hydrateDetailFromCache() {
 }
 
 function hydrateHistoryFromCache() {
-  renderHistory(null);
+  resetHistoryPanel();
   return false;
 }
 
-function renderHistory(history) {
+function resetHistoryPanel() {
   if (!(historyBars instanceof HTMLElement)) {
     return;
   }
@@ -4804,37 +4764,6 @@ function updateDetailMapToggle() {
     window.setTimeout(() => {
       detailMapRuntime?.resize();
     }, 30);
-  }
-}
-
-async function loadHistory() {
-  const { requestId, controller } = historyRequestGuard.begin();
-
-  try {
-    const payload = await getBrowserApiClient().getRiverHistory(slug, {
-      days: 7,
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-    if (!historyRequestGuard.isCurrent(requestId)) {
-      return;
-    }
-    writeCachedPayload(historyCacheKey, payload);
-    renderHistory(payload?.result ?? null);
-  } catch (error) {
-    if (isAbortError(error)) {
-      return;
-    }
-
-    if (!historyRequestGuard.isCurrent(requestId)) {
-      return;
-    }
-    console.error('Failed to load river history.', error);
-    if (!readCachedPayload(historyCacheKey)) {
-      renderHistory(null);
-    }
-  } finally {
-    historyRequestGuard.finish(controller);
   }
 }
 
@@ -4970,7 +4899,7 @@ async function loadDetail({ silent = false } = {}) {
     setFieldGroupHidden('weather-rain', true);
     renderHourlyWeather(null);
     renderWeatherDayStrips(null);
-    renderHistory(null);
+    resetHistoryPanel();
     if (detailStatusBanner instanceof HTMLElement) {
       renderDetailBanner({
         liveData: {

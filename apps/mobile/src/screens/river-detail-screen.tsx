@@ -9,11 +9,10 @@ import { validateRouteReport } from '../lib/route-report-validation';
 import { submissionFailureMessage } from '../lib/submission-results';
 import { AccessPointSelector } from '../components/access-point-selector';
 import { routeDecisionPresentation } from '../lib/map-decision';
-import { currentWeatherView, weatherHourLabel } from '../lib/weather-view';
-import { AppButton } from '../components/app-button';
+import { HourlyWeatherStrip, WeatherDecisionCard, WinterWeatherCard } from '../components/river-weather-cards';
+import { currentWeatherView } from '../lib/weather-view';
 import { AlertPreferencesNotice } from '../components/alert-preferences-notice';
 import {
-  buildHourlyWeatherTimingViewModel,
   buildRiverDetailLogisticsViewModel,
   buildRiverReadinessViewModel,
   buildRouteSafetyViewModel,
@@ -27,8 +26,6 @@ import {
   type ApprovedTripReport,
   type DecisionChecklistItem,
   type DecisionReadinessStatus,
-  type HourlyWeatherRisk,
-  type HourlyWeatherTimingViewModel,
   type RiverAccessPoint,
   type RiverRouteAccessPoint,
   type RiverAlertThreshold,
@@ -55,7 +52,6 @@ import {
   Text,
   TextInput,
   useWindowDimensions,
-  ViewStyle,
   View,
 } from 'react-native';
 import {
@@ -919,12 +915,7 @@ export default function RiverDetailScreen() {
                     detail={normalizeApiText(effectiveLiveData.weather.detail)}
                     tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Weather window'), styles)}
                   />
-                  {detail.winter && !weatherView.reference ? <View style={styles.weatherDecisionPanel}>
-                    <Text style={styles.weatherDecisionTitle}>{detail.winter.reason}</Text>
-                    {detail.winter.source && !detail.winter.source.startsWith('https://') ? <Text style={styles.weatherDecisionText}>{detail.winter.source}</Text> : null}
-                    {detail.winter.evidenceAt ? <Text style={styles.weatherDecisionText}>Observed {new Date(detail.winter.evidenceAt).toLocaleString()}</Text> : null}
-                    {detail.winter.source?.startsWith('https://') ? <AppButton label="View source report" variant="secondary" onPress={() => void openExternalUrl(detail.winter!.source!)} /> : null}
-                  </View> : <WeatherDecisionCard view={weatherView} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />}
+                  {detail.winter && !weatherView.reference ? <WinterWeatherCard winter={detail.winter} /> : <WeatherDecisionCard view={weatherView} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />}
                 </View>
                 <GaugeSourceActions detail={detail} />
               </SectionCard>
@@ -1984,113 +1975,6 @@ function OutlookRows({ outlooks, isStale }: { outlooks: RiverOutlook[]; isStale:
   );
 }
 
-function HourlyWeatherStrip({ view }: { view: ReturnType<typeof currentWeatherView> }) {
-  const styles = useThemedStyles(createStyles);
-  const { fontScale } = useWindowDimensions();
-  const [expandedTime, setExpandedTime] = useState<string | null>(null);
-  const points = (view.weather?.todayHourly ?? []).slice(0, 10);
-  const expanded = points.find(point => point.time === expandedTime);
-
-  if (points.length === 0) {
-    return <Text style={styles.emptyText}>Hourly weather is unavailable right now.</Text>;
-  }
-
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.weatherStrip}>
-        {points.map((point, index) => (
-          <View key={`${point.time}-${index}`} style={[
-            styles.weatherCard,
-            { width: 148 * Math.max(1, fontScale) },
-            index === 0 && !view.reference ? styles.weatherCardCurrent : null,
-          ]}>
-            <Text style={styles.weatherHour}>{weatherHourLabel(point.time, view.reference, view.now)}</Text>
-            <Text style={styles.weatherTemp}>{formatTemperature(point.temperatureF, '--')}</Text>
-            <Text style={styles.weatherCondition} accessibilityLabel={normalizeApiText(point.conditionLabel || 'Mixed')} textBreakStrategy="simple">
-              {compactWeatherDescription(point.conditionLabel || 'Mixed')}
-            </Text>
-            <Text style={styles.weatherMeta}>
-              {typeof point.precipProbability === 'number' && Number.isFinite(point.precipProbability) ? `${formatPercent(point.precipProbability)} rain` : 'Rain chance unavailable'}
-            </Text>
-            <Text style={styles.weatherMeta}>
-              {typeof point.windMph === 'number' && Number.isFinite(point.windMph) ? `${Math.round(point.windMph)} mph wind` : 'Wind unavailable'}
-            </Text>
-            <AppButton label={expandedTime === point.time ? 'Hide details' : 'Details'} variant="secondary" expanded={expandedTime === point.time} style={{ minHeight: 48 }}
-              accessibilityLabel={`${expandedTime === point.time ? 'Hide' : 'Show'} full forecast for ${weatherHourLabel(point.time, view.reference, view.now)}`}
-              onPress={() => setExpandedTime(current => current === point.time ? null : point.time)} />
-          </View>
-        ))}
-      </ScrollView>
-      {expanded ? <Text style={styles.aboutRouteText} accessibilityLiveRegion="polite">
-        {weatherHourLabel(expanded.time, view.reference, view.now)}: {normalizeApiText(expanded.conditionLabel || 'Mixed')}
-      </Text> : null}
-    </View>
-  );
-}
-
-function compactWeatherDescription(value: string) {
-  const text = normalizeApiText(value).toLowerCase()
-    .replace(/\bthunderstorms\b/g, 'storms')
-    .replace(/\band\b/g, '+');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function WeatherDecisionCard({ view, refreshing, onRefresh }: { view: ReturnType<typeof currentWeatherView>; refreshing: boolean; onRefresh: () => void }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  const model = buildHourlyWeatherTimingViewModel(view.weather);
-
-  if (!model) {
-    return <View style={styles.weatherDecisionPanel}>
-      <Text style={styles.weatherDecisionTitle}>Hourly forecast unavailable</Text>
-      <Text style={styles.weatherDecisionText}>This update has no hourly forecast to help time your trip.</Text>
-      <AppButton label="Refresh weather" variant="secondary" busy={refreshing} busyLabel="Refreshing weather…" onPress={onRefresh} />
-    </View>;
-  }
-
-  const badge = mobileWeatherDecisionBadge(model, styles);
-
-  return (
-    <View style={styles.weatherDecisionPanel}>
-      <View style={styles.weatherDecisionHeader}>
-        <View style={styles.weatherDecisionTitleWrap}>
-          <Text style={styles.weatherDecisionKicker}>{view.reference ? 'Weather reference' : 'Paddle window'}</Text>
-          <Text style={styles.weatherDecisionTitle}>{view.reference ? 'Current paddle window unavailable' : model.title}</Text>
-        </View>
-        <View style={[styles.weatherDecisionBadge, view.reference ? { backgroundColor: colors.textMuted } : badge.style]}>
-          <MaterialCommunityIcons name={view.reference ? 'history' : badge.icon} color={colors.onAccent} size={15} />
-          <Text style={styles.weatherDecisionBadgeText}>{view.reference ? 'Reference' : model.badgeLabel}</Text>
-        </View>
-      </View>
-      <Text style={styles.weatherDecisionText}>{view.reference ? 'These weather values do not establish a current launch window. Refresh the forecast before timing your trip.' : model.summary}</Text>
-      {view.reference ? <AppButton label="Refresh weather" variant="secondary" busy={refreshing} busyLabel="Refreshing weather…" onPress={onRefresh} /> : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weatherTimeline}>
-        {model.points.map((point, index) => {
-          const risk = point.risk;
-          const riskVisual = mobileHourlyWeatherRiskVisual(risk, colors);
-          return (
-            <View
-              key={`${point.time}-${index}`}
-              style={[
-                styles.weatherTimelineCell,
-                view.reference ? { width: 112 } : null,
-                !view.reference && index === 0 ? styles.weatherTimelineCellCurrent : null,
-                !view.reference && risk.level === 'watch' ? styles.weatherTimelineCellWatch : null,
-                !view.reference && risk.level === 'skip' ? styles.weatherTimelineCellSkip : null,
-              ]}
-            >
-              <Text style={styles.weatherTimelineHour}>{weatherHourLabel(point.time, view.reference, view.now)}</Text>
-              <MaterialCommunityIcons name={riskVisual.icon} color={view.reference ? colors.textMuted : riskVisual.color} size={18} />
-              <Text style={styles.weatherTimelineRain}>{formatPercent(point.precipProbability, 'Rain chance unavailable')}</Text>
-              <Text style={styles.weatherTimelineWind}>{typeof point.windMph === 'number' && Number.isFinite(point.windMph) ? `${Math.round(point.windMph)} mph` : 'Wind unavailable'}</Text>
-            </View>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
-
 function PlanningStatusCard({ detail, referenceWeather }: { detail: RiverDetailApiResult; referenceWeather: boolean }) {
   const styles = useThemedStyles(createStyles);
   const weather = detail.weather;
@@ -2612,47 +2496,6 @@ function trendSubvalue(detail: RiverDetailApiResult) {
   }
 
   return '24h change unavailable';
-}
-
-function mobileWeatherDecisionBadge(model: HourlyWeatherTimingViewModel, styles: ReturnType<typeof createStyles>): {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  style: ViewStyle;
-} {
-  if (model.tone === 'open') {
-    return { icon: 'check-circle', style: styles.weatherDecisionBadgeGood };
-  }
-  if (model.badgeKind === 'storm') {
-    return { icon: 'weather-lightning', style: model.tone === 'watch' ? styles.weatherDecisionBadgeWatch : styles.weatherDecisionBadgeSkip };
-  }
-  if (model.badgeKind === 'clock') {
-    return { icon: 'clock-outline', style: styles.weatherDecisionBadgeWatch };
-  }
-  return { icon: 'alert-circle', style: styles.weatherDecisionBadgeSkip };
-}
-
-function mobileHourlyWeatherRiskVisual(risk: HourlyWeatherRisk, colors: AppColors): {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  color: string;
-} {
-  if (risk.kind === 'unknown') {
-    return { icon: 'help-circle-outline', color: colors.textMuted };
-  }
-  if (risk.kind === 'storm') {
-    return { icon: 'weather-lightning', color: colors.noGo };
-  }
-  if (risk.kind === 'rain') {
-    return {
-      icon: risk.level === 'skip' ? 'weather-pouring' : 'weather-rainy',
-      color: risk.level === 'skip' ? colors.noGo : colors.fair,
-    };
-  }
-  if (risk.kind === 'wind') {
-    return {
-      icon: 'weather-windy',
-      color: risk.level === 'skip' ? colors.noGo : colors.fair,
-    };
-  }
-  return { icon: 'weather-partly-cloudy', color: colors.accent };
 }
 
 function formatShortTime(value: string) {
@@ -4118,147 +3961,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.textMuted,
     fontSize: 11,
     lineHeight: 15,
-  },
-  weatherStrip: {
-    gap: spacing.sm,
-    paddingRight: spacing.sm,
-  },
-  weatherCard: {
-    width: 148,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: 5,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  weatherCardCurrent: {
-    backgroundColor: colors.accentSoft,
-    borderColor: colors.accentBorder,
-  },
-  weatherHour: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  weatherTemp: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  weatherCondition: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-    minHeight: 36,
-  },
-  weatherMeta: {
-    color: colors.textMuted,
-    fontSize: 12,
-  },
-  weatherDecisionPanel: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceStrong,
-    padding: spacing.md,
-    gap: spacing.md,
-  },
-  weatherDecisionHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  weatherDecisionTitleWrap: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  weatherDecisionKicker: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  weatherDecisionTitle: {
-    color: colors.text,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '900',
-  },
-  weatherDecisionText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  weatherDecisionBadge: {
-    minHeight: 30,
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  weatherDecisionBadgeGood: {
-    backgroundColor: colors.strong,
-  },
-  weatherDecisionBadgeWatch: {
-    backgroundColor: colors.fair,
-  },
-  weatherDecisionBadgeSkip: {
-    backgroundColor: colors.noGo,
-  },
-  weatherDecisionBadgeText: {
-    color: colors.onAccent,
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  weatherTimeline: {
-    gap: spacing.sm,
-    paddingRight: spacing.sm,
-  },
-  weatherTimelineCell: {
-    width: 72,
-    minHeight: 92,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: spacing.sm,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 4,
-  },
-  weatherTimelineCellCurrent: {
-    borderColor: colors.accentBorder,
-    backgroundColor: colors.accentSoft,
-  },
-  weatherTimelineCellWatch: {
-    borderColor: 'rgba(138, 106, 42, 0.46)',
-    backgroundColor: colors.fairSoft,
-  },
-  weatherTimelineCellSkip: {
-    borderColor: 'rgba(140, 74, 54, 0.5)',
-    backgroundColor: colors.noGoSoft,
-  },
-  weatherTimelineHour: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  weatherTimelineRain: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  weatherTimelineWind: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
   },
   gaugeChartWrap: {
     gap: spacing.md,

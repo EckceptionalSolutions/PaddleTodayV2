@@ -12,7 +12,7 @@ import { WebReady } from '../components/web-ready';
 import { prepareAccountLocalData, requestAccountBackup } from '../lib/account-backup';
 import { clearGuestImportConsent, grantGuestImportConsent } from '../lib/account-local-state';
 import { PENDING_EMAIL, PENDING_EMAIL_ACTION, PENDING_EMAIL_RETURN_TO } from '../lib/auth-secure-store-keys';
-import { emailLinkDomainOption } from '../lib/email-link-domain';
+import { emailLinkSettings } from '../lib/email-link-domain';
 import { incomingEmailLink } from '../lib/incoming-email-link';
 import { appleSignInCredential, googleSignInCredential, nativeSignInMethods } from '../lib/native-sign-in';
 import { completeWelcome, consumePendingLaunchTarget } from '../lib/onboarding';
@@ -197,12 +197,7 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
       await SecureStore.setItemAsync(PENDING_EMAIL, normalized);
       await SecureStore.setItemAsync(PENDING_EMAIL_ACTION, 'sign-in');
       await SecureStore.setItemAsync(PENDING_EMAIL_RETURN_TO, returnTo);
-      await sendSignInLinkToEmail(auth(), normalized, {
-        url: 'https://paddletoday.com/auth/callback?returnTo=' + encodeURIComponent(returnTo), handleCodeInApp: true,
-        ...emailLinkDomainOption(LINK_DOMAIN),
-        iOS: { bundleId: 'com.paddletoday.mobile' },
-        android: { packageName: 'com.paddletoday.mobile', installApp: false, minimumVersion: '1' },
-      });
+      await sendSignInLinkToEmail(auth(), normalized, emailLinkSettings(LINK_DOMAIN, returnTo));
       setSentEmail(normalized);
       setMessage('Check ' + normalized + ' for your sign-in link. Open it on this device to finish.');
     } catch {
