@@ -129,6 +129,15 @@ async function read(storage: OfflineStorage, target: TripDraftTarget) {
 export function loadOfflineTrip(storage: OfflineStorage, target: TripDraftTarget) {
   return queued(storage, target, () => read(storage, target));
 }
+export function loadOfflineTripForDisplay(storage: OfflineStorage, target: TripDraftTarget) {
+  return queued(storage, target, async () => {
+    const head = await readHead(storage, target);
+    if (!head) return null;
+    const packet = await readRevision(storage, target, head.revision);
+    const bytes = validSummary(head.summary, target) ? head.summary.bytes : offlineTripBytes(packet);
+    return { packet, bytes };
+  });
+}
 export async function listOfflineTrips(storage: OfflineStorage) {
   const allKeys = new Set(await storage.getAllKeys());
   const keys = [...allKeys].filter(key => key.startsWith(headPrefix));
@@ -158,7 +167,7 @@ export function offlineTripBytes(packet: OfflineTrip) {
   return serializedBytes(JSON.stringify(packet));
 }
 function serializedBytes(value: string) {
-  return encodeURIComponent(value).replace(/%[A-F\d]{2}/g, 'x').length;
+  return new TextEncoder().encode(value).byteLength;
 }
 export function removeOfflineTrip(storage: OfflineStorage, target: TripDraftTarget) {
   return queued(storage, target, async () => {

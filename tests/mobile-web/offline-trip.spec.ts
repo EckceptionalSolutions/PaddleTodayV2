@@ -54,6 +54,13 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await expect(offline.getByText('Your selected segment', { exact: true })).toBeVisible();
   await expect(offline.getByText('Distance: 15.2 miles', { exact: true })).toBeVisible();
   await expect(offline.getByText('Reference route geometry', { exact: true })).toBeVisible();
+  const segmentOutline = offline.getByRole('img', { name: /^Selected segment outline/ });
+  await expect(segmentOutline.locator('path')).toHaveAttribute('d', /^M.+L/);
+  await offline.getByRole('button', { name: 'Show full route outline' }).click();
+  const fullOutline = offline.getByRole('img', { name: /^Saved full route outline/ });
+  await expect(fullOutline.locator('path')).toHaveAttribute('d', /^M.+L/);
+  await offline.getByRole('button', { name: 'Hide full route outline' }).click();
+  await expect(fullOutline).toHaveCount(0);
   await offline.getByRole('button', { name: 'Close offline trip', exact: true }).click();
   await page.getByRole('button', { name: /Remove offline trip for Rice Creek:/ }).click();
   await page.getByRole('button', { name: 'Remove offline copy', exact: true }).click();

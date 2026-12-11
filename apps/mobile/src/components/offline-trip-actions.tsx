@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RiverAccessPoint, RiverDetailApiResult } from '@paddletoday/api-contract';
 import { apiClient } from '../api/client';
-import { downloadOfflineTrip, listOfflineTrips, loadOfflineTrip, mappedAccess, offlineTripBytes, offlineTripSummary, type OfflineTripSummary, offlineTripId, removeOfflineTrip, retryOfflineGeometry, updateOfflineTripDraft, type OfflineTrip } from '../lib/offline-trips';
+import { downloadOfflineTrip, listOfflineTrips, loadOfflineTrip, loadOfflineTripForDisplay, mappedAccess, offlineTripBytes, offlineTripSummary, type OfflineTripSummary, offlineTripId, removeOfflineTrip, retryOfflineGeometry, updateOfflineTripDraft, type OfflineTrip } from '../lib/offline-trips';
 import { listTripDrafts, type TripDraft, type TripDraftRecord, type TripDraftTarget } from '../lib/trip-drafts';
 import { compareOfflineTripDraft, compareOfflineTripDraftValues, offlineTripDraftFreshnessLabel, type OfflineTripDraftFreshness } from '../lib/offline-trip-freshness';
 import { spacing, typography, type AppColors } from '../theme/tokens';
@@ -82,7 +82,7 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
   packet: OfflineTrip | OfflineTripSummary; freshness?: OfflineTripDraftFreshness; draft?: TripDraft; disabled?: boolean; onRemoved: () => void; onUpdated: (packet: OfflineTrip) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const [openedPacket, setOpenedPacket] = useState<OfflineTrip | null>(null), [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [openedPacket, setOpenedPacket] = useState<{ packet: OfflineTrip; bytes: number } | null>(null), [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const request = useRef<AbortController | null>(null), mounted = useRef(true), removing = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); }; }, []);
   async function remove() {
@@ -111,11 +111,11 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
   }
   const bytes = useMemo(() => 'bytes' in packet ? packet.bytes : offlineTripBytes(packet), [packet]);
   async function openTrip() {
-    if ('geometry' in packet) { setOpenedPacket(packet); return; }
+    if ('geometry' in packet) { setOpenedPacket({ packet, bytes }); return; }
     setBusy(true);
     setMessage('');
     try {
-      const loaded = await loadOfflineTrip(AsyncStorage, packet.target);
+      const loaded = await loadOfflineTripForDisplay(AsyncStorage, packet.target);
       if (!loaded) throw new Error('Offline trip is no longer saved.');
       if (mounted.current) setOpenedPacket(loaded);
     } catch (error) { if (mounted.current) setMessage(errorMessage(error)); }
@@ -138,7 +138,7 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
       <AppButton label="Keep offline copy" variant="secondary" disabled={disabled || busy} onPress={() => setConfirm(false)} />
     </View> : <AppButton label="Remove offline trip" accessibilityLabel={`Remove offline trip for ${label}`} variant="secondary" disabled={disabled || busy} onPress={() => setConfirm(true)} />}
     {message ? <Text accessibilityLiveRegion="polite" style={styles.body}>{message}</Text> : null}
-    {openedPacket ? <OfflineTripView packet={openedPacket} freshness={freshness} onClose={() => setOpenedPacket(null)} /> : null}
+    {openedPacket ? <OfflineTripView packet={openedPacket.packet} bytes={openedPacket.bytes} freshness={freshness} onClose={() => setOpenedPacket(null)} /> : null}
   </View>;
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RiverDetailApiResult, RiverGeometryResponse } from '@paddletoday/api-contract';
-import { downloadOfflineTrip, listOfflineTrips, loadOfflineTrip, removeOfflineTrip, retryOfflineGeometry, updateOfflineTripDraft } from './offline-trips';
+import { downloadOfflineTrip, listOfflineTrips, loadOfflineTrip, loadOfflineTripForDisplay, removeOfflineTrip, retryOfflineGeometry, updateOfflineTripDraft } from './offline-trips';
 import { buildOfflineTripSegment, selectedSegmentDistance } from './offline-trip-segment';
 import { compareOfflineTripDraft } from './offline-trip-freshness';
 import type { TripDraft } from './trip-drafts';
@@ -47,6 +47,21 @@ describe('offline trip packets', () => {
     expect(segment.geometry).toBeNull();
     const withoutMileage = { ...detail, river: { ...detail.river, accessPoints: detail.river.accessPoints!.map(point => ({ ...point, mileFromStart: Number.NaN })) } } as unknown as RiverDetailApiResult;
     expect(selectedSegmentDistance(withoutMileage.river.accessPoints, withoutMileage.river.accessPoints![0], withoutMileage.river.accessPoints![1], withoutMileage.river.distanceLabel)).toBeNull();
+  });
+
+  it('opens the current revision with its exact UTF-8 size, including legacy heads', async () => {
+    const storage = memory();
+    const input = { detail, putIn: detail.river.accessPoints![0], takeOut: detail.river.accessPoints![1], draft };
+    const first = await downloadOfflineTrip(storage, input, async () => geometry, signal());
+    const latest = await updateOfflineTripDraft(storage, first.target, { ...draft, note: 'Caf\u00e9, \u6cb3, \u{1f6f6}' }, signal());
+    const expected = { packet: latest, bytes: new TextEncoder().encode(JSON.stringify(latest)).length };
+    expect(await loadOfflineTripForDisplay(storage, first.target)).toEqual(expected);
+    const headKey = [...storage.values.keys()].find(key => key.startsWith('paddletoday:offline-trip:v1:'))!;
+    const { revision } = JSON.parse(storage.values.get(headKey)!);
+    storage.values.set(headKey, JSON.stringify({ revision }));
+    expect(await loadOfflineTripForDisplay(storage, first.target)).toEqual(expected);
+    storage.values.delete(revision);
+    await expect(loadOfflineTripForDisplay(storage, first.target)).rejects.toThrow();
   });
 
   it('commits a complete reference packet and reopens it from storage', async () => {
