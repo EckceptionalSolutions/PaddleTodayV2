@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ values: new Map<string, string>(), permission: vi.fn(), request: vi.fn(), registered: vi.fn(), start: vi.fn(), stop: vi.fn() }));
+const mocks = vi.hoisted(() => ({ values: new Map<string, string>(), defineTask: vi.fn(), permission: vi.fn(), request: vi.fn(), registered: vi.fn(), start: vi.fn(), stop: vi.fn() }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
   getItem: async (key: string) => mocks.values.get(key) ?? null,
   setItem: async (key: string, value: string) => { mocks.values.set(key, value); },
@@ -8,7 +8,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
 } }));
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'test-recording' }));
-vi.mock('expo-task-manager', () => ({ defineTask: vi.fn(), isAvailableAsync: async () => true }));
+vi.mock('expo-task-manager', () => ({ defineTask: mocks.defineTask, isAvailableAsync: async () => true }));
 vi.mock('expo-location', () => ({
   Accuracy: { High: 4 }, ActivityType: { Fitness: 3 },
   getForegroundPermissionsAsync: mocks.permission, requestForegroundPermissionsAsync: mocks.request,
@@ -77,4 +77,24 @@ describe('recording recovery', () => {
     expect((await tracking.readPaddleTrackingSession())?.status).toBe('paused');
     expect(mocks.start).toHaveBeenCalledOnce();
   });
+});
+
+it('compacts at the same accepted point across a multi-location delivery and a restored session', async () => {
+  const tracking = await import('./paddle-tracking');
+  const original = await tracking.startPaddleTracking(route, null, 'alice');
+  const first = original.lastPoint!;
+  const segments = Array.from({ length: 100 }, () => Array.from({ length: 60 }, (_, i) => ({ ...first, timestamp: first.timestamp - 59 + i })));
+  mocks.values.set(tracking.PADDLE_TRACK_STORAGE_KEY, JSON.stringify({ ...original, segments }));
+  const deliver = mocks.defineTask.mock.calls[0][1];
+  const locations = Array.from({ length: 3 }, (_, i) => ({
+    coords: { latitude: first.latitude + (i + 1) * 0.0001, longitude: first.longitude, accuracy: 5 },
+    timestamp: first.timestamp + (i + 1) * 10_000,
+  }));
+  await deliver({ data: { locations: [locations[2], locations[0], locations[1]] } });
+  const saved = (await tracking.readPaddleTrackingSession())!;
+  const compact = (points: typeof segments[number]) => points.filter((_, i) => i === 0 || i === points.length - 1 || i % 2 === 0);
+  const point = (location: typeof locations[number]) => ({ latitude: location.coords.latitude, longitude: location.coords.longitude, timestamp: location.timestamp });
+  expect(saved.segments.slice(0, -1)).toEqual(segments.slice(0, -1).map(compact));
+  expect(saved.segments.at(-1)).toEqual([...compact([...segments[99], point(locations[0])]), ...locations.slice(1).map(point)]);
+  expect(saved.lastPoint).toEqual(point(locations[2]));
 });
