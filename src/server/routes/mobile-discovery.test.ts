@@ -63,6 +63,21 @@ describe('mobile discovery endpoints', () => {
     expect(changed.forecastCatalog.rivers).toHaveLength(2);
     expect((await request('/api/mobile/weekend.json')).payload.forecastCatalog).toBeUndefined();
   });
+  it('keeps the four nearest qualifying alternatives in stable forecast order using forecast coordinates', async () => {
+    const routes = rivers.listRivers().filter(route => route.scoreEligibility !== 'planning' && Math.abs(route.latitude) < 70).slice(0, 8);
+    const distances = [12, 5, 4, 4, 2, 1, 0, 8];
+    const rows = routes.map((river, index) => ({
+      river: { ...river, latitude: 80 - distances[index], longitude: 0 },
+      weekend: { rating: index === 6 ? 'Fair' : 'Good' },
+    }));
+    const stored = vi.spyOn(snapshots, 'getStoredWeekendSummarySnapshot');
+    stored.mockResolvedValue({ rivers: rows } as Awaited<ReturnType<typeof stored>>);
+    const { payload } = await request('/api/mobile/weekend.json?latitude=80&longitude=0&radiusMiles=1&forecastCatalog=include');
+    expect(payload.scope.totalRoutes).toBe(8);
+    expect(payload.rivers).toEqual([]);
+    expect(payload.alternatives.map((row: { slug: string }) => row.slug)).toEqual([5, 4, 2, 3].map(i => routes[i].slug));
+    expect(payload.forecastCatalog.rivers).toHaveLength(4);
+  });
   it('returns an unavailable response when both snapshots and live source evaluation fail', async () => {
     vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
     vi.spyOn(snapshots, 'getStoredWeekendSummarySnapshot').mockResolvedValue(null);
@@ -104,6 +119,18 @@ describe('mobile discovery endpoints', () => {
     const { payload: selected } = await request('/api/mobile/catalog.json?slugs=' + route.slug);
     expect(index.catalogRevision).toBe(selected.catalogRevision);
     expect(entry.group).toBe(selected.rivers[0].riverId || route.slug);
+  });
+  it('retains catalog order for explicit route scopes with duplicates and unknown slugs', async () => {
+    vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
+    vi.spyOn(rivers, 'getAllRiverScores').mockResolvedValue([]);
+    const [a, b] = rivers.listRivers();
+    const query = '?slugs=' + [b.slug, 'unknown-slug', a.slug, b.slug].join(',');
+    for (const kind of ['catalog', 'explore', 'summary']) {
+      const { payload } = await request('/api/mobile/' + kind + '.json' + query);
+      expect(payload.rivers.map((row: { slug: string }) => row.slug)).toEqual([a.slug, b.slug]);
+      expect(payload.scope.returnedRoutes).toBe(2);
+      expect(payload.scope.totalRoutes).toBe(rivers.listRivers().length);
+    }
   });
   it('returns no metadata for an empty saved-route selection', async () => {
     const { payload } = await request('/api/mobile/catalog.json?slugs=');
