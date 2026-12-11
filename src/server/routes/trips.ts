@@ -86,7 +86,7 @@ export async function handleTrips(request: IncomingMessage, response: ServerResp
       }
       const photoId = path[4];
       if (path.length === 5 && path[3] === 'photos' && isTripId(photoId)) {
-        if (request.method === 'GET') return sendBinary(response, 200, await store.readPhoto(user.uid, id, photoId), 'image/jpeg', 'no-store', includeBody);
+        if (request.method === 'GET') return sendBinary(response, 200, await store.readPhoto(user.uid, id, photoId, url.searchParams.get('size') === 'thumbnail' ? 'thumbnail' : undefined), 'image/jpeg', 'no-store', includeBody);
         if (request.method === 'DELETE') { await store.removePhoto(user.uid, id, photoId); return send(200, { removed: true }); }
         if (request.method === 'POST') {
           if (!allowed('photo:' + user.uid, 20)) return send(429, { error: 'upload_rate_limited' });

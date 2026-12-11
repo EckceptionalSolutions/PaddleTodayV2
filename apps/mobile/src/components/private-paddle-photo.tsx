@@ -5,7 +5,7 @@ import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 
-export function PrivatePaddlePhoto({ repo, logId, id, height = 220 }: { repo: NonNullable<ReturnType<typeof tripSession>>; logId: string; id: string; height?: number }) {
+export function PrivatePaddlePhoto({ repo, logId, id, height = 220, thumbnail = false }: { repo: NonNullable<ReturnType<typeof tripSession>>; logId: string; id: string; height?: number; thumbnail?: boolean }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const [photo, setPhoto] = useState<{ repo: typeof repo; logId: string; id: string; uri?: string; error?: boolean } | null>(null);
@@ -13,11 +13,11 @@ export function PrivatePaddlePhoto({ repo, logId, id, height = 220 }: { repo: No
   useEffect(() => {
     let active = true;
     setPhoto(null);
-    void repo.client.photo(logId, id).then(blob => new Promise<string>((resolve, reject) => {
+    void repo.client.photo(logId, id, thumbnail ? 'thumbnail' : undefined).then(blob => new Promise<string>((resolve, reject) => {
       const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(blob);
     })).then(uri => { if (active) setPhoto({ repo, logId, id, uri }); }).catch(() => { if (active) setPhoto({ repo, logId, id, error: true }); });
     return () => { active = false; };
-  }, [repo, logId, id, attempt]);
+  }, [repo, logId, id, attempt, thumbnail]);
   const current = photo?.repo === repo && photo.logId === logId && photo.id === id ? photo : null;
   return current?.uri ? <Image source={{ uri: current.uri }} style={[styles.image, { height }]} accessibilityLabel="Photo from your paddle" onError={() => setPhoto({ repo, logId, id, error: true })} /> : <View style={[styles.placeholder, { minHeight: height }]}>
     {current?.error ? <><Text style={styles.copy}>This private photo couldn’t load. Try again when connected.</Text><AppButton label="Retry photo" variant="secondary" onPress={() => setAttempt(value => value + 1)} /></> : <><ActivityIndicator color={colors.accent} /><Text style={styles.copy}>Loading your photo…</Text></>}
