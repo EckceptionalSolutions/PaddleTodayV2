@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accessCoordinate,
   coverageCenter,
   distanceToSegmentSquared,
   endpointSnappedRiverGeometry,
@@ -10,6 +11,13 @@ import {
 } from './index';
 
 describe('shared geo primitives', () => {
+  it('returns only the two finite access coordinates, including zero', () => {
+    expect(accessCoordinate({ latitude: 0, longitude: 0, label: 'Landing' })).toEqual({ latitude: 0, longitude: 0 });
+    for (const invalid of [null, undefined, {}, { latitude: 1 }, { latitude: NaN, longitude: 0 }, { latitude: 0, longitude: Infinity }]) {
+      expect(accessCoordinate(invalid)).toBeNull();
+    }
+  });
+
   it('projects onto a segment and clamps points beyond either endpoint', () => {
     const start = { x: 0, y: 0 };
     const end = { x: 4, y: 0 };

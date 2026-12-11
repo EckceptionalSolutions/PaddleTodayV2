@@ -6,7 +6,7 @@ import { parseContainerSas, putJsonBlob } from '../../lib/blob-storage';
 import { sendFeedbackNotificationEmail } from '../../lib/feedback-email';
 import type { ApiRequest } from '../http';
 import { clean, readJsonBody, sendRequestBodyErrorResponse, sendJson } from '../http';
-import { consumeRateLimit, getIp, rateLimitHeaders } from '../rate-limit';
+import { consumeRateLimit, getIp, sendRateLimitResponse } from '../rate-limit';
 
 const FEEDBACK_CATEGORIES = new Set<AppFeedbackCategory>([
   'route_coverage',
@@ -26,18 +26,7 @@ export async function handleAppFeedback(
   const ip = getIp(request);
   const rateLimit = consumeRateLimit('feedback', ip);
   if (rateLimit.limited) {
-    return sendJson(
-      response,
-      429,
-      {
-        requestId,
-        error: 'too_many_requests',
-        message: 'Too many requests. Please try again later.',
-      },
-      includeBody,
-      'no-store',
-      rateLimitHeaders(rateLimit)
-    );
+    return sendRateLimitResponse(response, requestId, includeBody, rateLimit);
   }
 
   try {

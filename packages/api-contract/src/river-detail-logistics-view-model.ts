@@ -1,3 +1,4 @@
+import { normalizeApiText } from './normalize-api-text';
 import type { RiverRouteLogistics } from './index';
 
 const DEFAULT_ACCESS_CAVEAT = 'Check parking, launch, and access rules on the ground.';
@@ -14,7 +15,7 @@ export interface RiverDetailLogisticsViewModel {
 }
 
 function shuttleStatus(value: string | undefined) {
-  const shuttle = normalizeLogisticsText(value);
+  const shuttle = normalizeApiText(value);
   if (!shuttle) return 'unknown';
   if (!/^no\s+(?:(?:vehicle|car|road)\s+)?shuttle\s+(?:is\s+)?(?:required|needed|necessary)\b/i.test(shuttle)) return 'arrange';
   return /\b(?:if|unless|when|provided|assuming)\b/i.test(shuttle.split(/[.!?]/, 1)[0]) ? 'unknown' : 'unnecessary';
@@ -27,11 +28,11 @@ export function hasDocumentedShuttleFreeReturn(value: string | undefined) {
 export function buildRiverDetailLogisticsViewModel(
   logistics: RiverRouteLogistics | null | undefined,
 ): RiverDetailLogisticsViewModel {
-  const shuttle = normalizeLogisticsText(logistics?.shuttle);
-  const permits = normalizeLogisticsText(logistics?.permits);
-  const camping = normalizeLogisticsText(logistics?.camping);
+  const shuttle = normalizeApiText(logistics?.shuttle);
+  const permits = normalizeApiText(logistics?.permits);
+  const camping = normalizeApiText(logistics?.camping);
   const accessCaveats = (logistics?.accessCaveats ?? [])
-    .map(normalizeLogisticsText)
+    .map(normalizeApiText)
     .filter(Boolean);
   const primaryAccessCaveat = accessCaveats[0] || DEFAULT_ACCESS_CAVEAT;
   const status = shuttleStatus(shuttle);
@@ -55,7 +56,7 @@ export function buildRiverDetailLogisticsViewModel(
 }
 
 export function compactLogisticsValue(value: string | null | undefined): string {
-  const normalized = normalizeLogisticsText(value);
+  const normalized = normalizeApiText(value);
   if (!normalized) {
     return 'Not tracked';
   }
@@ -69,19 +70,4 @@ export function compactLogisticsValue(value: string | null | undefined): string 
     return normalized;
   }
   return 'Details below';
-}
-
-function normalizeLogisticsText(value: string | null | undefined): string {
-  return (value ?? '')
-    .replace(/â€¢/g, ' - ')
-    .replace(/�+/g, ' - ')
-    .replace(/Â·/g, ' - ')
-    .replace(/·/g, ' - ')
-    .replace(/â€¦/g, '...')
-    .replace(/…/g, '...')
-    .replace(/Â°F/g, '°F')
-    .replace(/Â/g, '')
-    .replace(/\s+-\s+-\s+/g, ' - ')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
 }

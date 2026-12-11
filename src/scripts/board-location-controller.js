@@ -231,7 +231,61 @@ export function createBoardLocationController({
     }
   }
 
+  function bindLocationControls({
+    locationUseButtons, locationClearButton, locationEditTrigger, locationForm,
+    requestUserLocation, cancelUserLocationRequest, toggleEditing,
+  }) {
+    for (const button of locationUseButtons) {
+      if (!(button instanceof HTMLButtonElement) || button.dataset.locationBound === 'true') {
+        continue;
+      }
+      button.dataset.locationBound = 'true';
+      button.addEventListener('click', () => {
+        requestUserLocation();
+      });
+    }
+
+    if (locationClearButton instanceof HTMLButtonElement) {
+      locationClearButton.addEventListener('click', () => {
+        cancelUserLocationRequest();
+        clearUserLocation();
+      });
+    }
+
+    if (locationEditTrigger instanceof HTMLButtonElement) {
+      locationEditTrigger.addEventListener('click', () => {
+        if (getLocationState() === 'pending') {
+          return;
+        }
+
+        const locationReady = Boolean(getUserLocation() && getLocationState() === 'ready');
+        if (!locationReady) {
+          locationInput?.focus();
+          return;
+        }
+
+        const editing = toggleEditing();
+        updateLocationStatus();
+
+        if (editing) {
+          locationInput?.focus();
+          locationInput?.select();
+        }
+      });
+    }
+
+    if (locationForm instanceof HTMLFormElement) {
+      locationForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const query = locationInput instanceof HTMLInputElement ? locationInput.value.trim() : '';
+        cancelUserLocationRequest();
+        await submitManualLocation(query);
+      });
+    }
+  }
+
   return {
+    bindLocationControls,
     cancelLocationLookup,
     distanceForResult,
     itemWithinSelectedRadius,
