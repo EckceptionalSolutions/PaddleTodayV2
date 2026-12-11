@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import type { ApiRequest } from '../http';
 import { clean, readJsonBody, sendRequestBodyErrorResponse, sendJson } from '../http';
-import { consumeRateLimit, getIp, rateLimitHeaders } from '../rate-limit';
+import { consumeRateLimit, getIp, sendRateLimitResponse } from '../rate-limit';
 import {
   createAreaNotificationManagementToken,
   createOrUpdateAreaNotificationSubscription,
@@ -24,7 +24,7 @@ export async function handleAreaNotificationCreate(
 
   const rateLimit = consumeRateLimit('alerts', getIp(request));
   if (rateLimit.limited) {
-    return sendJson(response, 429, { requestId, error: 'too_many_requests', message: 'Too many requests. Please try again later.' }, includeBody, 'no-store', rateLimitHeaders(rateLimit));
+    return sendRateLimitResponse(response, requestId, includeBody, rateLimit);
   }
 
   try {
@@ -62,7 +62,7 @@ export async function handleAreaNotificationPatch(
 
   const rateLimit = consumeRateLimit('alerts', getIp(request));
   if (rateLimit.limited) {
-    return sendJson(response, 429, { requestId, error: 'too_many_requests', message: 'Too many requests. Please try again later.' }, includeBody, 'no-store', rateLimitHeaders(rateLimit));
+    return sendRateLimitResponse(response, requestId, includeBody, rateLimit);
   }
 
   try {
