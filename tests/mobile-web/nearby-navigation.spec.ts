@@ -2,7 +2,7 @@ import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect } from '@playwright/test';
 
 for (const outcome of ['success', 'failure', 'leave']) {
-  test(`Best nearby waits for location and handles ${outcome}`, async ({ page }) => {
+  test(`Home location setup handles ${outcome}`, async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('paddletoday:welcome-completed:v1', '1');
       localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 145, longitude: -93, label: 'Corrupt saved location', source: 'search' }));
@@ -21,8 +21,8 @@ for (const outcome of ['success', 'failure', 'leave']) {
     const fulfillMobile = await installMobileBoardFixtures(page);
     await page.route('**/api/mobile/{summary,explore}.json**', (route) => fulfillMobile(route, { json: { rivers: [] } }));
     await page.goto('/');
-    await page.getByRole('button', { name: 'Best nearby', exact: true }).click();
-    const finding = page.getByRole('button', { name: 'Finding nearby', exact: true });
+    const finding = page.getByRole('button', { name: 'Use my location', exact: true });
+    await finding.click();
     await expect(finding).toBeDisabled();
     await expect(finding).toHaveAttribute('aria-busy', 'true');
     await expect(page).toHaveURL(/\/$/);
@@ -31,10 +31,11 @@ for (const outcome of ['success', 'failure', 'leave']) {
     if (outcome === 'leave') await page.getByRole('tab', { name: 'More', exact: true }).click();
     await page.evaluate((ok) => (window as unknown as { finishLocation: (ok: boolean) => void }).finishLocation(ok), outcome !== 'failure');
     if (outcome === 'success') {
+      await page.getByRole('button', { name: 'Best nearby', exact: true }).click();
       await expect(page).toHaveURL(/\/explore\?.*intent=best-nearby/);
     } else if (outcome === 'failure') {
-      await expect(page.getByText('Could not find your location. Try again or set a city or ZIP code above.', { exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Best nearby', exact: true })).toBeEnabled();
+      await expect(page.getByText(/Choose a city or ZIP instead/)).toBeVisible();
+      await expect(finding).toBeEnabled();
       await expect(page).toHaveURL(/\/$/);
     } else {
       await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location') || 'null')?.latitude)).toBe(45.08);
