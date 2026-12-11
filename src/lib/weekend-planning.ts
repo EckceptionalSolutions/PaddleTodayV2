@@ -1,10 +1,11 @@
 import {
   DEFAULT_WEEKEND_DISTANCE_LIMIT,
-  distanceMiles,
-  distancePenalty,
-  estimateTravelMinutes,
-  hasCampingSupport,
+  isCampingWeekendRoute,
+  isCleanWeekendRoute,
+  isLowerCommitmentWeekendRoute,
   isWithinWeekendDistanceLimit,
+  rankWeekendRoutes as rankSharedWeekendRoutes,
+  type RankedWeekendRoute,
   type WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 
@@ -14,6 +15,8 @@ export {
   WEEKEND_DISTANCE_OPTIONS,
 } from '@paddletoday/api-contract';
 
+export type { RankedWeekendRoute } from '@paddletoday/api-contract';
+
 export type WeekendFilter = 'all' | 'day-trips' | 'camping' | 'rechecks';
 
 export interface WeekendLocation {
@@ -21,13 +24,6 @@ export interface WeekendLocation {
   longitude: number;
   label: string;
   source?: string;
-}
-
-export interface RankedWeekendRoute extends WeekendSummaryApiItem {
-  distanceMiles: number | null;
-  travelMinutes: number | null;
-  travelLabel: string | null;
-  weekendRank: number;
 }
 
 export interface WeekendPlan {
@@ -59,12 +55,6 @@ export interface WeekendRouteMapPoint {
   span: Array<{ latitude: number; longitude: number }>;
 }
 
-const weekendConfidenceRank = {
-  High: 3,
-  Medium: 2,
-  Low: 1,
-} as const;
-
 export function formatWeekendTravelTime(minutes: number) {
   if (!Number.isFinite(minutes)) return 'Distance unavailable';
   if (minutes < 60) return `Est. ${minutes} min drive`;
@@ -78,43 +68,7 @@ export function rankWeekendRoutes(
   rivers: WeekendSummaryApiItem[],
   location: WeekendLocation | null,
 ): RankedWeekendRoute[] {
-  return rivers
-    .map((river) => {
-      const miles = location
-        ? distanceMiles(
-            location.latitude,
-            location.longitude,
-            river.river.latitude,
-            river.river.longitude,
-          )
-        : null;
-      const travelMinutes = miles === null ? null : estimateTravelMinutes(miles);
-      const confidenceBonus = (weekendConfidenceRank[river.weekend.confidence] ?? 0) * 3;
-      const travelPenalty = travelMinutes === null ? 0 : distancePenalty(travelMinutes);
-
-      return {
-        ...river,
-        distanceMiles: miles,
-        travelMinutes,
-        travelLabel: travelMinutes === null ? null : formatWeekendTravelTime(travelMinutes),
-        weekendRank: river.weekend.score + confidenceBonus - travelPenalty,
-      };
-    })
-    .sort((left, right) => {
-      if (left.weekendRank !== right.weekendRank) {
-        return right.weekendRank - left.weekendRank;
-      }
-
-      if (
-        left.travelMinutes !== null
-        && right.travelMinutes !== null
-        && left.travelMinutes !== right.travelMinutes
-      ) {
-        return left.travelMinutes - right.travelMinutes;
-      }
-
-      return right.weekend.score - left.weekend.score;
-    });
+  return rankSharedWeekendRoutes(rivers, location, formatWeekendTravelTime);
 }
 
 export function buildWeekendPlan(
@@ -143,7 +97,7 @@ export function buildWeekendPlan(
   const topPickSlugs = slugSet(topPicks);
   const lowerCommitment = inRangeRoutes
     .filter((river) => !topPickSlugs.has(river.river.slug))
-    .filter(isLowerCommitmentRoute)
+    .filter(isLowerCommitmentWeekendRoute)
     .slice(0, 4);
   const dayTrips = uniqueWeekendRoutes([...topPicks, ...lowerCommitment, ...expandedPicks]);
   const campingRoutes = inRangeRoutes.filter(isCampingWeekendRoute).slice(0, 8);
@@ -270,30 +224,6 @@ function weekendAccessCoordinate(
     latitude: point.latitude as number,
     longitude: point.longitude as number,
   };
-}
-
-function isCleanWeekendRoute(river: WeekendSummaryApiItem) {
-  return river.weekend.rating === 'Strong' || river.weekend.rating === 'Good';
-}
-
-function isCampingWeekendRoute(river: WeekendSummaryApiItem) {
-  return (
-    isCleanWeekendRoute(river)
-    && hasCampingSupport(river.river.logistics?.campingClassification)
-  );
-}
-
-function isLowerCommitmentRoute(river: RankedWeekendRoute) {
-  if (!isCleanWeekendRoute(river)) {
-    return false;
-  }
-
-  const routeDistance = Number.parseFloat(river.river.distanceLabel);
-  return (
-    river.river.difficulty === 'easy'
-    || (Number.isFinite(routeDistance) && routeDistance <= 8)
-    || (river.travelMinutes !== null && river.travelMinutes <= 120)
-  );
 }
 
 function slugSet(rivers: WeekendSummaryApiItem[]) {

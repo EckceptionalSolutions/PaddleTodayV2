@@ -1,3 +1,4 @@
+import { distanceToSegmentSquared } from '@paddletoday/geo';
 import {
   bindMapPopup,
   clearMapMarkers,
@@ -454,27 +455,6 @@ function projectedPoint(coordinate, referenceLatitude) {
     x: coordinate[0] * latitudeScale,
     y: coordinate[1],
   };
-}
-
-function distanceToSegmentSquared(point, start, end) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const lengthSquared = dx * dx + dy * dy;
-  if (lengthSquared === 0) {
-    const pointDx = point.x - start.x;
-    const pointDy = point.y - start.y;
-    return { distanceSquared: pointDx * pointDx + pointDy * pointDy, t: 0 };
-  }
-
-  const rawT = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared;
-  const t = Math.max(0, Math.min(1, rawT));
-  const closest = {
-    x: start.x + dx * t,
-    y: start.y + dy * t,
-  };
-  const closestDx = point.x - closest.x;
-  const closestDy = point.y - closest.y;
-  return { distanceSquared: closestDx * closestDx + closestDy * closestDy, t };
 }
 
 function lineMeasurements(line) {

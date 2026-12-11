@@ -5,9 +5,13 @@ import {
   DEFAULT_WEEKEND_DISTANCE_LIMIT,
   WEEKEND_DISTANCE_OPTIONS,
   WEEKEND_DISTANCE_STORAGE_KEY,
+  isCampingWeekendRoute,
+  isCleanWeekendRoute,
+  isLowerCommitmentWeekendRoute,
   isWithinWeekendDistanceLimit,
   parseWeekendDistanceLimit,
-  hasCampingSupport as classificationHasCampingSupport,
+  rankWeekendRoutes,
+  type RankedWeekendRoute,
   type WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -24,7 +28,7 @@ import { SectionCard } from '../components/section-card';
 import { WeekendRiverCard } from '../components/weekend-river-card';
 import { useStoredLocation } from '../hooks/use-stored-location';
 import { requestFailureMessage } from '../lib/request-failure';
-import { distanceMiles, distancePenalty, estimateTravelMinutes, formatTravelTime, type StoredLocation } from '../lib/location';
+import { formatTravelTime } from '../lib/location';
 import { compactPaddleTime } from '../lib/route-facts';
 import { normalizeApiText } from '../lib/format';
 import { androidBottomInset } from '../lib/safe-area';
@@ -35,22 +39,9 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 
-interface WeekendRoute extends WeekendSummaryApiItem {
-  distanceMiles: number | null;
-  travelMinutes: number | null;
-  travelLabel: string | null;
-  weekendRank: number;
-}
-
 type WeekendFilter = 'all' | 'day-trips' | 'camping' | 'rechecks';
 const weekendFilterOrder: WeekendFilter[] = ['all', 'day-trips', 'camping', 'rechecks'];
 type WeekendAccessPoint = NonNullable<WeekendSummaryApiItem['river']['accessPoints']>[number];
-
-const weekendConfidenceRank = {
-  High: 3,
-  Medium: 2,
-  Low: 1,
-};
 
 export default function WeekendScreen() {
   const isFocused = useIsFocused();
@@ -92,7 +83,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const [weekendFilter, setWeekendFilter] = useState<WeekendFilter>('all');
 
   const rivers = useMemo(
-    () => rankWeekendRoutes(weekendQuery.data?.rivers ?? [], location),
+    () => rankWeekendRoutes(weekendQuery.data?.rivers ?? [], location, formatTravelTime),
     [weekendQuery.data?.rivers, location]
   );
   const {
@@ -114,14 +105,14 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     const topPickSlugs = slugSet(topPicks);
     const lowerCommitment = inRangeRivers
       .filter((river) => !topPickSlugs.has(river.river.slug))
-      .filter(isLowerCommitmentRoute)
+      .filter(isLowerCommitmentWeekendRoute)
       .slice(0, 4);
     const primaryPlanSlugs = slugSet([...topPicks, ...lowerCommitment]);
     const campingFriendlyRoutes = inRangeRivers
       .filter((river) => !primaryPlanSlugs.has(river.river.slug))
-      .filter(hasWeekendCampingSupport)
+      .filter(isCampingWeekendRoute)
       .slice(0, 4);
-    const campingPicks = inRangeRivers.filter(hasWeekendCampingSupport).slice(0, 4);
+    const campingPicks = inRangeRivers.filter(isCampingWeekendRoute).slice(0, 4);
     const shownSlugs = slugSet([...topPicks, ...lowerCommitment, ...campingFriendlyRoutes, ...nearbyWatch]);
     const watchList = inRangeRivers
       .filter((river) => !shownSlugs.has(river.river.slug))
@@ -137,7 +128,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     return {
       inRangeRivers, topPicks, expandedPicks, nearbyWatch, featured, hasWeekendPlan,
       lowerCommitment, campingFriendlyRoutes, campingPicks, watchList, skipList, allWeekendRoutes,
-      paddleCount: inRangeRivers.filter((river) => river.weekend.rating === 'Strong' || river.weekend.rating === 'Good').length,
+      paddleCount: inRangeRivers.filter(isCleanWeekendRoute).length,
       watchCount: inRangeRivers.filter((river) => river.weekend.rating === 'Fair').length,
       skipCount: inRangeRivers.filter((river) => river.weekend.rating === 'No-go').length,
     };
@@ -455,14 +446,13 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     </ScrollView>
   );
 
-  function renderWeekendCard(river: WeekendSummaryApiItem) {
-    const route = river as WeekendRoute;
+  function renderWeekendCard(river: RankedWeekendRoute) {
     return (
       <WeekendRiverCard
         key={river.river.slug}
         river={river}
         isStale={isStale}
-        travelLabel={route.travelLabel}
+        travelLabel={river.travelLabel}
         saved={isSaved(river.river.slug)}
         onToggleSaved={() =>
           void toggleSavedRiver({
@@ -789,41 +779,13 @@ function dedupeAdjacentCoordinates(coordinates: RouteSpanCoordinate[]) {
   ));
 }
 
-function isLowerCommitmentRoute(river: WeekendSummaryApiItem) {
-  if (!isCleanWeekendRoute(river)) {
-    return false;
-  }
-
-  const route = river as WeekendRoute;
-  const distance = parseFloat(river.river.distanceLabel);
-  return (
-    river.river.difficulty === 'easy' ||
-    (Number.isFinite(distance) && distance <= 8) ||
-    (route.travelMinutes !== null && route.travelMinutes <= 120)
-  );
-}
-
-function hasWeekendCampingSupport(river: WeekendSummaryApiItem) {
-  if (!isCleanWeekendRoute(river)) {
-    return false;
-  }
-
-  const classification = river.river.logistics?.campingClassification;
-  return classificationHasCampingSupport(classification);
-}
-
-function isCleanWeekendRoute(river: WeekendSummaryApiItem) {
-  return river.weekend.rating === 'Strong' || river.weekend.rating === 'Good';
-}
-
 function rangeFreshnessLabel(distanceLimit: number | null) {
   return distanceLimit === null ? 'All distances' : `${distanceLimit} mi`;
 }
 
-function weekendFacts(river: WeekendSummaryApiItem) {
-  const route = river as WeekendRoute;
+function weekendFacts(river: RankedWeekendRoute) {
   return [
-    route.travelLabel || null,
+    river.travelLabel || null,
     river.river.distanceLabel || null,
     compactPaddleTime(river.river.estimatedPaddleTime) || null,
     `${capitalize(river.river.difficulty)} difficulty`,
@@ -838,38 +800,6 @@ function campingFact(river: WeekendSummaryApiItem) {
   if (classification === 'sandbar_or_gravel_bar') return 'Sandbar camping';
   if (classification === 'on_route_campsite' || classification === 'overnight_capable') return 'Overnight-friendly';
   return null;
-}
-
-function rankWeekendRoutes(rivers: WeekendSummaryApiItem[], location: StoredLocation | null): WeekendRoute[] {
-  return rivers
-    .map((river) => {
-      const miles = location
-        ? distanceMiles(location.latitude, location.longitude, river.river.latitude, river.river.longitude)
-        : null;
-      const travelMinutes = miles === null ? null : estimateTravelMinutes(miles);
-      const confidenceBonus = (weekendConfidenceRank[river.weekend.confidence] ?? 0) * 3;
-      const travelPenalty = travelMinutes === null ? 0 : distancePenalty(travelMinutes);
-      const weekendRank = river.weekend.score + confidenceBonus - travelPenalty;
-
-      return {
-        ...river,
-        distanceMiles: miles,
-        travelMinutes,
-        travelLabel: travelMinutes === null ? null : formatTravelTime(travelMinutes),
-        weekendRank,
-      };
-    })
-    .sort((left, right) => {
-      if (left.weekendRank !== right.weekendRank) {
-        return right.weekendRank - left.weekendRank;
-      }
-
-      if (left.travelMinutes !== null && right.travelMinutes !== null && left.travelMinutes !== right.travelMinutes) {
-        return left.travelMinutes - right.travelMinutes;
-      }
-
-      return right.weekend.score - left.weekend.score;
-    });
 }
 
 function capitalize(value: string) {

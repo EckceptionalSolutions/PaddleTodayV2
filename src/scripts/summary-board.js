@@ -1,3 +1,4 @@
+import { distanceToSegmentSquared } from '@paddletoday/geo';
 import { defaultExploreFilters, setExploreScope, applyExploreTripPreset, clearExploreFilters, normalizeExploreConditions, countExploreTripFilters } from './explore-filters.js';
 import { exploreCatalogPoints } from './explore-catalog-map.js';
 import { exploreFilterOptions, readExploreSearch, writeExploreSearch } from './explore-search-url.js';
@@ -345,7 +346,6 @@ const activeFilters = {
 };
 let activeExplorePreset = '';
 const EXPLORE_RADIUS_OPTIONS = ['25', '50', '75', '100', '150', '200'];
-const EXPLORE_MIN_PRESET_RESULTS = 2;
 
 
 
@@ -1776,20 +1776,6 @@ function exploreRadiusCounts() {
   return counts;
 }
 
-function chooseExplorePresetRadius() {
-  if (!userLocation || latestResults.length === 0) return '50';
-
-  const counts = exploreRadiusCounts();
-  let firstAvailable = null;
-  for (const radius of EXPLORE_RADIUS_OPTIONS) {
-    const count = counts.get(radius) || 0;
-    if (count > 0 && firstAvailable === null) firstAvailable = radius;
-    if (count >= EXPLORE_MIN_PRESET_RESULTS) return radius;
-  }
-
-  return firstAvailable ?? '50';
-}
-
 function nextExploreRadiusWithResults() {
   const currentIndex = EXPLORE_RADIUS_OPTIONS.indexOf(String(activeFilters.distance));
   const startIndex = currentIndex >= 0 ? currentIndex + 1 : 0;
@@ -2511,27 +2497,6 @@ function projectedSummaryPoint(coordinate, referenceLatitude) {
   return { x: coordinate[0] * latitudeScale, y: coordinate[1] };
 }
 
-function summaryDistanceToSegmentSquared(point, start, end) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const lengthSquared = dx * dx + dy * dy;
-  if (lengthSquared === 0) {
-    const pointDx = point.x - start.x;
-    const pointDy = point.y - start.y;
-    return { distanceSquared: pointDx * pointDx + pointDy * pointDy, t: 0 };
-  }
-
-  const rawT = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared;
-  const t = Math.max(0, Math.min(1, rawT));
-  const closest = {
-    x: start.x + dx * t,
-    y: start.y + dy * t,
-  };
-  const closestDx = point.x - closest.x;
-  const closestDy = point.y - closest.y;
-  return { distanceSquared: closestDx * closestDx + closestDy * closestDy, t };
-}
-
 function summaryLineMeasurements(line) {
   const measurements = [0];
   let total = 0;
@@ -2558,7 +2523,7 @@ function nearestSummaryMeasureOnLine(line, measurements, target) {
     const previous = line[index - 1];
     const current = line[index];
     const referenceLatitude = (previous[1] + current[1] + targetCoordinate[1]) / 3;
-    const result = summaryDistanceToSegmentSquared(
+    const result = distanceToSegmentSquared(
       projectedSummaryPoint(targetCoordinate, referenceLatitude),
       projectedSummaryPoint(previous, referenceLatitude),
       projectedSummaryPoint(current, referenceLatitude)

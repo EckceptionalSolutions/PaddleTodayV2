@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   coverageCenter,
+  distanceToSegmentSquared,
   endpointSnappedRiverGeometry,
   endpointSnappedRiverLine,
   endpointSnappedRiverNetwork,
@@ -9,6 +10,15 @@ import {
 } from './index';
 
 describe('shared geo primitives', () => {
+  it('projects onto a segment and clamps points beyond either endpoint', () => {
+    const start = { x: 0, y: 0 };
+    const end = { x: 4, y: 0 };
+    expect(distanceToSegmentSquared({ x: -1, y: 2 }, start, end)).toEqual({ t: 0, distanceSquared: 5 });
+    expect(distanceToSegmentSquared({ x: 1, y: 2 }, start, end)).toEqual({ t: 0.25, distanceSquared: 4 });
+    expect(distanceToSegmentSquared({ x: 5, y: 2 }, start, end)).toEqual({ t: 1, distanceSquared: 5 });
+    expect(distanceToSegmentSquared({ x: 1, y: 2 }, start, start)).toEqual({ t: 0, distanceSquared: 5 });
+  });
+
   it('exports the return side of a closed loop from an intermediate landing', () => {
     const line = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]];
     const section = endpointSnappedRiverLine(line, [{ longitude: 1, latitude: 1 }, { longitude: 0, latitude: 0 }]);
