@@ -1,6 +1,8 @@
 import {
   buildTodayBoardSnapshot,
   compareTodayBoardQuality,
+  compareTodayCertainty,
+  compareTodayScore,
   compareTodayScoreThenConfidence,
   todayBoardRank,
   winterSuggestionAllowed,
@@ -35,8 +37,12 @@ export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrip
 
 // The header can report a current Watch even when winter rules exclude the trip.
 export function selectWatchForConditions(routes: RiverSummaryApiItem[], now = Date.now()) {
-  const watches = routes.filter(row => hasCurrentCall(row, now) && routeDecisionPresentation(row).call === 'watch');
-  return selectBestNowPicks(watches, undefined, 1)[0] ?? null;
+  let best: RiverSummaryApiItem | null = null;
+  for (const row of routes) {
+    if (hasCurrentCall(row, now) && routeDecisionPresentation(row).call === 'watch'
+      && (!best || compareBestNow(row, best) < 0)) best = row;
+  }
+  return best;
 }
 
 export function selectBestNowPicks(
@@ -48,17 +54,31 @@ export function selectBestNowPicks(
     ? withTravelContext(rivers, location)
     : rivers;
 
-  return [...scored]
-    .sort((left, right) => {
-      const leftRank = bestNowRank(left);
-      const rightRank = bestNowRank(right);
-      if (leftRank !== rightRank) {
-        return rightRank - leftRank;
-      }
+  return [...scored].sort(compareBestNow).slice(0, limit);
+}
 
-      return compareScoreThenConfidence(left, right);
-    })
-    .slice(0, limit);
+function compareBestNow(left: RiverSummaryApiItem, right: RiverSummaryApiItem) {
+  return bestNowRank(right) - bestNowRank(left) || compareScoreThenConfidence(left, right);
+}
+
+export type BoardMode = 'best' | 'closest' | 'score' | 'certain';
+
+export function selectHomeRanking(eligible: RiverSummaryApiItem[], snapshot: RiverSummaryApiItem[], mode: BoardMode) {
+  let picks: RiverSummaryApiItem[];
+  let headline: RiverSummaryApiItem | null = null;
+  if (mode === 'best') {
+    picks = selectBestNowPicks(eligible, undefined, 24);
+    headline = picks[0] ?? null;
+  } else {
+    for (const row of eligible) {
+      if (!headline || compareBestNow(row, headline) < 0) headline = row;
+    }
+    picks = mode === 'closest'
+      ? eligible.filter((row): row is NearbyRiverPick => 'travelMinutes' in row)
+        .sort((left, right) => left.travelMinutes - right.travelMinutes).slice(0, 24)
+      : [...eligible].sort(mode === 'score' ? compareTodayScore : compareTodayCertainty).slice(0, 24);
+  }
+  return { picks, headline: headline ?? selectWatchForConditions(snapshot) };
 }
 
 export function selectTopPicks(rivers: RiverSummaryApiItem[], limit = 5) {

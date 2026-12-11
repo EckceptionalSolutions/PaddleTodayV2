@@ -74,6 +74,14 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const { location, status, requestLocation, clearLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
   const [locationSearchOpen, setLocationSearchOpen] = useState(false);
   const [mapInteractive, setMapInteractive] = useState(false);
+  const [mapReached, setMapReached] = useState(Platform.OS === 'web');
+  const mapTop = useRef<number | null>(null);
+  const scrollOffset = useRef(0);
+  const viewportHeight = useRef(0);
+  function checkMapVisibility() {
+    if (mapTop.current !== null && viewportHeight.current > 0 &&
+        mapTop.current <= scrollOffset.current + viewportHeight.current + 120) setMapReached(true);
+  }
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const isStale = weekendQuery.data?.snapshotStatus === 'stale';
   const [distanceSaveError, setDistanceSaveError] = useState(false);
@@ -191,6 +199,15 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   return (
     <ScrollView
       style={styles.screen}
+      onLayout={mapReached ? undefined : event => {
+        viewportHeight.current = event.nativeEvent.layout.height;
+        checkMapVisibility();
+      }}
+      onScroll={mapReached ? undefined : event => {
+        scrollOffset.current = event.nativeEvent.contentOffset.y;
+        checkMapVisibility();
+      }}
+      scrollEventThrottle={32}
       contentContainerStyle={[
         styles.content,
         {
@@ -310,27 +327,32 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
       ) : null}
 
       {weekendMapPoints.length > 0 ? (
-        <SectionCard
-          title={isStale ? 'Saved forecast on the map' : 'Weekend routes on the map'}
-          subtitle={`${weekendMapPoints.length} shortlisted ${weekendFilter === 'all' ? 'weekend' : weekendFilterLabel(weekendFilter)} routes.${isStale ? ' Scores are from the previous forecast.' : ''}`}
-        >
-          <AppButton label={mapInteractive ? 'Done with map' : 'Explore map'} variant="secondary" expanded={mapInteractive} style={{ minHeight: 48 }} onPress={() => setMapInteractive(current => !current)} />
-          <Text style={styles.planLanesHint}>{mapInteractive ? 'Pan or zoom the map, or tap a score to open a route. Choose Done with map to resume page scrolling over the map.' : 'Scroll the page normally. Choose Explore map to pan, zoom, or select a route.'}</Text>
-          <View style={styles.mapFrame} pointerEvents={mapInteractive ? 'auto' : 'none'}
-            accessibilityElementsHidden={!mapInteractive} importantForAccessibility={mapInteractive ? 'auto' : 'no-hide-descendants'}>
-            <RoutePlotMap
-              points={weekendMapPoints}
-              interactive={mapInteractive}
-              showAllControl={mapInteractive && Platform.OS !== 'web'}
-              backgroundSpanSegments={weekendMapSpans}
-              height={270}
-              showFooter={false}
-              fitToAllOnReady
-              fullBleed
-              onSelectPoint={(point) => { setMapInteractive(false); router.push({ pathname: '/river/[slug]', params: { slug: point.id } }); }}
-            />
-          </View>
-        </SectionCard>
+        <View onLayout={mapReached ? undefined : event => {
+          mapTop.current = event.nativeEvent.layout.y;
+          checkMapVisibility();
+        }}>
+          <SectionCard
+            title={isStale ? 'Saved forecast on the map' : 'Weekend routes on the map'}
+            subtitle={`${weekendMapPoints.length} shortlisted ${weekendFilter === 'all' ? 'weekend' : weekendFilterLabel(weekendFilter)} routes.${isStale ? ' Scores are from the previous forecast.' : ''}`}
+          >
+            <AppButton label={mapInteractive ? 'Done with map' : 'Explore map'} variant="secondary" expanded={mapInteractive} style={{ minHeight: 48 }} onPress={() => setMapInteractive(current => !current)} />
+            <Text style={styles.planLanesHint}>{mapInteractive ? 'Pan or zoom the map, or tap a score to open a route. Choose Done with map to resume page scrolling over the map.' : 'Scroll the page normally. Choose Explore map to pan, zoom, or select a route.'}</Text>
+            <View style={styles.mapFrame} pointerEvents={mapInteractive ? 'auto' : 'none'}
+              accessibilityElementsHidden={!mapInteractive} importantForAccessibility={mapInteractive ? 'auto' : 'no-hide-descendants'}>
+              {mapReached || mapInteractive ? <RoutePlotMap
+                points={weekendMapPoints}
+                interactive={mapInteractive}
+                showAllControl={mapInteractive && Platform.OS !== 'web'}
+                backgroundSpanSegments={weekendMapSpans}
+                height={270}
+                showFooter={false}
+                fitToAllOnReady
+                fullBleed
+                onSelectPoint={(point) => { setMapInteractive(false); router.push({ pathname: '/river/[slug]', params: { slug: point.id } }); }}
+              /> : null}
+            </View>
+          </SectionCard>
+        </View>
       ) : null}
 
       {weekendFilter !== 'all' && weekendMapRoutes.length === 0 ? (
@@ -1024,6 +1046,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.md,
   },
   mapFrame: {
+    minHeight: 270,
     borderRadius: radius.md,
     overflow: 'hidden',
   },

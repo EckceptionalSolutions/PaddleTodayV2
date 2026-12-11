@@ -36,6 +36,11 @@ export interface TripDraftState {
   savedAt: string | null;
 }
 
+type DraftListStorage = DraftStorage & {
+  getAllKeys: () => Promise<readonly string[]>;
+  multiGet?: (keys: string[]) => Promise<readonly (readonly [string, string | null])[]>;
+};
+const pendingLists = new WeakMap<DraftStorage, Promise<{ records: TripDraftRecord[]; unreadable: number }>>();
 const writes = new WeakMap<DraftStorage, Map<string, Promise<void>>>();
 const fields: Array<keyof TripDraft> = ['launch', 'expected', 'checkIn', 'groupSize', 'boat', 'vehicle', 'note'];
 const draftPrefix = 'paddletoday:trip-draft:v1:';
@@ -70,6 +75,7 @@ function writeQueue(storage: DraftStorage) {
 }
 
 function enqueueWrite(storage: DraftStorage, key: string, operation: () => Promise<void>) {
+  pendingLists.delete(storage);
   const queue = writeQueue(storage);
   const request = (queue.get(key) ?? Promise.resolve()).catch(() => {}).then(operation);
   queue.set(key, request);
@@ -77,20 +83,40 @@ function enqueueWrite(storage: DraftStorage, key: string, operation: () => Promi
   return request;
 }
 
-export async function listTripDrafts(storage: DraftStorage & { getAllKeys: () => Promise<readonly string[]> }) {
+export function listTripDrafts(storage: DraftListStorage) {
+  const pending = pendingLists.get(storage);
+  if (pending) return pending;
+  const request = readTripDrafts(storage).finally(() => {
+    if (pendingLists.get(storage) === request) pendingLists.delete(storage);
+  });
+  pendingLists.set(storage, request);
+  return request;
+}
+
+async function readTripDrafts(storage: DraftListStorage) {
   await Promise.all([...writeQueue(storage).values()].map(request => request.catch(() => {})));
   const keys = (await storage.getAllKeys()).filter(key => key.startsWith(draftPrefix));
   const records: TripDraftRecord[] = [];
   let unreadable = 0;
-  await Promise.all(keys.map(async key => {
-    try {
-      const raw = await storage.getItem(key);
-      if (raw === null) return; // A concurrent removal is not a damaged record.
-      const record = parseTripDraftRecord(raw);
-      if (!record || tripDraftKey(record.target) !== key) { unreadable += 1; return; }
-      records.push(record);
-    } catch { unreadable += 1; }
-  }));
+  function add(key: string, raw: string | null) {
+    if (raw === null) return; // A concurrent removal is not a damaged record.
+    const record = parseTripDraftRecord(raw);
+    if (record && tripDraftKey(record.target) === key) records.push(record);
+    else unreadable++;
+  }
+  let batch: readonly (readonly [string, string | null])[] | undefined;
+  if (keys.length && storage.multiGet) {
+    try { batch = await storage.multiGet(keys); }
+    catch { /* Recover readable records individually if the batch fails. */ }
+  }
+  if (batch) {
+    for (const [key, raw] of batch) add(key, raw);
+  } else {
+    await Promise.all(keys.map(async key => {
+      try { add(key, await storage.getItem(key)); }
+      catch { unreadable++; }
+    }));
+  }
   records.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
   return { records, unreadable };
 }

@@ -1,3 +1,5 @@
+import { useCallback, useReducer } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PaddleTrackingSession } from '../lib/paddle-tracking';
@@ -6,8 +8,8 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 import { PaddleStats } from './paddle-stats';
 
-export function PaddleRecordingCard({ session, elapsedSeconds, busy, onPause, onResume, onFinish, onDiscard, onOpen }: {
-  session: PaddleTrackingSession; elapsedSeconds: number; busy: boolean;
+export function PaddleRecordingCard({ session, busy, onPause, onResume, onFinish, onDiscard, onOpen }: {
+  session: PaddleTrackingSession; busy: boolean;
   onPause: () => void; onResume: () => void; onFinish: () => void; onDiscard: () => void; onOpen?: () => void;
 }) {
   const { colors } = useAppTheme();
@@ -23,7 +25,7 @@ export function PaddleRecordingCard({ session, elapsedSeconds, busy, onPause, on
       <View style={styles.privacy}><MaterialCommunityIcons name="lock-outline" size={14} color={colors.textMuted} /><Text style={styles.privacyText}>Only you</Text></View>
     </View>
     <Text accessibilityRole="header" style={styles.route}>{session.route.name}</Text>
-    <PaddleStats distanceMeters={session.distanceMeters} elapsedSeconds={elapsedSeconds} live />
+    <RecordingStats session={session} />
     <Text style={styles.copy}>{recording ? 'Keep paddling. Recording continues with your screen locked.' : finished ? 'GPS recording has ended. Save the track to keep this paddle.' : 'Location recording is paused. Resume when you’re ready to paddle.'}</Text>
     {session.interruptedAt ? <View style={styles.interruption}><MaterialCommunityIcons name="information-outline" size={18} color={colors.accentDeep} /><Text style={styles.copy}>Recording stopped while the app was closed. No location was recorded during that time.</Text></View> : null}
     <View style={styles.actions}>
@@ -34,6 +36,23 @@ export function PaddleRecordingCard({ session, elapsedSeconds, busy, onPause, on
     <Pressable accessibilityRole="button" accessibilityLabel="Discard unsaved recording" disabled={busy} onPress={onDiscard} style={styles.discard}><Text style={styles.discardText}>Discard recording</Text></Pressable>
   </View>;
 }
+function RecordingStats({ session }: { session: PaddleTrackingSession }) {
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useFocusEffect(useCallback(() => {
+    if (session.status !== 'recording') return;
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [session.status]));
+  return <PaddleStats distanceMeters={session.distanceMeters} elapsedSeconds={trackingElapsedSeconds(session, Date.now())} live />;
+}
+
+function trackingElapsedSeconds(session: PaddleTrackingSession, now: number) {
+  const end = session.status === 'finished' && session.endedAt !== null ? session.endedAt : now;
+  const currentPause = session.status === 'paused' && session.pausedAt !== null ? Math.max(0, end - session.pausedAt) : 0;
+  return Math.max(0, Math.round((end - session.startedAt - session.pausedDurationMs - currentPause) / 1000));
+}
+
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: { gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.surfaceStrong },
   topline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },

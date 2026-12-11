@@ -106,6 +106,44 @@ describe('device trip drafts', () => {
     expect(storage.removeItem).not.toHaveBeenCalled();
   });
 
+  it('shares overlapping batch reads, invalidates them on writes, and rereads on the next focus', async () => {
+    const base = memory();
+    const storage = { ...base, multiGet: vi.fn(async (keys: string[]) => keys.map(key => [key, base.values.get(key) ?? null] as const)) };
+    const session = createTripDraftSession(storage, target, defaults);
+    await session.load();
+    session.update({ note: 'First' });
+    await session.save();
+    const first = listTripDrafts(storage);
+    expect(listTripDrafts(storage)).toBe(first);
+    expect((await first).records[0].draft.note).toBe('First');
+    expect(storage.getAllKeys).toHaveBeenCalledTimes(1);
+    expect(storage.multiGet).toHaveBeenCalledTimes(1);
+
+    const inFlight = listTripDrafts(storage);
+    session.update({ note: 'Latest' });
+    const save = session.save();
+    const fresh = listTripDrafts(storage);
+    expect(fresh).not.toBe(inFlight);
+    expect((await fresh).records[0].draft.note).toBe('Latest');
+    await Promise.all([inFlight, save]);
+    expect(storage.getAllKeys).toHaveBeenCalledTimes(3);
+  });
+
+  it('recovers readable drafts individually after a failed batch', async () => {
+    const storage = { ...memory(), multiGet: vi.fn().mockRejectedValue(new Error('batch unavailable')) };
+    const session = createTripDraftSession(storage, target, defaults);
+    await session.load(); session.update({ note: 'Keep' }); await session.save();
+    const damaged = tripDraftKey({ ...target, routeSlug: 'damaged' });
+    storage.values.set(damaged, 'unreadable');
+    storage.getItem.mockImplementation(async key => {
+      if (key === damaged) throw new Error('unreadable');
+      return storage.values.get(key) ?? null;
+    });
+    const result = await listTripDrafts(storage);
+    expect(result.records.map(row => row.draft.note)).toEqual(['Keep']);
+    expect(result.unreadable).toBe(1);
+  });
+
   it('rejects a record copied under another segment key', async () => {
     const storage = memory();
     const original = createTripDraftSession(storage, target, defaults);
