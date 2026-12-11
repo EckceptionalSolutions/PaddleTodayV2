@@ -1304,6 +1304,7 @@ test('Home fits nearby picks after a cached refresh and when opening more picks'
 });
 
 test('Weekend keeps nationwide coverage out of nearby recommendation counts', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(weekendFixture.generatedAt));
   await installMapLibreHarness(page);
   const farRoute = structuredClone(weekendFixture.rivers[0]);
   farRoute.river = { ...farRoute.river, slug: 'far-weekend-route', latitude: 32, longitude: -110 };
@@ -1324,6 +1325,10 @@ test('Weekend keeps nationwide coverage out of nearby recommendation counts', as
   await page.locator('[data-weekend-distance-option="any"]').click();
   await expect(page.locator('[data-weekend-snapshot]')).toHaveText('2 weekend picks across all locations');
   await expect(page.locator('[data-weekend-strong-count]')).toHaveText('2');
+
+  await page.reload();
+  await expect(page.locator('[data-weekend-distance-option="any"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-weekend-snapshot]')).toHaveText('2 weekend picks across all locations');
 });
 
 const favoriteSeed = {
