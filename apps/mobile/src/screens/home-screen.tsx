@@ -36,6 +36,7 @@ import { useStoredLocation, type LocationRequestResult } from '../hooks/use-stor
 import { trackAppEvent } from '../lib/observability';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { requestFailureMessage } from '../lib/request-failure';
+import { formatTravelTime } from '../lib/location';
 import { normalizeApiText } from '../lib/format';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { type ExploreIntentId } from '../lib/explore-intents';
@@ -48,6 +49,7 @@ import {
   buildBoardSnapshot,
   HOME_NEARBY_DISTANCE_MILES,
   selectBestNowPicks,
+  selectWatchForConditions,
   eligibleTodayPick,
   selectNearbyPicks,
   type NearbyRiverPick,
@@ -150,10 +152,12 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
     () => uniqueRoutesByRiver(mode === 'closest' ? closestPicks : mode === 'score' ? scorePicks : mode === 'certain' ? certainPicks : bestPicks),
     [bestPicks, certainPicks, closestPicks, mode, scorePicks]
   );
-  const headline = data[0] ?? uniqueRoutesByRiver(bestPicks)[0] ?? null;
-  const headlineMode = data[0] ? mode : 'best';
+  const headline = useMemo(() => bestPicks[0] ?? selectWatchForConditions(snapshotRoutes), [bestPicks, snapshotRoutes]);
+  const featuredWatch = headline != null && routeDecisionPresentation(headline).call === 'watch';
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
-  const zeroReady = !locationOutOfRange && scopedRoutes.length > 0 && snapshot.paddleable === 0;
+  const showNextSteps = snapshotRoutes.length > 0 && (featuredWatch || !headline);
+  const moreRoutes = data.filter(row => row.river.slug !== headline?.river.slug).slice(0, 10);
+  const emptyHeadline = !headline && snapshotRoutes.length ? emptyBoardHeadline(snapshot, snapshotRoutes) : undefined;
 
   const timing = useRef<{ scope: string; start: number; reported: boolean } | null>(null);
   useEffect(() => {
@@ -165,7 +169,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
     if (timing.current?.scope !== scope) timing.current = { scope, start: Date.now(), reported: false };
     const attempt = timing.current;
     if (attempt.reported || status === 'loading' || (!summaryQuery.data && !summaryQuery.isError)) return;
-    const outcome = summaryQuery.data ? (data.length ? 'routes' : 'empty')
+    const outcome = summaryQuery.data ? (headline ? 'routes' : 'empty')
       : summaryQuery.error instanceof PaddleTodayApiError && summaryQuery.error.code === 'request_timeout' ? 'timeout' : 'error';
     const frame = requestAnimationFrame(() => {
       attempt.reported = true;
@@ -176,7 +180,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [focused, location, status, summaryQuery, data.length]);
+  }, [focused, location, status, summaryQuery, headline]);
 
   useEffect(() => {
     let active = true;
@@ -260,63 +264,64 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
         ) : null}
         {location ? <>
           <MotionReveal key={headline?.river.slug ?? 'no-headline'} reducedMotion={reducedMotion}>
-          <BoardHero
-            mode={headlineMode}
-            headline={headline}
-            routeCount={headline ? routeGroupMetaForRoute(headline, routeCounts).routeCount : 1}
-            snapshot={snapshot}
-            snapshotContext={snapshotContext}
-            saved={headline ? isSaved(headline.river.slug) : false}
-            onToggleSaved={
-              headline
-                ? () => void toggleSavedRiver(toSavedRiver(headline))
-                : undefined
-            }
-            onOpen={
-              headline
-                ? () => openBoardRoute(headline)
-                : undefined
-            }
-            onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
-            onSetLocation={() => setLocationSearchOpen(true)}
-          />
+            <BoardHero
+              emptyHeadline={emptyHeadline}
+              headline={headline}
+              snapshot={snapshot}
+              snapshotContext={snapshotContext}
+              saved={headline ? isSaved(headline.river.slug) : false}
+              onToggleSaved={
+                headline
+                  ? () => void toggleSavedRiver(toSavedRiver(headline))
+                  : undefined
+              }
+              onOpen={
+                headline
+                  ? () => openBoardRoute(headline)
+                  : undefined
+              }
+              onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
+              onSetLocation={() => setLocationSearchOpen(true)}
+            />
           </MotionReveal>
-          {locationOutOfRange ? (
+          {showNextSteps && (
+            <View style={styles.zeroReadyActions}>
+              {snapshot.watch > 0 && <AppButton
+                label={snapshot.watch === 1 ? 'See Watch route' : `See all ${snapshot.watch} Watch routes`}
+                variant="secondary" onPress={() => openExploreIntent('watch')} />}
+              <AppButton label="Check Weekend" onPress={() => router.push('/weekend')} />
+              {!snapshot.watch && <AppButton label={snapshot.skip ? 'Review skip reasons' : 'Review routes without a call'}
+                variant="secondary" onPress={() => openExploreIntent(snapshot.skip ? 'skip' : 'no-call')} />}
+            </View>
+          )}
+          {locationOutOfRange && (
             <OutOfRangeState
               locationLabel={location.label}
               onRequestRoute={() => router.push('/request-route')}
               onBrowseRoutes={() => router.push('/explore')}
             />
-          ) : (
+          )}
+          {snapshotRoutes.some(row => row.winterValidUntil || row.winter) && (
+            <Pressable accessibilityRole="checkbox" aria-checked={includeColdWaterTrips} accessibilityState={{ checked: includeColdWaterTrips }}
+              accessibilityLabel="Include cold-water trips" style={styles.modeTab}
+              onPress={() => setColdWaterOuting(includeColdWaterTrips ? null : outing)}>
+              <MaterialCommunityIcons name={includeColdWaterTrips ? 'checkbox-marked' : 'checkbox-blank-outline'} size={20} color={colors.accent} />
+              <Text style={styles.modeTabText}>Include cold-water trips</Text>
+            </Pressable>
+          )}
+          {moreRoutes.length > 0 && (
             <RiverCarousel
               reducedMotion={reducedMotion}
               mode={mode}
-              rivers={data.slice(0, 10)}
+              rivers={moreRoutes}
               routeCounts={routeCounts}
               isSaved={isSaved}
               onToggleSaved={(river) => void toggleSavedRiver(toSavedRiver(river))}
               onOpen={openBoardRoute}
-              emptyState={<EmptyMode mode={mode} hasLocation locationStatus={status} />}
             >
               {modeTabs}
-              {snapshotRoutes.some(row => row.winterValidUntil || row.winter) && (
-                <Pressable accessibilityRole="checkbox" aria-checked={includeColdWaterTrips} accessibilityState={{ checked: includeColdWaterTrips }}
-                  accessibilityLabel="Include cold-water trips" style={styles.modeTab}
-                  onPress={() => setColdWaterOuting(includeColdWaterTrips ? null : outing)}>
-                  <MaterialCommunityIcons name={includeColdWaterTrips ? 'checkbox-marked' : 'checkbox-blank-outline'} size={20} color={colors.accent} />
-                  <Text style={styles.modeTabText}>Include cold-water trips</Text>
-                </Pressable>
-              )}
             </RiverCarousel>
           )}
-          {zeroReady ? (
-            <ZeroReadyActions
-              watchCount={snapshot.watch}
-              unavailableCount={snapshot.unavailable}
-              onWeekend={() => router.push('/weekend')}
-              onExplore={() => openExploreIntent(snapshot.watch > 0 ? 'watch' : snapshot.unavailable > 0 ? 'no-call' : 'skip')}
-            />
-          ) : null}
           <ExploreActionStrip
             hasLocation
             locationStatus={status}
@@ -347,9 +352,8 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
               importantForAccessibility="no-hide-descendants"
             >
               <BoardHero
-                mode={headlineMode}
+                emptyHeadline={emptyHeadline}
                 headline={headline}
-                routeCount={headline ? routeGroupMetaForRoute(headline, routeCounts).routeCount : 1}
                 snapshot={snapshot}
                 snapshotContext="Choose a location to see routes near you"
                 saved={false}
@@ -434,9 +438,8 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
 });
 
 function BoardHero({
-  mode,
+  emptyHeadline,
   headline,
-  routeCount,
   snapshot,
   snapshotContext,
   saved,
@@ -445,9 +448,8 @@ function BoardHero({
   onOpenStatus,
   onSetLocation,
 }: {
-  mode: BoardMode;
+  emptyHeadline?: { title: string; reason: string };
   headline: BoardItem | null;
-  routeCount: number;
   snapshot: ReturnType<typeof buildBoardSnapshot>;
   snapshotContext: string;
   saved: boolean;
@@ -460,42 +462,39 @@ function BoardHero({
   const styles = useThemedStyles(createStyles);
   const imageUri = photoForRiver(headline?.river ?? { slug: 'fallback' }, 'hero');
 
-  const callsUnavailable = snapshot.unavailable > 0
-    && snapshot.paddleable === 0
-    && snapshot.watch === 0
-    && snapshot.skip === 0;
+  const decision = headline && routeDecisionPresentation(headline);
+  const badge = headline && decision && decisionColors(headline.rating, decision.readiness, colors);
+  const watch = decision?.call === 'watch';
+  const reason = headline && normalizeApiText(headline.winter?.reason || (watch && headline.readiness?.reason) || headline.summary.shortExplanation);
 
   return (
     <View style={styles.heroShell}>
       <ImageBackground source={{ uri: imageUri }} style={[styles.heroImage, !headline && styles.heroImageEmpty]} imageStyle={styles.heroImageRadius}>
         <View style={[styles.heroOverlay, !headline && styles.heroOverlayEmpty]}>
           <View>
-            <Text style={styles.appName}>Today</Text>
-            <Text style={styles.freshness}>Score, reliability, and drive time</Text>
+            <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
+            {emptyHeadline && <Text style={styles.freshness}>{emptyHeadline.reason}</Text>}
           </View>
 
-          {headline ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`View ${headline.river.name}: ${headline.river.reach}`} style={styles.heroContent} onPress={onOpen} android_ripple={foregroundRipple}>
+          {headline && decision && badge ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`View conditions for ${headline.river.name}: ${headline.river.reach}. ${decision.label}. ${reason}`} style={styles.heroContent} onPress={onOpen} android_ripple={foregroundRipple}>
               <View style={styles.heroScoreRow}>
-                <View style={[styles.scoreOrb, { backgroundColor: decisionColors(headline.rating, routeDecisionPresentation(headline).readiness, colors).backgroundColor }]}>
-                  <Text style={[styles.heroVerdictText, { color: decisionColors(headline.rating, routeDecisionPresentation(headline).readiness, colors).textColor }]}>
-                    {routeDecisionPresentation(headline).label}
+                <View style={[styles.scoreOrb, { backgroundColor: badge.backgroundColor }]}>
+                  <Text style={[styles.heroVerdictText, { color: badge.textColor }]}>
+                    {decision.label}
                   </Text>
-                  <Text style={[styles.heroVerdictMeta, { color: decisionColors(headline.rating, routeDecisionPresentation(headline).readiness, colors).textColor }]}>{routeDecisionPresentation(headline).scoreLabel}</Text>
+                  <Text style={[styles.heroVerdictMeta, { color: badge.textColor }]}>{decision.scoreLabel}</Text>
                 </View>
                 {onToggleSaved ? <SaveToggleButton routeSlug={headline.river.slug} routeLabel={`${headline.river.name}: ${headline.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
               </View>
               <View style={styles.headlineCopy}>
-                <Text style={styles.headlineKicker}>{routeDecisionPresentation(headline).call === 'unavailable' ? 'Route details to review' : headlineLabelForMode(mode, headline)}</Text>
+                <Text style={styles.headlineKicker}>{watch ? 'River to watch' : 'Best nearby paddle'}</Text>
                 <Text style={styles.headlineName}>{headline.river.name}</Text>
                 <Text style={styles.headlineReach} numberOfLines={2}>
-                  {routeCount > 1
-                    ? `${routeChoiceLabelForMode(mode)}: ${routeReachWithState(headline)}`
-                    : routeReachWithState(headline)}
+                  {routeReachWithState(headline)}{isNearbyPick(headline) ? ` · ${formatTravelTime(headline.travelMinutes)}` : ''}
                 </Text>
-                <Text style={styles.headlineText} numberOfLines={2}>
-                  {routeDecisionPresentation(headline).call === 'unavailable' ? 'A current call is unavailable. Open the route to review its evidence and access details.' : normalizeApiText(headline.summary.shortExplanation)}
-                </Text>
+                <Text style={styles.headlineText}>{reason}</Text>
+                <Text style={styles.headlineAction}>View conditions ›</Text>
               </View>
             </Pressable>
           ) : null}
@@ -507,7 +506,7 @@ function BoardHero({
           <Text style={styles.snapshotContext}>{snapshotContext}</Text>
           <AppButton label="Change" accessibilityLabel="Change planning location" variant="secondary" onPress={onSetLocation} />
         </View>
-        {callsUnavailable ? <Text style={styles.snapshotUnavailable}>Calls unavailable</Text> : null}
+        {watch && snapshot.paddleable === 0 && <Text style={styles.snapshotNote}>No Paddle calls nearby today</Text>}
         <View style={styles.snapshotRow}>
           <SnapshotPill label="Paddle" value={snapshot.paddleable} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
           <SnapshotPill label="Watch" value={snapshot.watch} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />
@@ -577,7 +576,6 @@ function RiverCarousel({
   onToggleSaved,
   onOpen,
   children,
-  emptyState,
 }: {
   reducedMotion: boolean;
   mode: BoardMode;
@@ -587,7 +585,6 @@ function RiverCarousel({
   onToggleSaved: (river: BoardItem) => void;
   onOpen: (river: BoardItem) => void;
   children: ReactNode;
-  emptyState: ReactNode;
 }) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -597,7 +594,7 @@ function RiverCarousel({
         subtitle={sectionSubtitleForMode(mode)}
       />
       {children}
-      {rivers.length > 0 ? <FlatList
+      <FlatList
         key={mode}
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -620,7 +617,7 @@ function RiverCarousel({
             />
           </MotionReveal>
         )}
-      /> : emptyState}
+      />
     </View>
   );
 }
@@ -806,30 +803,6 @@ function KnownRouteSearch({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function ZeroReadyActions({
-  watchCount,
-  unavailableCount,
-  onWeekend,
-  onExplore,
-}: {
-  watchCount: number;
-  unavailableCount: number;
-  onWeekend: () => void;
-  onExplore: () => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.zeroReadyCard}>
-      <Text style={styles.zeroReadyTitle}>{watchCount === 0 && unavailableCount > 0 ? 'Current calls need more evidence' : 'No Paddle calls right now'}</Text>
-      <Text style={styles.zeroReadyText}>{watchCount > 0 ? 'Watch routes need a closer look at levels and weather.' : unavailableCount > 0 ? 'Review the routes and check current sources before planning a launch.' : 'Review the reasons to skip before choosing another window.'}</Text>
-      <View style={styles.zeroReadyActions}>
-        <AppButton label="Check Weekend" onPress={onWeekend} />
-        <AppButton label={watchCount > 0 ? 'Explore watch routes' : unavailableCount > 0 ? 'Review routes without a call' : 'Review skip reasons'} variant="secondary" onPress={onExplore} />
-      </View>
-    </View>
-  );
-}
-
 function ModeTabs({
   mode,
   hasLocation,
@@ -881,33 +854,6 @@ function ModeTabs({
         <Text style={styles.emptyText} accessibilityLiveRegion="polite">Your sort is applied, but could not be saved on this device.</Text>
         <AppButton label="Retry saving sort" variant="secondary" onPress={onRetrySave} />
       </> : null}
-    </View>
-  );
-}
-
-function EmptyMode({
-  mode,
-  hasLocation,
-  locationStatus,
-}: {
-  mode: BoardMode;
-  hasLocation: boolean;
-  locationStatus: string;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const message =
-    mode === 'closest' && !hasLocation
-        ? locationStatus === 'requesting'
-          ? 'Finding nearby routes.'
-          : locationStatus === 'denied'
-            ? 'Location is off. Choose another sort above or set a city to find nearby routes.'
-            : 'Choose another sort above or set a city to find nearby routes.'
-        : 'No routes match this view.';
-
-  return (
-    <View style={styles.emptyCard}>
-      <Text style={styles.emptyTitle}>{emptyTitleForMode(mode, hasLocation, locationStatus)}</Text>
-      <Text style={styles.emptyText}>{message}</Text>
     </View>
   );
 }
@@ -1018,26 +964,16 @@ function sectionSubtitleForMode(mode: BoardMode) {
   if (mode === 'closest') return 'Shortest drives first.';
   if (mode === 'score') return 'Rivers ordered by score.';
   if (mode === 'certain') return 'Stronger evidence first, then score.';
-  return 'Best routes first. Routes to skip stay visible to check again later.';
+  return 'More nearby rivers, ranked by conditions and drive time.';
 }
 
-function headlineLabelForMode(mode: BoardMode, headline: BoardItem | null) {
-  if (!headline) return 'Today';
-  const call = routeDecisionPresentation(headline).call;
-  if (call === 'skip') return isNearbyPick(headline) ? 'Best recheck nearby' : 'Best recheck today';
-  if (call === 'unavailable') return 'Call unavailable';
-  if (call === 'watch') return isNearbyPick(headline) ? 'Watch nearby' : 'Watch closely';
-  if (mode === 'closest') return 'Best nearby';
-  if (mode === 'score') return 'Best conditions';
-  if (mode === 'certain') return 'Strongest evidence';
-  return isNearbyPick(headline) ? 'Best mix today' : 'Best conditions today';
-}
-
-function routeChoiceLabelForMode(mode: BoardMode) {
-  if (mode === 'closest') return 'Closest route on this river';
-  if (mode === 'score') return 'Highest-scoring route on this river';
-  if (mode === 'certain') return 'Strongest evidence on this river';
-  return 'Best route on this river';
+function emptyBoardHeadline(snapshot: ReturnType<typeof buildBoardSnapshot>, routes: BoardItem[]) {
+  if (snapshot.skip && !snapshot.watch && !snapshot.paddleable) {
+    const example = routes.find(row => row.liveData.overall === 'live' && routeDecisionPresentation(row).call === 'skip');
+    const reason = example && (example.winter?.reason || example.readiness?.reason || example.summary.shortExplanation);
+    if (example && reason) return { title: 'Skip paddling nearby today', reason: `${example.river.name}: ${normalizeApiText(reason)}` };
+  }
+  return { title: 'Current conditions need a recheck', reason: 'Check the latest readings before choosing a nearby route.' };
 }
 
 function boardIntroTitleForMode(mode: BoardMode) {
@@ -1045,14 +981,6 @@ function boardIntroTitleForMode(mode: BoardMode) {
   if (mode === 'score') return 'Rivers ordered by score';
   if (mode === 'certain') return 'Routes by evidence strength';
   return 'Today\'s Calls';
-}
-
-function emptyTitleForMode(mode: BoardMode, hasLocation: boolean, locationStatus: string) {
-  if (mode === 'closest' && !hasLocation) {
-    return locationStatus === 'requesting' ? 'Finding nearby routes' : 'Location needed';
-  }
-
-  return 'Nothing here yet';
 }
 
 function homeFactItems(river: BoardItem) {
@@ -1264,6 +1192,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  headlineAction: {
+    color: colors.onImage,
+    fontWeight: '800',
+    marginTop: spacing.xs,
+  },
   headlineText: {
     color: colors.onImage,
     fontSize: 13,
@@ -1285,7 +1218,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     letterSpacing: 0.3,
   },
   snapshotContextRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  snapshotUnavailable: {
+  snapshotNote: {
     color: colors.textMuted,
     fontSize: 11,
     fontWeight: '800',
@@ -1406,25 +1339,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.textMuted,
     fontSize: 15,
     paddingVertical: 9,
-  },
-  zeroReadyCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.warningBorder,
-    backgroundColor: colors.fairSoft,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  zeroReadyTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  zeroReadyText: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '700',
   },
   zeroReadyActions: {
     flexDirection: 'row',
@@ -1602,14 +1516,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
     paddingHorizontal: 9,
     paddingVertical: 5,
-  },
-  emptyCard: {
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.xs,
   },
   outOfRangeCard: {
     backgroundColor: colors.surfaceStrong,

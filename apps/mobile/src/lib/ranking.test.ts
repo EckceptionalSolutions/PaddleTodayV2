@@ -1,6 +1,6 @@
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { describe, expect, it } from 'vitest';
-import { HOME_NEARBY_DISTANCE_MILES, selectNearbyPicks } from './ranking';
+import { eligibleTodayPick, HOME_NEARBY_DISTANCE_MILES, selectBestNowPicks, selectNearbyPicks, selectWatchForConditions } from './ranking';
 
 function route(slug: string, longitude: number): RiverSummaryApiItem {
   return {
@@ -58,5 +58,33 @@ describe('home nearby route range', () => {
 
     expect(HOME_NEARBY_DISTANCE_MILES).toBe(100);
     expect(picks.map((pick) => pick.river.slug)).toEqual(['inside']);
+  });
+});
+
+describe('Today featured conditions', () => {
+  const watch = { ...route('after-hours', 0), rating: 'Fair' as const,
+    winter: { code: 'past' as const, cap: 74 as const, exclude: true, reason: 'The local paddle window has passed.' } };
+
+  it('features a current after-hours Watch while excluding it from both trip lists', () => {
+    expect(selectWatchForConditions([watch])).toBe(watch);
+    expect(eligibleTodayPick(watch)).toBe(false);
+    expect(eligibleTodayPick(watch, true)).toBe(false);
+  });
+
+  it('keeps stale, withheld, planning-only, expired, and Skip calls out of the Watch header', () => {
+    expect(selectWatchForConditions([
+      { ...watch, liveData: { ...watch.liveData, overall: 'degraded' } },
+      { ...watch, readiness: { ...watch.readiness, status: 'withheld' } },
+      { ...watch, river: { ...watch.river, scoreEligibility: 'planning' } },
+      { ...watch, winterValidUntil: new Date(0).toISOString() },
+      { ...watch, rating: 'No-go' },
+    ])).toBeNull();
+  });
+
+  it('ranks an eligible Paddle above a higher-scoring eligible Watch', () => {
+    const paddle = route('paddle', 0);
+    const eligibleWatch = { ...watch, winter: undefined, score: 99 };
+    const picks = [watch, eligibleWatch, paddle].filter(row => eligibleTodayPick(row));
+    expect(selectBestNowPicks(picks, null)).toEqual([paddle, eligibleWatch]);
   });
 });

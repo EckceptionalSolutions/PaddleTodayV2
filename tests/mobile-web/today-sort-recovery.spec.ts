@@ -41,25 +41,38 @@ test('Today retains sorting after Nearest is denied GPS', async ({ page }) => {
   await page.screenshot({ path: `tmp/today-sort-recovery-${page.viewportSize()!.width}.png` });
 });
 
-test('Today keeps the cold-water warning when the outing opts in', async ({ page }) => {
+test('Today features a winter Watch before opt-in and keeps its warning after opt-in', async ({ page }) => {
   const board = desktopBoardFixture('cautious', new Date());
   const row = board.rivers[0];
-  row.winter = { code: 'water', reason: 'Cold-water exposure · 54°F. A capsize can cause cold shock.',
+  row.winter = { code: 'water', reason: 'Cold-water exposure at 54°F. A capsize can cause cold shock.',
     cap: 74, exclude: true, allowColdWaterTrip: true };
-  row.summary.shortExplanation = row.winter.reason;
+  const secondRiver = structuredClone(row);
+  secondRiver.river = { ...row.river, name: 'Second river', riverId: 'second-river', slug: 'second-river' };
+  secondRiver.score--;
+  board.rivers.push(secondRiver);
+  board.riverCount = 2;
   await page.addInitScript(({ latitude, longitude }) => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
-    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude, longitude, label: 'Test city', source: 'search' }));
-  }, { latitude: row.river.latitude, longitude: row.river.longitude });
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude, longitude, label: 'Minneapolis, MN', source: 'search' }));
+  }, row.river);
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/summary.json**', route => fulfillMobile(route, { json: board }));
   await page.goto('/');
   const option = page.getByRole('checkbox', { name: 'Include cold-water trips' });
+  const hero = page.getByRole('button', { name: /^View conditions for Rice Creek/ });
   await expect(option).not.toBeChecked();
-  await expect(page.getByText(/54°F.*capsize can cause cold shock/).first()).toHaveCount(0);
+  await expect(hero.getByText('River to watch')).toBeVisible();
+  await expect(hero.getByText(row.winter.reason)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'See all 2 Watch routes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check Weekend', exact: true })).toBeVisible();
+  await expect(page.getByText('Sort today’s routes')).toHaveCount(0);
+  await expect(page.getByText('Nothing here yet')).toHaveCount(0);
   await option.click();
   await expect(option).toBeChecked();
-  await expect(page.getByText(/54°F.*capsize can cause cold shock/).first()).toBeVisible();
+  await expect(hero.getByText(row.winter.reason)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^View Second river:/ })).toBeVisible();
   await option.click();
-  await expect(page.getByText(/54°F.*capsize can cause cold shock/).first()).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^View Second river:/ })).toHaveCount(0);
+  await hero.click();
+  await expect(page).toHaveURL(new RegExp('/river/' + row.river.slug));
 });
