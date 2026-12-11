@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { recordFeedbackUsageEvent } from './feedback-usage';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
-import { HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
+import { catalogCacheKey, HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
 
 type EventProperties = Record<string, boolean | number | string | null | undefined>;
 type FirebaseBridge = {
@@ -76,9 +76,9 @@ class RenderErrorBoundary extends Component<
     this.recovering = true;
     this.setState({ recovering: true });
     try {
-      await AsyncStorage.removeItem(QUERY_CACHE_STORAGE_KEY);
+      await AsyncStorage.multiRemove([QUERY_CACHE_STORAGE_KEY, catalogCacheKey(QUERY_CACHE_STORAGE_KEY, 0), catalogCacheKey(QUERY_CACHE_STORAGE_KEY, 1)]);
       if (Files.cacheDirectory) {
-        await Promise.all([QUERY_CACHE_FILE_NAME, HOME_CACHE_FILE_NAME].map(name =>
+        await Promise.all([QUERY_CACHE_FILE_NAME, HOME_CACHE_FILE_NAME, catalogCacheKey(QUERY_CACHE_FILE_NAME, 0), catalogCacheKey(QUERY_CACHE_FILE_NAME, 1)].flatMap(name => [name, name + '.tmp']).map(name =>
           Files.deleteAsync(Files.cacheDirectory + name, { idempotent: true })));
       }
     } catch (error) {

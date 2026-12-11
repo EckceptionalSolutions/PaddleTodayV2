@@ -2,10 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PersistedClient, Persister } from '@tanstack/react-query-persist-client';
 import * as Files from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
-import { HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
+import { catalogCacheKey, HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
 import { captureAppException } from './observability';
 
-import { createRouteCacheSerializer, isHomeBoard, MAX_CACHE_BYTES, MAX_HOME_CACHE_BYTES, shouldPersistRouteQuery } from './query-cache-serializer';
+import { createRouteCacheSerializer, isHomeBoard, MAX_HOME_CACHE_BYTES, shouldPersistRouteQuery, utf8Bytes, type SerializedCatalog } from './query-cache-serializer';
+import { createRouteCacheParts } from './route-cache-parts';
 export { createRouteCacheSerializer, serializeRouteCache, shouldPersistRouteQuery } from './query-cache-serializer';
 
 async function replaceFile(file: string, value: string) {
@@ -14,19 +15,49 @@ async function replaceFile(file: string, value: string) {
   await Files.moveAsync({ from: temporary, to: file });
 }
 
+// A provider can remount while a previous write is settling.
+let storageQueue: Promise<unknown> = Promise.resolve();
+let storageRevision = 0;
+
 export function createRouteQueryPersister(): Persister & {
   restoreHome(buster: string, maxAge: number): Promise<PersistedClient | undefined>;
 } {
   const serialize = createRouteCacheSerializer();
   const file = Files.cacheDirectory ? Files.cacheDirectory + QUERY_CACHE_FILE_NAME : null;
   const homeFile = Files.cacheDirectory ? Files.cacheDirectory + HOME_CACHE_FILE_NAME : null;
-  let queue: Promise<unknown> = Promise.resolve();
+  const web = Platform.OS === 'web';
+  const key = web ? QUERY_CACHE_STORAGE_KEY : file;
+  const locks = web && typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  const split = !web || Boolean(locks);
+  let knownRevision = -1;
+  const parts = key && createRouteCacheParts({
+    async read(path, budget) {
+      if (web) {
+        const text = await AsyncStorage.getItem(path);
+        if (text === null) return;
+        const bytes = utf8Bytes(text);
+        return bytes <= budget ? { text, bytes } : undefined;
+      }
+      const info = await Files.getInfoAsync(path);
+      if (!info?.exists) return;
+      if (info.size > budget) {
+        if (path === key) await Files.deleteAsync(path, { idempotent: true });
+        return;
+      }
+      return { text: await Files.readAsStringAsync(path), bytes: info.size };
+    },
+    write: (path, value) => web ? AsyncStorage.setItem(path, value) : replaceFile(path, value),
+    remove: path => web ? AsyncStorage.removeItem(path) : Files.deleteAsync(path, { idempotent: true }),
+  }, key);
   let reportedFailure = false;
   let pending: PersistedClient | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   function serial<T>(action: () => Promise<T>): Promise<T> {
-    const work = queue.catch(() => {}).then(action);
-    queue = work;
+    const work = storageQueue.catch(() => {}).then(async (): Promise<T> => {
+      if (locks) return await locks.request(QUERY_CACHE_STORAGE_KEY, action);
+      return action();
+    });
+    storageQueue = work;
     return work;
   }
   function report(error: unknown) {
@@ -36,15 +67,19 @@ export function createRouteQueryPersister(): Persister & {
   async function write(client: PersistedClient) {
     try {
       let home: string | undefined;
-      const value = serialize(client, Platform.OS === 'web' ? undefined : value => { home = value; });
-      if (Platform.OS === 'web') await AsyncStorage.setItem(QUERY_CACHE_STORAGE_KEY, value);
-      else {
-        if (!file) throw new Error('Route cache directory is unavailable.');
-        await replaceFile(file, value);
-        if (homeFile) {
-          if (home) await replaceFile(homeFile, home);
-          else await Files.deleteAsync(homeFile, { idempotent: true });
-        }
+      let catalog: SerializedCatalog | undefined;
+      let positions: number[] = [];
+      const main = serialize(client, web ? undefined : value => { home = value; },
+        split ? (value, indices) => { catalog = value; positions = indices; } : undefined);
+      const known = !web && knownRevision === storageRevision;
+      storageRevision++;
+      if (!parts) throw new Error('Route cache directory is unavailable.');
+      if (split) await parts.write(main, catalog, positions, known);
+      else await AsyncStorage.setItem(QUERY_CACHE_STORAGE_KEY, main);
+      knownRevision = storageRevision;
+      if (!web && homeFile) {
+        if (home) await replaceFile(homeFile, home);
+        else await Files.deleteAsync(homeFile, { idempotent: true });
       }
       reportedFailure = false;
     } catch (error) { report(error); }
@@ -80,18 +115,9 @@ export function createRouteQueryPersister(): Persister & {
           // AsyncStorage's Android database or exceed its readable row limit.
           // Saved routes, drafts, offline packets, and account keys are kept.
           if (Platform.OS !== 'web') await AsyncStorage.removeItem(QUERY_CACHE_STORAGE_KEY);
-          let raw: string | null = null;
-          if (Platform.OS === 'web') raw = await AsyncStorage.getItem(QUERY_CACHE_STORAGE_KEY);
-          else if (file) {
-            const info = await Files.getInfoAsync(file);
-            if (info.exists && info.size <= MAX_CACHE_BYTES) raw = await Files.readAsStringAsync(file);
-            else if (info.exists) await Files.deleteAsync(file, { idempotent: true });
-          }
-          if (!raw) return undefined;
-          const client = JSON.parse(raw) as PersistedClient;
-          if (!Number.isFinite(client.timestamp) || typeof client.buster !== 'string'
-            || !Array.isArray(client.clientState?.queries)) throw new Error('Route cache is invalid.');
-          return { ...client, clientState: { mutations: [], queries: client.clientState.queries.filter(shouldPersistRouteQuery) } };
+          const restored = parts ? await parts.restore(report) : undefined;
+          knownRevision = storageRevision;
+          return restored;
         } catch (error) { report(error); return undefined; }
       });
     },
@@ -101,10 +127,13 @@ export function createRouteQueryPersister(): Persister & {
       pending = null;
       return serial(async () => {
         try {
-          if (Platform.OS === 'web') await AsyncStorage.removeItem(QUERY_CACHE_STORAGE_KEY);
-          else if (file && homeFile) {
-            await Promise.all([file, file + '.tmp', homeFile, homeFile + '.tmp'].map(path =>
-              Files.deleteAsync(path, { idempotent: true })));
+          storageRevision++;
+          knownRevision = -1;
+          if (key) {
+            const keys = [key, catalogCacheKey(key, 0), catalogCacheKey(key, 1)];
+            if (web) await AsyncStorage.multiRemove(keys);
+            else if (homeFile) await Promise.all([...keys, homeFile].flatMap(path => [path, path + '.tmp'])
+              .map(path => Files.deleteAsync(path, { idempotent: true })));
           }
         } catch (error) { report(error); }
       });

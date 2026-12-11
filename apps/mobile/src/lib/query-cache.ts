@@ -3,6 +3,8 @@ export const QUERY_CACHE_FILE_NAME = 'paddletoday-route-cache-v2.json';
 
 export const HOME_CACHE_FILE_NAME = QUERY_CACHE_FILE_NAME + '.home';
 
+export const catalogCacheKey = (base: string, slot: 0 | 1) => base + '.catalog-' + slot;
+
 const QUERY_CACHE_SCHEMA_VERSION = 3;
 
 export function queryCacheBuster(
