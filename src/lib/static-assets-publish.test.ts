@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import sharp from 'sharp';
+import { buildGalleryVariants } from '../../scripts/build-gallery-variants.mjs';
 import { prepareAssets, packageFrontend, verifyAssets } from '../../scripts/lib/static-assets.mjs';
 
 const temporary: string[] = [];
@@ -57,6 +59,25 @@ describe('static asset publishing', () => {
     await writeFile(join(source, 'data/geometry.json'), '{"changed":true}');
     const changed = await prepareAssets({ source, staging: join(root, 'changed'), origin: 'https://assets.test/container' });
     expect(changed.release).not.toBe(manifest.release);
+  });
+
+  it('hashes generated gallery variants in the staged release and checks them against the build', async () => {
+    const { root, source } = await fixture();
+    const photo = join(source, 'gallery/photo.jpg');
+    await sharp({ create: { width: 1600, height: 1600, channels: 3, background: '#134571' } }).jpeg().toFile(photo);
+    const manifest = await prepareAssets({ source, staging: join(root, 'release'), origin: 'https://assets.test/container',
+      generateAssets: buildGalleryVariants });
+    const variants = manifest.files.filter((file: { path: string }) => file.path.startsWith('gallery/variants/'));
+    expect(variants.map((file: { path: string }) => file.path)).toEqual([
+      'gallery/variants/card/photo.jpg.webp', 'gallery/variants/hero/photo.jpg.webp',
+    ]);
+    await buildGalleryVariants(source, source);
+    await mkdir(join(source, 'rivers'));
+    await writeFile(join(source, 'rivers/index.html'), `<img src="${manifest.baseUrl}/gallery/photo.jpg">`);
+    const options = { source, destination: join(root, 'frontend'), manifest, baseUrl: manifest.baseUrl };
+    await packageFrontend(options);
+    await writeFile(join(source, variants[0].path), 'changed variant');
+    await expect(packageFrontend(options)).rejects.toThrow('Built assets changed');
   });
 
   it('keeps API assets intact while excluding them from the frontend and preserving configuration', async () => {
