@@ -82,6 +82,35 @@ describe('on-demand catalog checkpoints', () => {
     expect(f.io.read.mock.calls.map(([key]) => key)).toEqual(['board']);
   });
 
+  it.each([false, true])('preserves the catalog expiry across a conditions-only save (deferred=%s)', async deferCatalog => {
+    const f = fixture();
+    await f.seed();
+    const head = JSON.parse(f.disk.get('board')!);
+    head.catalog.asOf = Date.now() - 2 * policy.maxAge;
+    f.disk.set('board', JSON.stringify(head));
+    f.io.read.mockClear();
+    const reader = f.make();
+    const result = await reader.restore(report, { ...policy, deferCatalog });
+    expect(result?.clientState.queries.map(q => q.queryKey)).toEqual([['river-summary']]);
+    expect(await reader.takeCatalog(report)).toEqual([]);
+    expect(f.io.read.mock.calls.map(([key]) => key)).toEqual(['board']);
+  });
+
+  it('falls back to ranking the full cache when pending rows compete for the byte or count budget', async () => {
+    const f = fixture();
+    await f.seed();
+    const reader = f.make();
+    const head = await reader.restore(report, policy);
+    const cache = new QueryClient();
+    hydrate(cache, head!.clientState);
+    const main = f.envelope(cache).main;
+    const saved = f.disk.get('board');
+    expect(await reader.writeKeepingCatalog(main, 20, 'build', Buffer.byteLength(main))).toBe(false);
+    expect(await reader.writeKeepingCatalog(main, 1, 'build', 8 * 1024 * 1024)).toBe(false);
+    expect(f.disk.get('board')).toBe(saved);
+    expect((await reader.takeCatalog(report))[0].state.data).toEqual({ rivers: f.rivers });
+  });
+
   it('reads legacy uncompressed sidecars and keeps conditions when a packed reference is invalid', async () => {
     const f = fixture(); await f.seed();
     const key = 'board.catalog-0';
