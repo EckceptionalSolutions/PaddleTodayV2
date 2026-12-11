@@ -59,6 +59,7 @@ test('Today searches accented names and keeps other rivers after grouping many m
   await expect(dialog.getByRole('button', { name: 'View Rivière du nord: Access 22', exact: true })).toBeVisible();
   await expect(dialog.getByText(/22 routes/)).toHaveCount(1);
   expect(requests.some(url => url.pathname.endsWith('/search-index.json'))).toBe(true);
+  await expect.poll(() => requests.filter(url => url.pathname.endsWith('/explore.json')).length).toBe(1);
   const explore = requests.filter(url => url.pathname.endsWith('/explore.json'));
   expect(explore).toHaveLength(1);
   expect(explore[0].searchParams.get('slugs')?.split(',')).toHaveLength(2);

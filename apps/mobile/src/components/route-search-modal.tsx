@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { routePreviewFactItems } from '../lib/route-facts';
 import { routeDecisionPresentation } from '../lib/map-decision';
-import { routeGroupMetaForRoute } from '../lib/route-groups';
+import type { RouteSearchResult } from '../api/route-search';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
@@ -15,7 +15,7 @@ export function RouteSearchModal({
   visible,
   query,
   results,
-  routeCounts,
+  loadingDetails,
   states,
   topInset,
   bottomInset,
@@ -32,14 +32,14 @@ export function RouteSearchModal({
 }: {
   visible: boolean;
   query: string;
-  results: RiverSummaryApiItem[];
-  routeCounts: ReadonlyMap<string, number>;
+  results: RouteSearchResult[];
+  loadingDetails: boolean;
   states: string[];
   topInset: number;
   bottomInset: number;
   onChange: (query: string) => void;
   onClose: () => void;
-  onOpenRiver: (river: RiverSummaryApiItem) => void;
+  onOpenRiver: (river: RouteSearchResult) => void;
   onExplore: () => void;
   onRequestRoute: () => void;
   onExploreState: (state: string) => void;
@@ -86,7 +86,7 @@ export function RouteSearchModal({
               placeholderTextColor={colors.textMuted}
               returnKeyType="search"
               onSubmitEditing={() => {
-                if (results[0]) {
+                if (results[0] && (!onCreateCustom || results[0].details)) {
                   onOpenRiver(results[0]);
                   return;
                 }
@@ -144,29 +144,32 @@ export function RouteSearchModal({
               </>
             ) : results.length > 0 ? (
               <View style={styles.knownSearchResults}>
-                {results.map((river) => {
-                  const routeCount = routeGroupMetaForRoute(river, routeCounts).routeCount;
+                {results.map(result => {
+                  const { entry, details, routeCount } = result;
+                  const river = details?.river ?? entry;
+                  const decision = details && routeDecisionPresentation(details);
+                  const tone = details && searchScoreTone(details, colors);
+                  const disabled = Boolean(onCreateCustom && !details);
                   return (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${onCreateCustom ? 'Choose' : 'View'} ${river.river.name}: ${river.river.reach}`} key={river.river.slug} style={styles.knownSearchResult} onPress={() => onOpenRiver(river)}>
-                      <View style={[styles.knownSearchScore, searchScoreTone(river, colors).score]}>
-                        <Text style={[styles.knownSearchScoreText, searchScoreTone(river, colors).text]}>{routeDecisionPresentation(river).score ?? '—'}</Text>
-                      </View>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${onCreateCustom ? 'Choose' : 'View'} ${river.name}: ${river.reach}`} disabled={disabled} accessibilityState={{ disabled }}
+                      key={entry.slug} style={styles.knownSearchResult} onPress={() => onOpenRiver(result)}>
+                      {tone && <View style={[styles.knownSearchScore, tone.score]}>
+                        <Text style={[styles.knownSearchScoreText, tone.text]}>{decision?.score ?? '—'}</Text>
+                      </View>}
                       <View style={styles.knownSearchCopy}>
                         <View style={styles.knownSearchTopLine}>
-                          <Text style={styles.knownSearchName}>{river.river.name}</Text>
-                          <QualityPill rating={river.rating} readiness={routeDecisionPresentation(river).readiness} />
+                          <Text style={styles.knownSearchName}>{river.name}</Text>
+                          {details && decision && <QualityPill rating={details.rating} readiness={decision.readiness} />}
                         </View>
                         <Text style={styles.knownSearchMeta}>
-                          {[
-                            stateLabel(river.river.state),
-                            river.river.region,
-                            routeCount > 1 ? `${routeDecisionPresentation(river).scoreLabel} · ${routeCount} routes` : '1 route',
+                          {[stateLabel(river.state), river.region,
+                            routeCount > 1 ? [decision?.scoreLabel, `${routeCount} routes`].filter(Boolean).join(' · ') : '1 route',
                           ].filter(Boolean).join(' - ')}
                         </Text>
-                        <Text style={styles.knownSearchReach}>{river.river.reach}</Text>
-                        <View style={styles.knownSearchFacts}>
-                          {routePreviewFactItems(river.river).map(fact => <Text key={fact} style={styles.knownSearchFact}>{fact}</Text>)}
-                        </View>
+                        <Text style={styles.knownSearchReach}>{river.reach}</Text>
+                        {details ? <View style={styles.knownSearchFacts}>
+                          {routePreviewFactItems(details.river).map(fact => <Text key={fact} style={styles.knownSearchFact}>{fact}</Text>)}
+                        </View> : <Text style={styles.knownSearchMeta}>{loadingDetails ? 'Loading route details…' : 'Route details unavailable'}</Text>}
                       </View>
                       <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={21} />
                     </Pressable>

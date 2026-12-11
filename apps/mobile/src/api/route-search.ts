@@ -1,11 +1,17 @@
 import { PaddleTodayApiError } from '@paddletoday/api-client';
-import { mobileSearchEntry } from '@paddletoday/api-contract';
+import { mobileSearchEntry, type MobileSearchEntry, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { prepareHomeSearch, homeSearchSlugs, tripSearchSlugs } from '../lib/home-search';
+import { prepareHomeSearch, rankRouteSearch } from '../lib/home-search';
 import { apiClient } from './client';
 import { catalogOptions } from './mobile-discovery';
 import { exploreCatalogQueryOptions, useExploreCatalogQuery } from './queries';
+
+export type RouteSearchResult = {
+  entry: MobileSearchEntry;
+  details?: RiverSummaryApiItem;
+  routeCount: number;
+};
 
 export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'trips', knownStates?: string[]) {
   const client = useQueryClient();
@@ -36,24 +42,32 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
   });
   const entries = open && query ? index.data?.entries : undefined;
   const prepared = useMemo(() => entries ? prepareHomeSearch(entries) : [], [entries]);
-  const slugs = useMemo(() => mode === 'trips' ? tripSearchSlugs(prepared, settled) : homeSearchSlugs(prepared, settled), [mode, prepared, settled]);
+  const ranked = useMemo(() => rankRouteSearch(prepared, query, mode), [mode, prepared, query]);
+  const slugs = useMemo(() => ranked.map(entry => entry.slug), [ranked]);
   const ready = open && Boolean(query) && settled === query;
   const matches = useExploreCatalogQuery(ready && slugs.length > 0, { slugs });
-  const results = useMemo(() => {
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of entries ?? []) counts.set(entry.group, (counts.get(entry.group) ?? 0) + 1);
+    return counts;
+  }, [entries]);
+  const results = useMemo((): RouteSearchResult[] => {
     const bySlug = new Map(matches.data?.rivers.map(row => [row.river.slug, row]));
-    return slugs.flatMap(slug => bySlug.get(slug) ?? []);
-  }, [matches.data, slugs]);
-  const counts = useMemo(() => new Map(Object.entries(matches.data?.groupCounts ?? {})), [matches.data]);
+    return ranked.map(entry => {
+      const details = bySlug.get(entry.slug);
+      const group = details?.river.riverId ?? entry.group;
+      return { entry, details, routeCount: matches.data?.groupCounts?.[group] ?? groupCounts.get(group) ?? 1 };
+    });
+  }, [ranked, matches.data, groupCounts]);
   const needsIndex = Boolean(query);
   const needsStates = !query && !knownStates?.length;
   const needsMatches = ready && slugs.length > 0;
   const active = needsStates ? states : index.isError || !index.data ? index : matches;
   return {
     states: knownStates?.length ? knownStates : states.data?.states ?? [],
-    results: ready ? results : [],
-    counts,
-    loading: (needsStates && states.isPending) || (needsIndex && (!ready || index.isPending))
-      || (needsMatches && matches.isPending),
+    results,
+    loading: (needsStates && states.isPending) || (needsIndex && index.isPending),
+    loadingDetails: !ready || matches.isFetching,
     error: (needsStates && states.isError) || (needsIndex && index.isError) || (needsMatches && matches.isError),
     retry: () => active.refetch(),
   };

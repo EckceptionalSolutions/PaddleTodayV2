@@ -9,7 +9,12 @@ test('trip planning selects an individual reach using only scoped route cards', 
       reach: 'Landing ' + String(i).padStart(2, '0') }, summary: { shortExplanation: 'QA', gaugeNow: 'QA' },
   }));
   const fulfill = await installMobileBoardFixtures(page, rivers);
-  await page.route('**/api/mobile/explore.json**', route => fulfill(route, { json: { rivers } }));
+  let release!: () => void;
+  const holdConditions = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/mobile/explore.json**', async route => {
+    await holdConditions;
+    await fulfill(route, { json: { rivers } });
+  });
   const requests: URL[] = [];
   page.on('request', request => {
     const url = new URL(request.url());
@@ -21,7 +26,11 @@ test('trip planning selects an individual reach using only scoped route cards', 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Search rivers and routes' }).fill('Rice Creek');
   await expect(dialog.getByRole('button', { name: /^Choose Rice Creek:/ })).toHaveCount(10);
-  await dialog.getByRole('button', { name: 'Choose Rice Creek: Landing 01' }).click();
+  const result = dialog.getByRole('button', { name: 'Choose Rice Creek: Landing 01' });
+  await expect(result).toBeVisible();
+  await expect(result).toBeDisabled();
+  release();
+  await result.click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/Rice Creek.*Landing 01/).first()).toBeVisible();
   expect(requests.some(url => url.pathname.endsWith('/search-index.json'))).toBe(true);
