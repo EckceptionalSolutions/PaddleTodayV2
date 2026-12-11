@@ -37,10 +37,6 @@ import {
   boardMapRouteActionsMarkup,
   boardRouteActionModel,
 } from './board-map-controller.js';
-import {
-  createBoardFeaturedMapController,
-  featuredRouteFallbackFeature,
-} from './board-featured-map-controller.js';
 import { createBoardLocationService } from './board-location-service.js';
 import { createBoardLocationController } from './board-location-controller.js';
 import { createBoardGeolocationController } from './board-geolocation-controller.js';
@@ -70,8 +66,6 @@ import {
   estimateTravelMinutes,
 } from '@paddletoday/api-contract';
 import {
-  buildBoardRecommendationItems,
-  createBoardDisplayItemBuilder,
   createBoardResultFilter,
   DEFAULT_RADIUS_MILES,
   formatHomeChoiceSummary,
@@ -81,7 +75,6 @@ import {
   isChoiceSetAny,
   isGroupedItem,
   joinWithBullet,
-  nextRadiusSuggestionMiles,
   normalizeBoardSortMode,
   normalizeHomeDifficultyFilters,
   normalizeHomePaddleTimeFilters,
@@ -92,7 +85,6 @@ import {
   parseEstimatedPaddleTimeRange,
   radiusIndexForMiles,
   radiusMilesForIndex,
-  recommendationPoolForNearby,
   sortBoardItems,
   titleCase,
   toggleChoiceValue,
@@ -109,7 +101,6 @@ import {
   ratingToneKey,
   recommendationSummaryText,
   recommendationVerdict,
-  regionStateText,
   routeDifficultyLabel,
   routeEstimatedTimeLabel,
   routeLengthLabel,
@@ -117,12 +108,7 @@ import {
 } from './board-presenters.js';
 import {
   createBoardCardGridRenderer,
-  createBoardFeaturedWeatherRenderer,
-  createBoardRecommendationCardRenderer,
-  createBoardRecommendationGridRenderer,
   createBoardRiverCardRenderer,
-  renderScoreBreakdownDisclosure,
-  signalRowMarkup,
 } from './board-card-markup.js';
 import { createBoardPreferenceStorage } from './board-preference-storage.js';
 import { loadCanonicalRiverGeometries } from '../lib/canonical-river-geometries.js';
@@ -139,7 +125,6 @@ import {
 } from '../lib/route-segments.ts';
 
 const {
-  featuredRouteLabelForItem,
   mapMarkerAriaLabel,
   mapMarkerContext,
   mapMarkerLabel,
@@ -181,14 +166,8 @@ const boardLocationService = createBoardLocationService({
   chooseCandidate: (candidates, parsed) => chooseBestGeocodeCandidate(candidates, parsed),
 });
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
-const NEARBY_TRAVEL_MINUTES = 90;
-const DAY_TRIP_TRAVEL_MINUTES = 180;
 const HOME_NEARBY_SORT_OPTIONS = ['best-score', 'closest', 'shortest-paddle', 'easiest'];
-const recommendationGrid = document.querySelector('[data-recommendation-grid]');
 const recommendationSummary = document.querySelector('[data-recommendation-summary]');
-const recommendationTitle = document.querySelector('[data-recommendation-title]');
-const recommendationEmpty = document.querySelector('[data-recommendation-empty]');
-const recommendationCount = document.querySelector('[data-recommendation-count]');
 const nearbySortSelect = document.querySelector('[data-nearby-sort-select]');
 const nearbyLocationPanel = document.querySelector('[data-nearby-location-panel]');
 const homeJumpButtons = Array.from(document.querySelectorAll('[data-home-jump-target]'));
@@ -199,8 +178,6 @@ const homeRefineSummary = document.querySelector('[data-home-refine-summary]');
 const homeRadiusPanel = document.querySelector('[data-home-radius-panel]');
 const homeRadiusSummary = document.querySelector('[data-home-radius-summary]');
 const homeRadiusSlider = document.querySelector('[data-home-radius-slider]');
-const homeMatchCount = document.querySelector('[data-home-match-count]');
-const homeLiveCount = document.querySelector('[data-home-live-count]');
 const homeDifficultyButtons = Array.from(document.querySelectorAll('[data-home-difficulty-button]'));
 const homePaddleTimeButtons = Array.from(document.querySelectorAll('[data-home-paddle-time-button]'));
 const homePresetButtons = Array.from(document.querySelectorAll('[data-home-preset]'));
@@ -211,48 +188,16 @@ const homeFilterToggleCount = document.querySelector('[data-home-filter-toggle-c
 const homeFilterBackdrop = document.querySelector('[data-home-filter-backdrop]');
 const homeFilterCloseButton = document.querySelector('[data-home-filter-close]');
 const homeRouteMix = document.querySelector('[data-home-route-mix]');
-const homeHeadline = document.querySelector('[data-home-headline]');
-const homeLocationEmpty = document.querySelector('[data-home-location-empty]');
 const homeNearbyMapSection = document.querySelector('[data-home-nearby-map-section]');
 const glanceFilterButtons = Array.from(document.querySelectorAll('[data-glance-filter]'));
 const exploreGrid = document.querySelector('[data-explore-grid]');
 const exploreShell = document.querySelector('[data-explore-shell]');
 const exploreContent = document.querySelector('[data-explore-content]');
 const cardTemplate = document.querySelector('[data-river-card-template]');
-const recommendationTemplate = document.querySelector('[data-recommendation-card-template]');
 
-const featuredPanel = document.querySelector('.hero-call');
-const featuredLabel = document.querySelector('[data-best-near-label]');
-const featuredState = document.querySelector('[data-featured-state]');
-const featuredName = document.querySelector('[data-field="featured-title-link"]');
-const featuredReach = document.querySelector('[data-featured-reach]');
-const featuredBridge = document.querySelector('[data-featured-bridge]');
-const featuredLink = document.querySelector('[data-featured-link]');
-const featuredCompareLink = document.querySelector('[data-featured-compare-link]');
-const featuredJumpLink = document.querySelector('.home-featured__jump-link');
-const featuredConfidence = document.querySelector('[data-field="featured-confidence"]');
-const featuredDistance = document.querySelector('[data-field="featured-distance"]');
-const featuredReason = document.querySelector('[data-field="featured-reason"]');
-const featuredWeather = document.querySelector('[data-featured-weather]');
-const featuredWeatherIcon = document.querySelector('[data-featured-weather-icon]');
-const featuredSignal = document.querySelector('[data-field="featured-signal"]');
-const featuredReasons = document.querySelector('[data-featured-reasons]');
-const featuredDifficulty = document.querySelector('[data-field="featured-difficulty"]');
-const featuredPaddleTime = document.querySelector('[data-field="featured-paddle-time"]');
-const featuredMapShell = document.querySelector('[data-featured-map-shell]');
-const featuredMap = document.querySelector('[data-featured-map]');
-const featuredMapStatus = document.querySelector('[data-featured-map-status]');
-const featuredMapCaption = document.querySelector('[data-featured-map-caption]');
-const recommendationSection = document.querySelector('.decision-section--recommended');
 const exploreSection = document.querySelector('.decision-section--explore');
 const homeFreshnessNodes = Array.from(document.querySelectorAll('[data-home-freshness]'));
 const homeFreshnessWraps = Array.from(document.querySelectorAll('[data-home-freshness-wrap]'));
-const homeStrongCount = document.querySelector('[data-home-strong-count]');
-const homeGoodCount = document.querySelector('[data-home-good-count]');
-const homeMixedCount = document.querySelector('[data-home-mixed-count]');
-const homeNoGoCount = document.querySelector('[data-home-no-go-count]');
-const homeUnavailableCount = document.querySelector('[data-home-unavailable-count]');
-const homeTrackedCounts = Array.from(document.querySelectorAll('[data-home-tracked-count]'));
 
 const summaryHeadline = document.querySelector('[data-summary-headline]');
 const summaryDetail = document.querySelector('[data-summary-detail]');
@@ -438,7 +383,7 @@ function scheduleExploreRender(options = {}) {
     exploreRenderFrame = 0;
     const renderOptions = pendingExploreRenderOptions || {};
     pendingExploreRenderOptions = null;
-    renderHomepage(latestResults, renderOptions);
+    renderExploreBoard(latestResults, renderOptions);
     if (exploreSection instanceof HTMLElement) {
       exploreSection.setAttribute('aria-busy', 'false');
     }
@@ -621,28 +566,6 @@ function cachedResultDistance(result) {
 }
 const distanceForResult = cachedResultDistance;
 
-const { renderFeaturedMap } = createBoardFeaturedMapController({
-  elements: {
-    shell: featuredMapShell,
-    container: featuredMap,
-    status: featuredMapStatus,
-    caption: featuredMapCaption,
-  },
-  getAccessPoints: (item) => routeAccessPoints(item),
-  getRouteLine: async (item, points) => {
-    await ensureCanonicalRiverGeometries();
-    return summaryRiverTraceFeature(item) || featuredRouteFallbackFeature(points);
-  },
-  getTracedCoordinates: (routeLine) =>
-    routeLine?.properties?.traced
-      ? flattenSummaryRiverGeometry(routeLine.geometry).flat()
-      : [],
-  markerClassFor,
-  markerLabel: visibleMapMarkerLabel,
-  statusLabel: regionStateText,
-  viewportProfile: 'featuredExplore',
-  resizeBeforeMarkers: true,
-});
 const popupMarkup = createBoardMapPopupRenderer({
   isNearbyReady: (item) =>
     userLocationState === 'ready'
@@ -653,24 +576,6 @@ const popupMarkup = createBoardMapPopupRenderer({
   routeLabelForItem,
   mapMarkerLabel,
   mapMarkerContext,
-});
-const createRecommendationCard = createBoardRecommendationCardRenderer({
-  template: recommendationTemplate,
-  getLatestResults: () => latestResults,
-  featuredRouteLabelForItem,
-  supportingReasonList,
-  decorateFavoriteButton,
-  includeRouteType: true,
-});
-const renderRecommendationGrid = createBoardRecommendationGridRenderer({
-  container: recommendationGrid,
-  createRecommendationCard,
-  refreshFavoriteButtons,
-});
-const updateFeaturedWeather = createBoardFeaturedWeatherRenderer({
-  featuredWeather,
-  featuredWeatherIcon,
-  setLabel: (label) => setText(document, 'featured-weather-label', label),
 });
 const createCard = createBoardRiverCardRenderer({
   template: cardTemplate,
@@ -700,7 +605,7 @@ const {
   updateFilterButtonStates,
 } = createBoardPreferenceController({
   getResults: () => latestResults,
-  renderBoard: (results) => renderHomepage(results),
+  renderBoard: (results) => renderExploreBoard(results),
   updateLocationStatus: () => updateLocationStatus(),
   radius: {
     normalize: normalizeRadiusMiles,
@@ -738,8 +643,6 @@ const {
 const {
   distanceForResult: getDistanceForResult,
   cancelLocationLookup,
-  itemWithinSelectedRadius,
-  resultWithinSelectedRadius,
   bindLocationControls,
   setUserLocation,
   shortLocationLabel,
@@ -774,7 +677,7 @@ const {
   resetPagination: () => {
     currentExplorePage = 1;
   },
-  renderBoard: (results) => renderHomepage(results),
+  renderBoard: (results) => renderExploreBoard(results),
   updateLocationStatus: () => updateLocationStatus(),
   sortSelect,
   locationInput,
@@ -793,7 +696,7 @@ const {
     locationEditing = false;
     userLocationState = 'unavailable';
     updateLocationStatus();
-    renderHomepage(latestResults);
+    renderExploreBoard(latestResults);
   },
   onPending: () => {
     cancelLocationLookup();
@@ -802,7 +705,7 @@ const {
     updateLocationStatus();
     updateLocationIndicator();
     if (latestResults.length > 0) {
-      renderHomepage(latestResults);
+      renderExploreBoard(latestResults);
     }
   },
   onResolved: (location) => setUserLocation(location),
@@ -810,7 +713,7 @@ const {
     userLocationState = 'denied';
     updateLocationStatus();
     if (latestResults.length > 0) {
-      renderHomepage(latestResults);
+      renderExploreBoard(latestResults);
     }
   },
 });
@@ -901,7 +804,7 @@ const { hydrateBoardFromCache, loadBoard } = createBoardLoaderController({
     hasLoadedBoardOnce = nextState.hasLoadedBoardOnce;
     lastBoardSuccessAt = nextState.lastBoardSuccessAt;
   },
-  renderBoard: (results, options) => renderHomepage(results, options),
+  renderBoard: (results, options) => renderExploreBoard(results, options),
   updateFreshness: (options) => updateHomeFreshness(options),
   setFetchBannerState: (state, detail) => setBoardFetchBannerState(state, detail),
   setRefreshState: (state, note) => setBoardRefreshState(state, note),
@@ -912,14 +815,6 @@ const SUMMARY_ROUTE_MARKER_ZOOM_IN = 8.5;
 const SUMMARY_ROUTE_MARKER_ZOOM_OUT = 8.1;
 const SUMMARY_MAP_OVERVIEW_FALLBACK_MAX_ITEMS = 100;
 const SUMMARY_MAP_INTERACTIVE_ITEM_LIMIT = 100;
-
-function setText(scope, field, value) {
-  const nodes = Array.from(scope.querySelectorAll(`[data-field="${field}"]`));
-  for (const node of nodes) {
-    node.textContent = value;
-  }
-  return nodes[0] ?? null;
-}
 
 const PADDLE_TIME_BUCKET_ORDER = ['up-to-3', '3-to-5', '5-to-7', '7-plus'];
 const PADDLE_TIME_BUCKET_TARGET_MINUTES = {
@@ -939,10 +834,6 @@ function routeDifficultyRankForResult(result) {
 
 function routeTypeForResult(result) {
   return result?.river?.routeType === 'whitewater' ? 'whitewater' : 'recreational';
-}
-
-function isDefaultVisibleRoute(result) {
-  return routeTypeForResult(result) !== 'whitewater';
 }
 
 function representativePreferenceContext(options = {}) {
@@ -1008,34 +899,12 @@ function representativePreferenceMetrics(route, context) {
   };
 }
 
-function homePreferenceSummaryParts() {
-  const parts = [];
-  if (!isChoiceSetAny(selectedHomeDifficulties)) {
-    parts.push(formatHomeChoiceSummary(selectedHomeDifficulties, titleCase, 'Any difficulty'));
-  }
-  if (!isChoiceSetAny(selectedHomePaddleTimes)) {
-    const coversFullDay = selectedHomePaddleTimes.includes('5-to-7') && selectedHomePaddleTimes.includes('7-plus');
-    parts.push(
-      coversFullDay
-        ? '5+ hr'
-        : formatHomeChoiceSummary(selectedHomePaddleTimes, paddleTimePreferenceLabel, 'No preference')
-    );
-  }
-  return parts;
-}
-
-
 function homeActivePreferenceCount() {
   let count = 0;
   if (selectedRadiusMiles !== DEFAULT_RADIUS_MILES) count += 1;
   if (!isChoiceSetAny(selectedHomeDifficulties)) count += 1;
   if (!isChoiceSetAny(selectedHomePaddleTimes)) count += 1;
   return count;
-}
-
-function homePreferenceSummaryTextClean() {
-  const parts = homePreferenceSummaryParts();
-  return parts.length > 0 ? parts.join(' / ') : '';
 }
 
 function homeRefineSummaryMarkup() {
@@ -1058,10 +927,6 @@ function homeRefineSummaryMarkup() {
   return labels
     .map((label) => `<span class="home-location-bar__refine-pill">${escapeHtml(label)}</span>`)
     .join('');
-}
-
-function formatRouteCountLabel(count, { withVerb = false } = {}) {
-  return formatMixedResultCount(count, { withVerb });
 }
 
 function pickRepresentativeRoute(routes, mode, options = {}) {
@@ -1161,13 +1026,6 @@ function buildGroupedRiverLink(item) {
     : `/rivers/by-river/${encodeURIComponent(riverId)}/`;
 }
 
-const buildDisplayItems = createBoardDisplayItemBuilder({
-  selectRepresentative: pickRepresentativeRoute,
-  distanceForResult,
-  distanceBucketForMinutes: distanceBucketLabel,
-  buildGroupLink: buildGroupedRiverLink,
-});
-
 let routeGroupsCacheResults = null;
 let routeGroupsCache = null;
 
@@ -1221,21 +1079,6 @@ function buildRouteMapItems(allResults, filteredResults, options = {}) {
     });
 }
 
-function matchesHomeNearbyFilters(result) {
-  if (!isChoiceSetAny(selectedHomeDifficulties) && !selectedHomeDifficulties.includes(result?.river?.difficulty)) {
-    return false;
-  }
-
-  if (!isChoiceSetAny(selectedHomePaddleTimes)) {
-    const bucket = paddleTimeBucketForLabel(result?.river?.estimatedPaddleTime ?? '');
-    if (!selectedHomePaddleTimes.includes(bucket)) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 function updateHomeFreshness({ generatedAt = lastBoardGeneratedAt, refreshing = false, fallback = false, unavailable = false } = {}) {
   const freshnessNodes = homeFreshnessNodes.filter((node) => node instanceof HTMLElement);
   if (freshnessNodes.length === 0) {
@@ -1267,42 +1110,6 @@ function updateHomeFreshness({ generatedAt = lastBoardGeneratedAt, refreshing = 
     node.textContent = base;
   }
 }
-
-function updateHeroCallMix(results) {
-  const totalCount = Array.isArray(results) ? results.length : 0;
-  const callFor = (result) => callStateForDecision(result.rating, result.readiness?.status);
-  const strongCount = results.filter((result) => result.rating === 'Strong' && callFor(result) === 'paddle').length;
-  const goodCount = results.filter((result) => result.rating === 'Good' && callFor(result) === 'paddle').length;
-  const mixedCount = results.filter((result) => callFor(result) === 'watch').length;
-  const unavailableCount = results.filter((result) => callFor(result) === 'unavailable').length;
-  const noGoCount = results.filter((result) => callFor(result) === 'skip').length;
-
-  if (homeStrongCount instanceof HTMLElement) {
-    homeStrongCount.textContent = String(strongCount);
-  }
-
-  if (homeGoodCount instanceof HTMLElement) {
-    homeGoodCount.textContent = String(goodCount);
-  }
-
-  if (homeMixedCount instanceof HTMLElement) {
-    homeMixedCount.textContent = String(mixedCount);
-  }
-
-  if (homeNoGoCount instanceof HTMLElement) {
-    homeNoGoCount.textContent = String(noGoCount);
-  }
-
-  if (homeUnavailableCount instanceof HTMLElement) {
-    homeUnavailableCount.textContent = String(unavailableCount);
-  }
-
-  for (const countNode of homeTrackedCounts) {
-    if (!(countNode instanceof HTMLElement)) continue;
-    countNode.textContent = `${totalCount} routes tracked`;
-  }
-}
-
 
 function routeAccessCoordinate(point, kind = 'access') {
   if (!Number.isFinite(point?.latitude) || !Number.isFinite(point?.longitude)) {
@@ -1381,10 +1188,6 @@ function cardFactsMarkup(item, showDistance) {
     .join('');
 }
 
-function supportingReasonList(item, nearbyReady) {
-  return [];
-}
-
 function renderExploreList(items) {
   const empty = document.querySelector('[data-explore-empty]');
   if (empty instanceof HTMLElement) {
@@ -1457,277 +1260,6 @@ function updateExplorePagination(pagination) {
   }
 }
 
-function updateFeaturedHero(nearbyItems, overallItems) {
-  const locationReady = userLocationState === 'ready' && Boolean(userLocation);
-  const preferredNearbyItems = recommendationPoolForNearby(nearbyItems);
-  const nearbyReady = locationReady && preferredNearbyItems.length > 0;
-  const item = nearbyReady ? preferredNearbyItems[0] : locationReady ? null : recommendationPoolForNearby(overallItems)[0] ?? null;
-  const activePreferenceText = homePreferenceSummaryTextClean();
-  if (!item) {
-    renderFeaturedMap(null, { visible: false, status: '' });
-    if (featuredPanel instanceof HTMLElement) {
-      featuredPanel.classList.toggle('home-featured--locked', !locationReady);
-      featuredPanel.classList.toggle('home-featured--empty', locationReady);
-      featuredPanel.classList.remove('hero-call--great', 'hero-call--good', 'hero-call--marginal', 'hero-call--no-go');
-    }
-    if (featuredLabel instanceof HTMLElement) {
-      featuredLabel.textContent = locationReady ? 'Best current match' : 'Best pick right now';
-    }
-    if (featuredState instanceof HTMLElement) {
-      featuredState.hidden = locationReady;
-      featuredState.textContent = 'Enter a city or ZIP to see the best nearby paddle right now.';
-    }
-    if (featuredName instanceof HTMLAnchorElement) {
-      featuredName.textContent = locationReady ? 'No picks in range' : 'Best pick right now';
-      featuredName.href = locationReady ? '#best-options' : '#home-location';
-    }
-    if (featuredReach instanceof HTMLElement) {
-      featuredReach.textContent = locationReady
-        ? `Increase drive distance above ${selectedRadiusMiles} miles to compare more results.`
-        : 'Enter a city or ZIP to unlock a personalized top pick.';
-    }
-    if (featuredBridge instanceof HTMLElement) {
-      featuredBridge.textContent = locationReady
-        ? ''
-        : 'Enter a city or ZIP to unlock the top pick.';
-    }
-    setText(document, 'featured-score', '--');
-    setText(document, 'featured-rating', locationReady ? 'Out of range' : 'Locked');
-    setText(document, 'featured-verdict', locationReady ? 'Nothing in range yet' : 'Enter your location');
-    setText(
-      document,
-      'featured-reason',
-      locationReady
-        ? 'Paddle Today currently covers Midwest routes only.'
-        : 'Add a location to see drive time and nearby ranking.'
-      );
-    setText(document, 'featured-facts-label', locationReady ? '' : 'Route facts');
-    setText(document, 'featured-confidence', locationReady ? '' : 'Data confidence coming in');
-    setText(
-      document,
-      'featured-distance',
-      locationReady ? `Increase to ${nextRadiusSuggestionMiles(selectedRadiusMiles)} mi` : 'Add a location for drive time'
-    );
-    setText(
-      document,
-      'featured-difficulty',
-      isChoiceSetAny(selectedHomeDifficulties)
-        ? 'Any difficulty'
-        : formatHomeChoiceSummary(selectedHomeDifficulties, titleCase, 'Any difficulty')
-    );
-    setText(
-      document,
-      'featured-paddle-time',
-      isChoiceSetAny(selectedHomePaddleTimes)
-        ? 'Any paddle time'
-        : selectedHomePaddleTimes.includes('5-to-7') && selectedHomePaddleTimes.includes('7-plus')
-          ? '5+ hr'
-          : formatHomeChoiceSummary(selectedHomePaddleTimes, paddleTimePreferenceLabel, 'Any paddle time')
-    );
-    if (featuredConfidence instanceof HTMLElement) {
-      featuredConfidence.hidden = locationReady;
-    }
-    if (featuredDistance instanceof HTMLElement) {
-      featuredDistance.hidden = false;
-    }
-    if (featuredDifficulty instanceof HTMLElement) {
-      featuredDifficulty.hidden = locationReady ? isChoiceSetAny(selectedHomeDifficulties) : false;
-    }
-    if (featuredPaddleTime instanceof HTMLElement) {
-      featuredPaddleTime.hidden = locationReady ? isChoiceSetAny(selectedHomePaddleTimes) : false;
-    }
-    updateFeaturedWeather(null);
-    setText(
-      document,
-      'featured-signal',
-      locationReady
-        ? ''
-        : 'Gauge, weather, and data confidence details will show up here.'
-    );
-    if (featuredReasons instanceof HTMLElement) {
-      featuredReasons.innerHTML = '';
-      featuredReasons.hidden = true;
-    }
-    if (featuredLink instanceof HTMLAnchorElement) {
-      featuredLink.href = locationReady ? '/explore/' : '#home-location';
-      featuredLink.textContent = locationReady ? 'Browse all results' : 'Set location first';
-    }
-    if (featuredCompareLink instanceof HTMLAnchorElement) {
-      featuredCompareLink.hidden = true;
-    }
-    if (featuredJumpLink instanceof HTMLElement) {
-      featuredJumpLink.hidden = locationReady;
-    }
-    renderScoreBreakdownDisclosure(featuredPanel, null);
-    return;
-  }
-  renderFeaturedMap(item, { visible: nearbyReady, status: regionStateText(item) });
-  const callUnavailable = isCurrentCallUnavailable(item.cardRoute);
-  const ratingKey = callUnavailable ? 'pending' : ratingToneKey(item.cardRoute.rating);
-  if (featuredPanel instanceof HTMLElement) {
-    featuredPanel.classList.toggle('home-featured--locked', !locationReady);
-    featuredPanel.classList.remove('home-featured--empty');
-    featuredPanel.classList.remove('hero-call--great', 'hero-call--good', 'hero-call--marginal', 'hero-call--no-go');
-    featuredPanel.classList.add(`hero-call--${ratingKey}`);
-  }
-  if (featuredLabel instanceof HTMLElement) {
-    featuredLabel.textContent = activePreferenceText ? 'Best fit for your setup' : 'Best pick near you';
-  }
-  if (featuredState instanceof HTMLElement) {
-    featuredState.hidden = true;
-    featuredState.textContent = '';
-  }
-  if (featuredName instanceof HTMLAnchorElement) {
-    featuredName.textContent = item.cardRoute.river.name;
-    featuredName.href = item.link;
-  }
-  if (featuredReach instanceof HTMLElement) {
-    featuredReach.textContent = featuredRouteLabelForItem(item);
-  }
-  if (featuredBridge instanceof HTMLElement) {
-    featuredBridge.textContent = activePreferenceText
-      ? 'Best fit for your current setup.'
-      : 'Best fit based on your location.';
-  }
-  setText(document, 'featured-score', callUnavailable ? '--' : String(item.cardRoute.score));
-  setText(document, 'featured-rating', callUnavailable ? 'Not enough data' : conditionTierDisplayLabel(item.cardRoute.rating));
-  setText(document, 'featured-verdict', callUnavailable ? 'Call unavailable' : recommendationVerdict(item));
-  setText(document, 'featured-reason', callUnavailable
-    ? 'Live river reads are stale. Refresh the sources before relying on this route.'
-    : recommendationSummaryText(item, nearbyReady, latestResults));
-    renderScoreBreakdownDisclosure(featuredPanel, item.cardRoute.scoreBreakdown);
-  setText(document, 'featured-facts-label', isGroupedItem(item) ? 'River facts' : 'Route facts');
-  setText(document, 'featured-confidence', callUnavailable ? 'Not enough data' : confidenceLabel(item));
-  setText(
-    document,
-    'featured-distance',
-    nearbyReady && Number.isFinite(item.travelMinutes)
-      ? formatTravelLabel(item.travelMinutes)
-      : userLocationState === 'pending'
-        ? 'Finding drive time'
-        : 'Add a location for drive time'
-  );
-  setText(
-    document,
-    'featured-difficulty',
-    routeDifficultyLabel(item)
-      ? routeDifficultyLabel(item)
-      : 'Difficulty varies'
-  );
-  setText(
-    document,
-    'featured-paddle-time',
-    routeEstimatedTimeLabel(item)
-      ? routeEstimatedTimeLabel(item)
-      : 'Paddle time varies'
-  );
-  if (featuredDifficulty instanceof HTMLElement) {
-    featuredDifficulty.hidden = false;
-  }
-  if (featuredPaddleTime instanceof HTMLElement) {
-    featuredPaddleTime.hidden = false;
-  }
-  if (featuredConfidence instanceof HTMLElement) {
-    featuredConfidence.hidden = false;
-  }
-  if (featuredDistance instanceof HTMLElement) {
-    featuredDistance.hidden = false;
-  }
-  updateFeaturedWeather(item);
-  if (featuredSignal instanceof HTMLElement) {
-    featuredSignal.innerHTML = signalRowMarkup(item);
-  }
-  if (featuredReasons instanceof HTMLElement) {
-    featuredReasons.innerHTML = '';
-    featuredReasons.hidden = true;
-  }
-  const orb = featuredPanel?.querySelector('.score-orb');
-  if (orb instanceof HTMLElement) {
-    orb.classList.remove('score-orb--great', 'score-orb--good', 'score-orb--marginal', 'score-orb--no-go');
-    orb.classList.add(`score-orb--${ratingKey}`);
-  }
-  const featuredActions = boardRouteActionModel(item, { routeLabel: 'View best route' });
-  if (featuredLink instanceof HTMLAnchorElement && featuredActions.route) {
-    featuredLink.href = featuredActions.route.href;
-    featuredLink.textContent = featuredActions.route.label;
-  }
-  if (featuredCompareLink instanceof HTMLAnchorElement) {
-    featuredCompareLink.hidden = !featuredActions.compare;
-    if (featuredActions.compare) {
-      featuredCompareLink.href = featuredActions.compare.href;
-      featuredCompareLink.textContent = featuredActions.compare.label;
-    }
-  }
-  if (featuredJumpLink instanceof HTMLElement) {
-    featuredJumpLink.hidden = false;
-  }
-}
-function renderRecommendationSection(nearbyItems, overallItems) {
-  if (
-    !(recommendationSummary instanceof HTMLElement) ||
-    !(recommendationTitle instanceof HTMLElement) ||
-    !(recommendationEmpty instanceof HTMLElement)
-  ) {
-    return;
-  }
-
-  const locationReady = userLocationState === 'ready' && Boolean(userLocation);
-  const preferredNearbyItems = recommendationPoolForNearby(nearbyItems);
-  const nearbyReady = locationReady && preferredNearbyItems.length > 0;
-  const recommendationItems = buildBoardRecommendationItems(
-    nearbyItems,
-    overallItems,
-    locationReady,
-    nearbySortMode,
-  );
-  const activePreferenceText = homePreferenceSummaryTextClean();
-
-  if (nearbyLocationPanel instanceof HTMLElement) {
-    nearbyLocationPanel.hidden = false;
-  }
-
-  if (recommendationSection instanceof HTMLElement) {
-    recommendationSection.classList.toggle('decision-section--active', locationReady);
-    recommendationSection.classList.toggle('home-recommendations--needs-location', !locationReady);
-  }
-
-  if (homeHeadline instanceof HTMLElement) {
-    homeHeadline.textContent = 'Find the best paddle near you today';
-  }
-
-  if (homeLocationEmpty instanceof HTMLElement) {
-    homeLocationEmpty.hidden = locationReady;
-  }
-
-  recommendationTitle.textContent = locationReady ? 'Compare nearby picks' : 'More good picks nearby';
-
-  recommendationSummary.textContent = locationReady
-    ? activePreferenceText
-      ? `Start with the best match above, then compare nearby picks within ${selectedRadiusMiles} miles of ${shortLocationLabel()} that fit ${activePreferenceText}.`
-      : `Start with the best match above, then compare nearby picks within ${selectedRadiusMiles} miles of ${shortLocationLabel()}.`
-    : 'Enter a city or ZIP above to compare nearby picks.';
-
-  if (recommendationCount instanceof HTMLElement) {
-    recommendationCount.textContent = locationReady
-      ? formatRouteCountLabel(preferredNearbyItems.length)
-      : 'Showing 0 routes';
-  }
-
-  if (recommendationItems.length === 0) {
-    recommendationEmpty.textContent = locationReady
-      ? activePreferenceText
-      ? `No recommended picks currently match ${activePreferenceText} within ${selectedRadiusMiles} miles.`
-      : `No recommended picks are currently available within ${selectedRadiusMiles} miles.`
-    : 'No recommended picks are available right now.';
-    recommendationEmpty.hidden = false;
-    renderRecommendationGrid([], locationReady);
-    return;
-  }
-
-  recommendationEmpty.hidden = true;
-  renderRecommendationGrid(recommendationItems, locationReady);
-}
-
 const matchesRouteFilters = createBoardResultFilter({
   getFilters: () => activeFilters,
   getUserLocation: () => userLocation,
@@ -1753,7 +1285,7 @@ function resetExploreFilters({ rerender = true } = {}) {
   updateLocationIndicator();
 
   if (rerender && latestResults.length > 0) {
-    renderHomepage(latestResults);
+    renderExploreBoard(latestResults);
   }
 }
 
@@ -2097,19 +1629,6 @@ function setHomeFilterSheetOpen(nextOpen) {
   homeFilterSheetOpen = Boolean(nextOpen) && userLocationState === 'ready' && Boolean(userLocation);
   document.body.classList.toggle('home-filter-sheet-open', phoneBreakpoint.matches && homeFilterSheetOpen);
   updateLocationStatus();
-}
-
-function updateHomeNearbyCounters(results) {
-  const count = Array.isArray(results) ? results.length : 0;
-  const showingCopy = formatRouteCountLabel(count);
-  const matchingCopy = count === 1 ? '1 route matches your filters' : `${count} routes match your filters`;
-
-  if (homeMatchCount instanceof HTMLElement) {
-    homeMatchCount.textContent = showingCopy;
-  }
-  if (homeLiveCount instanceof HTMLElement) {
-    homeLiveCount.textContent = matchingCopy;
-  }
 }
 
 function updateFilterSummary(exploreItems) {
@@ -3972,38 +3491,13 @@ function syncExploreSearchUrl() {
   if (field instanceof HTMLInputElement && !field.hidden) field.value = url;
 }
 
-function renderHomepage(results, { preserveMapViewport = false, renderReason = 'initial' } = {}) {
+function renderExploreBoard(results, { preserveMapViewport = false, renderReason = 'initial' } = {}) {
   // A pending request is not an empty result, including after changing filters.
   if (!hasLoadedBoardOnce) return;
   syncExploreSearchUrl();
   const renderStartedAt = renderReason === 'filter' && typeof performance !== 'undefined'
     ? performance.now()
     : null;
-  const locationReady = userLocationState === 'ready' && Boolean(userLocation);
-  const isExplorePage = Boolean(exploreSection);
-  const defaultVisibleResults = results.filter(isDefaultVisibleRoute);
-  let overallItems = [];
-  let nearbyItems = [];
-  let summaryResults = defaultVisibleResults;
-  if (!isExplorePage) {
-    overallItems = sortBoardItems(
-      buildDisplayItems(defaultVisibleResults, defaultVisibleResults, 'best-now'),
-      'best-now'
-    );
-    const nearbyPreferenceResults = defaultVisibleResults.filter(matchesHomeNearbyFilters);
-    const nearbyBaseItems = sortBoardItems(
-      buildDisplayItems(nearbyPreferenceResults, nearbyPreferenceResults, 'near-you', { useHomePreferences: true }),
-      'near-you',
-      { hasUserLocation: Boolean(userLocation) }
-    );
-    nearbyItems = locationReady
-      ? nearbyBaseItems.filter(itemWithinSelectedRadius)
-      : nearbyBaseItems.filter((item) => item.travelMinutes <= DAY_TRIP_TRAVEL_MINUTES);
-    summaryResults = locationReady
-      ? nearbyPreferenceResults.filter(resultWithinSelectedRadius)
-      : defaultVisibleResults;
-  }
-
   const filteredRoutes = getFilteredResults(results);
   const normalizedSortMode = normalizeBoardSortMode(
     activeFilters.sort,
@@ -4020,14 +3514,6 @@ function renderHomepage(results, { preserveMapViewport = false, renderReason = '
     { hasUserLocation: Boolean(userLocation) },
   );
   lastExploreItems = exploreItems;
-  const summaryMapItems = isNearbySummaryMapMode()
-    ? (locationReady ? nearbyItems : [])
-    : exploreItems;
-
-  updateHomeNearbyCounters(summaryResults);
-  updateHeroCallMix(summaryResults);
-  updateFeaturedHero(nearbyItems, overallItems);
-  renderRecommendationSection(nearbyItems, overallItems);
 
   updateFilterButtonStates();
   updateRatingFilterButtons();
@@ -4042,7 +3528,7 @@ function renderHomepage(results, { preserveMapViewport = false, renderReason = '
     page: currentExplorePage,
   });
   summaryMapInteractiveLimit = SUMMARY_MAP_INTERACTIVE_ITEM_LIMIT;
-  scheduleSummaryMapRender(summaryMapItems, { preserveViewport: preserveMapViewport });
+  scheduleSummaryMapRender(exploreItems, { preserveViewport: preserveMapViewport });
   renderExploreList(exploreItems);
 }
 
@@ -4069,7 +3555,7 @@ function resetHomeFilters({ includeRadius = true, rerender = true } = {}) {
   updateLocationStatus();
 
   if (rerender && latestResults.length > 0) {
-    renderHomepage(latestResults);
+    renderExploreBoard(latestResults);
   }
 }
 
@@ -4090,7 +3576,7 @@ function applyHomePreset(preset) {
   updateLocationStatus();
 
   if (latestResults.length > 0) {
-    renderHomepage(latestResults);
+    renderExploreBoard(latestResults);
   }
 }
 
@@ -4275,7 +3761,7 @@ function setupFilters() {
       if ((activeFilters.sort === 'near-you' || activeFilters.sort === 'nearest') && !userLocation) {
         requestUserLocation();
       } else {
-        renderHomepage(latestResults);
+        renderExploreBoard(latestResults);
       }
     });
   }
@@ -4474,14 +3960,14 @@ export function initSummaryBoard() {
   if (explorePrevButton instanceof HTMLButtonElement) {
     explorePrevButton.addEventListener('click', () => {
       currentExplorePage = Math.max(1, currentExplorePage - 1);
-      renderHomepage(latestResults);
+      renderExploreBoard(latestResults);
     });
   }
 
   if (exploreNextButton instanceof HTMLButtonElement) {
     exploreNextButton.addEventListener('click', () => {
       currentExplorePage += 1;
-      renderHomepage(latestResults);
+      renderExploreBoard(latestResults);
     });
   }
 
