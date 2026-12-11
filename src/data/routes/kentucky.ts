@@ -1,6 +1,859 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-03309000/direct/gage_height_ft": {
+    "id": "usgs-03309000",
+    "provider": "usgs",
+    "siteId": "03309000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Green River at Mammoth Cave, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
+  },
+  "usgs-03307000/direct/discharge_cfs": {
+    "id": "usgs-03307000",
+    "provider": "usgs",
+    "siteId": "03307000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Russell Creek near Columbia, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
+  },
+  "usgs-03298000/direct/discharge_cfs": {
+    "id": "usgs-03298000",
+    "provider": "usgs",
+    "siteId": "03298000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Floyds Fork at Fisherville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
+  },
+  "usgs-03209500/direct/discharge_cfs": {
+    "id": "usgs-03209500",
+    "provider": "usgs",
+    "siteId": "03209500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Levisa Fork at Pikeville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
+  },
+  "usgs-03209800/direct/discharge_cfs": {
+    "id": "usgs-03209800",
+    "provider": "usgs",
+    "siteId": "03209800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Levisa Fork at Prestonsburg, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
+  },
+  "usgs-03410500/direct/discharge_cfs": {
+    "id": "usgs-03410500",
+    "provider": "usgs",
+    "siteId": "03410500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "South Fork Cumberland River near Stearns, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
+  },
+  "usgs-03277500/direct/gage_height_ft": {
+    "id": "usgs-03277500",
+    "provider": "usgs",
+    "siteId": "03277500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "North Fork Kentucky River at Hazard, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
+  },
+  "usgs-03280000/direct/discharge_cfs": {
+    "id": "usgs-03280000",
+    "provider": "usgs",
+    "siteId": "03280000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Fork Kentucky River at Jackson, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03280000/"
+  },
+  "usgs-03384100/proxy/discharge_cfs": {
+    "id": "usgs-03384100",
+    "provider": "usgs",
+    "siteId": "03384100",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Tradewater River near Providence, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
+  },
+  "usgs-03313000/direct/gage_height_ft": {
+    "id": "usgs-03313000",
+    "provider": "usgs",
+    "siteId": "03313000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Barren River near Finney, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
+  },
+  "usgs-03407500/direct/discharge_cfs": {
+    "id": "usgs-03407500",
+    "provider": "usgs",
+    "siteId": "03407500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buck Creek near Shopville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
+  },
+  "usgs-03295400/direct/discharge_cfs": {
+    "id": "usgs-03295400",
+    "provider": "usgs",
+    "siteId": "03295400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Salt River at Glensboro, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03295400/"
+  },
+  "usgs-03281100/direct/discharge_cfs": {
+    "id": "usgs-03281100",
+    "provider": "usgs",
+    "siteId": "03281100",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Goose Creek at Manchester, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
+  },
+  "usgs-03281500/direct/discharge_cfs": {
+    "id": "usgs-03281500",
+    "provider": "usgs",
+    "siteId": "03281500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "South Fork Kentucky River at Booneville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281500/"
+  },
+  "usgs-03306500/direct/gage_height_ft": {
+    "id": "usgs-03306500",
+    "provider": "usgs",
+    "siteId": "03306500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Green River at Greensburg, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
+  },
+  "usgs-03308500/direct/discharge_cfs": {
+    "id": "usgs-03308500",
+    "provider": "usgs",
+    "siteId": "03308500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Green River at Munfordville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
+  },
+  "usgs-03404000/direct/discharge_cfs": {
+    "id": "usgs-03404000",
+    "provider": "usgs",
+    "siteId": "03404000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Cumberland River at Williamsburg, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
+  },
+  "usgs-03217000/proxy/gage_height_ft": {
+    "id": "usgs-03217000",
+    "provider": "usgs",
+    "siteId": "03217000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Tygarts Creek near Greenup, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
+  },
+  "usgs-03314500/direct/discharge_cfs": {
+    "id": "usgs-03314500",
+    "provider": "usgs",
+    "siteId": "03314500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Barren River at Bowling Green, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
+  },
+} as const;
+
+const routeSources = {
+  "Mammoth Cave NPS Green River skill-level stage guidance": {
+    "label": "Mammoth Cave NPS Green River skill-level stage guidance",
+    "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
+    "provider": "nps"
+  },
+  "KDFWR Pool 6 Green River": {
+    "label": "KDFWR Pool 6 Green River",
+    "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
+    "provider": "local"
+  },
+  "NPS River Safety and Regulations": {
+    "label": "NPS River Safety and Regulations",
+    "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
+    "provider": "nps"
+  },
+  "USGS 03309000 Green River at Mammoth Cave": {
+    "label": "USGS 03309000 Green River at Mammoth Cave",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
+    "provider": "usgs"
+  },
+  "USGS 03309000 Water Services current values": {
+    "label": "USGS 03309000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "NPS Green River Ferry to Houchin Ferry": {
+    "label": "NPS Green River Ferry to Houchin Ferry",
+    "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
+    "provider": "nps"
+  },
+  "NPS Canoeing, Kayaking and Boating": {
+    "label": "NPS Canoeing, Kayaking and Boating",
+    "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
+    "provider": "nps"
+  },
+  "KDFWR Green River Ferry": {
+    "label": "KDFWR Green River Ferry",
+    "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
+    "provider": "local"
+  },
+  "KDFWR Houchins Ferry access detail": {
+    "label": "KDFWR Houchins Ferry access detail",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Russell Creek near Columbia": {
+    "label": "KDFWR recommended river levels for Russell Creek near Columbia",
+    "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Russell Creek": {
+    "label": "KDFWR Russell Creek",
+    "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Russell Creek access records": {
+    "label": "KDFWR Russell Creek access records",
+    "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
+    "provider": "local"
+  },
+  "USGS 03307000 Russell Creek near Columbia": {
+    "label": "USGS 03307000 Russell Creek near Columbia",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
+    "provider": "usgs"
+  },
+  "USGS 03307000 Water Services current values": {
+    "label": "USGS 03307000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "USGS 03217000 Water Services current values": {
+    "label": "USGS 03217000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for Floyds Fork near Fisherville": {
+    "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
+    "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Floyds Fork": {
+    "label": "KDFWR Floyds Fork",
+    "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Fisherville Canoe Access": {
+    "label": "KDFWR Fisherville Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
+    "provider": "local"
+  },
+  "KDFWR Cane Run Canoe Access": {
+    "label": "KDFWR Cane Run Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
+    "provider": "local"
+  },
+  "USGS 03298000 Floyds Fork at Fisherville": {
+    "label": "USGS 03298000 Floyds Fork at Fisherville",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
+    "provider": "usgs"
+  },
+  "The Parklands Paddling the Fork safety sheet": {
+    "label": "The Parklands Paddling the Fork safety sheet",
+    "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
+    "provider": "local"
+  },
+  "KDFWR Floyd's Fork route feature": {
+    "label": "KDFWR Floyd's Fork route feature",
+    "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Seaton Valley Paddling Access": {
+    "label": "KDFWR Seaton Valley Paddling Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
+    "provider": "local"
+  },
+  "USGS 03298000 Water Services current values": {
+    "label": "USGS 03298000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "The Parklands paddling guidance": {
+    "label": "The Parklands paddling guidance",
+    "url": "https://theparklands.org/find-an-activity/paddling/",
+    "provider": "local"
+  },
+  "KDFWR North Beckley Canoe Access": {
+    "label": "KDFWR North Beckley Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
+    "provider": "local"
+  },
+  "KDFWR Creekside Canoe Access": {
+    "label": "KDFWR Creekside Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
+    "provider": "local"
+  },
+  "The Parklands paddling page": {
+    "label": "The Parklands paddling page",
+    "url": "https://theparklands.org/find-an-activity/paddling/",
+    "provider": "local"
+  },
+  "KDFWR Broad Run Valley Paddling Access": {
+    "label": "KDFWR Broad Run Valley Paddling Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
+    "provider": "local"
+  },
+  "KDFWR Floyds Fork lower-section PDF": {
+    "label": "KDFWR Floyds Fork lower-section PDF",
+    "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
+    "provider": "local"
+  },
+  "KDFWR Cliffside Paddling Access": {
+    "label": "KDFWR Cliffside Paddling Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Levisa Fork at Pikeville": {
+    "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
+    "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Levisa Fork": {
+    "label": "KDFWR Levisa Fork",
+    "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Levisa Fork education page": {
+    "label": "KDFWR Levisa Fork education page",
+    "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Levisa Fork detailed map": {
+    "label": "KDFWR Levisa Fork detailed map",
+    "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
+    "provider": "local"
+  },
+  "KDFWR Jubilee Christian Church Canoe Access": {
+    "label": "KDFWR Jubilee Christian Church Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
+    "provider": "local"
+  },
+  "USGS 03209500 Levisa Fork at Pikeville": {
+    "label": "USGS 03209500 Levisa Fork at Pikeville",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
+    "provider": "usgs"
+  },
+  "USGS 03209500 Water Services current values": {
+    "label": "USGS 03209500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Cedar Creek Canoe Access": {
+    "label": "KDFWR Cedar Creek Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
+    "provider": "local"
+  },
+  "KDFWR Thompson Road Canoe Access": {
+    "label": "KDFWR Thompson Road Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Levisa Fork at Prestonsburg": {
+    "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
+    "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Airport Ramp": {
+    "label": "KDFWR Airport Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
+    "provider": "local"
+  },
+  "USGS 03209800 Levisa Fork at Prestonsburg": {
+    "label": "USGS 03209800 Levisa Fork at Prestonsburg",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
+    "provider": "usgs"
+  },
+  "USGS 03209800 Water Services current values": {
+    "label": "USGS 03209800 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for Big South Fork at Stearns": {
+    "label": "KDFWR recommended river levels for Big South Fork at Stearns",
+    "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Big South Fork": {
+    "label": "KDFWR Big South Fork",
+    "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Blue Heron Canoe Ramp": {
+    "label": "KDFWR Blue Heron Canoe Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
+    "provider": "local"
+  },
+  "USGS 03410500 monitoring location": {
+    "label": "USGS 03410500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
+    "provider": "usgs"
+  },
+  "USGS 03410500 Water Services current values": {
+    "label": "USGS 03410500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for North Fork Kentucky River at Hazard": {
+    "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
+    "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR North Fork Kentucky River": {
+    "label": "KDFWR North Fork Kentucky River",
+    "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
+    "provider": "local"
+  },
+  "USGS 03277500 North Fork Kentucky River at Hazard": {
+    "label": "USGS 03277500 North Fork Kentucky River at Hazard",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
+    "provider": "usgs"
+  },
+  "USGS 03277500 Water Services current values": {
+    "label": "USGS 03277500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for Tradewater River at Providence": {
+    "label": "KDFWR recommended river levels for Tradewater River at Providence",
+    "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Tradewater River": {
+    "label": "KDFWR Tradewater River",
+    "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Bellville Road Access": {
+    "label": "KDFWR Bellville Road Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
+    "provider": "local"
+  },
+  "KDFWR Montezuma Bridge Ramp": {
+    "label": "KDFWR Montezuma Bridge Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
+    "provider": "local"
+  },
+  "USGS 03384100 monitoring location": {
+    "label": "USGS 03384100 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
+    "provider": "usgs"
+  },
+  "USGS 03384100 Water Services current values": {
+    "label": "USGS 03384100 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Wikimedia Commons Tradewater River image source": {
+    "label": "Wikimedia Commons Tradewater River image source",
+    "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
+    "provider": "local"
+  },
+  "KDFWR Fishtrap Bridge Ramp": {
+    "label": "KDFWR Fishtrap Bridge Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
+    "provider": "local"
+  },
+  "KDFWR VFW Bridge Ramp": {
+    "label": "KDFWR VFW Bridge Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy": {
+    "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
+    "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Granger Landing Ramp": {
+    "label": "KDFWR Granger Landing Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Barren River near Finney": {
+    "label": "KDFWR recommended river levels for Barren River near Finney",
+    "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Lower Barren River": {
+    "label": "KDFWR Lower Barren River",
+    "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Martinsville Ford / Claypool Ramp": {
+    "label": "KDFWR Martinsville Ford / Claypool Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
+    "provider": "local"
+  },
+  "USGS 03313000 Barren River near Finney": {
+    "label": "USGS 03313000 Barren River near Finney",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
+    "provider": "usgs"
+  },
+  "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville": {
+    "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
+    "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
+    "provider": "local"
+  },
+  "KDFWR Buck Creek": {
+    "label": "KDFWR Buck Creek",
+    "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Floating Buck Creek article": {
+    "label": "KDFWR Floating Buck Creek article",
+    "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
+    "provider": "local"
+  },
+  "KDFWR Rainey Road Fishing Access": {
+    "label": "KDFWR Rainey Road Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
+    "provider": "local"
+  },
+  "KDFWR KY-1675 Fishing Access": {
+    "label": "KDFWR KY-1675 Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
+    "provider": "local"
+  },
+  "USGS 03407500 monitoring location": {
+    "label": "USGS 03407500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
+    "provider": "usgs"
+  },
+  "USGS 03407500 Water Services current values": {
+    "label": "USGS 03407500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Buck Creek Outfitters same-gauge level guidance": {
+    "label": "Buck Creek Outfitters same-gauge level guidance",
+    "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
+    "provider": "local"
+  },
+  "KDFWR Bent Road Fishing Access": {
+    "label": "KDFWR Bent Road Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
+    "provider": "local"
+  },
+  "KDFWR Poplarville Road Fishing Access": {
+    "label": "KDFWR Poplarville Road Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Goose Creek at Manchester": {
+    "label": "KDFWR recommended river levels for Goose Creek at Manchester",
+    "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Goose Creek": {
+    "label": "KDFWR Goose Creek",
+    "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Jacks/Bowling Branch Bridge Access": {
+    "label": "KDFWR Jacks/Bowling Branch Bridge Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
+    "provider": "local"
+  },
+  "KDFWR Tobacco Road Bridge Access": {
+    "label": "KDFWR Tobacco Road Bridge Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
+    "provider": "local"
+  },
+  "USGS 03281100 Goose Creek at Manchester": {
+    "label": "USGS 03281100 Goose Creek at Manchester",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
+    "provider": "usgs"
+  },
+  "USGS 03281100 Water Services current values": {
+    "label": "USGS 03281100 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Dump Hollow Ford Road": {
+    "label": "KDFWR Dump Hollow Ford Road",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Green River at Greensburg": {
+    "label": "KDFWR recommended river levels for Green River at Greensburg",
+    "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Green River Lake Tailwater": {
+    "label": "KDFWR Green River Lake Tailwater",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
+    "provider": "local"
+  },
+  "USGS 03306500 Green River at Greensburg": {
+    "label": "USGS 03306500 Green River at Greensburg",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
+    "provider": "usgs"
+  },
+  "USGS 03306500 Water Services current values": {
+    "label": "USGS 03306500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Upper Green River": {
+    "label": "KDFWR Upper Green River",
+    "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR American Legion Park Ramp": {
+    "label": "KDFWR American Legion Park Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
+    "provider": "local"
+  },
+  "KDFWR Glenview Road Carrydown": {
+    "label": "KDFWR Glenview Road Carrydown",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
+    "provider": "local"
+  },
+  "KDFWR Lynn Camp Creek VPA #1": {
+    "label": "KDFWR Lynn Camp Creek VPA #1",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Green River at Munfordville": {
+    "label": "KDFWR recommended river levels for Green River at Munfordville",
+    "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
+    "provider": "local"
+  },
+  "USGS 03308500 Green River at Munfordville": {
+    "label": "USGS 03308500 Green River at Munfordville",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
+    "provider": "usgs"
+  },
+  "USGS 03308500 Water Services current values": {
+    "label": "USGS 03308500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Dennison Ferry Carrydown": {
+    "label": "KDFWR Dennison Ferry Carrydown",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
+    "provider": "local"
+  },
+  "KDFWR Green River Hart County": {
+    "label": "KDFWR Green River Hart County",
+    "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
+    "provider": "local"
+  },
+  "KDFWR Rio Carrydown Access": {
+    "label": "KDFWR Rio Carrydown Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
+    "provider": "local"
+  },
+  "KDFWR Stovall Park Ramp": {
+    "label": "KDFWR Stovall Park Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
+    "provider": "local"
+  },
+  "KDFWR Cumberland River recommended Williamsburg flow band": {
+    "label": "KDFWR Cumberland River recommended Williamsburg flow band",
+    "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Cumberland River": {
+    "label": "KDFWR Cumberland River",
+    "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Cumberland River detailed map": {
+    "label": "KDFWR Cumberland River detailed map",
+    "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
+    "provider": "local"
+  },
+  "KDFWR Redbird Ramp": {
+    "label": "KDFWR Redbird Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
+    "provider": "local"
+  },
+  "KDFWR Thunderstruck Ramp": {
+    "label": "KDFWR Thunderstruck Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
+    "provider": "local"
+  },
+  "USGS 03404000 monitoring location": {
+    "label": "USGS 03404000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
+    "provider": "usgs"
+  },
+  "USGS 03404000 Water Services current values": {
+    "label": "USGS 03404000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Cumberland Falls Carrydown": {
+    "label": "KDFWR Cumberland Falls Carrydown",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
+    "provider": "local"
+  },
+  "KDFWR Long Bottom Access": {
+    "label": "KDFWR Long Bottom Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
+    "provider": "local"
+  },
+  "KDFWR Kinniconick Creek proxy gauge guidance": {
+    "label": "KDFWR Kinniconick Creek proxy gauge guidance",
+    "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Kinniconick Creek": {
+    "label": "KDFWR Kinniconick Creek",
+    "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Leatherwood Branch Park Access": {
+    "label": "KDFWR Leatherwood Branch Park Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
+    "provider": "local"
+  },
+  "KDFWR McDowells Creek Park Access": {
+    "label": "KDFWR McDowells Creek Park Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
+    "provider": "local"
+  },
+  "USGS 03217000 monitoring location": {
+    "label": "USGS 03217000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
+    "provider": "usgs"
+  },
+  "USGS 03217000 legacy current page": {
+    "label": "USGS 03217000 legacy current page",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
+    "provider": "usgs"
+  },
+  "KDFWR Mill Pond Creek Access": {
+    "label": "KDFWR Mill Pond Creek Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
+    "provider": "local"
+  },
+  "KDFWR Garrison Ramp": {
+    "label": "KDFWR Garrison Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
+    "provider": "local"
+  },
+  "KDFWR Upper Cumberland recommended Williamsburg flow band": {
+    "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
+    "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
+    "provider": "local"
+  },
+  "KDFWR Upper Cumberland River": {
+    "label": "KDFWR Upper Cumberland River",
+    "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
+    "provider": "local"
+  },
+  "KDFWR Varilla Ramp": {
+    "label": "KDFWR Varilla Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
+    "provider": "local"
+  },
+  "KDFWR 4 Mile Ramp": {
+    "label": "KDFWR 4 Mile Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
+    "provider": "local"
+  },
+  "KDFWR Artemus Rock Access": {
+    "label": "KDFWR Artemus Rock Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
+    "provider": "local"
+  },
+  "KDFWR Barbourville Ramp": {
+    "label": "KDFWR Barbourville Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
+    "provider": "local"
+  },
+  "KDFWR Williamsburg Ramp": {
+    "label": "KDFWR Williamsburg Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
+    "provider": "local"
+  },
+  "KDFWR recommended Bowling Green flow band": {
+    "label": "KDFWR recommended Bowling Green flow band",
+    "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
+    "provider": "local"
+  },
+  "USGS 03314500 monitoring location": {
+    "label": "USGS 03314500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
+    "provider": "usgs"
+  },
+  "USGS 03314500 Water Services current values": {
+    "label": "USGS 03314500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR State Street Bridge Access": {
+    "label": "KDFWR State Street Bridge Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
+    "provider": "local"
+  },
+  "KDFWR Beech Bend Campground Ramp": {
+    "label": "KDFWR Beech Bend Campground Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
+    "provider": "local"
+  },
+  "KDFWR James R. Hines / Boat Landing Road Ramp": {
+    "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
+    "provider": "local"
+  },
+  "KDFWR Lonnie White Boat Ramp": {
+    "label": "KDFWR Lonnie White Boat Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
+    "provider": "local"
+  },
+} as const;
+
 const kentuckyRouteRecords: River[] = [
   {
     "id": "green-river-dennison-green-river-ferry",
@@ -32,38 +885,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the clearest fit for this park segment. NPS warns that Green River can rise very quickly after rain, so same-day weather, gauge trend, and ferry status matter as much as the number itself.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is flatwater by whitewater standards, but NPS still says prior paddling experience is recommended because the river is wide, current can be swift, and ferry traffic, logjams, mud, and steep carry-downs raise the consequence over a casual pond float.",
@@ -108,11 +940,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Dennison Ferry",
         "url": "https://fw.ky.gov/Fish/Pages/Dennison-Ferry-.aspx",
@@ -123,11 +951,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/thingstodo/dennison-ferry-to-green-river-ferry.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS River Safety and Regulations"] },
       {
         "label": "NPS Green River Ferry place",
         "url": "https://www.nps.gov/places/green-river-ferry.htm",
@@ -138,16 +962,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/maca/planyourvisit/conditions.htm",
         "provider": "nps"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -182,38 +998,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This longer lower-park continuation is most practical in the normal warm-season paddling window. NPS still warns that Green River can rise quickly after rain and that channels, gravel bars, and wood change over time.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a real lower-Green day, not a casual ferry shuttle. The route combines the quieter Green River Ferry-to-Houchins stretch with the swift final miles toward Brownsville and the former lock-and-dam rapid near the finish.",
@@ -252,51 +1047,23 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Green River Ferry to Houchin Ferry",
-        "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Green River Ferry to Houchin Ferry"] },
       {
         "label": "NPS Houchin Ferry to Brownsville",
         "url": "https://www.nps.gov/thingstodo/houchin-ferry-to-brownsville.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Houchins Ferry access detail",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
-        "provider": "local"
-      },
+      { ...routeSources["NPS River Safety and Regulations"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["KDFWR Houchins Ferry access detail"] },
       {
         "label": "KDFWR Brownsville City Park access detail",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=153",
         "provider": "local"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -329,38 +1096,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This longer park segment is best treated as a warm-season trip unless the group is comfortable with colder water and faster current. NPS warns the Green can rise quickly after rain and that river channels and gravel bars shift over time.",
       "difficulty": "moderate",
       "difficultyNotes": "NPS calls this a longer, less-traveled flatwater section with swift current, ferry interaction at the launch area, changing gravel bars, and logjams. The route is accessible to experienced casual paddlers when the gauge is in range, but it is not a lazy float.",
@@ -405,46 +1151,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Houchins Ferry access detail",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Green River Ferry to Houchin Ferry",
-        "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["KDFWR Houchins Ferry access detail"] },
+      { ...routeSources["NPS Green River Ferry to Houchin Ferry"] },
+      { ...routeSources["NPS River Safety and Regulations"] },
       {
         "label": "NPS Houchin Ferry Campground",
         "url": "https://www.nps.gov/maca/planyourvisit/houchinferrycg.htm",
         "provider": "nps"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -477,40 +1195,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Russell Creek is rain-responsive and can be too shallow outside wet periods. Spring and wetter fall windows are most reliable; summer can work after rain, but low water exposes riffles, gravel bars, and ford approaches quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "KDFWR describes Russell Creek as narrow, fairly remote, and access points as far apart. The route is not technical whitewater, but 7.8 miles of riffle/run habitat, limited amenities, private-adjacent banks, wood, fords, and low-water dragging make it more committed than an easy park float.",
@@ -549,26 +1244,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -601,40 +1280,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Russell Creek is rain-responsive and gets scrapy outside wet periods. Spring and wetter fall windows are the safest bets; summer can work after rain, but shallow riffles and gravel bars show up quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a longer version of the same narrow, remote Russell Creek character KDFWR describes upstream. The 13.2-mile length, limited amenities, private-adjacent banks, wood, and slab-crossing take-out make it a committed moving-water day rather than an easy float.",
@@ -673,26 +1329,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -725,40 +1365,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Russell Creek is best after dependable rain windows. Spring and wetter fall periods give the best odds of enough depth for a 21-mile day; summer lows expose riffles and bars fast, making this route much harder than the mileage alone suggests.",
       "difficulty": "hard",
       "difficultyNotes": "The creek itself is not technical whitewater, but KDFWR describes it as narrow and remote with access points far apart. Combining the first two official public segments into a 21-mile run creates a dawn-to-dusk commitment with long stretches of riffle/run current, low-water dragging risk, wood, limited legal stops, and few bailout conveniences.",
@@ -797,26 +1414,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -848,40 +1449,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Russell Creek responds quickly to rain, and this lower segment still wants water. Spring and wetter fall periods are most reliable; in summer, low water can expose bars and slow the day dramatically before the gauge fully fails.",
       "difficulty": "moderate",
       "difficultyNotes": "This lower reach stays on the same narrow, remote creek character, but the 12.6-mile length and VPA take-out mean the route still demands planning. Widely spaced public accesses, limited amenities, private-adjacent banks, and a low-amenity mouth access make it more committing than a short local float.",
@@ -920,31 +1498,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
       {
         "label": "KDFWR Green River-Russell Creek VPA detail",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=995",
         "provider": "local"
       },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -1067,11 +1629,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03217000/",
         "provider": "usgs"
       },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -1105,40 +1663,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 50,
       "tooHigh": 300,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Floyds Fork is rain-sensitive and The Parklands warns that levels rise and fall quickly. Spring and post-rain windows are more reliable, while summer lows can turn shallow shoals and chutes into a creek walk.",
       "difficulty": "moderate",
       "difficultyNotes": "KDFWR presents this as a public canoe/kayak access chain, but The Parklands classifies Floyds Fork as Class I+ moving water with small rapids, waves, obstructions, strainers, sharp turns, and overhanging brush. Treat it as moderate for boat-control requirements, not as a flatwater park float.",
@@ -1195,41 +1730,21 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Floyds Fork"] },
       {
         "label": "KDFWR Blue Water Trail Floyds Fork map",
         "url": "https://fw.ky.gov/Education/Documents/BlueWaterTrailFloydsFork.pdf",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
       {
         "label": "USGS 03298000 legacy current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03298000",
         "provider": "usgs"
       },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] },
       {
         "label": "The Parklands Floyds Fork route descriptions",
         "url": "https://theparklands.org/app/uploads/2020/11/Creek-Guide-and-Description_1.pdf",
@@ -1268,40 +1783,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The corridor is most reliable in spring through fall. Low summer flows can turn multiple shoals into a creek walk, while heavy rain can quickly move this entrenched section into swifter, more pushy current.",
       "difficulty": "moderate",
       "difficultyNotes": "This is moving-water paddling with route-reading responsibility, not a pond or lake float. The Parklands and KDFWR describe shoals, bends, root wads, waves, and changing current that justify a moderate rating even though the route stays within a managed park corridor.",
@@ -1352,41 +1844,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -1420,40 +1884,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The Parklands and KDFWR both treat Floyds Fork as rain-sensitive moving water. Spring through fall is the practical season, but low summer flows can expose gravel bars and braided chutes while storm runoff can push the creek well above the comfortable band.",
       "difficulty": "moderate",
       "difficultyNotes": "This is still a Class I+ Parklands moving-water float, not flatwater. The route is short and accessible, but KDFWR and The Parklands both warn about strainers, braided current choices, and quicker post-rain current than casual urban paddlers may expect.",
@@ -1504,41 +1945,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -1567,40 +1980,17 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The corridor is most reliable in spring through fall. Low summer flows can turn the shoals into a creek walk, while heavy rain can quickly move this entrenched section into swifter, more pushy current.",
       "difficulty": "moderate",
       "difficultyNotes": "This is moving-water paddling with route-reading responsibility, not a pond or lake float. The Parklands and KDFWR describe shoals, bends, root wads, and bluff-side current that justify a moderate rating even though the route stays within a managed park corridor.",
@@ -1651,41 +2041,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -1714,40 +2076,17 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The corridor is most reliable in spring through fall. Low summer flows can turn several shoals into a creek walk, while heavy rain can quickly move this entrenched middle corridor into swifter, more pushy current.",
       "difficulty": "moderate",
       "difficultyNotes": "This is moving-water paddling with route-reading responsibility, not a pond or lake float. The Parklands and KDFWR describe shoals, bends, root wads, bridge constrictions, and the Cane Run side-channel finish that justify a moderate rating.",
@@ -1798,41 +2137,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] }
     ]
   },
   {
@@ -1865,40 +2176,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The corridor is most practical in spring through fall. Low summer flows can turn several shoals into a creek walk, while heavy rain quickly makes the middle and lower bends more pushy and less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "This is moving-water paddling with route-reading responsibility, not a casual flatwater greenway drift. The Parklands and KDFWR still describe shoals, bends, wood, and quick level changes that justify a moderate rating.",
@@ -1949,41 +2237,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2016,40 +2276,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Parklands route is most realistic in spring through fall. Low summer flows extend the day with shoal scraping, while storm runoff quickly makes the lower bends and chutes more forceful.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water with route-reading responsibility, not a casual flatwater greenway float. The lower PDF and Parklands guidance keep shoals, braid choices, wood, and quick water-level changes explicit enough for a moderate rating.",
@@ -2100,46 +2337,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2172,40 +2377,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower Parklands corridor is still rain-sensitive. Spring through fall is the practical season, but the route can turn pushy and fast after storms and scrape badly when summer flows sag below the corridor floor.",
       "difficulty": "moderate",
       "difficultyNotes": "The route stays within an accessible park system, but The Parklands still classifies Floyds Fork as Class I+ moving water with wood, waves, and quickly changing levels. Treat it as a moderate moving-water trip rather than a casual flatwater float.",
@@ -2256,41 +2438,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -2323,40 +2477,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall remains the practical season. This reach reacts quickly to rain, and lower summer flows can slow progress around shoals, boulder runs, and island splits.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not flatwater despite the park setting. The Parklands and KDFWR guidance call out Class I+ moving water, strainers, braid decisions, shallow rapids, undercut banks, and a longer managed-corridor shuttle that justify a moderate rating.",
@@ -2407,46 +2538,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2480,40 +2579,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Floyds Fork remains a rain-sensitive moving-water corridor. Spring through fall is the practical season, but lower summer flows can turn long shoals into a creek walk while storms can push the full 10.7-mile commitment into faster current.",
       "difficulty": "moderate",
       "difficultyNotes": "This is still a Class I+ Parklands moving-water trip rather than a casual urban float. The longer length adds fatigue and route-finding pressure on top of shoals, braided current choices, wood, and the signed Cane Run side-channel finish.",
@@ -2564,46 +2640,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
       {
         "label": "KDFWR Blue Water Trail Floyds Fork map",
         "url": "https://fw.ky.gov/Education/Documents/BlueWaterTrailFloydsFork.pdf",
         "provider": "local"
       },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] }
     ]
   },
   {
@@ -2636,40 +2684,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This long Parklands corridor is most realistic in spring through fall. Low summer flows can turn the mileage into a scrape-heavy day, while storm runoff quickly makes the upper braid choices and middle bends more forceful.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water, but the route length and decision count justify a moderate rating. KDFWR and The Parklands keep the braid choices, wood, quick level changes, and marked-landings-only discipline explicit enough that this should not be treated like a casual greenway drift.",
@@ -2720,46 +2745,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2792,40 +2785,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall remains the practical season. This reach still reacts quickly to rain, and lower summer flows can slow progress around shoals, boulder runs, and island splits.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not flatwater despite the park setting. The KDFWR PDF calls out strainers, braid decisions, shallow rapids, undercut banks, and a mile-long island loop that justify a moderate moving-water rating.",
@@ -2870,41 +2840,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] }
     ]
   },
   {
@@ -2937,40 +2879,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower Parklands route is most practical in spring through fall. Low summer flows can expose bedrock shelves and slow the island braids, while storm runoff quickly makes the lower bends, chutes, and recovery zones less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water with route-reading responsibility, not a flatwater park drift. The lower PDF and Parklands guidance keep the braid choices, strainers, wood, and quickly changing levels explicit enough for a moderate rating.",
@@ -3021,46 +2940,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3093,40 +2980,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower corridor remains rain-sensitive despite its short length. Spring through fall is the practical window, but fresh rain can make the run quicker and pushier while lower summer flows expose more shoals and wood.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but the route remains Class I+ moving water with limited landing choices, wood, and changing current. Treat it as a moderate creek run instead of a flatwater park shuttle.",
@@ -3171,41 +3035,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -3239,40 +3075,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The Parklands and KDFWR both treat Floyds Fork as rain-sensitive moving water. Spring through fall is the practical season, but low summer flows can expose gravel bars and braided chutes while storm runoff can push the creek well above the comfortable band.",
       "difficulty": "moderate",
       "difficultyNotes": "This is still a Class I+ Parklands moving-water float, not flatwater. The route is approachable for experienced casual paddlers, but KDFWR and The Parklands both warn about strainers, braid choices, and quicker post-rain current than many urban greenway users expect.",
@@ -3323,41 +3136,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3391,40 +3176,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This long Parklands route is most realistic in spring through fall. Low summer flows can turn the full corridor into a drawn-out scrape-and-walk day, while storm runoff quickly makes the bends, bridge approaches, and lower chutes less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water, but the route is long enough that fatigue and missed route-reading matter. The Parklands and KDFWR keep braid choices, wood, quick level changes, and marked-landings-only discipline explicit enough for a moderate rating.",
@@ -3475,46 +3237,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3547,40 +3277,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Parklands route is most reliable in spring through fall. Low summer flows stretch the trip with scraping and shoal walking, while heavy rain can quickly push the lower bends and bedrock shelves into a more forceful current.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water with route-reading responsibility, not a casual greenway drift. The Parklands and KDFWR note quick level changes, moving current around wood and bends, and lower-corridor braid choices that justify a moderate rating.",
@@ -3631,46 +3338,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3703,40 +3378,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer lower-Parklands route is most realistic in spring through fall. Low summer flows extend the day with shoal scraping and bedrock drag points, while storm runoff can quickly make the lower bends and chutes more forceful.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water with route-reading responsibility, not a casual urban float. The lower PDF and Parklands guidance keep the braid choices, strainers, wood, and quick water-level changes explicit enough for a moderate rating.",
@@ -3787,46 +3439,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3859,40 +3479,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This near-full Parklands route is most realistic in spring through fall. Low summer flows extend the day with shoal scraping and drag points, while storm runoff quickly makes the lower bends and chutes more forceful.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water with route-reading responsibility, not a casual greenway float. The long mileage, braid choices, wood, and quick water-level changes justify a moderate rating.",
@@ -3943,46 +3540,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -4015,40 +3580,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower Parklands route is most reliable in spring through fall. Low summer flows can turn multiple shoals and bedrock steps into scrape points, while storm runoff quickly makes the lower bends, chutes, and recovery zones less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water with route-reading responsibility, not a flatwater greenway drift. The lower PDF and Parklands guidance keep the braid choices, strainers, wood, and quick water-level changes explicit enough for a moderate rating.",
@@ -4099,46 +3641,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -4172,40 +3682,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full-corridor Parklands route is most realistic in spring through fall. Low summer flows can turn the mileage into an all-day scrape, while storm runoff quickly makes the upper braid choices, middle bends, and lower chutes more forceful.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains Class I+ moving water, but the route length and moving-water decision count justify a moderate rating. KDFWR and The Parklands keep the braid choices, wood, quick level changes, and marked-landings-only discipline explicit enough that this should not be treated like a casual greenway drift.",
@@ -4256,46 +3743,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -4351,17 +3806,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR describes Slate Creek as shallow with abundant rock bars, so spring rain and recent storms matter. The creek can drag below the official good band and can rise into fast, woody, dam-influenced water after heavy rain.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short half-day Blue Water Trail segment at normal levels, but the put-in sits near a low-head dam and the creek has shallow rock bars, wood, and private-bank limits. Treat it as easy only when the gauge is in range and stable.",
@@ -4468,38 +3913,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR says the Levisa Fork near Pikeville benefits from Russell Fork inflow and Fishtrap Lake releases, which support more dependable summer flow than many eastern Kentucky streams. Storms and release changes can still raise current and move fresh wood into the channel.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR describes the Levisa Fork as gentle riffles and flowing shoals that are suitable for families and beginners at normal levels. This remains moving water rather than flatwater, especially when the river approaches or exceeds the high band.",
@@ -4550,41 +3974,17 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jubilee Christian Church Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
+      { ...routeSources["KDFWR Jubilee Christian Church Canoe Access"] },
       {
         "label": "KDFWR Island Creek Canoe Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1012",
         "provider": "local"
       },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -4617,38 +4017,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR treats the Pikeville gauge as the planning reference for this corridor. Spring through fall is practical, but low summer water can expose shoals while rain, releases, and tributary inflow can raise current quickly.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR describes this Pikeville corridor as a warmwater public-access float, but it is still moving water with shoals, bridge current, wood, and urban corridor distractions. Treat it as easy only when the Pikeville gauge is stable in range.",
@@ -4693,36 +4072,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
       {
         "label": "KDFWR Island Creek Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1012",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -4756,38 +4115,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR says the Pikeville reach has dependable flow from Fishtrap Lake releases and Russell Fork inflow, but high water, releases, and storms can still add swift current, fresh wood, and harder landings.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR and Visit Pikeville frame the Hatfield-McCoy River Trail as gentle Class I water suitable for beginners at normal levels. It becomes a more serious moving-water route above the KDFWR good band or after rain.",
@@ -4832,26 +4170,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thompson Road Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["KDFWR Thompson Road Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
       {
         "label": "RiverApp Levisa Fork at Pikeville",
         "url": "https://www.riverapp.net/en/station/5452aa01e4b07179033c7664",
@@ -4880,16 +4202,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Pikeville gauge. KDFWR rates 800 to 1,400 cfs, or 7.4 to 8.5 ft, as good for boating and fishing. Below that is low and slower with more exposed shoals; above that is high and faster around wood, bridges, and urban banks.",
     "latitude": 37.4445,
     "longitude": -82.5057,
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4910,22 +4223,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR says the Levisa Fork through Pikeville benefits from Russell Fork inflow and Fishtrap Lake releases, which can help summer flow but also change current after rain or release shifts.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR frames the Pikeville Levisa Fork as a family-friendly moving-water corridor with gentle riffles, shoals, and deep pools at normal levels. The longer Jubilee-to-Cedar combination still deserves moving-water judgment around wood and bridge current.",
@@ -4970,41 +4271,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jubilee Christian Church Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
+      { ...routeSources["KDFWR Jubilee Christian Church Canoe Access"] },
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -5023,16 +4296,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Pikeville gauge. KDFWR rates 800 to 1,400 cfs, or 7.4 to 8.5 ft, as good for boating and fishing. Below that expect slower shoals and more dragging; above that expect faster current around wood, bridges, and busy urban banks.",
     "latitude": 37.4646,
     "longitude": -82.5284,
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5053,22 +4317,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Pikeville gauge remains the planning reference through this Hatfield-McCoy River Trail corridor. Fishtrap Lake releases, Russell Fork inflow, and storms can change current faster than the easy mileage suggests.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR and Pikeville route materials frame this corridor as beginner-friendly at normal levels, but the longer Island-to-Thompson combination still includes bridge current, woody debris, and a more committed urban finish.",
@@ -5113,46 +4365,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
       {
         "label": "KDFWR Island Creek Canoe Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1012",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thompson Road Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["KDFWR Thompson Road Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -5171,16 +4395,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Pikeville gauge. KDFWR rates 800 to 1,400 cfs, or 7.4 to 8.5 ft, as good for boating and fishing. Below that expect a slower, shoalier all-day float; above that swift current, wood, and the longer mileage become much less forgiving.",
     "latitude": 37.4445,
     "longitude": -82.5057,
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5201,22 +4416,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR says the Pikeville Levisa corridor gets more dependable summer water from Russell Fork inflow and Fishtrap Lake releases, but the longer Jubilee-to-Thompson plan still deserves a same-day check for rain, release changes, and fresh wood.",
       "difficulty": "easy",
       "difficultyNotes": "The current KDFWR Levisa pages still frame this as a beginner-friendly moving-water corridor at normal levels, but the full Jubilee-to-Thompson combination is a longer commitment with more cumulative shoals, bridge current, and fatigue than the shorter Pikeville slugs.",
@@ -5267,41 +4470,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jubilee Christian Church Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thompson Road Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
+      { ...routeSources["KDFWR Jubilee Christian Church Canoe Access"] },
+      { ...routeSources["KDFWR Thompson Road Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -5320,38 +4495,17 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Prestonsburg gauge. KDFWR rates 800 to 1,500 cfs, or 3.5 to 5.0 ft, as good for boating and fishing. Below that is low and slower over shoals; above that is high and the larger mainstem current gets pushier around wood, bridge piers, and outside bends.",
     "latitude": 37.6663,
     "longitude": -82.7759,
-    "gaugeSource": {
-      "id": "usgs-03209800",
-      "provider": "usgs",
-      "siteId": "03209800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Prestonsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
       "idealMax": 1500,
       "tooLow": 800,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Prestonsburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR treats this lower Levisa corridor as a warm-season boating and fishing river with a dedicated Prestonsburg gauge ladder. Rain, upstream releases, and fresh wood can still change the river quickly despite the broader mainstem character.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a straightforward warmwater mainstem float between developed ramps, but it is still a moving river with long pools, bridge current, fishing traffic, and faster water once the Prestonsburg gauge climbs out of band.",
@@ -5409,31 +4563,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
       {
         "label": "KDFWR Prestonsburg Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=175",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Airport Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209800 Levisa Fork at Prestonsburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209800 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Airport Ramp"] },
+      { ...routeSources["USGS 03209800 Levisa Fork at Prestonsburg"] },
+      { ...routeSources["USGS 03209800 Water Services current values"] }
     ]
   },
   {
@@ -5466,38 +4604,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209800",
-      "provider": "usgs",
-      "siteId": "03209800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Prestonsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
       "idealMax": 1500,
       "tooLow": 800,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Prestonsburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR uses the Prestonsburg gauge for this lower Levisa chain as well. Broad pools can make low-water days feel slower, while rain and upstream releases can still push the mainstem out of comfort range quickly.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a straightforward developed-ramp float on a larger warmwater river. The main complications are distance, low-water pacing, wood, and a more exposed lower-river feel when flows are outside the KDFWR band.",
@@ -5542,31 +4659,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Airport Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Airport Ramp"] },
       {
         "label": "KDFWR Levisa Fork Boat Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=282",
         "provider": "local"
       },
-      {
-        "label": "USGS 03209800 Levisa Fork at Prestonsburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209800 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03209800 Levisa Fork at Prestonsburg"] },
+      { ...routeSources["USGS 03209800 Water Services current values"] }
     ]
   },
   {
@@ -5598,38 +4699,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209800",
-      "provider": "usgs",
-      "siteId": "03209800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Prestonsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
       "idealMax": 1500,
       "tooLow": 800,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Prestonsburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "KDFWR treats the lower Levisa as a reliable warm-season mainstem float, but the full Prestonsburg-to-Paintsville combination is still best when the river is comfortably inside band and stable. Low-water days stretch out, while rain and releases can push the whole corridor out of range quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is not technical at normal levels, but the full 16.3-mile lower-Levisa commitment is a longer day with more cumulative wind, heat, wood, and fatigue than the shorter downstream splits. Treat it as moderate because of length and commitment, not whitewater.",
@@ -5674,36 +4754,20 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
       {
         "label": "KDFWR Prestonsburg Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=175",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Airport Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Airport Ramp"] },
       {
         "label": "KDFWR Levisa Fork Boat Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=282",
         "provider": "local"
       },
-      {
-        "label": "USGS 03209800 Levisa Fork at Prestonsburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209800 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03209800 Levisa Fork at Prestonsburg"] },
+      { ...routeSources["USGS 03209800 Water Services current values"] }
     ]
   },
   {
@@ -5761,17 +4825,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Elkhorn Creek can be scratchy below the KDFWR low-water line and pushy after rain. Check the same-day hydrograph trend, recent storms, and access rules before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater describes the Elkhorn Gorge as Class II with occasional Class III features. Treat this as a short whitewater practice run, not a casual tube float.",
@@ -5904,17 +4958,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall can work when the creek has enough water, but this route responds quickly to storms. Summer lows can expose shoals, while fresh rain can add swift current, strainers, hydraulics, debris, and water-quality concerns.",
       "difficulty": "easy",
       "difficultyNotes": "Warren County and local blueway material frame Romanza Johnson Park to Phil Moore Park as a common six-mile recreational float. It is generally approachable at ordinary levels, but the Romanza ford hydraulic, strainers, low-water dragging, and quick rises require more judgment than a flatwater park paddle.",
@@ -6020,40 +5064,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR presents Blue Heron to Yamacraw as a warm-season family float when the Stearns gauge stays in the lower bands, but the plateau headwaters can raise the river fast after rain. Treat storms and gauge trend as more important than the average season.",
       "difficulty": "easy",
       "difficultyNotes": "This is the gentler Big South Fork option below the wilderness rapids. At normal levels it suits ordinary moving-water paddlers, but above the 500 cfs family band the current gets faster and more consequential.",
@@ -6098,31 +5119,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Blue Heron Canoe Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
+      { ...routeSources["KDFWR Blue Heron Canoe Ramp"] },
       {
         "label": "KDFWR Yamacraw access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=367",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Big South Fork",
         "url": "https://www.nps.gov/biso/index.htm",
@@ -6161,40 +5166,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR frames Blue Heron as the start of the easier family-float corridor. Treat same-day rain and gauge trend as more important than the calendar because plateau headwaters can raise the river quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is the shortest lower Big South Fork family split. It suits ordinary moving-water paddlers at normal levels, but the river still gets faster and more consequential above the 500 cfs family band.",
@@ -6239,31 +5221,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Blue Heron Canoe Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
+      { ...routeSources["KDFWR Blue Heron Canoe Ramp"] },
       {
         "label": "KDFWR Worley Canoe Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=921",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Big South Fork access points",
         "url": "https://www.nps.gov/biso/planyourvisit/riveraccesspoints.htm",
@@ -6301,40 +5267,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR presents Yamacraw to Alum Ford as the beginner-friendlier lower section during the broader warm season, but storms and lake influence still make same-day judgment more important than the month.",
       "difficulty": "easy",
       "difficultyNotes": "This is the easiest Big South Fork split added so far. Most of the consequence comes from low-water scraping, motorboat interaction, and sudden weather-driven rises rather than technical rapids.",
@@ -6379,11 +5322,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
       {
         "label": "KDFWR Yamacraw access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=367",
@@ -6394,16 +5333,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=368",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Alum Ford Campground",
         "url": "https://www.nps.gov/biso/planyourvisit/alumfordcampground.htm",
@@ -6442,40 +5373,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full lower-day option works best in the same broad warm-season window as the shorter Blue Heron and Yamacraw splits, but same-day weather, gauge trend, and group pace still decide whether the combined route is smart.",
       "difficulty": "easy",
       "difficultyNotes": "Technically this stays in the easier Big South Fork family, but the full length makes it a more committed day than Blue Heron-to-Yamacraw or Yamacraw-to-Alum Ford. The risk is pace, weather, and remoteness more than rapids.",
@@ -6520,31 +5428,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Blue Heron Canoe Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
+      { ...routeSources["KDFWR Blue Heron Canoe Ramp"] },
       {
         "label": "KDFWR Alum Ford access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=368",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Big South Fork river run descriptions",
         "url": "https://www.nps.gov/biso/planyourvisit/riverrundescriptions.htm",
@@ -6583,40 +5475,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03277500",
-      "provider": "usgs",
-      "siteId": "03277500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Hazard, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03277500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.25,
       "idealMax": 5,
       "tooLow": 4.25,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for North Fork Kentucky River at Hazard"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer upper-Hazard route can work across the warmer season when the Hazard gauge stays in shape, but the North Fork remains flashy and wood-prone after rain.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is broad-audience friendly at normal levels, but 22.2 miles with riffles, few developed exits, and a mandatory city-ramp finish above a low-head dam make this a committed day rather than a casual family float.",
@@ -6661,11 +5530,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Watts Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1126",
@@ -6676,16 +5541,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=952",
         "provider": "local"
       },
-      {
-        "label": "USGS 03277500 North Fork Kentucky River at Hazard",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03277500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03277500 North Fork Kentucky River at Hazard"] },
+      { ...routeSources["USGS 03277500 Water Services current values"] }
     ]
   },
   {
@@ -6718,40 +5575,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03277500",
-      "provider": "usgs",
-      "siteId": "03277500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Hazard, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03277500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.25,
       "idealMax": 5,
       "tooLow": 4.25,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for North Fork Kentucky River at Hazard"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short Hazard float can work much of the warmer season, but the North Fork is still a flashy Appalachian river. Treat same-day rain, wood, and gauge trend as more important than the month.",
       "difficulty": "easy",
       "difficultyNotes": "Perry County presents this as an easy family float, and KDFWR says both accesses suit canoes, kayaks, and small john boats. The main consequence comes from the low-head-dam launch context and fast-rising muddy water, not from technical rapids.",
@@ -6796,11 +5630,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Hazard City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=952",
@@ -6816,16 +5646,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://perrycounty.ky.gov/Pages/The-North-Fork-River-Trail.aspx",
         "provider": "local"
       },
-      {
-        "label": "USGS 03277500 North Fork Kentucky River at Hazard",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03277500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03277500 North Fork Kentucky River at Hazard"] },
+      { ...routeSources["USGS 03277500 Water Services current values"] }
     ]
   },
   {
@@ -6858,16 +5680,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03280000",
-      "provider": "usgs",
-      "siteId": "03280000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Jackson, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03280000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03280000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6881,17 +5694,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall are the practical seasons, but the North Fork still reacts quickly to mountain rain. Stable water matters more than calendar optimism on this longer Jackson-area day.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not technical whitewater, but 10.4 miles with few developed mid-route exits makes it more committed than the short Hazard float. Low water can leave shallow riffles and a dry launch lip; high water makes the broad river faster and muddier.",
@@ -6936,11 +5739,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Douthitt Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=885",
@@ -6999,16 +5798,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03280000",
-      "provider": "usgs",
-      "siteId": "03280000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Jackson, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03280000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03280000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -7022,17 +5812,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower North Fork route is best when the Jackson gauge is stable inside the KDFWR band. Rain and mountain runoff matter more than the calendar because the route is long and sparsely serviced.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is not technical whitewater, but 34 miles with broad current, limited exits, and a downstream confluence approach make this a serious long-day route that casual paddlers should not underestimate.",
@@ -7077,11 +5857,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Roy Spencer Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=884",
@@ -7135,40 +5911,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03277500",
-      "provider": "usgs",
-      "siteId": "03277500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Hazard, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03277500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.25,
       "idealMax": 5,
       "tooLow": 4.25,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for North Fork Kentucky River at Hazard"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer upper-Hazard continuation can work across the warmer season when the Hazard gauge stays in shape, but runoff and wood matter more than the month.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is not technical, but 27 miles with riffles, limited exits, and a below-band slowdown risk make this a committed all-day route rather than a casual float.",
@@ -7213,11 +5966,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Watts Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1126",
@@ -7228,16 +5977,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=491",
         "provider": "local"
       },
-      {
-        "label": "USGS 03277500 North Fork Kentucky River at Hazard",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03277500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03277500 North Fork Kentucky River at Hazard"] },
+      { ...routeSources["USGS 03277500 Water Services current values"] }
     ]
   },
   {
@@ -7293,17 +6034,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR frames this as a gentle fall-friendly family float, but the braided headwater stretches still respond to rain and can get scrappy in lower water. Stable levels matter more than the season label.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR presents Lair to Terry Dam as a beginner-friendly family float with gentle current, long pools, and no technical rapids. The main challenge is low-water dragging through braided shallows and making the Terry take-out cleanly above the downstream dam pool.",
@@ -7436,24 +6167,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR positions the Tradewater as a warm-season small-river float, but the river is flashy enough that recent and forecast rain matter more than a rough seasonal assumption. Expect changing wood and muddy landings after storms.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a gentle western-Kentucky river float, but the combination of long rural mileage, wood, braided current lines, and limited bailout options makes it more serious than a park pond paddle.",
@@ -7498,36 +6215,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bellville Road Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Bellville Road Access"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7576,24 +6269,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR positions the Tradewater as a warm-season small-river float, but same-day and forecast rain matter more than a rough seasonal assumption because this drainage responds quickly and can move wood after every storm.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains a gentle western-Kentucky river at ordinary levels, but 15.9 miles of rural mileage, sparse bailout options, wood, braided current lines, and flashy runoff make it a committed moderate day rather than a casual float.",
@@ -7638,36 +6317,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bellville Road Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Bellville Road Access"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7716,24 +6371,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Warm-season weather helps with daylight on a 25.4-mile day, but recent rain, forecast rain, and fresh wood matter more than a rough seasonal assumption on a river this flashy.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is still a gentle western-Kentucky river at ordinary levels, but 25.4 miles of rural mileage, sparse bailout options, wood, braided current lines, and private-bank limits make this a serious all-day commitment.",
@@ -7778,36 +6419,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bellville Road Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Bellville Road Access"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7856,24 +6473,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR positions the Tradewater as a warm-season small-river float, but the river is flashy enough that recent and forecast rain matter more than a rough seasonal assumption. Expect changing wood and muddy landings after storms.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a gentle western-Kentucky river float, but the combination of rural mileage, wood, braided current lines, and limited bailout options makes it more serious than a park pond paddle.",
@@ -7918,36 +6521,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7980,40 +6559,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03384100",
-      "provider": "usgs",
-      "siteId": "03384100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Tradewater River near Providence, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03384100/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR positions the Tradewater as a warm-season small-river float, but the river is flashy enough that recent and forecast rain matter more than a rough seasonal assumption. Expect changing wood and muddy landings after storms.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a gentle western-Kentucky river float, but the combination of longer rural mileage, wood, braided current lines, and sparse services makes it more serious than a park pond paddle.",
@@ -8058,36 +6614,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -8120,40 +6652,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03384100",
-      "provider": "usgs",
-      "siteId": "03384100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Tradewater River near Providence, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03384100/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR positions the Tradewater as a warm-season small-river float, but the river is flashy enough that recent and forecast rain matter more than a rough seasonal assumption. Expect changing wood and muddy landings after storms.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a gentle western-Kentucky river float, but the combination of rural mileage, wood, limited services, and a fully committed shuttle still makes it more serious than a casual park float.",
@@ -8198,36 +6707,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Granger Landing Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["KDFWR Granger Landing Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -8276,24 +6761,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR positions the Tradewater as a warm-season small-river float, but same-day and forecast rain matter more than a rough seasonal assumption because this drainage responds quickly and can move wood after every storm.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains a gentle western-Kentucky river at ordinary levels, but 16.2 miles of rural mileage, sparse bailout options, wood, braided current lines, and flashy runoff make it a committed moderate day rather than a casual float.",
@@ -8338,31 +6809,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] }
     ]
   },
   {
@@ -8395,40 +6846,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03384100",
-      "provider": "usgs",
-      "siteId": "03384100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Tradewater River near Providence, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03384100/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "KDFWR positions the Tradewater as a warm-season small-river float, but recent and forecast rain matter more than a rough seasonal assumption because wood, mud, and current can change quickly on this lower reach.",
       "difficulty": "moderate",
       "difficultyNotes": "At ordinary levels this is still a gentle western-Kentucky river, but 20.1 miles of rural mileage, sparse services, wood, braided current lines, and a proxy-gauge decision make it a committed moderate outing.",
@@ -8473,31 +6901,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Granger Landing Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["KDFWR Granger Landing Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] }
     ]
   },
   {
@@ -8546,24 +6954,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Warm-season weather helps with daylight on a 26.8-mile day, but recent rain, forecast rain, and fresh wood matter more than a rough seasonal assumption on a river this flashy.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is still a gentle western-Kentucky river at ordinary levels, but 26.8 miles of rural mileage, sparse bailout options, wood, braided current lines, and private-bank limits make this a serious all-day commitment.",
@@ -8608,31 +7002,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Granger Landing Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["KDFWR Granger Landing Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] }
     ]
   },
   {
@@ -8651,16 +7025,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Mammoth Cave gauge. NPS treats roughly 9 to 15 ft as the broad beginner-friendly park window, 15 to 20 ft as more consequential experienced water, and prohibits launching in the park at or above 20 ft.",
     "latitude": 37.2174,
     "longitude": -86.0493,
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8681,22 +7046,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This long park route is best treated as a warm-season trip with stable weather, enough daylight, and a group that is comfortable with a full-day flatwater commitment. NPS warns that Green River can rise quickly after rain and that channels and gravel bars shift over time.",
       "difficulty": "hard",
       "difficultyNotes": "The water remains flatwater by whitewater standards, but 19.8 miles, ferry interaction, changing gravel bars, shifting channels, limited rescue access, and a near-closure high-water ceiling make this a committed Mammoth Cave route rather than a casual float.",
@@ -8747,11 +7100,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Dennison Ferry",
         "url": "https://fw.ky.gov/Fish/Pages/Dennison-Ferry-.aspx",
@@ -8762,11 +7111,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://fw.ky.gov/Fish/Pages/Houchins-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
         "provider": "local"
       },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS River Safety and Regulations"] },
       {
         "label": "NPS Current Conditions",
         "url": "https://www.nps.gov/maca/planyourvisit/conditions.htm",
@@ -8777,21 +7122,9 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/maca/learn/news/green-river-ferry-reopens.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Green River Ferry to Houchin Ferry",
-        "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Green River Ferry to Houchin Ferry"] },
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -8810,16 +7143,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River near Finney gauge. KDFWR rates 78.0 to 78.5 ft as good for boating and fishing. Below that is low and can slow the day over shoals; above that is high and deserves extra current and landing caution.",
     "latitude": 36.9333,
     "longitude": -86.2043,
-    "gaugeSource": {
-      "id": "usgs-03313000",
-      "provider": "usgs",
-      "siteId": "03313000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Barren River near Finney, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03313000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8840,24 +7164,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 78.5,
       "tooLow": 78,
       "tooHigh": 78.5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Barren River near Finney",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Barren River near Finney"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short upper-lower-Barren segment works best in normal spring and fall water. Summer lows can turn the route scrape-prone, while storms and release changes can raise current quickly even on a short float.",
       "difficulty": "easy",
       "difficultyNotes": "This is a straightforward broad-river day segment with simple route-finding, but it still has shoals, private banks, a private-land VPA launch, and changing current that deserve more respect than the mileage alone suggests.",
@@ -8902,26 +7212,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
       {
         "label": "KDFWR Barren River VPA #3",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=993",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Martinsville Ford / Claypool Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03313000 Barren River near Finney",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Martinsville Ford / Claypool Ramp"] },
+      { ...routeSources["USGS 03313000 Barren River near Finney"] },
       {
         "label": "USGS 03313000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03313000&parameterCd=00060,00065&siteStatus=all",
@@ -8945,16 +7243,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River near Finney gauge. KDFWR rates 78.0 to 78.5 ft as good for boating and fishing. Below that expect a slower scrape-prone day; above that open bends, shoals, and the park take-out deserve more caution.",
     "latitude": 36.9333,
     "longitude": -86.2043,
-    "gaugeSource": {
-      "id": "usgs-03313000",
-      "provider": "usgs",
-      "siteId": "03313000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Barren River near Finney, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03313000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8975,24 +7264,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 78.5,
       "tooLow": 78,
       "tooHigh": 78.5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Barren River near Finney",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Barren River near Finney"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper-middle lower-Barren continuation is most practical in spring and wetter fall periods when the Finney stage is inside or near the official good band. Summer lows can drag out the shoal miles, while storms or release changes can add more push than the broad river appearance suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is straightforward to read at normal water, but 27.9 miles from a simple VPA launch to the pooled park finish makes this a real endurance day with little room for sloppy timing.",
@@ -9037,11 +7312,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
       {
         "label": "KDFWR Barren River VPA #3",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=993",
@@ -9052,11 +7323,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=628",
         "provider": "local"
       },
-      {
-        "label": "USGS 03313000 Barren River near Finney",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03313000 Barren River near Finney"] },
       {
         "label": "USGS 03313000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03313000&parameterCd=00065&siteStatus=all",
@@ -9080,16 +7347,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a fun float. Below that expect dragging; higher water pushes faster through the bluff-lined bends.",
     "latitude": 37.1792,
     "longitude": -84.4564,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9107,24 +7365,10 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Buck Creek is often scraped out in dry spells and rises quickly after rain. The route is most believable after enough water has returned to clear the 100 cfs / 2.0 ft local floor.",
       "difficulty": "easy",
       "difficultyNotes": "This is the shortest and broadest-audience Buck Creek add, but it is still a moving stream with shoals, bluff turns, and enough private-bank pressure that paddlers should not treat it like flatwater.",
@@ -9169,41 +7413,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rainey Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR KY-1675 Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Rainey Road Fishing Access"] },
+      { ...routeSources["KDFWR KY-1675 Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9222,16 +7438,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a worthwhile trip. Below that expect dragging; higher water pushes harder against bluffs and makes the Bent Road carry-out less forgiving.",
     "latitude": 37.1516,
     "longitude": -84.4392,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9249,24 +7456,10 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This The Bent segment becomes scrapy during dry spells and materially pushier after rain. The route stays minimum-only because the source trail supports a floor, not a clean ideal or high cutoff.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage, the square-shaped Bent gorge turns, and the steep Bent Road finish make this more committed than the short upstream float even though it is still broad-audience moving water at ordinary levels.",
@@ -9311,41 +7504,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR KY-1675 Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bent Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR KY-1675 Fishing Access"] },
+      { ...routeSources["KDFWR Bent Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9364,16 +7529,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a worthwhile trip. Below that expect more walking through shallow drops; higher water makes the small waterfalls and island lines much less forgiving.",
     "latitude": 37.1038,
     "longitude": -84.435,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9391,24 +7547,10 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower gorge section gets especially scratchy in normal fall lows and more serious after rain. The route stays minimum-only because the source trail supports a same-gauge floor, not a defensible ideal or high-side band.",
       "difficulty": "moderate",
       "difficultyNotes": "This is still a family-scale creek trip at the right level, but the six-mile length, multiple drops, island line choice, and shallow low-water exits make it more technical than the short upstream float.",
@@ -9453,41 +7595,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bent Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Poplarville Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Bent Road Fishing Access"] },
+      { ...routeSources["KDFWR Poplarville Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9506,16 +7620,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a fun float. Below that expect dragging; higher water pushes harder through the bluff turns and makes the Bent Road carry-out less forgiving.",
     "latitude": 37.1792,
     "longitude": -84.4564,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9533,24 +7638,10 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Buck Creek combination still needs enough water to clear the same-gauge 100 cfs / 2.0 ft floor, but once rain bumps the creek higher the bluff turns and Bent carry-out become more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "The individual rapids remain broad-audience creek water, but 11.7 miles, private-bank limits, and the steep Bent finish make this a more committed day than either shorter Buck Creek split alone.",
@@ -9595,41 +7686,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rainey Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bent Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Rainey Road Fishing Access"] },
+      { ...routeSources["KDFWR Bent Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9648,16 +7711,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a worthwhile trip. Below that expect dragging; higher water makes the Bent walls, lower drops, and Poplarville finish more consequential.",
     "latitude": 37.1516,
     "longitude": -84.4392,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9675,24 +7729,10 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Stab-to-Poplarville combination still needs enough water to clear the same-gauge 100 cfs / 2.0 ft floor, but storm runoff quickly makes the narrow gorge and lower drops less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is still a recreational creek float at the right level, but 13.5 miles, multiple hazard zones, and private-bank limits make it a full-day commitment rather than a casual half-day paddle.",
@@ -9737,41 +7777,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR KY-1675 Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Poplarville Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR KY-1675 Fishing Access"] },
+      { ...routeSources["KDFWR Poplarville Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9790,16 +7802,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a fun float. Below that expect a long scrape-prone day; higher water makes the Bent walls, lower drops, and full-route commitment much less forgiving.",
     "latitude": 37.1792,
     "longitude": -84.4564,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9817,24 +7820,10 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full Buck Creek chain needs enough water to clear the same-gauge 100 cfs / 2.0 ft floor, but fresh rain quickly turns the long gorge day into a much faster and less forgiving commitment.",
       "difficulty": "moderate",
       "difficultyNotes": "The whitewater is still modest at the right level, but 17.7 miles, cumulative fatigue, private-bank limits, and the lower-route hazard stack make this a committed full-day creek route.",
@@ -9879,41 +7868,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rainey Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Poplarville Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Rainey Road Fishing Access"] },
+      { ...routeSources["KDFWR Poplarville Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9932,16 +7893,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Salt River at Glensboro gauge. KDFWR rates 130 to 400 cfs or 3.7 to 4.5 ft as good. Below that expect scrape-prone riffles; above that the narrow channel and the mandatory take-out at Ramp 3 deserve more caution.",
     "latitude": 37.7348,
     "longitude": -84.8637,
-    "gaugeSource": {
-      "id": "usgs-03295400",
-      "provider": "usgs",
-      "siteId": "03295400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Salt River at Glensboro, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03295400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03295400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9971,17 +7923,7 @@ const kentuckyRouteRecords: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.3,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short Upper Salt segment works best when the Glensboro gauge is inside KDFWR's good band. Dry spells expose more riffles and scrape lines, while storms quickly add current in the narrow channel.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and the route is broad-audience friendly at normal flows, but the direct-downstream low-head dam means the take-out cannot be missed and higher water removes some of the margin.",
@@ -10069,16 +8011,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Salt River at Glensboro gauge. KDFWR rates 130 to 400 cfs or 3.7 to 4.5 ft as good. Below that expect more scraping and slower riffles; above that the narrow bends, wood, and simple carry-down accesses deserve more respect.",
     "latitude": 37.9904,
     "longitude": -84.9194,
-    "gaugeSource": {
-      "id": "usgs-03295400",
-      "provider": "usgs",
-      "siteId": "03295400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Salt River at Glensboro, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03295400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03295400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10107,17 +8040,7 @@ const kentuckyRouteRecords: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.3,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This Upper Salt segment is most straightforward when the Glensboro gauge is inside the KDFWR good band. Drier periods expose more scrape-prone riffles, while fresh rain quickly adds current and muddier footing.",
       "difficulty": "easy",
       "difficultyNotes": "The route is a manageable broad-audience river day in ordinary flow, but the simple carry-down accesses, wood, and runoff sensitivity keep it from being a no-thought flatwater shuttle.",
@@ -10205,16 +8128,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River near Finney gauge. KDFWR rates 78.0 to 78.5 ft as good for boating and fishing. Below that expect a longer scrape-prone day; above that open bends, release changes, and the broad downstream finish deserve more caution.",
     "latitude": 36.8947,
     "longitude": -86.1348,
-    "gaugeSource": {
-      "id": "usgs-03313000",
-      "provider": "usgs",
-      "siteId": "03313000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Barren River near Finney, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03313000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10235,24 +8149,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 78.5,
       "tooLow": 78,
       "tooHigh": 78.5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Barren River near Finney",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Barren River near Finney"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer lower-Barren route works best in normal spring and fall water. Summer lows lengthen the day through shoals and slower pools, while storms and release changes can add push over a route that already needs a full-day plan.",
       "difficulty": "easy",
       "difficultyNotes": "The current is broad-audience friendly in ordinary conditions, but 17-plus miles of open river, wind, and private-bank limits make this more than a casual half-day float.",
@@ -10297,26 +8197,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
       {
         "label": "KDFWR Barren River Lake Tailwater",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=6",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Martinsville Ford / Claypool Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03313000 Barren River near Finney",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Martinsville Ford / Claypool Ramp"] },
+      { ...routeSources["USGS 03313000 Barren River near Finney"] },
       {
         "label": "USGS 03313000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03313000&parameterCd=00060,00065&siteStatus=all",
@@ -10355,40 +8243,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Goose Creek is a flashy small eastern-Kentucky stream. The short length makes this split tempting, but same-day rain and wood matter more than calendar season.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a straightforward bridge-to-bridge creek float, but it is still narrow, shallow, and sensitive to low water, wood, and quick rises.",
@@ -10433,31 +8298,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jacks/Bowling Branch Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Tobacco Road Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Jacks/Bowling Branch Bridge Access"] },
+      { ...routeSources["KDFWR Tobacco Road Bridge Access"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10491,40 +8336,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Goose Creek is a flashy small eastern-Kentucky stream. The short length makes this connector tempting, but same-day rain and wood matter more than calendar season.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a straightforward bridge-to-ford creek float, but it is still narrow, shallow, and sensitive to low water, wood, and quick rises.",
@@ -10569,31 +8391,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jacks/Bowling Branch Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Jacks/Bowling Branch Bridge Access"] },
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10626,40 +8428,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This tiny split still needs a same-day weather and wood check because Goose Creek can rise quickly and change character in a few hours.",
       "difficulty": "easy",
       "difficultyNotes": "This is the simplest Goose Creek split by mileage, but it still uses narrow roadside carry-down accesses and a ford-style finish that gets less forgiving as water rises.",
@@ -10704,31 +8483,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Tobacco Road Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Tobacco Road Bridge Access"] },
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10761,40 +8520,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower split is the cleanest medium-length Goose Creek option, but it still reacts quickly to eastern-Kentucky rain and changing wood.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is a manageable shallow-creek float, but the ford-style launch, wood, and narrow outside bends mean conditions outside the official band should be treated cautiously.",
@@ -10839,31 +8575,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
       {
         "label": "KDFWR Laurel Branch Road Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1198",
         "provider": "local"
       },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10897,40 +8617,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Goose Creek is a smaller eastern Kentucky stream that changes quickly after rain. Spring and rainy fall windows are the most reliable; warm dry stretches can leave it scrape-prone even when the gauge still looks close.",
       "difficulty": "easy",
       "difficultyNotes": "This lower-Goose segment avoids the Manchester low-head-dam problem upstream, but it is still a narrow shallow creek with rock bars, ford access, wood, and limited parking. Treat it as an easy moving-water creek only in the official good band.",
@@ -10975,41 +8672,17 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jacks/Bowling Branch Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Jacks/Bowling Branch Bridge Access"] },
       {
         "label": "KDFWR Laurel Branch Road Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1198",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Tobacco Road Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
+      { ...routeSources["KDFWR Tobacco Road Bridge Access"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -11038,16 +8711,7 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03281500",
-      "provider": "usgs",
-      "siteId": "03281500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Kentucky River at Booneville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281500/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03281500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 350,
@@ -11061,15 +8725,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This long lower-corridor South Fork route is most practical from spring through fall when the Booneville gauge trend is stable. Lower summer flows expose more shoals and dragging, while rain can quickly raise the broad lower current and muddy the simple landings.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR describes the South Fork as relatively broad with shallow to medium depths, mud banks, rock bars, and occasional riffles. The water stays approachable, but 26.9 miles makes this a true full-day downstream commitment.",
@@ -11172,16 +8828,7 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03281500",
-      "provider": "usgs",
-      "siteId": "03281500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Kentucky River at Booneville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281500/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03281500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 350,
@@ -11195,15 +8842,7 @@ const kentuckyRouteRecords: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This middle-to-lower South Fork chain is most practical from spring through fall when the Booneville gauge trend is stable. Lower summer flows expose more rock bars and dragging, while rain can quickly raise current and muddy the carry-down landings.",
       "difficulty": "easy",
       "difficultyNotes": "KDFWR describes the South Fork as relatively broad with shallow to medium depths, mud banks, rock bars, and occasional riffles. At nineteen miles, this route is a full moving-water commitment with more fatigue and line-picking than the shorter lower corridor.",
@@ -11296,16 +8935,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect slower shoals, more scraping, and a muddier ford finish; above that the broad current and bends deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11326,24 +8956,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper-Green day is most practical in spring through fall when the Greensburg stage is stable. Summer lows can turn the shoals and ford finish into a slower scrape-fest, while storms or release changes can make the broad current pushier than it first looks.",
       "difficulty": "easy",
       "difficultyNotes": "This is still a broad-audience Green River float, but the tailwater launch, first shoal, private banks, and low-water ford finish mean it is more than a lazy pond-style outing.",
@@ -11388,31 +9004,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=221",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11431,16 +9031,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a long scrape-prone day; above that the broader current, islands, and the park-ramp finish deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11462,24 +9053,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper-Green continuation is best in spring through fall when the Greensburg stage is stable. Summer lows expose more shoals and mud through a very long day, while storms or release changes can turn the islands and wider current into a more sustained push.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is still broad-audience friendly at normal levels, but more than twenty miles of private-bank river, shoals, islands, and a longer shuttle make this a committed full-day float rather than a casual family run.",
@@ -11524,36 +9101,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11572,16 +9125,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a longer scrape-prone day; above that the broader current, islands, and easy-to-miss Russell landing deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11603,24 +9147,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper-Green combination is best in spring through fall when the Greensburg stage is stable. Summer lows expose more shoals and mud through a longer day, while storms or release changes can turn the islands and wider current into a more sustained push.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is still broad-audience friendly at normal levels, but nearly twenty miles of private-bank river, shoals, and a subtle take-out make this more committed than the shorter Upper Green splits.",
@@ -11665,36 +9195,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11713,16 +9223,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect slower shoals, more dragging, and muddier landings; above that the islands and chutes get pushier and deserve more caution.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11743,24 +9244,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short upper-Green day is most practical from spring through fall when the Greensburg stage is stable. Summer lows can turn the riffles and shoals into a slower scrape-fest, while storms or releases can make the channels around the islands pushier than they first look.",
       "difficulty": "easy",
       "difficultyNotes": "This is still a manageable Green River float, but the islands, chutes, shallow shoals, and easy-to-miss Russell Ford landing reward active line choice rather than sleepy drifting.",
@@ -11805,16 +9292,8 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=221",
@@ -11825,16 +9304,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11853,16 +9324,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0–1.75 ft as good for boating and fishing. Below 1.0 ft, expect scraping around shoals and islands; above 1.75 ft, chutes, bends, and the park landing deserve more caution. Compare the live stage and trend with KDFWR's band before launch.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11883,24 +9345,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper Green combination is best from spring through fall when the Greensburg stage is stable. Summer lows expose more shoals and sticky mud around the islands, while storms or release changes can make the chutes and bends pushier than the mileage suggests.",
       "difficulty": "easy",
       "difficultyNotes": "This remains an approachable Green River float, but it is longer than the short split routes and still rewards active line choice around islands, shallow shoals, and the park approach into Greensburg.",
@@ -11945,36 +9393,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=221",
         "provider": "local"
       },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11993,16 +9421,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more scraping around shoals and muddier edges; above that the broad current through town deserves more caution at bends and landings.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12023,24 +9442,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This route is most practical from spring through fall when the direct Greensburg stage is stable. Summer lows expose more shoals and mud edges, while storms can make the broad town finish feel faster than the mileage suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "The current stays recreational, but 11.1 miles, low-water ford starts, and limited legal stops away from the named access chain make this more than a casual float.",
@@ -12085,16 +9490,8 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://fw.ky.gov/Fish/Pages/Roachville-Ford.aspx",
@@ -12105,16 +9502,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ],
     "accessPoints": [
       {
@@ -12171,16 +9560,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0–1.75 ft as good for boating and fishing. Below 1.0 ft, expect exposed shoals and muddier landings; above 1.75 ft, the current and park approach deserve more caution. Compare the live stage and trend with KDFWR's band before launch.",
     "latitude": 37.2738,
     "longitude": -85.4784,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12201,24 +9581,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper Pool 6 segment is more reliable in spring and wetter fall periods. Summer can still work, but low stages expose shoals and muddy landings quickly, while storms can raise current and broad-river wind effects.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short public-ramp Green River segment with easy route-finding, but it is still a broad moving river with shoals, muddy edges, private banks, and current that becomes less forgiving above the KDFWR good band.",
@@ -12263,31 +9629,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
         "provider": "local"
       },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -12306,16 +9656,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more scraping around shoals and muddier edges; above that the broad current through town deserves more caution at bends and landings.",
     "latitude": 37.2738,
     "longitude": -85.4784,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12336,24 +9677,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short-to-medium town continuation is most straightforward from spring through fall when the Greensburg stage is stable. Low summer stages expose more shoals and mud edges, while storms can make the broad final bends less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is approachable for a normal day float, but the route still runs on moving water with low-water shoals, anglers, and town-ramp traffic.",
@@ -12398,16 +9725,8 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
@@ -12418,16 +9737,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ],
     "accessPoints": [
       {
@@ -12487,40 +9798,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This 18-mile Upper Green route is most practical in spring through fall when the Greensburg stage is stable. Summer can still work, but lower water, slower pools, and exposed wind become more noticeable over a near-full-day float.",
       "difficulty": "moderate",
       "difficultyNotes": "The river itself remains recreational, but 18 miles, limited public bailout options away from the named access chain, and the no-amenity Glenview finish make this a more committed day than the shorter Greensburg family runs.",
@@ -12565,11 +9853,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://fw.ky.gov/Fish/Pages/Russell-Ford-Access.aspx",
@@ -12590,16 +9874,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://fw.ky.gov/Fish/Pages/Glenview-Ford-Access.aspx",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -12618,16 +9894,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a lower, scrape-prone day; above that the broader current and private-bank Glenview finish deserve more caution.",
     "latitude": 37.2581,
     "longitude": -85.5057,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12648,24 +9915,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower Pool 6 segment is most practical from spring through fall when the direct Greensburg stage is stable. Summer lows can make it slower than the mileage suggests, while storms can make the final bends and private-bank finish pushier.",
       "difficulty": "moderate",
       "difficultyNotes": "The current stays recreational, but the route is long enough to require planning and ends at a no-amenity private-bank road-end carrydown.",
@@ -12710,31 +9963,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ],
     "accessPoints": [
       {
@@ -12787,40 +10024,17 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more scraping around shoals and muddier edges; above that the broad current through town deserves more caution at bends and landings.",
     "latitude": 37.2441,
     "longitude": -85.4795,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short Greensburg segment is most practical from spring through fall when the direct stage is stable. Summer lows expose more shoals and mud edges, while storms or release changes can make the broad in-town current feel faster than the mileage suggests.",
       "difficulty": "easy",
       "difficultyNotes": "This is one of the easiest Upper Green splits, but it is still moving water with shoals, anglers, and city-ramp traffic rather than a flat pond lap.",
@@ -12865,36 +10079,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -12913,16 +10107,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0–1.75 ft as good for boating and fishing. Below 1.0 ft, expect a slower all-day grind; above 1.75 ft, broad current, private banks, and the steep Lynn Camp finish deserve more caution. Compare the live stage and trend with KDFWR's band before launch.",
     "latitude": 37.2581,
     "longitude": -85.5057,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -12944,25 +10129,11 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.75,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This long Greensburg-to-Lynn-Camp continuation is most practical in spring through fall when the stage is stable and the group has full daylight. Lower summer water can turn the long pools below Glenview into a real endurance day.",
       "difficulty": "hard",
       "difficultyNotes": "The current stays recreational, but 32.9 miles, broad-river wind, sparse legal stops below Glenview, private-bank limits, and the steep Lynn Camp finish make this a hard planning route.",
@@ -13007,36 +10178,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13067,41 +10218,18 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.55,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Upper Green route is most practical in spring through fall when the Greensburg stage is stable. Summer can still work, but lower water, slower pools, and exposed wind make the Glenview finish feel more consequential than the mileage first suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "The river itself remains recreational, but 15.7 miles, the private-bank Glenview finish, and fewer comfortable legal stops after Greensburg make this more committed than the short park and city split routes.",
@@ -13146,36 +10274,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13194,16 +10302,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a scrape-prone all-day commitment; above that the broader current, private-bank corridor, and steep Lynn Camp finish deserve more caution.",
     "latitude": 37.2441,
     "longitude": -85.4795,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -13225,25 +10324,11 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.8,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This very long American-Legion-to-Lynn-Camp route is most practical in spring through fall when the Greensburg stage is stable and the group has full daylight. Summer can still work, but lower water, slower pools, and exposed wind turn this into a sunrise-to-finish commitment.",
       "difficulty": "hard",
       "difficultyNotes": "The current stays recreational, but 34.9 miles, sparse legal exits after Glenview, private-bank limits, and the steep Lynn Camp finish make this a hard planning route rather than a casual Green River float.",
@@ -13288,11 +10373,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR American Legion Park access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
@@ -13303,26 +10384,10 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13341,16 +10406,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more shoal dragging and a long day; above that the broader current, private banks, and no-amenity Glenview finish deserve more caution.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -13372,25 +10428,11 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.65,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This long Upper Green route is most practical in spring through fall when the Greensburg stage is stable. Summer can still work, but lower water, slower pools, and exposed wind make the full Roachville-to-Glenview chain a genuine all-day commitment.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is still recreational Green River water, but 24.8 miles, limited legal stops away from the named access chain, the muddy Roachville start, and the private-bank Glenview finish make this a committed day route.",
@@ -13435,36 +10477,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://fw.ky.gov/Fish/Pages/Roachville-Ford.aspx",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13483,16 +10505,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a long scrape-prone day; above that the broader current, islands, and city-ramp finish deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -13514,24 +10527,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full upper-Green route is best in spring through fall when the Greensburg stage is stable. Summer lows can add dragging and muddy landings across a very long day, while storms or release changes can make the route feel much pushier than the easy label suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is still recreational at normal stages, but 23-plus miles of shoals, islands, private banks, and limited legal stops make this a full-day commitment rather than a casual float.",
@@ -13576,36 +10575,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13638,40 +10617,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Pool 6 link is most practical in spring through fall when the Greensburg stage is stable. Summer can still work, but lower water, exposed shoals, and slow pools matter more across a 19-mile day.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is still recreational Green River water, but this 19.2-mile day adds commitment. Low water, broad-river wind, private-bank limits, and a steep Lynn Camp finish make it more demanding than the shorter Upper Green segments.",
@@ -13716,31 +10672,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13773,40 +10709,17 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.2979,
     "longitude": -85.8506,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Pool 6 is regulated by Green River Lake upstream, but storms, dam releases, and broad-river wind can still change the practical day. Spring and wetter fall windows are more reliable; summer trips should be checked against the Munfordville gauge and local weather.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short KDFWR public-ramp segment on a broad Class I river corridor. Treat it as easy only when the Munfordville gauge is stable in the KDFWR good band; high water, wind, boat traffic, ramp drops, and private banks can make landings less forgiving.",
@@ -13851,11 +10764,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
@@ -13866,16 +10775,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
         "provider": "local"
       },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -13909,40 +10810,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This long Hart County to Mammoth Cave route is most practical in spring through fall when the Munfordville gauge is stable and the group has full daylight. Lower water slows the day substantially, while storms or releases can raise debris before the park finish.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a flatwater-style Green River route, but 24.6 miles, limited bailout options, private banks, open-river wind, and a day-use-only park finish make it a committed moderate outing rather than a casual family float.",
@@ -13987,36 +10865,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14049,40 +10907,17 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3183,
     "longitude": -85.7692,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This Hart County segment is most practical in spring through fall when the Munfordville gauge is stable. Summer still works when enough water is present, but lower levels expose more gravel and riffles, while storms can raise debris and current quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is a family-friendly Class I float only when the Munfordville discharge is stable near KDFWR's good band. High water, fresh wood, private banks, and the H.H. Wilson ramp drop can make the finish less forgiving than a casual park paddle.",
@@ -14127,36 +10962,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
         "provider": "local"
       },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14190,40 +11005,17 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3183,
     "longitude": -85.7692,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This very long Hart County to Mammoth Cave route is most practical in spring through fall when the Munfordville gauge is stable, weather is settled, and the group has either full daylight or an intentional overnight plan.",
       "difficulty": "hard",
       "difficultyNotes": "This is still flatwater-style Green River paddling, but 33 miles, broad-river wind, private-bank limits, limited bailout options, and a day-use-only park finish make it a genuinely committed route rather than a casual day float.",
@@ -14274,46 +11066,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14346,41 +11106,18 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3183,
     "longitude": -85.7692,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.6,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This Hart County continuation works from spring through fall when the Munfordville gauge is stable. Lower water slows the sandbars and shoals, while fresh rain can make the final miles into Stovall feel pushier than the mileage suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "The route remains recreational Green River water, but 12 miles, broad bends, private-bank limits, and a developed park finish with a ramp drop make it more than a casual beginner float.",
@@ -14425,36 +11162,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14487,41 +11200,18 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3533,
     "longitude": -85.7098,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.6,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This shorter Hart County split is practical through spring, summer, and fall when the Munfordville gauge is stable. Lower water slows the shoals, while fresh rain and higher levels make Lynn Camp and Rio less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a shorter moving-water Green River route rather than an all-day Mammoth Cave chain, but the steep Lynn Camp ramp, private-bank limits, and changing shoals keep it above true beginner level.",
@@ -14572,36 +11262,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Lynn Camp Creek Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14635,41 +11305,18 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.2979,
     "longitude": -85.8506,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.75,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This 32.1-mile H.H. Wilson to Green River Ferry chain is most practical in spring through fall with stable weather and a full-day plan. Lower water slows the day substantially, while fresh rain or release-driven rises can stack debris and current before the Mammoth Cave ferry finish.",
       "difficulty": "hard",
       "difficultyNotes": "The water is still flatwater by whitewater standards, but 32.1 miles, limited bailout options after Stovall, broad-river wind, and a managed park ferry finish make this a hard route for strong all-day paddlers rather than a casual day float.",
@@ -14714,46 +11361,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=969",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14787,38 +11406,17 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This short finish works best in the park's normal warm-season paddling window, but NPS still warns that Green River can rise quickly after rain and that the downstream current and shoal lines can change with shifting gravel bars.",
       "difficulty": "moderate",
       "difficultyNotes": "Mileage is short, but this is not a throwaway float. Swift current, ferry-side launch logistics, the class 2 rapid left from former Lock and Dam 6 near Brownsville, and private land after the park boundary make it a cautious finish segment rather than a novice pond shuttle.",
@@ -14868,21 +11466,9 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/thingstodo/houchin-ferry-to-brownsville.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "KDFWR Houchins Ferry access detail",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
-        "provider": "local"
-      },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["NPS River Safety and Regulations"] },
+      { ...routeSources["KDFWR Houchins Ferry access detail"] },
       {
         "label": "KDFWR Brownsville City Park access detail",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=153",
@@ -14893,16 +11479,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1166",
         "provider": "local"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -14936,41 +11514,18 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.2663,
     "longitude": -85.8892,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.7,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This long Stovall-to-Green-River-Ferry route is most reasonable in spring through fall with full daylight and stable weather. Lower water slows the day substantially, while fresh rain or release-driven rises can stack debris and current before the Mammoth Cave ferry finish.",
       "difficulty": "hard",
       "difficultyNotes": "The water is still flatwater by whitewater standards, but 28.5 miles, limited bailout options after Stovall, broad-river wind, and a managed park ferry finish make this a hard route for all but strong all-day paddlers.",
@@ -15015,41 +11570,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -15068,16 +11595,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Munfordville gauge. KDFWR rates 300–600 cfs as good for boating and fishing. Above 600 cfs, expect faster current and a more consequential broad-river day, especially at the park carry-down finish. Compare the live discharge and trend with KDFWR's band before launch.",
     "latitude": 37.2663,
     "longitude": -85.8892,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -15099,25 +11617,11 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.7,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This Stovall-to-Dennison route is most practical from spring through fall with full daylight and stable weather. Lower water slows the day, while fresh rain or release-driven rises can stack debris and current before the Mammoth Cave finish.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is still flatwater by whitewater standards, but 21 miles, broad-river wind, limited bailout options, and a day-use-only park finish make this a committed moderate outing rather than a casual family float.",
@@ -15162,36 +11666,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -15225,40 +11705,17 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3533,
     "longitude": -85.7098,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Hart County segment is best in spring through fall when the Munfordville gauge is stable. Summer can still work in the good band, but lower water, heat, and slower pool sections matter more across a nearly full-day float.",
       "difficulty": "moderate",
       "difficultyNotes": "This is still a recreational Green River corridor, but 18.2 miles, limited public bailout options, private-bank limits, and the broad-river wind and debris story make it a more committed day than the shorter Hart County runs.",
@@ -15303,36 +11760,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
         "provider": "local"
       },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -15352,16 +11789,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only.",
     "latitude": 36.7621,
     "longitude": -84.2216,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15383,24 +11811,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This forested Cumberland run is best when the Williamsburg gauge is inside the KDFWR band. Dry spells can expose shoals, while storms can push the gorge into a more technical day quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The route has mild whitewater, broad shoals, and a remote finish. It is manageable for competent moving-water paddlers at normal levels but should not be treated like an easy family float.",
@@ -15445,36 +11859,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15494,16 +11884,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and higher water up to 2,000 cfs is challenging for skilled paddlers only. Missing the take-out is not acceptable because the falls are immediately downstream.",
     "latitude": 36.8077,
     "longitude": -84.3546,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -15526,24 +11907,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This gorge route is most defensible when the Williamsburg gauge stays in or near the KDFWR band and weather is stable. Rain can make the rapid sequence and final take-out substantially more serious.",
       "difficulty": "hard",
       "difficultyNotes": "The route includes Class II-style rapid features at higher water, a fast gorge finish, and a mandatory take-out above Cumberland Falls.",
@@ -15588,36 +11955,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15637,16 +11980,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Scout the Long Bottom road and carry before committing because the take-out is rougher than the main Redbird and Thunderstruck ramps.",
     "latitude": 36.7621,
     "longitude": -84.2216,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15668,24 +12002,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper Cumberland split is best when the Williamsburg gauge is in the KDFWR band. Dry spells expose shoals, while storms quickly make the gorge pushier and the Long Bottom exit muddier and less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is shorter than the full Redbird-to-Thunderstruck run but still includes remote shoals, mild whitewater, and a rough carry-down finish.",
@@ -15730,36 +12050,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15779,16 +12075,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Long Bottom is a rough carry-down and Thunderstruck is easy to miss if you drift past the left-bank access.",
     "latitude": 36.7772,
     "longitude": -84.3455,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15810,24 +12097,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The short mileage keeps this segment practical, but it still relies on the same rain-sensitive Cumberland gorge band as the adjacent official floats. Low water can scrape, and storms quickly sharpen the shoals and make the rough Long Bottom access harder to manage.",
       "difficulty": "moderate",
       "difficultyNotes": "This is the shortest upstream-of-the-falls split, but the rough carry-down, shoals, and remote setting make it a moving-water route rather than a casual beginner shuttle.",
@@ -15872,36 +12145,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15921,16 +12170,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Missing the right-bank take-out above Cumberland Falls is not acceptable.",
     "latitude": 36.7772,
     "longitude": -84.3455,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -15953,24 +12193,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer lower-gorge combination is most defensible when the Williamsburg gauge stays in or near the KDFWR band and weather is stable. Rain can quickly turn the gorge, rapid sequence, and final mandatory take-out into a much more serious day.",
       "difficulty": "hard",
       "difficultyNotes": "The route includes gorge shoals, the Pitch Rapids and lower drop sequence, a rough upstream access road, and a mandatory take-out above Cumberland Falls.",
@@ -16015,36 +12241,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -16064,16 +12266,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Missing the right-bank take-out above Cumberland Falls is not acceptable.",
     "latitude": 36.7621,
     "longitude": -84.2216,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -16096,24 +12289,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full upstream Cumberland combination is most defensible when the Williamsburg gauge stays in or near the KDFWR band and weather is stable. Rain can quickly turn the gorge, rapid sequence, and final mandatory take-out into a much more serious day.",
       "difficulty": "hard",
       "difficultyNotes": "The route includes remote shoals, mild whitewater, the rough Long Bottom corridor, Pitch Rapids, the lower gorge drop sequence, and a mandatory take-out above Cumberland Falls.",
@@ -16164,36 +12343,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -16212,16 +12367,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5105,
     "longitude": -83.3274,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -16243,24 +12389,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window. KDFWR treats Kinniconick as a rain-responsive creek, so low summer flows can scrape while fresh rain can push the broad good band toward a much faster, woodier run.",
       "difficulty": "moderate",
       "difficultyNotes": "Kinniconick is not technical whitewater, but this long route is still a committed moving-water day with shallow riffles at the low end, muddy accesses, and limited public stops away from the named landings.",
@@ -16305,31 +12437,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Leatherwood Branch Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR McDowells Creek Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 legacy current page",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Leatherwood Branch Park Access"] },
+      { ...routeSources["KDFWR McDowells Creek Park Access"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 legacy current page"] }
     ]
   },
   {
@@ -16348,16 +12460,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5105,
     "longitude": -83.3274,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -16379,24 +12482,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window. Longer Kinniconick combinations are most forgiving when the proxy gauge trend is steady rather than rising hard after rain or sliding toward the low floor during summer dryness.",
       "difficulty": "moderate",
       "difficultyNotes": "The water itself is generally easier than whitewater, but the route length, creek wood, muddy landings, and sparse public stop options make this a stronger commitment than a casual beginner float.",
@@ -16441,31 +12530,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Leatherwood Branch Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 legacy current page",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Leatherwood Branch Park Access"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 legacy current page"] }
     ]
   },
   {
@@ -16484,16 +12553,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5746,
     "longitude": -83.1896,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -16514,24 +12574,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window. This short middle split is easiest to fit into a half day when the proxy gauge is steady, but even light rain can change the feel of a small Kentucky creek quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is an easier public Kinniconick segment than the longer chained options, but it still involves moving current, shoals, wood, muddy ramps, and private-bank discipline.",
@@ -16576,31 +12622,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR McDowells Creek Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR McDowells Creek Park Access"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -16619,16 +12645,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5882,
     "longitude": -83.1919,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -16649,24 +12666,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window. This lower split is easier to squeeze into a short day than the long chained routes, but a small rain rise can still make the creek feel faster and woodier in a hurry.",
       "difficulty": "easy",
       "difficultyNotes": "This lower Kinniconick split is short and approachable compared with the longer public chains, but it still involves moving water, shoals, wood, muddy ramps, and private-bank limits.",
@@ -16711,31 +12714,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Garrison Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["KDFWR Garrison Ramp"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -16754,16 +12737,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5746,
     "longitude": -83.1896,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -16784,24 +12758,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window. This shorter lower route is easier to finish in marginal water than the long chained options, but low water still exposes shoals and rain can quickly speed up the creek.",
       "difficulty": "easy",
       "difficultyNotes": "This lower Kinniconick segment is shorter and easier to manage than the long upstream combinations, but it still involves moving current, creek wood, muddy ramps, and private-bank discipline.",
@@ -16846,36 +12806,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR McDowells Creek Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Garrison Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 legacy current page",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR McDowells Creek Park Access"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["KDFWR Garrison Ramp"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 legacy current page"] }
     ]
   },
   {
@@ -16894,16 +12830,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5105,
     "longitude": -83.3274,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -16925,24 +12852,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window. This full Kinniconick chain is most forgiving when the proxy gauge trend is steady. Summer dryness extends the day with more scraping, while fresh rain can quickly turn the creek into a faster woodier commitment.",
       "difficulty": "moderate",
       "difficultyNotes": "Kinniconick is not technical whitewater, but 31.5 miles of moving water with muddy accesses, shoals, wood, and sparse public stopping options makes this a serious endurance route.",
@@ -16987,31 +12900,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Leatherwood Branch Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Garrison Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Leatherwood Branch Park Access"] },
+      { ...routeSources["KDFWR Garrison Ramp"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -17030,16 +12923,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7447,
     "longitude": -83.6103,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -17062,24 +12946,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This upper Cumberland segment is most straightforward when the Williamsburg gauge sits inside the official KDFWR good band. Dry spells expose more riffles, while storms can turn the route into a fast push well before the finish ramp.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is mostly moving Class I-style current, but it is long enough to require planning and the low-head-dam hard stop below 4 Mile means paddlers cannot drift casually past the official take-out.",
@@ -17124,31 +12994,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Varilla Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR 4 Mile Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Varilla Ramp"] },
+      { ...routeSources["KDFWR 4 Mile Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17167,16 +13017,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.793,
     "longitude": -83.7534,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -17197,24 +13038,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This mid-corridor Upper Cumberland segment is easiest when the official Williamsburg gauge stays inside the KDFWR good band. Low water exposes more shallow riffles, while rain can turn the run into a faster push than the mileage suggests.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short enough for a normal day float, but moving current, wood after storms, and the rough Artemus landing keep it above flatwater-touring difficulty.",
@@ -17259,31 +13086,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR 4 Mile Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Artemus Rock Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR 4 Mile Ramp"] },
+      { ...routeSources["KDFWR Artemus Rock Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17302,16 +13109,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7447,
     "longitude": -83.6103,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -17333,24 +13131,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Upper Cumberland combination is most straightforward when the official Williamsburg gauge stays inside the KDFWR good band. Low water extends the day with more scraping on riffles, while rain can turn the route into a long fast push with few comfortable recovery options.",
       "difficulty": "moderate",
       "difficultyNotes": "The individual rapids are mild, but the long mileage, private-bank corridor, and rough Artemus take-out make this a more serious commitment than the shorter Upper Cumberland splits.",
@@ -17395,31 +13179,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Varilla Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Artemus Rock Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Varilla Ramp"] },
+      { ...routeSources["KDFWR Artemus Rock Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17438,16 +13202,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7447,
     "longitude": -83.6103,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -17469,24 +13224,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full upper-corridor combination is most straightforward when the official Williamsburg gauge stays inside the KDFWR good band. Low water extends the day with more scraping on riffles, while rain can turn the route into a long fast push with few comfortable recovery options.",
       "difficulty": "moderate",
       "difficultyNotes": "The individual rapids are mild, but the long mileage, private-bank corridor, and rough mid-corridor Artemus landing make this a serious day rather than a casual float.",
@@ -17531,31 +13272,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Varilla Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Barbourville Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Varilla Ramp"] },
+      { ...routeSources["KDFWR Barbourville Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17574,16 +13295,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.824,
     "longitude": -83.844,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -17604,24 +13316,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short Knox County segment is easiest when the official Williamsburg gauge stays inside the KDFWR good band. Low water exposes more riffles, while rain can make the route noticeably quicker and less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and public-access backed, but the gravel-bar launch, shallow rapids at lower levels, and moving current after rain mean it is still a real river float rather than flatwater touring.",
@@ -17666,31 +13364,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Artemus Rock Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Barbourville Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Artemus Rock Access"] },
+      { ...routeSources["KDFWR Barbourville Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17709,16 +13387,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.793,
     "longitude": -83.7534,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -17739,24 +13408,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This combined Upper Cumberland segment is easiest when the official Williamsburg gauge stays inside the KDFWR good band. Below that, shallow riffles and shoals lengthen the day; above it, the run becomes a quicker downstream push into Barbourville.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is longer than the short Artemus split and still includes moving current, possible wood, and a rough mid-corridor access, so it deserves more planning than a simple in-town float.",
@@ -17801,31 +13456,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR 4 Mile Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Barbourville Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR 4 Mile Ramp"] },
+      { ...routeSources["KDFWR Barbourville Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17844,16 +13479,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -17874,24 +13500,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This route is most approachable when the official Williamsburg gauge is inside the KDFWR good band. At lower water, shoals and riffles get scratchier; at higher water, the long downstream push gets quicker and less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is manageable for a day float, but the current is still lively enough that weather, wood, and group self-rescue matter more than on a flatwater reservoir paddle.",
@@ -17936,31 +13548,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17980,16 +13572,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best for the upstream gorge, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -18011,24 +13594,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Williamsburg-start gorge route is most defensible when the official Williamsburg gauge is in or near the upstream Cumberland Falls band. Dry spells expose shoals, while storms can quickly turn the Long Bottom finish into a much more committed day.",
       "difficulty": "moderate",
       "difficultyNotes": "The route begins with the easier Williamsburg miles, but the downstream half adds gorge shoals, remote character, and a rough carry-down finish that make it a moving-water commitment rather than a casual day float.",
@@ -18073,41 +13642,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -18127,16 +13668,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best for the upstream gorge, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -18158,24 +13690,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer Williamsburg-start gorge route is best when the Williamsburg gauge is inside the KDFWR upstream-of-the-falls band. Dry spells expose more shoals, while storms can turn the Redbird-to-Thunderstruck half into a much firmer-water day quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The upper town miles are straightforward, but the gorge half adds shoals, mild whitewater, remoteness, and limited bailout comfort that make this a serious moving-water route.",
@@ -18220,41 +13738,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -18274,16 +13764,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best for the upstream gorge, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Missing the right-bank take-out above Cumberland Falls is not acceptable.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -18306,24 +13787,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full Williamsburg-start gorge route is most defensible when the Williamsburg gauge is in or near the upstream Cumberland Falls band and weather is stable. Rain can quickly raise the difficulty and make the final mandatory take-out far less forgiving.",
       "difficulty": "hard",
       "difficultyNotes": "The route combines a long moving-water day, remote gorge shoals, mild whitewater, the downstream rapid sequence, and a mandatory take-out above Cumberland Falls.",
@@ -18368,41 +13835,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -18421,16 +13860,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 36.9134,
     "longitude": -86.2293,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -18450,24 +13880,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This long lower-Barren segment is best in spring and wetter fall periods when the Bowling Green gauge is in or near the official good band. Summer lows can slow the route dramatically.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is usually straightforward, but the 24-mile length, mixed shoals and pools, and downstream park take-out make this a serious endurance day rather than a casual after-work float.",
@@ -18512,31 +13928,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Martinsville Ford / Claypool Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR Martinsville Ford / Claypool Ramp"] },
       {
         "label": "KDFWR Potter/Combs Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=628",
         "provider": "local"
       },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18555,16 +13955,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0017,
     "longitude": -86.4296,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -18584,24 +13975,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short lower-Barren segment is most straightforward when the Bowling Green gauge is in or near the official good band. Low summer water can slow the shoals, while storm pulses make the broad city reach pushier than it first appears.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and mostly flatwater, but it still requires a legal Beech Bend campground landing plan and basic judgment around changing current.",
@@ -18646,31 +14023,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR State Street Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Beech Bend Campground Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR State Street Bridge Access"] },
+      { ...routeSources["KDFWR Beech Bend Campground Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18689,16 +14046,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0192,
     "longitude": -86.3933,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -18718,24 +14066,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This campground-start lower-Barren segment is best when the Bowling Green gauge is in or near the official good band. Higher water can speed up the broad pools, while low summer water can still slow the day around shoals.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and mostly forgiving, but it assumes legal campground access at the put-in and basic moving-water judgment when the river rises.",
@@ -18780,31 +14114,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Beech Bend Campground Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR Beech Bend Campground Ramp"] },
+      { ...routeSources["KDFWR James R. Hines / Boat Landing Road Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18823,16 +14137,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0192,
     "longitude": -86.3933,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -18852,24 +14157,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This campground-start lower-Barren continuation is most defensible when the Bowling Green gauge is in or near the official good band. Above-band days quicken the route, while summer lows can still make the pooled finish drag.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is usually uncomplicated, but the 11.3-mile length, campground-access restriction, and slower pooled Thomas Landing finish make this a full planned day rather than a casual short float.",
@@ -18914,31 +14205,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Beech Bend Campground Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lonnie White Boat Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR Beech Bend Campground Ramp"] },
+      { ...routeSources["KDFWR Lonnie White Boat Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18957,16 +14228,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0017,
     "longitude": -86.4296,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -18986,24 +14248,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower-Barren city-edge segment is best when the Bowling Green gauge is in or near the official good band. Summer low water can slow the route, while storms can make the broad bends and landings pushier than they first appear.",
       "difficulty": "easy",
       "difficultyNotes": "The route is mostly straightforward moving flatwater, but the 7.7-mile length, bridge current, broad pools, and private-bank limits make it more than a casual park drift.",
@@ -19048,31 +14296,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR State Street Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR State Street Bridge Access"] },
+      { ...routeSources["KDFWR James R. Hines / Boat Landing Road Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -19091,16 +14319,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0161,
     "longitude": -86.4449,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -19120,24 +14339,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower corridor is most predictable in spring and wetter fall periods when the Bowling Green gauge stays in or near the official good band. Summer low water and pooled reaches can still turn it into a slower grind than expected.",
       "difficulty": "easy",
       "difficultyNotes": "The current is usually straightforward, but the broad water, pooled finish, and limited public exits between the named ramps make this a real point-to-point float rather than a casual drift.",
@@ -19182,31 +14387,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lonnie White Boat Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR James R. Hines / Boat Landing Road Ramp"] },
+      { ...routeSources["KDFWR Lonnie White Boat Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -19225,16 +14410,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0017,
     "longitude": -86.4296,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -19254,24 +14430,10 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This full downstream city-edge segment is most defensible when the Bowling Green gauge is in or near the official good band. Low summer water can make the longer pooled miles drag, while storms can raise current quickly across the entire corridor.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is usually uncomplicated, but the 14.4-mile length, bridge and broad-pool wind exposure, pooled Thomas Landing finish, and limited legal stopping options make this a full-day route.",
@@ -19316,31 +14478,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR State Street Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lonnie White Boat Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR State Street Bridge Access"] },
+      { ...routeSources["KDFWR Lonnie White Boat Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   }
 ];

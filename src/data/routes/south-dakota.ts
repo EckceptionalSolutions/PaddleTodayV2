@@ -1,6 +1,89 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-06482020/direct/discharge_cfs": {
+    "id": "usgs-06482020",
+    "provider": "usgs",
+    "siteId": "06482020",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
+  },
+  "usgs-06485500/direct/discharge_cfs": {
+    "id": "usgs-06485500",
+    "provider": "usgs",
+    "siteId": "06485500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Big Sioux River at Akron, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
+  },
+} as const;
+
+const routeSources = {
+  "South Dakota GFP paddling": {
+    "label": "South Dakota GFP paddling",
+    "url": "https://gfp.sd.gov/paddling/",
+    "provider": "local"
+  },
+  "South Dakota GFP Jay Heath Trail map PDF": {
+    "label": "South Dakota GFP Jay Heath Trail map PDF",
+    "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
+    "provider": "local"
+  },
+  "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance": {
+    "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
+    "url": "https://siouxempirepaddlers.org/river-flow-rates/",
+    "provider": "local"
+  },
+  "Jay Heath canoe trail launch sites FeatureServer": {
+    "label": "Jay Heath canoe trail launch sites FeatureServer",
+    "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
+    "provider": "local"
+  },
+  "USGS 06482020 Big Sioux River at North Cliff Avenue": {
+    "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
+    "provider": "usgs"
+  },
+  "Sioux Empire Paddlers river flow rates": {
+    "label": "Sioux Empire Paddlers river flow rates",
+    "url": "https://siouxempirepaddlers.org/river-flow-rates/",
+    "provider": "local"
+  },
+  "Sioux Empire Paddlers Big Sioux River Akron flow guidance": {
+    "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
+    "url": "https://siouxempirepaddlers.org/river-flow-rates/",
+    "provider": "local"
+  },
+  "Sioux Empire Paddlers Big Sioux Circuit": {
+    "label": "Sioux Empire Paddlers Big Sioux Circuit",
+    "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
+    "provider": "local"
+  },
+  "USGS 06485500 Big Sioux River at Akron": {
+    "label": "USGS 06485500 Big Sioux River at Akron",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
+    "provider": "usgs"
+  },
+  "Friends of the Big Sioux maps and resources": {
+    "label": "Friends of the Big Sioux maps and resources",
+    "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
+    "provider": "local"
+  },
+  "River's Bend Wildlife Area": {
+    "label": "River's Bend Wildlife Area",
+    "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
+    "provider": "local"
+  },
+} as const;
+
 export const southDakotaRoutes: River[] = [
   {
     "id": "skunk-creek-legacy-park-farm-field",
@@ -46,15 +129,7 @@ export const southDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Skunk Creek is an urban prairie creek that often needs spring water or recent rain to avoid dragging. Rain can improve depth but can also worsen bacteria, stormwater runoff, debris, and landing conditions.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short urban flatwater-to-easy-current paddle between Sioux Falls parks. Treat it as easy only at ordinary levels; low water means scraping and walking, while high or rising water can hide debris, sharpen bridge approaches, and complicate the Farm Field take-out near the Big Sioux confluence.",
@@ -135,11 +210,7 @@ export const southDakotaRoutes: River[] = [
         "url": "https://www.siouxfalls.gov/resident-services/utilities-billing/water/water-quality/surface-water-quality",
         "provider": "local"
       },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["South Dakota GFP paddling"] }
     ]
   },
   {
@@ -187,15 +258,7 @@ export const southDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Sioux Empire Paddlers says the favored Lien Park-to-Newton Hills stretch can usually be paddled spring and summer. For this shorter city reach, recent rain can improve depth but can also worsen debris, bacteria, stormwater, and landing conditions.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short urban flatwater-to-easy-current paddle between city park accesses. Treat it as easy only at ordinary levels; low water means scraping and walking, while high or rising water can hide debris, sharpen bridge approaches, and complicate landings.",
@@ -271,16 +334,8 @@ export const southDakotaRoutes: River[] = [
         "url": "https://www.siouxfalls.gov/resident-services/utilities-billing/water/water-quality/surface-water-quality",
         "provider": "local"
       },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] }
     ]
   },
   {
@@ -298,16 +353,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at North Cliff Avenue gauge as the direct same-river corridor check. Around 300 cfs is the community low-water marker for the Cliff Avenue south-of-Sioux-Falls Big Sioux corridor; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.573140888085128,
     "longitude": -96.600475153291086,
-    "gaugeSource": {
-      "id": "usgs-06482020",
-      "provider": "usgs",
-      "siteId": "06482020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06482020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -324,22 +370,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Sioux Falls / Brandon Big Sioux corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm park and arboretum access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short public water-trail segment with easy current at ordinary levels. Treat it as easy only after checking the proxy gauge and current conditions; low water means scraping, and high or rising water can hide wood and sharpen bridge approaches.",
@@ -396,36 +430,16 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
       {
         "label": "Mary Jo Wegner Arboretum kayak and canoe launch",
         "url": "https://www.maryjowegnerarboretum.com/activities/canoe-launch.html",
         "provider": "local"
       },
-      {
-        "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 06482020 Big Sioux River at North Cliff Avenue"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "South Dakota DANR low-head dam safety",
         "url": "https://danr.sd.gov/OfficeOfWater/WaterRights/Dams/LowHeadDams.aspx",
@@ -448,16 +462,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at North Cliff Avenue gauge as the same-river corridor check. Around 300 cfs is the local low-water marker for the Cliff Avenue south-of-Sioux-Falls Big Sioux corridor; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.524737736047783,
     "longitude": -96.600618160195765,
-    "gaugeSource": {
-      "id": "usgs-06482020",
-      "provider": "usgs",
-      "siteId": "06482020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06482020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -474,22 +479,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The south-of-Sioux-Falls Big Sioux corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm access status before driving.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a longer public water-trail day segment with easy current at ordinary levels. Treat it as moderate because of mileage, limited intermediate public egress, private-bank exposure, possible fences or wood, and water-quality sensitivity after rain.",
@@ -546,21 +539,9 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
       {
         "label": "Mary Jo Wegner Arboretum kayak and canoe launch",
         "url": "https://www.maryjowegnerarboretum.com/activities/canoe-launch.html",
@@ -571,16 +552,8 @@ export const southDakotaRoutes: River[] = [
         "url": "https://gfp.sd.gov/parks/detail/good-earth-state-park/",
         "provider": "local"
       },
-      {
-        "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 06482020 Big Sioux River at North Cliff Avenue"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "South Dakota DANR low-head dam safety",
         "url": "https://danr.sd.gov/OfficeOfWater/WaterRights/Dams/LowHeadDams.aspx",
@@ -603,16 +576,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at North Cliff Avenue gauge as the same-river corridor check. Around 300 cfs is the local low-water marker for the south-of-Sioux-Falls Big Sioux corridor; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.4484919862431,
     "longitude": -96.6024966707481,
-    "gaugeSource": {
-      "id": "usgs-06482020",
-      "provider": "usgs",
-      "siteId": "06482020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06482020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -629,22 +593,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The south-of-Sioux-Falls Big Sioux corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a public water-trail day segment with easy current at ordinary levels. Treat it as easy only after checking the gauge and current conditions; low water means scraping, and high or rising water can hide wood, fences, and rock crossings.",
@@ -701,31 +653,11 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      }
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["USGS 06482020 Big Sioux River at North Cliff Avenue"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] }
     ]
   },
   {
@@ -743,16 +675,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge as the lower-corridor check. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.1706166664578,
     "longitude": -96.4694000002021,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -769,22 +692,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm public access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a public water-trail day segment with easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water means scraping, and high or rising water can hide wood, fences, and private-bank hazards.",
@@ -847,46 +758,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Oak Grove / Big Sioux Park",
         "url": "https://www.mycountyparks.com/county/sioux/Park/Oak-Grove-Big-Sioux-Park",
         "provider": "local"
       },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -904,16 +787,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge as the lower-corridor check. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.0618556830408,
     "longitude": -96.4709710186444,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -930,22 +804,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, and bridge approaches. Confirm county/city access status before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a public water-trail day segment with easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water means scraping, and high or rising water can hide wood, fences, and private-bank hazards.",
@@ -1008,46 +870,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Oak Grove / Big Sioux Park canoeing and kayaking",
         "url": "https://www.mycountyparks.com/county/sioux/Park/Oak-Grove-Big-Sioux-Park/Activity/Canoeing-Kayaking",
         "provider": "local"
       },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1065,16 +899,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge as the lower-corridor check. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, slow current, long dragging sections, and a harder 19-mile day.",
     "latitude": 43.0108833331488,
     "longitude": -96.4913666666382,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1091,22 +916,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county/city access status and flood closures before driving.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is generally easy at ordinary levels, but the 19-mile distance, sparse public exits, open wind exposure, muddy banks, and possible fences or wood make this a committed moderate day. Low water can turn it into a long scrape-and-drag outing.",
@@ -1169,51 +982,19 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Big Sioux Park boating",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Big-Sioux-Park/Activity/Boating",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1231,16 +1012,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge, which sits inside this short reach. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, scraping, slow current, and muddy landings.",
     "latitude": 42.85107412010523,
     "longitude": -96.54369171079088,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1257,22 +1029,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county/city access status and flood closures before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short lower Big Sioux segment with generally easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water can mean scraping and walking, while high or rising water can hide wood, fences, and muddy bank hazards.",
@@ -1335,51 +1095,19 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Big Sioux Park boating",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Big-Sioux-Park/Activity/Boating",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1397,16 +1125,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge near the put-in. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, scraping, slow current, and muddy landings.",
     "latitude": 42.829938010040166,
     "longitude": -96.56098008136513,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1423,22 +1142,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county/city access status and flood closures before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a lower Big Sioux segment with generally easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water can mean scraping and walking, while high or rising water can hide wood, fences, and muddy bank hazards.",
@@ -1501,46 +1208,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Ron Wilmot River Access",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Ron-Wilmot-River-Access",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1558,16 +1237,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge just upstream of this segment. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, scraping, slow current, and muddy landings.",
     "latitude": 42.793412144267485,
     "longitude": -96.59396920107712,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1584,22 +1254,10 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Sioux border corridor is most practical with spring water or recent rain, but rain can also worsen water quality, debris, bank mud, road access, and bridge approaches. Confirm county access status and flood closures before driving.",
       "difficulty": "easy",
       "difficultyNotes": "This is a lower Big Sioux segment with generally easy current at ordinary levels. Treat it as easy only after checking the Akron gauge and current conditions; low water can mean scraping and walking, while high or rising water can hide wood, fences, and muddy bank hazards.",
@@ -1662,46 +1320,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Ron Wilmot River Access",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Ron-Wilmot-River-Access",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1750,16 +1380,7 @@ export const southDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Split Rock Creek is small and rain-sensitive. Spring and post-rain windows are the most reliable; summer can be too shallow, while high water quickly raises the consequence of ledges, fences, wood, and tight banks.",
       "difficulty": "moderate",
       "difficultyNotes": "Sioux Empire Paddlers describes this 2.8-mile route as Class I to II, with some Class III features around 1,000 cfs. The short mileage does not make it beginner water; scout ledges and avoid the route if fences, strainers, or high water exceed the group.",

@@ -1,6 +1,294 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-07077730/direct/gage_height_ft": {
+    "id": "usgs-07077730",
+    "provider": "usgs",
+    "siteId": "07077730",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Bayou Deview near Brinkley, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
+  },
+  "usgs-07055660/direct/discharge_cfs": {
+    "id": "usgs-07055660",
+    "provider": "usgs",
+    "siteId": "07055660",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo River at Ponca, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
+  },
+  "usgs-07055680/direct/discharge_cfs": {
+    "id": "usgs-07055680",
+    "provider": "usgs",
+    "siteId": "07055680",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo River at Pruitt, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
+  },
+  "usgs-07055680/proxy/discharge_cfs": {
+    "id": "usgs-07055680",
+    "provider": "usgs",
+    "siteId": "07055680",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Buffalo River at Pruitt, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
+  },
+  "usgs-07056000/direct/discharge_cfs": {
+    "id": "usgs-07056000",
+    "provider": "usgs",
+    "siteId": "07056000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo River near St. Joe, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07056000/"
+  },
+  "usgs-07363000/direct/gage_height_ft": {
+    "id": "usgs-07363000",
+    "provider": "usgs",
+    "siteId": "07363000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Saline River at Benton, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
+  },
+  "usgs-07195400/direct/discharge_cfs": {
+    "id": "usgs-07195400",
+    "provider": "usgs",
+    "siteId": "07195400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
+  },
+  "usgs-07055607/direct/gage_height_ft": {
+    "id": "usgs-07055607",
+    "provider": "usgs",
+    "siteId": "07055607",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
+  },
+} as const;
+
+const routeSources = {
+  "Arkansas Game and Fish Bayou DeView gauge guidance": {
+    "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
+    "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
+    "provider": "local"
+  },
+  "AGFC Bayou DeView Water Trail": {
+    "label": "AGFC Bayou DeView Water Trail",
+    "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
+    "provider": "local"
+  },
+  "AGFC Bayou DeView trail map": {
+    "label": "AGFC Bayou DeView trail map",
+    "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
+    "provider": "local"
+  },
+  "AGFC Sheffield Nelson Dagmar WMA": {
+    "label": "AGFC Sheffield Nelson Dagmar WMA",
+    "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
+    "provider": "local"
+  },
+  "USGS 07077730 Bayou Deview near Brinkley": {
+    "label": "USGS 07077730 Bayou Deview near Brinkley",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
+    "provider": "usgs"
+  },
+  "USGS Water Services 07077730 latest gage height": {
+    "label": "USGS Water Services 07077730 latest gage height",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence": {
+    "label": "American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
+    "provider": "american_whitewater"
+  },
+  "NPS Buffalo National River paddling": {
+    "label": "NPS Buffalo National River paddling",
+    "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
+    "provider": "nps"
+  },
+  "NPS Buffalo River accesses and mileage": {
+    "label": "NPS Buffalo River accesses and mileage",
+    "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
+    "provider": "nps"
+  },
+  "NPS Buffalo getting around / coordinates": {
+    "label": "NPS Buffalo getting around / coordinates",
+    "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
+    "provider": "nps"
+  },
+  "USGS 07055660 Buffalo River at Ponca": {
+    "label": "USGS 07055660 Buffalo River at Ponca",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/",
+    "provider": "usgs"
+  },
+  "American Whitewater Ponca to Kyle's Landing": {
+    "label": "American Whitewater Ponca to Kyle's Landing",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
+    "provider": "american_whitewater"
+  },
+  "NPS Paddle Ponca to Steel Creek": {
+    "label": "NPS Paddle Ponca to Steel Creek",
+    "url": "https://www.nps.gov/thingstodo/paddle-ponca-to-steel-creek.htm",
+    "provider": "nps"
+  },
+  "USGS Water Services 07055660 latest conditions": {
+    "label": "USGS Water Services 07055660 latest conditions",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055660&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "NPS Paddle Steel Creek to Kyle's Landing": {
+    "label": "NPS Paddle Steel Creek to Kyle's Landing",
+    "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
+    "provider": "nps"
+  },
+  "NPS Paddle Kyle's Landing to Erbie": {
+    "label": "NPS Paddle Kyle's Landing to Erbie",
+    "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
+    "provider": "nps"
+  },
+  "NPS Buffalo National River Float Guide Pruitt gauge bands": {
+    "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
+    "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
+    "provider": "nps"
+  },
+  "NPS Paddle Pruitt to Hasty": {
+    "label": "NPS Paddle Pruitt to Hasty",
+    "url": "https://www.nps.gov/thingstodo/paddle-pruitt-to-hasty.htm",
+    "provider": "nps"
+  },
+  "NPS Buffalo National River Float Guide": {
+    "label": "NPS Buffalo National River Float Guide",
+    "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
+    "provider": "nps"
+  },
+  "USGS 07055680 Buffalo River at Pruitt": {
+    "label": "USGS 07055680 Buffalo River at Pruitt",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
+    "provider": "usgs"
+  },
+  "USGS 07055680 legacy current conditions": {
+    "label": "USGS 07055680 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07055680",
+    "provider": "usgs"
+  },
+  "USGS 07055680 monitoring location": {
+    "label": "USGS 07055680 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
+    "provider": "usgs"
+  },
+  "USGS Water Services 07055680 current discharge and gage height": {
+    "label": "USGS Water Services 07055680 current discharge and gage height",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "NPS Paddle Erbie to Ozark": {
+    "label": "NPS Paddle Erbie to Ozark",
+    "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
+    "provider": "nps"
+  },
+  "NPS Paddle Ozark to Pruitt": {
+    "label": "NPS Paddle Ozark to Pruitt",
+    "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
+    "provider": "nps"
+  },
+  "USGS Water Services 07055680 latest conditions": {
+    "label": "USGS Water Services 07055680 latest conditions",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Arkansas Game and Fish Saline River Water Trail gauge bands": {
+    "label": "Arkansas Game and Fish Saline River Water Trail gauge bands",
+    "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
+    "provider": "local"
+  },
+  "AGFC Saline River Water Trail": {
+    "label": "AGFC Saline River Water Trail",
+    "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
+    "provider": "local"
+  },
+  "USGS 07363000 Saline River at Benton": {
+    "label": "USGS 07363000 Saline River at Benton",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/",
+    "provider": "usgs"
+  },
+  "USGS 07363000 Water Services current values": {
+    "label": "USGS 07363000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07363000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Arkansas Game and Fish Upper Illinois River Water Trail flow guidance": {
+    "label": "Arkansas Game and Fish Upper Illinois River Water Trail flow guidance",
+    "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
+    "provider": "local"
+  },
+  "AGFC Upper Illinois River Water Trail": {
+    "label": "AGFC Upper Illinois River Water Trail",
+    "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
+    "provider": "local"
+  },
+  "USGS 07195400 Illinois River near Siloam Springs": {
+    "label": "USGS 07195400 Illinois River near Siloam Springs",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/",
+    "provider": "usgs"
+  },
+  "USGS 07195400 Water Services current values": {
+    "label": "USGS 07195400 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07195400&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Illinois River Watershed Partnership recreation guide": {
+    "label": "Illinois River Watershed Partnership recreation guide",
+    "url": "https://www.irwp.org/recreation-on-the-illinois-river",
+    "provider": "local"
+  },
+  "Arkansas Game and Fish Crooked Creek moderate-level guidance": {
+    "label": "Arkansas Game and Fish Crooked Creek moderate-level guidance",
+    "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
+    "provider": "local"
+  },
+  "AGFC Crooked Creek Water Trail": {
+    "label": "AGFC Crooked Creek Water Trail",
+    "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
+    "provider": "local"
+  },
+  "AGFC Crooked Creek Water Trail brochure": {
+    "label": "AGFC Crooked Creek Water Trail brochure",
+    "url": "https://www.agfc.com/wp-content/uploads/2023/05/crookedcreek-watertrailmap.pdf",
+    "provider": "local"
+  },
+  "USGS 07055607 Crooked Creek at Kelly Crossing": {
+    "label": "USGS 07055607 Crooked Creek at Kelly Crossing",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/",
+    "provider": "usgs"
+  },
+  "USGS 07055607 Water Services current values": {
+    "label": "USGS 07055607 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055607&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+} as const;
+
 export const arkansasRoutes: River[] = [
   {
     "id": "bayou-deview-benson-creek-bank-of-brinkley",
@@ -33,40 +321,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The full trail still depends on enough stage to connect the marked route without forcing shallow detours, and road-access checks matter because the Dagmar gate closes when the gauge reaches 17 ft.",
       "difficulty": "moderate",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, but the full 15.2-mile version is a long navigation day or primitive overnight route through a floodplain channel network with limited fast bailouts.",
@@ -117,31 +382,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -175,40 +420,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer continuation still depends on enough stage to connect the marked trail without forcing shallow detours, and road-access checks matter because the Dagmar gate closes when the gauge reaches 17 ft.",
       "difficulty": "easy",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, but this 9.4-mile upper-to-middle version is a fuller navigation day through a floodplain channel network rather than a casual one-channel float.",
@@ -253,31 +475,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -311,40 +513,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This low-gradient floodplain route still depends on enough stage to connect the marked trail without forcing shallow detours, and the access roads become the main hard stop when water reaches the 17-foot gate-closure line.",
       "difficulty": "easy",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, and this 2.9-mile version is one of the simpler day options, but it still requires navigation discipline in indistinct cypress-tupelo channels.",
@@ -389,31 +568,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -447,40 +606,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This short route still depends on enough stage to keep the channel connected, and launch-day checks should include both the USGS gauge and any WMA seasonal access notices for Apple Lake.",
       "difficulty": "easy",
       "difficultyNotes": "This is the shortest Bayou DeView day option in the family, but it still requires flatwater route-finding and respect for floodplain wood and private-bank limits.",
@@ -525,31 +661,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -583,40 +699,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower route still depends on enough stage to keep the trail connected, and launch-day checks should include both the USGS gauge and whether Apple Lake or lower access roads are open under current WMA conditions.",
       "difficulty": "easy",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, but this 4.3-mile lower version still needs navigation through timbered floodplain turns and should not be treated like a straight canal paddle.",
@@ -661,31 +754,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -719,40 +792,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer lower-half route still depends on enough stage to keep the trail connected, and launch-day checks should include both the USGS gauge and whether Apple Lake or lower access roads are open under current WMA conditions.",
       "difficulty": "easy",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, but this 8.7-mile lower-half version still needs navigation through timbered floodplain turns and should not be treated like a straight canal paddle.",
@@ -797,31 +847,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -855,40 +885,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This middle continuation still depends on enough stage to keep the marked route connected, and launch-day checks should include both the USGS gauge and whether Apple Lake access is seasonally open.",
       "difficulty": "easy",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, but this 4.4-mile continuation still requires navigation through timbered floodplain turns rather than a simple one-channel float.",
@@ -933,31 +940,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -991,40 +978,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This lower continuation still depends on enough stage to keep the trail connected, and launch-day checks should include both the USGS gauge and whether Apple Lake or lower access roads are open under current WMA conditions.",
       "difficulty": "easy",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, but this 5.8-mile lower continuation still needs navigation through timbered floodplain turns and should not be treated like a straight canal paddle.",
@@ -1069,31 +1033,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -1127,40 +1071,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
       "idealMax": 16.9,
       "tooLow": 14,
       "tooHigh": 17,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Bayou DeView gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This longer continuation still depends on enough stage to connect the marked trail without forcing shallow detours, and launch-day checks should include both the USGS gauge and whether Apple Lake access is seasonally open.",
       "difficulty": "easy",
       "difficultyNotes": "AGFC treats the trail as flatwater without rapids, but this 10.9-mile upper-to-lower continuation is a fuller floodplain navigation day rather than a casual one-channel float.",
@@ -1205,31 +1126,11 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Bayou DeView Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/bayou-deview-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Bayou DeView trail map",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/bayoudeviewwatertrail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Sheffield Nelson Dagmar WMA",
-        "url": "https://www.agfc.com/wma/sheffield-nelson-dagmar-wma/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07077730 Bayou Deview near Brinkley",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07077730 latest gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07077730&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Bayou DeView Water Trail"] },
+      { ...routeSources["AGFC Bayou DeView trail map"] },
+      { ...routeSources["AGFC Sheffield Nelson Dagmar WMA"] },
+      { ...routeSources["USGS 07077730 Bayou Deview near Brinkley"] },
+      { ...routeSources["USGS Water Services 07077730 latest gage height"] }
     ]
   },
   {
@@ -1265,24 +1166,11 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055660",
-      "provider": "usgs",
-      "siteId": "07055660",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Ponca, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 130,
-      "thresholdSource": {
-        "label": "American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1338,36 +1226,16 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055660 Buffalo River at Ponca",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/",
-        "provider": "usgs"
-      },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
+      { ...routeSources["USGS 07055660 Buffalo River at Ponca"] },
       {
         "label": "USGS 07055660 legacy current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07055660",
         "provider": "usgs"
       },
-      {
-        "label": "American Whitewater Ponca to Kyle's Landing",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      },
+      { ...routeSources["American Whitewater Ponca to Kyle's Landing"] },
       {
         "label": "USGS Buffalo River Guidance",
         "url": "https://apps.usgs.gov/lmg/buffaloriver/",
@@ -1408,24 +1276,11 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Ponca gauge. Around 130 cfs is the conservative low-water floor for this route; below that, expect scraping, dragging, and missed lines. NPS says levels above 1,600 cfs at Ponca are unsafe.",
     "latitude": 36.0225,
     "longitude": -93.354722,
-    "gaugeSource": {
-      "id": "usgs-07055660",
-      "provider": "usgs",
-      "siteId": "07055660",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Ponca, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 130,
-      "thresholdSource": {
-        "label": "American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1481,41 +1336,17 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Ponca to Steel Creek",
-        "url": "https://www.nps.gov/thingstodo/paddle-ponca-to-steel-creek.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Ponca to Steel Creek"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
       {
         "label": "NPS Buffalo access and Steel Creek campground context",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "USGS 07055660 Buffalo River at Ponca",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055660 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055660&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "American Whitewater Ponca to Kyle's Landing",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      }
+      { ...routeSources["USGS 07055660 Buffalo River at Ponca"] },
+      { ...routeSources["USGS Water Services 07055660 latest conditions"] },
+      { ...routeSources["American Whitewater Ponca to Kyle's Landing"] }
     ]
   },
   {
@@ -1564,11 +1395,7 @@ export const arkansasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 130,
-      "thresholdSource": {
-        "label": "American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1624,41 +1451,17 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
       {
         "label": "NPS Buffalo access and Steel Creek/Kyles campground context",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "USGS 07055660 Buffalo River at Ponca",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055660 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055660&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "American Whitewater Ponca to Kyle's Landing",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      }
+      { ...routeSources["USGS 07055660 Buffalo River at Ponca"] },
+      { ...routeSources["USGS Water Services 07055660 latest conditions"] },
+      { ...routeSources["American Whitewater Ponca to Kyle's Landing"] }
     ]
   },
   {
@@ -1695,24 +1498,11 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055660",
-      "provider": "usgs",
-      "siteId": "07055660",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Ponca, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 130,
-      "thresholdSource": {
-        "label": "American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1768,56 +1558,20 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Ponca to Steel Creek",
-        "url": "https://www.nps.gov/thingstodo/paddle-ponca-to-steel-creek.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Ponca to Steel Creek"] },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "USGS 07055660 Buffalo River at Ponca",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055660 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055660&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "American Whitewater Ponca to Kyle's Landing",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3962/main",
-        "provider": "american_whitewater"
-      }
+      { ...routeSources["USGS 07055660 Buffalo River at Ponca"] },
+      { ...routeSources["USGS Water Services 07055660 latest conditions"] },
+      { ...routeSources["American Whitewater Ponca to Kyle's Landing"] }
     ]
   },
   {
@@ -1854,24 +1608,11 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1933,41 +1674,13 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Pruitt to Hasty",
-        "url": "https://www.nps.gov/thingstodo/paddle-pruitt-to-hasty.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055680 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07055680",
-        "provider": "usgs"
-      },
+      { ...routeSources["NPS Paddle Pruitt to Hasty"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS 07055680 legacy current conditions"] },
       {
         "label": "American Whitewater Pruitt to Hasty",
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3964/main",
@@ -2009,16 +1722,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -2029,18 +1733,7 @@ export const arkansasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(2, 11),
       "seasonNotes": "NPS still says upper-district Buffalo paddling is extremely dependent on rainfall and often works best in spring or early summer, but the Pruitt gauge can still show runnable windows after storms outside that core season.",
       "difficulty": "hard",
       "difficultyNotes": "The miles stack up into a very long whitewater-ish moving-water day with repeated riffles, bluff bends, remote rescue exposure, and rough-road shuttle friction. Treat this as an advanced planning route, not a casual scenic float.",
@@ -2100,16 +1793,8 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "local"
       },
-      {
-        "label": "USGS 07055680 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 current discharge and gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 07055680 monitoring location"] },
+      { ...routeSources["USGS Water Services 07055680 current discharge and gage height"] }
     ]
   },
   {
@@ -2145,16 +1830,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -2165,18 +1841,7 @@ export const arkansasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(2, 11),
       "seasonNotes": "NPS still says upper-district Buffalo paddling is extremely dependent on rainfall and usually works best in spring or early summer, but the lower upper-district corridor can still open after shorter storm windows later in the year. Treat this as a same-day level-and-trend decision rather than a dependable low-water float.",
       "difficulty": "hard",
       "difficultyNotes": "This route stacks the Ponca shoals, the classic Steel Creek to Kyle's rapids, the Erbie corridor, and the bluff-lined Ozark finish into one long whitewater-ish moving-water day. Treat it as an advanced planning route rather than a casual scenic float.",
@@ -2221,26 +1886,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Ponca to Steel Creek",
-        "url": "https://www.nps.gov/thingstodo/paddle-ponca-to-steel-creek.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Ponca to Steel Creek"] },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
       {
         "label": "NPS Buffalo upper district paddling",
         "url": "https://www.nps.gov/buff/planyourvisit/upper-district-paddling.htm",
@@ -2256,21 +1905,9 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 current discharge and gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 monitoring location"] },
+      { ...routeSources["USGS Water Services 07055680 current discharge and gage height"] }
     ]
   },
   {
@@ -2290,16 +1927,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.055756,
     "longitude": -93.2813,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2319,11 +1947,7 @@ export const arkansasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2379,41 +2003,17 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "American Whitewater Kyle's to Pruitt",
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3963/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055680 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07055680",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS 07055680 legacy current conditions"] }
     ]
   },
   {
@@ -2433,16 +2033,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.055756,
     "longitude": -93.2813,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2462,11 +2053,7 @@ export const arkansasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2521,36 +2108,12 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055680 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07055680",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS 07055680 legacy current conditions"] }
     ]
   },
   {
@@ -2570,16 +2133,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.070784,
     "longitude": -93.211779,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2599,11 +2153,7 @@ export const arkansasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2653,46 +2203,18 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055680 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07055680",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS 07055680 legacy current conditions"] }
     ]
   },
   {
@@ -2712,16 +2234,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.062132,
     "longitude": -93.159724,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2741,11 +2254,7 @@ export const arkansasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2795,41 +2304,13 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055680 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07055680",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS 07055680 legacy current conditions"] }
     ]
   },
   {
@@ -2883,13 +2364,7 @@ export const arkansasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7
-      ],
+      "seasonMonths": monthsInRange(3, 7),
       "seasonNotes": "AGFC describes the lower Kings as a year-round floating corridor, but the route-level guide recommends Rockhouse to Trigger Gap mainly from early spring to June for good water. Summer trips need a same-day gauge and visual low-water check.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not advanced whitewater, but it is a seven-plus-mile Ozark stream day with shallow gravel riffles, occasional rapids, a low-water bridge portage near the end, private banks, and a private fee take-out.",
@@ -2994,16 +2469,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.055756,
     "longitude": -93.2813,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -3023,11 +2489,7 @@ export const arkansasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3082,46 +2544,18 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -3157,24 +2591,11 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3224,56 +2645,20 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -3293,16 +2678,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.070784,
     "longitude": -93.211779,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -3322,11 +2698,7 @@ export const arkansasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3376,51 +2748,19 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -3456,16 +2796,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the nearest downstream corridor check. The NPS-linked Float Guide still marks Pruitt very low below 100 cfs and the park still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe, so this route keeps a conservative minimum-only low-water floor and high-water caveat.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3476,18 +2807,7 @@ export const arkansasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(2, 11),
       "seasonNotes": "NPS still says upper-district Buffalo paddling is extremely dependent on rainfall and usually practical in spring or early summer when consistent rain feeds the watershed. Treat this as a recent-water, stable-or-falling-gauge trip rather than a dependable summer float.",
       "difficulty": "hard",
       "difficultyNotes": "This route stacks the classic Steel Creek to Kyle's rapids with the bluffy Kyles-to-Erbie continuation into one committed upper-district day. It stays behind the whitewater route type because swift current, wood, rough-road shuttles, and quick rises are first-class decisions.",
@@ -3532,16 +2852,8 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
       {
         "label": "NPS Buffalo upper district paddling",
         "url": "https://www.nps.gov/buff/planyourvisit/upper-district-paddling.htm",
@@ -3557,21 +2869,9 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 current discharge and gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 monitoring location"] },
+      { ...routeSources["USGS Water Services 07055680 current discharge and gage height"] }
     ]
   },
   {
@@ -3607,24 +2907,11 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3680,61 +2967,21 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -3770,16 +3017,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3790,18 +3028,7 @@ export const arkansasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(2, 11),
       "seasonNotes": "NPS still says upper-district Buffalo paddling is extremely dependent on rainfall and usually works best in spring or early summer, but the Pruitt fallback section can still open after shorter storm windows. Treat this as a same-day level-and-trend decision rather than a dependable low-water float.",
       "difficulty": "hard",
       "difficultyNotes": "The miles stack up into a very long whitewater-ish moving-water day with repeated riffles, bluff bends, rough-road shuttles, remote rescue exposure, and the Little Buffalo speed-up below Pruitt. Treat this as an advanced planning route, and for most groups it is more naturally an overnight-capable corridor than a casual day float.",
@@ -3846,36 +3073,12 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Ponca to Steel Creek",
-        "url": "https://www.nps.gov/thingstodo/paddle-ponca-to-steel-creek.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Pruitt to Hasty",
-        "url": "https://www.nps.gov/thingstodo/paddle-pruitt-to-hasty.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Ponca to Steel Creek"] },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Paddle Pruitt to Hasty"] },
       {
         "label": "NPS Buffalo upper district paddling",
         "url": "https://www.nps.gov/buff/planyourvisit/upper-district-paddling.htm",
@@ -3891,21 +3094,9 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 current discharge and gage height",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 monitoring location"] },
+      { ...routeSources["USGS Water Services 07055680 current discharge and gage height"] }
     ]
   },
   {
@@ -3941,24 +3132,11 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4008,66 +3186,22 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Steel Creek to Kyle's Landing",
-        "url": "https://www.nps.gov/thingstodo/paddle-steel-creek-to-kyles-landing.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Pruitt to Hasty",
-        "url": "https://www.nps.gov/thingstodo/paddle-pruitt-to-hasty.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Paddle Pruitt to Hasty"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -4104,24 +3238,11 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4171,61 +3292,21 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Kyle's Landing to Erbie",
-        "url": "https://www.nps.gov/thingstodo/paddle-kyles-landing-to-erbie.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Pruitt to Hasty",
-        "url": "https://www.nps.gov/thingstodo/paddle-pruitt-to-hasty.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Paddle Pruitt to Hasty"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -4262,24 +3343,11 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4329,56 +3397,20 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Erbie to Ozark",
-        "url": "https://www.nps.gov/thingstodo/paddle-erbie-to-ozark.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Pruitt to Hasty",
-        "url": "https://www.nps.gov/thingstodo/paddle-pruitt-to-hasty.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle Erbie to Ozark"] },
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Paddle Pruitt to Hasty"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
       {
         "label": "NPS Buffalo camping",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -4415,24 +3447,11 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "NPS Buffalo National River Float Guide Pruitt gauge bands",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4482,46 +3501,14 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle Ozark to Pruitt",
-        "url": "https://www.nps.gov/thingstodo/paddle-ozark-to-pruitt.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle Pruitt to Hasty",
-        "url": "https://www.nps.gov/thingstodo/paddle-pruitt-to-hasty.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo getting around / coordinates",
-        "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River Float Guide",
-        "url": "https://www.arcgis.com/apps/dashboards/3606e2401fdd428cbbdff9518cbe11af",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 07055680 Buffalo River at Pruitt",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS Water Services 07055680 latest conditions",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055680&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Paddle Ozark to Pruitt"] },
+      { ...routeSources["NPS Paddle Pruitt to Hasty"] },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
+      { ...routeSources["NPS Buffalo getting around / coordinates"] },
+      { ...routeSources["NPS Buffalo National River Float Guide"] },
+      { ...routeSources["USGS 07055680 Buffalo River at Pruitt"] },
+      { ...routeSources["USGS Water Services 07055680 latest conditions"] }
     ]
   },
   {
@@ -4557,16 +3544,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07056000",
-      "provider": "usgs",
-      "siteId": "07056000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River near St. Joe, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07056000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07056000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 120,
@@ -4645,11 +3623,7 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/thingstodo/paddling-tyler-bend-to-grinder-s-ferry.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
       {
         "label": "NPS Buffalo access navigation guidance",
         "url": "https://home.nps.gov/buff/planyourvisit/getting-around.htm",
@@ -4714,16 +3688,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07056000",
-      "provider": "usgs",
-      "siteId": "07056000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River near St. Joe, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07056000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07056000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 120,
@@ -4791,16 +3756,8 @@ export const arkansasRoutes: River[] = [
         "url": "https://www.nps.gov/thingstodo/paddling-tyler-bend-to-grinder-s-ferry.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Buffalo River accesses and mileage",
-        "url": "https://www.nps.gov/buff/planyourvisit/river-accesses-mileage.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Buffalo National River paddling",
-        "url": "https://www.nps.gov/buff/planyourvisit/paddling.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Buffalo River accesses and mileage"] },
+      { ...routeSources["NPS Buffalo National River paddling"] },
       {
         "label": "NPS Buffalo camping / Tyler Bend and Grinders Ferry coordinates",
         "url": "https://www.nps.gov/buff/planyourvisit/camping.htm",
@@ -5192,13 +4149,7 @@ export const arkansasRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Entergy describes a usual summer-weekend release pattern between Memorial Day and Labor Day, with changes possible without notice. Verify the actual release and finish window for the trip date, including outside that season. Kayak passage at lower water is a separate whitewater judgment and is not what this recreational-float rating evaluates.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the reach Class I-II. Most of the run is moving Class I water, but Rockport Ledge at the take-out, the Lion's Den / Tiger chute, strong currents, cold dam-release water, and changing generation make this a guarded whitewater route rather than a casual float recommendation.",
@@ -5321,39 +4272,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
       "idealMax": 5,
       "tooLow": 3.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Saline River Water Trail gauge bands",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Saline River Water Trail gauge bands"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames the Saline as rainfall dependent year-round moving water. Spring through early fall is workable when the Benton gauge is in range, but flashier post-storm rises can quickly turn this into a stronger current day.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not whitewater, but it is not a lazy pond float either. AGFC describes deep pools, fast chutes, riffles, and small waves, and the 8.2-mile distance makes it a real half-day to full-day moving-water trip.",
@@ -5398,21 +4327,9 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Saline River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07363000 Saline River at Benton",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07363000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07363000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Saline River Water Trail"] },
+      { ...routeSources["USGS 07363000 Saline River at Benton"] },
+      { ...routeSources["USGS 07363000 Water Services current values"] }
     ]
   },
   {
@@ -5445,38 +4362,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07195400",
-      "provider": "usgs",
-      "siteId": "07195400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07195400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 1000,
       "tooLow": 200,
       "tooHigh": 1000,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Upper Illinois River Water Trail flow guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Upper Illinois River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "AGFC presents this as a warm-season float with one direct gauge for the corridor. Recent rain can improve low water but can also push the river above the broad-audience band quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "Most of the run is a scenic Ozark stream float, but the distance, private-bank limits, and the Class II+ kayak-park take-out keep it above the easy bucket for brand-new paddlers.",
@@ -5521,26 +4417,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Upper Illinois River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07195400 Illinois River near Siloam Springs",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07195400 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07195400&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Illinois River Watershed Partnership recreation guide",
-        "url": "https://www.irwp.org/recreation-on-the-illinois-river",
-        "provider": "local"
-      }
+      { ...routeSources["AGFC Upper Illinois River Water Trail"] },
+      { ...routeSources["USGS 07195400 Illinois River near Siloam Springs"] },
+      { ...routeSources["USGS 07195400 Water Services current values"] },
+      { ...routeSources["Illinois River Watershed Partnership recreation guide"] }
     ]
   },
   {
@@ -5574,38 +4454,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07195400",
-      "provider": "usgs",
-      "siteId": "07195400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07195400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 1000,
       "tooLow": 200,
       "tooHigh": 1000,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Upper Illinois River Water Trail flow guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Upper Illinois River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "AGFC gives one Illinois River gauge and one shared flow ladder for the full two-state trail. Rain can make the reach work after lower periods, but it can also push this downstream segment into experienced-only current quickly.",
       "difficulty": "hard",
       "difficultyNotes": "Most of the mileage is easier moving water, but the route begins at Siloam Springs Kayak Park and ends at WOKA Whitewater Park, both of which AGFC says include Class II+ rapids. That makes this a protected whitewater-style route even though paddlers can carry around the features.",
@@ -5650,26 +4509,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Upper Illinois River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07195400 Illinois River near Siloam Springs",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07195400 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07195400&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Illinois River Watershed Partnership recreation guide",
-        "url": "https://www.irwp.org/recreation-on-the-illinois-river",
-        "provider": "local"
-      }
+      { ...routeSources["AGFC Upper Illinois River Water Trail"] },
+      { ...routeSources["USGS 07195400 Illinois River near Siloam Springs"] },
+      { ...routeSources["USGS 07195400 Water Services current values"] },
+      { ...routeSources["Illinois River Watershed Partnership recreation guide"] }
     ]
   },
   {
@@ -5723,17 +4566,7 @@ export const arkansasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "USFS keeps Dragover Day Use open all year, but this short upper Ouachita run is highly rain-sensitive. Low summer water can get scrapey, while thunderstorms and fresh runoff can steepen the route quickly even though the mileage is short.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates Dragover Class I-II, but the run is still whitewater rather than a casual scenic float. Steep stair-and-roller access, rock contact at lower stages, and quick rises justify a moderate skill stance.",
@@ -5824,39 +4657,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
       "idealMax": 5,
       "tooLow": 3.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Saline River Water Trail gauge bands",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Saline River Water Trail gauge bands"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames the Saline as rainfall dependent year-round moving water. Spring through early fall is workable when the Benton gauge is in range, but flashy post-storm rises can quickly turn this shorter split into a stronger current day.",
       "difficulty": "easy",
       "difficultyNotes": "This is the shortest Benton Saline split being added in this run, but AGFC still describes deep pools, fast chutes, riffles, and small waves. Treat it as approachable moving water rather than as flatwater.",
@@ -5901,21 +4712,9 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Saline River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07363000 Saline River at Benton",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07363000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07363000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Saline River Water Trail"] },
+      { ...routeSources["USGS 07363000 Saline River at Benton"] },
+      { ...routeSources["USGS 07363000 Water Services current values"] }
     ]
   },
   {
@@ -5950,39 +4749,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
       "idealMax": 5,
       "tooLow": 3.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Saline River Water Trail gauge bands",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Saline River Water Trail gauge bands"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames the Saline as rainfall dependent year-round moving water. Spring through early fall is workable when the Benton gauge is in range, but quick post-storm rises raise the lower-route hazard package quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is modest, but this is not a casual pond float. AGFC describes deep pools, fast chutes, riffles, and small waves, and the lower Benton hazard package requires active scouting and portage judgment.",
@@ -6027,21 +4804,9 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Saline River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07363000 Saline River at Benton",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07363000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07363000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Saline River Water Trail"] },
+      { ...routeSources["USGS 07363000 Saline River at Benton"] },
+      { ...routeSources["USGS 07363000 Water Services current values"] }
     ]
   },
   {
@@ -6076,39 +4841,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
       "idealMax": 5,
       "tooLow": 3.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Saline River Water Trail gauge bands",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Saline River Water Trail gauge bands"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames the Saline as rainfall dependent year-round moving water. Spring through early fall is workable, but this longer lower split should stay conservative because the spillway and bridge hazards get less forgiving after rain.",
       "difficulty": "moderate",
       "difficultyNotes": "The Saline here is still a moving-water run with deep pools, riffles, and quick turns rather than flatwater. The added mileage plus the lower-river portage rules make this more demanding than the short Peeler-to-Lyle split.",
@@ -6153,21 +4896,9 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Saline River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07363000 Saline River at Benton",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07363000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07363000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Saline River Water Trail"] },
+      { ...routeSources["USGS 07363000 Saline River at Benton"] },
+      { ...routeSources["USGS 07363000 Water Services current values"] }
     ]
   },
   {
@@ -6202,39 +4933,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
       "idealMax": 5,
       "tooLow": 3.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Saline River Water Trail gauge bands",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Saline River Water Trail gauge bands"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames the Saline as rainfall dependent year-round moving water. Spring through early fall is workable, but this longer downstream combination should stay conservative because the lower-route hazards and commitment stack up quickly after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "The current stays in the recreational moving-water range when the gauge is right, but this is a longer 12-plus-mile commitment with riffles, shoals, fast chutes, and the same lower-river hazard package as the shorter downstream split.",
@@ -6279,21 +4988,9 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Saline River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/saline-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07363000 Saline River at Benton",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07363000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07363000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Saline River Water Trail"] },
+      { ...routeSources["USGS 07363000 Saline River at Benton"] },
+      { ...routeSources["USGS 07363000 Water Services current values"] }
     ]
   },
   {
@@ -6327,38 +5024,17 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07195400",
-      "provider": "usgs",
-      "siteId": "07195400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07195400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 1000,
       "tooLow": 200,
       "tooHigh": 1000,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Upper Illinois River Water Trail flow guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Upper Illinois River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(3, 9),
       "seasonNotes": "AGFC presents the Upper Illinois as a warm-season corridor with one direct gauge for the full route. Recent rain can improve low water but can also push this long run above the broad-audience band quickly.",
       "difficulty": "hard",
       "difficultyNotes": "Most of the corridor is scenic moving water, but 15.5 miles plus Class II+ park features at Siloam Springs and WOKA make this a committed route for groups that can manage a long day and scout or carry features as needed.",
@@ -6403,26 +5079,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Upper Illinois River Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/upper-illinois-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07195400 Illinois River near Siloam Springs",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07195400 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07195400&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Illinois River Watershed Partnership recreation guide",
-        "url": "https://www.irwp.org/recreation-on-the-illinois-river",
-        "provider": "local"
-      }
+      { ...routeSources["AGFC Upper Illinois River Water Trail"] },
+      { ...routeSources["USGS 07195400 Illinois River near Siloam Springs"] },
+      { ...routeSources["USGS 07195400 Water Services current values"] },
+      { ...routeSources["Illinois River Watershed Partnership recreation guide"] }
     ]
   },
   {
@@ -6455,36 +5115,14 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Crooked Creek moderate-level guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Crooked Creek moderate-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames Crooked Creek as rainfall dependent moving water. Spring through early fall is the main floating season, but quick rain-driven rises can change the route much faster than on larger regulated rivers.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not whitewater, but AGFC still describes deep pools, fast chutes, riffles, and small waves. Treat it as a rural moving-water trip rather than a flatwater float.",
@@ -6529,26 +5167,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Crooked Creek Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Crooked Creek Water Trail brochure",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/crookedcreek-watertrailmap.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07055607 Crooked Creek at Kelly Crossing",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055607 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055607&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Crooked Creek Water Trail"] },
+      { ...routeSources["AGFC Crooked Creek Water Trail brochure"] },
+      { ...routeSources["USGS 07055607 Crooked Creek at Kelly Crossing"] },
+      { ...routeSources["USGS 07055607 Water Services current values"] }
     ]
   },
   {
@@ -6581,36 +5203,14 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Crooked Creek moderate-level guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Crooked Creek moderate-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames Crooked Creek as rainfall dependent moving water. Spring through early fall is the main floating season, but quick rain-driven rises can change the route much faster than on larger regulated rivers.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not whitewater, but AGFC still describes deep pools, fast chutes, riffles, and small waves. Treat it as a rural moving-water trip rather than a flatwater float.",
@@ -6655,26 +5255,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Crooked Creek Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Crooked Creek Water Trail brochure",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/crookedcreek-watertrailmap.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07055607 Crooked Creek at Kelly Crossing",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055607 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055607&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Crooked Creek Water Trail"] },
+      { ...routeSources["AGFC Crooked Creek Water Trail brochure"] },
+      { ...routeSources["USGS 07055607 Crooked Creek at Kelly Crossing"] },
+      { ...routeSources["USGS 07055607 Water Services current values"] }
     ]
   },
   {
@@ -6707,36 +5291,14 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Crooked Creek moderate-level guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Crooked Creek moderate-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames Crooked Creek as rainfall dependent moving water. Spring through early fall is the main floating season, but quick rain-driven rises can change the route much faster than on larger regulated rivers.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not whitewater, but AGFC still describes deep pools, fast chutes, riffles, and small waves. Treat it as a rural moving-water trip rather than a flatwater float.",
@@ -6781,26 +5343,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Crooked Creek Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Crooked Creek Water Trail brochure",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/crookedcreek-watertrailmap.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07055607 Crooked Creek at Kelly Crossing",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055607 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055607&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Crooked Creek Water Trail"] },
+      { ...routeSources["AGFC Crooked Creek Water Trail brochure"] },
+      { ...routeSources["USGS 07055607 Crooked Creek at Kelly Crossing"] },
+      { ...routeSources["USGS 07055607 Water Services current values"] }
     ]
   },
   {
@@ -6833,36 +5379,14 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Crooked Creek moderate-level guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Crooked Creek moderate-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames Crooked Creek as rainfall dependent moving water. Spring through early fall is the main floating season, but quick rain-driven rises can change the route much faster than on larger regulated rivers.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not whitewater, but AGFC still describes deep pools, fast chutes, riffles, and small waves. Treat it as a rural moving-water trip rather than a flatwater float.",
@@ -6907,26 +5431,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Crooked Creek Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Crooked Creek Water Trail brochure",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/crookedcreek-watertrailmap.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07055607 Crooked Creek at Kelly Crossing",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055607 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055607&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Crooked Creek Water Trail"] },
+      { ...routeSources["AGFC Crooked Creek Water Trail brochure"] },
+      { ...routeSources["USGS 07055607 Crooked Creek at Kelly Crossing"] },
+      { ...routeSources["USGS 07055607 Water Services current values"] }
     ]
   },
   {
@@ -6959,36 +5467,14 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Crooked Creek moderate-level guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Crooked Creek moderate-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames Crooked Creek as rainfall dependent moving water. Spring through early fall is the main floating season, but quick rain-driven rises can change the route much faster than on larger regulated rivers.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not whitewater, but AGFC still describes deep pools, fast chutes, riffles, and small waves. Treat it as a rural moving-water trip rather than a flatwater float and scout the Kelley's Slab finish when conditions are pushier.",
@@ -7033,26 +5519,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Crooked Creek Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Crooked Creek Water Trail brochure",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/crookedcreek-watertrailmap.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07055607 Crooked Creek at Kelly Crossing",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055607 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055607&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Crooked Creek Water Trail"] },
+      { ...routeSources["AGFC Crooked Creek Water Trail brochure"] },
+      { ...routeSources["USGS 07055607 Crooked Creek at Kelly Crossing"] },
+      { ...routeSources["USGS 07055607 Water Services current values"] }
     ]
   },
   {
@@ -7085,36 +5555,14 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
-      "thresholdSource": {
-        "label": "Arkansas Game and Fish Crooked Creek moderate-level guidance",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Arkansas Game and Fish Crooked Creek moderate-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "AGFC frames Crooked Creek as rainfall dependent moving water. Spring through early fall is the main floating season, but quick rain-driven rises can change the route much faster than on larger regulated rivers.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not whitewater, but AGFC still describes deep pools, fast chutes, riffles, and small waves. Treat it as a rural moving-water trip rather than a flatwater float and scout the Kelley's Slab finish when conditions are pushier.",
@@ -7159,26 +5607,10 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "AGFC Crooked Creek Water Trail",
-        "url": "https://www.agfc.com/things-to-do/water-trails/crooked-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "AGFC Crooked Creek Water Trail brochure",
-        "url": "https://www.agfc.com/wp-content/uploads/2023/05/crookedcreek-watertrailmap.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07055607 Crooked Creek at Kelly Crossing",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07055607 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07055607&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["AGFC Crooked Creek Water Trail"] },
+      { ...routeSources["AGFC Crooked Creek Water Trail brochure"] },
+      { ...routeSources["USGS 07055607 Crooked Creek at Kelly Crossing"] },
+      { ...routeSources["USGS 07055607 Water Services current values"] }
     ]
   }
 ];

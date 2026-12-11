@@ -1,6 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
 export const illinoisRoutes: River[] = [
   {
     "id": "lusk-creek-saltpeter-eddyville",
@@ -133,15 +135,7 @@ export const illinoisRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical, but deadfall and shallow sections can change after storms and during low water. Check local preserve and river conditions before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "The upper reach has gentle riffles and beginner-friendly character, but downstream forest preserves include strainers, strong current at higher levels, and a mandatory log-jam portage.",
@@ -279,15 +273,7 @@ export const illinoisRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. The route is gentle enough for warm-weather day trips, but the lower Pecatonica is naturally muddy and becomes pushier, browner, and less pleasant as the Darlington proxy climbs.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly gentle current and a short-to-medium shuttle, but muddy banks, occasional strainers, and a few miles without easy emergency exits keep it from being a pure beginner pond paddle.",
@@ -409,16 +395,7 @@ export const illinoisRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "This rain-responsive whitewater reach can be runnable outside the usual summer recreation pattern. Check the Leonore hydrograph, recent rain, water temperature, outfitter status, and local closure or access notices before committing.",
       "difficulty": "hard",
       "difficultyNotes": "American Whitewater rates the reach II-III, with Wildcat as the signature Class III feature. The route is pool-drop, but high water gets pushy and private boaters should be comfortable scouting, swimming, and recovering gear in moving water.",
@@ -539,16 +516,7 @@ export const illinoisRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(4, 11),
       "seasonNotes": "Spring through fall is the normal paddling window, with late fall still possible when water temperature and daylight are managed. The Kishwaukee responds to rain, and high water can make this normally easy reach dirty, pushy, and less suitable for casual paddlers.",
       "difficulty": "easy",
       "difficultyNotes": "This short reach is generally calm with gravel bars, wooded banks, and only easy riffles, but it is still a natural Illinois river. Strainers, shallow riffles, high-water current, wind, and limited legal exits keep the easy rating conditional.",
@@ -681,16 +649,7 @@ export const illinoisRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(4, 11),
       "seasonNotes": "Spring through fall is the normal window. The North Branch responds quickly to rain and can carry new wood or pushy current outside the local paddling band.",
       "difficulty": "easy",
       "difficultyNotes": "A generally calm natural-river reach with limited legal exits; the easy rating is conditional on the local flow band, current access, and a fresh obstruction check.",
@@ -808,20 +767,7 @@ export const illinoisRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The city keeps the course open, but Yorkville levels still respond quickly to rain and warm-season usage. Winter ice, cold water, and storm pulses can all change usability on a short timeline.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the course I-II at normal levels, but eddy lines, play features, crowding, and the dam-bypass setting keep it in the whitewater bucket rather than the casual-float bucket.",

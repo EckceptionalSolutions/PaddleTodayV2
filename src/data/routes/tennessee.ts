@@ -1,6 +1,21 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-03460795/direct/discharge_cfs": {
+    "id": "usgs-03460795",
+    "provider": "usgs",
+    "siteId": "03460795",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Pigeon River below Power Plant near Waterville, NC",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03460795/"
+  },
+} as const;
+
 export const tennesseeRoutes: River[] = [
   {
     "id": "big-south-fork-burnt-mill-leatherwood",
@@ -183,16 +198,7 @@ export const tennesseeRoutes: River[] = [
     "statusText": "Use the Pigeon River below Power Plant near Waterville gauge. American Whitewater marks about 300 to 4,500 cfs as the runnable range; current release timing, post-Helene channel changes, construction access, and group skill matter as much as the number.",
     "latitude": 35.775461,
     "longitude": -83.099988,
-    "gaugeSource": {
-      "id": "usgs-03460795",
-      "provider": "usgs",
-      "siteId": "03460795",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pigeon River below Power Plant near Waterville, NC",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03460795/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03460795/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -223,20 +229,7 @@ export const tennesseeRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Pigeon is dam controlled. American Whitewater says scheduled recreational releases normally run Memorial Day through Labor Day on Tuesday, Wednesday, Thursday, and Saturday afternoons, with occasional winter and spring releases. Always confirm the current release schedule before driving.",
       "difficulty": "hard",
       "difficultyNotes": "American Whitewater rates the upper Pigeon as Class II-III+ and describes several big-water Class III to III+ rapids. Hurricane Helene reshaped the gorge, construction access can change, and this route should stay in competent whitewater hands rather than casual discovery.",
@@ -320,16 +313,7 @@ export const tennesseeRoutes: River[] = [
     "statusText": "Use the Pigeon River below Power Plant near Waterville gauge and allow release water to travel downstream. American Whitewater marks about 1,200 to 2,500 cfs as runnable for the lower run; above that, holes and ledges get stronger, especially around Maytag.",
     "latitude": 35.817671,
     "longitude": -83.144967,
-    "gaugeSource": {
-      "id": "usgs-03460795",
-      "provider": "usgs",
-      "siteId": "03460795",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pigeon River below Power Plant near Waterville, NC",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03460795/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03460795/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -358,20 +342,7 @@ export const tennesseeRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Pigeon depends on upstream release timing. American Whitewater trip notes say to allow about 1 to 1.5 hours for release water to arrive from the Waterville powerhouse; verify current release schedules, gauge trend, and access conditions before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the lower Pigeon as Class II(III). It is easier than the upper gorge but still has ledges, holes, fast current, commercial traffic, and the Maytag rapid, where lines and bridge supports matter at higher water.",
@@ -490,17 +461,7 @@ export const tennesseeRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the normal paddle window, but this urban creek is highly rain-sensitive. Heavy rain can add stormwater, sewer-overflow concerns, floating debris, strainers, and stronger current; Chickamauga Dam and Tennessee River backwater can also affect the lower creek.",
       "difficulty": "easy",
       "difficultyNotes": "Outdoor Chattanooga frames the Shallowford-to-Sterchi trip as a two-hour South Chickamauga paddle and says the Sterchi Farm area is beginner-friendly. The route is still moving urban water, so low-water scraping, wood, debris, private banks, water quality, and fast post-rain changes matter.",

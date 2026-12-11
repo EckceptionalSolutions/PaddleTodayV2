@@ -1,6 +1,21 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-09234500/direct/discharge_cfs": {
+    "id": "usgs-09234500",
+    "provider": "usgs",
+    "siteId": "09234500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Green River near Greendale, UT",
+    "detailUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=09234500"
+  },
+} as const;
+
 export const utahRoutes: River[] = [
   {
     "id": "ogden-river-lorin-farr-crystal-wave",
@@ -58,16 +73,7 @@ export const utahRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "The Ogden town section is most useful during irrigation/snowmelt-supported and storm-boosted periods. Because it is urban and bridge-constrained, check the latest gauge trend, weather, and visible wood before putting on.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the section Class II+. It can be a learning run at low-to-medium flows, but the route is still filtered as whitewater because it has surf features, bridge-clearance concerns, fishhooks/wood, and a mandatory urban take-out.",
@@ -191,12 +197,7 @@ export const utahRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7
-      ],
+      "seasonMonths": monthsInRange(4, 7),
       "seasonNotes": "The South Fork Ogden is most plausible during spring runoff, reservoir-supported releases, or short-lived rain boosts. Summer base flow can be far below the practical floor, so check the live gauge trend, weather, and Forest Service access status before staging.",
       "difficulty": "hard",
       "difficultyNotes": "American Whitewater rates the broader Causey Reservoir-to-Huntsville run Class II-III(IV). This campground-to-campground card avoids the private-sensitive lower finish but still has swift current, cold water, strainers, low bridges, and low-water scraping risk.",
@@ -313,17 +314,7 @@ export const utahRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The Moab Daily is commonly run spring through fall, with snowmelt and storm pulses changing character. Low summer/fall water can expose rocks and sandbars; higher water makes the rapids faster and more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a popular first-river-trip corridor, but BLM documents Class I-III rapids and whitewater safety gear. The card is marked whitewater so casual discovery does not flatten the route into a simple scenic float.",
@@ -405,16 +396,7 @@ export const utahRoutes: River[] = [
     "statusText": "Use the Green River near Greendale gauge as the direct tailwater check. American Whitewater showed this reach runnable around 1,000 cfs; Paddle Today treats 1,000 cfs as a conservative minimum and does not claim an ideal or high-water band.",
     "latitude": 40.90885,
     "longitude": -109.422256,
-    "gaugeSource": {
-      "id": "usgs-09234500",
-      "provider": "usgs",
-      "siteId": "09234500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River near Greendale, UT",
-      "detailUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=09234500"
-    },
+    "gaugeSource": { ...routeGauges["usgs-09234500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -440,20 +422,7 @@ export const utahRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "Flaming Gorge Dam gives this tailwater year-round release support, but daily release changes can raise the river quickly. Check current dam-release/gauge conditions, weather, and cold-water gear even in summer.",
       "difficulty": "moderate",
       "difficultyNotes": "Section A is generally Class I-II, but it is cold, swift dam-release water with required safety gear, heavy commercial dory traffic, busy ramps, and limited quick exits. It is hidden from default casual discovery because American Whitewater is the numeric threshold source and the route is swift tailwater rather than a simple flatwater float.",
@@ -569,16 +538,7 @@ export const utahRoutes: River[] = [
     "statusText": "Use the Green River near Greendale gauge as the direct tailwater check. American Whitewater ties the broader Flaming Gorge-to-Lodore reach to the Greendale gauge and shows a 200-5,000 cfs range; Paddle Today treats 1,000 cfs as a conservative Section B minimum because Red Creek and daily dam-release swings make a full ideal band inappropriate.",
     "latitude": 40.910719,
     "longitude": -109.315144,
-    "gaugeSource": {
-      "id": "usgs-09234500",
-      "provider": "usgs",
-      "siteId": "09234500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River near Greendale, UT",
-      "detailUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=09234500"
-    },
+    "gaugeSource": { ...routeGauges["usgs-09234500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -605,20 +565,7 @@ export const utahRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "Flaming Gorge Dam gives this tailwater year-round release support, but Section B is remote and still changes with hourly dam releases, Red Creek sediment pulses, wind, storms, and cold water. Check the gauge, release schedule, weather, shuttle roads, and camp reservations before committing.",
       "difficulty": "hard",
       "difficultyNotes": "Section B is commonly described as a slower remote float, but Red Creek can be a serious boulder rapid and the route has cold dam-release water, limited road access, and overnight logistics. It is hidden from default casual discovery as whitewater/swiftwater.",
@@ -756,10 +703,7 @@ export const utahRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6
-      ],
+      "seasonMonths": monthsInRange(5, 6),
       "seasonNotes": "The documented season is May to June, with snowmelt and rain driving the short runnable window. Check the live gauge trend and road conditions immediately before launch.",
       "difficulty": "hard",
       "difficultyNotes": "RiverBrain rates the reach Class III- to III with a steep gradient, shallow rocky bed, quick current, and limited recovery margin.",

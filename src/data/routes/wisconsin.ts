@@ -2,6 +2,463 @@
 import type { River } from '../../lib/types';
 import { wisconsinAccessPoints } from '../access-points/wisconsin';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-04074950/direct/discharge_cfs": {
+    "id": "usgs-04074950",
+    "provider": "usgs",
+    "siteId": "04074950",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Wolf River at Langlade, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
+  },
+  "usgs-05356500/direct/discharge_cfs": {
+    "id": "usgs-05356500",
+    "provider": "usgs",
+    "siteId": "05356500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Chippewa River Near Bruce, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
+  },
+  "mn-dnr-212/proxy/discharge_cfs": {
+    "id": "mn-dnr-212",
+    "provider": "mn_dnr",
+    "siteId": "212",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "St. Croix River nr Danbury, WI",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=34042001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=34042001&var1=262&width=700&height=320"
+  },
+  "usgs-04073365/direct/discharge_cfs": {
+    "id": "usgs-04073365",
+    "provider": "usgs",
+    "siteId": "04073365",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Fox River at Princeton, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
+    "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=04073365"
+  },
+  "usgs-05405000/direct/discharge_cfs": {
+    "id": "usgs-05405000",
+    "provider": "usgs",
+    "siteId": "05405000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Baraboo River Near Baraboo, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/"
+  },
+  "usgs-05435950/proxy/discharge_cfs": {
+    "id": "usgs-05435950",
+    "provider": "usgs",
+    "siteId": "05435950",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Sugar River near Verona, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
+  },
+  "usgs-05430150/direct/discharge_cfs": {
+    "id": "usgs-05430150",
+    "provider": "usgs",
+    "siteId": "05430150",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Badfish Creek Near Cooksville, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05430150/"
+  },
+  "usgs-05425912/direct/discharge_cfs": {
+    "id": "usgs-05425912",
+    "provider": "usgs",
+    "siteId": "05425912",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Beaverdam River at Beaver Dam, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05425912/"
+  },
+  "usgs-04067958/direct/gage_height_ft": {
+    "id": "usgs-04067958",
+    "provider": "usgs",
+    "siteId": "04067958",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Peshtigo River Near Wabeno, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
+  },
+  "usgs-04025500/direct/discharge_cfs": {
+    "id": "usgs-04025500",
+    "provider": "usgs",
+    "siteId": "04025500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Bois Brule River at Brule, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
+  },
+  "usgs-05407000/direct/discharge_cfs": {
+    "id": "usgs-05407000",
+    "provider": "usgs",
+    "siteId": "05407000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Wisconsin River at Muscoda, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
+  },
+  "usgs-05383075/direct/discharge_cfs": {
+    "id": "usgs-05383075",
+    "provider": "usgs",
+    "siteId": "05383075",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "La Crosse River Near La Crosse, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05383075/"
+  },
+  "usgs-053813595/direct/discharge_cfs": {
+    "id": "usgs-053813595",
+    "provider": "usgs",
+    "siteId": "053813595",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
+  },
+  "usgs-04066500/direct/gage_height_ft": {
+    "id": "usgs-04066500",
+    "provider": "usgs",
+    "siteId": "04066500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Pike River at Amberg, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04066500/"
+  },
+  "usgs-04063700/direct/discharge_cfs": {
+    "id": "usgs-04063700",
+    "provider": "usgs",
+    "siteId": "04063700",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Popple River Near Fence, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/"
+  },
+  "usgs-04064500/direct/gage_height_ft": {
+    "id": "usgs-04064500",
+    "provider": "usgs",
+    "siteId": "04064500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
+  },
+  "usgs-05362000/direct/discharge_cfs": {
+    "id": "usgs-05362000",
+    "provider": "usgs",
+    "siteId": "05362000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Jump River at Sheldon, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
+  },
+  "usgs-05431486/direct/discharge_cfs": {
+    "id": "usgs-05431486",
+    "provider": "usgs",
+    "siteId": "05431486",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
+  },
+  "usgs-05360500/proxy/discharge_cfs": {
+    "id": "usgs-05360500",
+    "provider": "usgs",
+    "siteId": "05360500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Flambeau River Near Bruce, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05360500/"
+  },
+  "usgs-05396000/direct/discharge_cfs": {
+    "id": "usgs-05396000",
+    "provider": "usgs",
+    "siteId": "05396000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Big Rib River at Rib Falls, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
+    "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
+  },
+  "usgs-05370000/direct/discharge_cfs": {
+    "id": "usgs-05370000",
+    "provider": "usgs",
+    "siteId": "05370000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Eau Galle River at Spring Valley, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05370000/",
+    "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05370000"
+  },
+  "usgs-04073240-discharge/proxy/discharge_cfs": {
+    "id": "usgs-04073240-discharge",
+    "provider": "usgs",
+    "siteId": "04073240",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Chaffee Creek at I-39 near Coloma, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
+  },
+  "usgs-04073240-stage/proxy/gage_height_ft": {
+    "id": "usgs-04073240-stage",
+    "provider": "usgs",
+    "siteId": "04073240",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Chaffee Creek at I-39 near Coloma, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
+  },
+  "usgs-05331833/direct/discharge_cfs": {
+    "id": "usgs-05331833",
+    "provider": "usgs",
+    "siteId": "05331833",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Namekagon River at Leonards, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
+  },
+  "usgs-05426000/direct/discharge_cfs": {
+    "id": "usgs-05426000",
+    "provider": "usgs",
+    "siteId": "05426000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Crawfish River at Milford, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
+  },
+  "usgs-054041665/direct/discharge_cfs": {
+    "id": "usgs-054041665",
+    "provider": "usgs",
+    "siteId": "054041665",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Baraboo River at Main Street at Reedsburg, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-054041665/"
+  },
+  "usgs-05433000/direct/discharge_cfs": {
+    "id": "usgs-05433000",
+    "provider": "usgs",
+    "siteId": "05433000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "East Branch Pecatonica River near Blanchardville, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
+  },
+  "usgs-04085427/direct/discharge_cfs": {
+    "id": "usgs-04085427",
+    "provider": "usgs",
+    "siteId": "04085427",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Manitowoc River at Manitowoc, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
+  },
+  "usgs-05397500/direct/gage_height_ft": {
+    "id": "usgs-05397500",
+    "provider": "usgs",
+    "siteId": "05397500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Eau Claire River at Kelly, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
+  },
+} as const;
+
+const routeSources = {
+  "USGS 05356500 Chippewa River Near Bruce": {
+    "label": "USGS 05356500 Chippewa River Near Bruce",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
+    "provider": "usgs"
+  },
+  "USGS 05333500 St. Croix River near Danbury": {
+    "label": "USGS 05333500 St. Croix River near Danbury",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
+    "provider": "usgs"
+  },
+  "MN DNR river levels": {
+    "label": "MN DNR river levels",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html",
+    "provider": "mn_dnr"
+  },
+  "USGS 04073365 monitoring location": {
+    "label": "USGS 04073365 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
+    "provider": "usgs"
+  },
+  "Sheboygan River Water Trail": {
+    "label": "Sheboygan River Water Trail",
+    "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
+    "provider": "local"
+  },
+  "USGS 05405000 Baraboo River Near Baraboo": {
+    "label": "USGS 05405000 Baraboo River Near Baraboo",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
+    "provider": "usgs"
+  },
+  "USGS 04067958 monitoring location": {
+    "label": "USGS 04067958 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Brule River paddling": {
+    "label": "Wisconsin DNR Brule River paddling",
+    "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
+    "provider": "local"
+  },
+  "Wisconsin DNR Brule River cold-water context": {
+    "label": "Wisconsin DNR Brule River cold-water context",
+    "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
+    "provider": "local"
+  },
+  "USGS 04025500 monitoring location": {
+    "label": "USGS 04025500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Lower Wisconsin boating and canoeing": {
+    "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
+    "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
+    "provider": "local"
+  },
+  "USGS 05407000 monitoring location": {
+    "label": "USGS 05407000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Lower Wisconsin river safety": {
+    "label": "Wisconsin DNR Lower Wisconsin river safety",
+    "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
+    "provider": "local"
+  },
+  "USGS 04063700 monitoring location": {
+    "label": "USGS 04063700 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
+    "provider": "usgs"
+  },
+  "USGS 04064500 monitoring location": {
+    "label": "USGS 04064500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Pine-Popple Wild Rivers water recreation": {
+    "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
+    "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
+    "provider": "local"
+  },
+  "USGS 05362000 Jump River at Sheldon": {
+    "label": "USGS 05362000 Jump River at Sheldon",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
+    "provider": "usgs"
+  },
+  "USGS 05394500 Prairie River Near Merrill": {
+    "label": "USGS 05394500 Prairie River Near Merrill",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
+    "provider": "usgs"
+  },
+  "City of Merrill canoeing and kayaking": {
+    "label": "City of Merrill canoeing and kayaking",
+    "url": "https://ci.merrill.wi.us/canoeing",
+    "provider": "local"
+  },
+  "USGS 05396000 Big Rib River at Rib Falls": {
+    "label": "USGS 05396000 Big Rib River at Rib Falls",
+    "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Mecan River Fishery Area": {
+    "label": "Wisconsin DNR Mecan River Fishery Area",
+    "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
+    "provider": "local"
+  },
+  "USGS 04073240 monitoring location": {
+    "label": "USGS 04073240 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
+    "provider": "usgs"
+  },
+  "USGS 05426000 monitoring location": {
+    "label": "USGS 05426000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
+    "provider": "usgs"
+  },
+  "Village of Argyle Pecatonica River": {
+    "label": "Village of Argyle Pecatonica River",
+    "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
+    "provider": "local"
+  },
+  "USGS 05433000 monitoring location": {
+    "label": "USGS 05433000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
+    "provider": "usgs"
+  },
+  "MRW Manitowoc River Water Trail access inventory": {
+    "label": "MRW Manitowoc River Water Trail access inventory",
+    "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
+    "provider": "local"
+  },
+  "Wisconsin River Trips Manitowoc River": {
+    "label": "Wisconsin River Trips Manitowoc River",
+    "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
+    "provider": "wisconsin_river_trips"
+  },
+  "USGS 04085427 monitoring location": {
+    "label": "USGS 04085427 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
+    "provider": "usgs"
+  },
+  "Village of Weston Eau Claire River water-trail stage guidance": {
+    "label": "Village of Weston Eau Claire River water-trail stage guidance",
+    "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
+    "provider": "local"
+  },
+  "Village of Weston canoe/kayak launches": {
+    "label": "Village of Weston canoe/kayak launches",
+    "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
+    "provider": "local"
+  },
+  "Wisconsin River Trips Eau Claire River Marathon County": {
+    "label": "Wisconsin River Trips Eau Claire River Marathon County",
+    "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
+    "provider": "wisconsin_river_trips"
+  },
+} as const;
+
 export const wisconsinRoutes: River[] = [
   {
     "id": "red-river-weed-dam-zeimers-falls",
@@ -185,15 +642,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The direct BB gauge is at the put-in; the published 135-155 cfs guidance comes from the downstream Sparta gauge, so use it as a conservative same-river guide rather than a station-specific guarantee. Stand down for rapidly rising water, fresh wood, or unclear access.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly calm moving water with a few riffles; the principal hazards are strainers, shallow silted water near Angelo Pond, cold water, and the need to end before the dam.",
@@ -535,13 +984,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Spring through early fall is the normal fit. At summer lows the boulder gardens get scrapey; after rain the Class I-II rapids become faster and swims are colder and more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "Langlade County describes Section 1 as low Class II plus flatwater and Class I, and Wisconsin Trail Guide names Wendigo Rapids as Class II with Strauss and Overton as Class I. This is beginner-friendly only for paddlers prepared for rocks, quick current, and cold-water recovery.",
@@ -639,16 +1082,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.30768,
     "longitude": -88.85806,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -675,13 +1109,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the normal window. Shoulder-season cold water makes swims and boulder hits matter more here than on easier day rivers.",
       "difficulty": "moderate",
       "difficultyNotes": "The rapids stay in the class I-II range for this section, but shallow boulder gardens and faster current still reward paddlers who can read lines and recover from quick mistakes.",
@@ -761,16 +1189,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.248,
     "longitude": -88.8062,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -797,13 +1216,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Warm-weather paddling is the normal fit. The Wolf often holds enough water through summer, but low levels make boulder gardens scrapey and higher rain-fed water makes swims more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater lists this as Class I-II and Wisconsin River Trips frames it as the popular intermediate Hollister-to-Langlade section. It is not a lazy float: Burnt Point, Oxbow, Cedar, Hemlock, Sherry, and Larzelere rapids require line choice, boat control, and whitewater safety basics.",
@@ -892,16 +1305,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.18977,
     "longitude": -88.73369,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -930,13 +1334,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Spring through fall can work because the upper Wolf holds water well, but dry spells make the boulder gardens bumpy and high rain-fed water raises the consequence of holes, waves, wood, and swims.",
       "difficulty": "moderate",
       "difficultyNotes": "Intermediate whitewater. Wisconsin Trail Guide lists Class II-III, including Crowle, Horserace, Twenty Day, Boy Scout, and Hanson rapids before the County M take-out. Less experienced paddlers should scout, portage, or choose an easier Wolf reach.",
@@ -1044,16 +1442,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -1067,13 +1456,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "The Wolf is spring-fed enough to run through much of the warm season, but dry spells make Shotgun Eddy and Pismire bony. Sustained rain can leave this section good-to-excellent for a while, but high water raises hydraulics and strainer consequence quickly.",
       "difficulty": "hard",
       "difficultyNotes": "Advanced whitewater only. Wisconsin Trail Guide lists Class III-IV features including Gilmore's Mistake, Pismire Falls, Sullivan Falls, Duck's Nest, Lower Dells, and Big Smokey Falls. Scout, portage, or use a licensed local outfitter if you are not fully comfortable with Class III-IV whitewater.",
@@ -1156,16 +1539,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum; below that expect shallow riffles and boulder gardens, while high or rising water requires extra caution around islands, wood, and bridge approaches.",
     "latitude": 45.552358,
     "longitude": -91.228388,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1191,15 +1565,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says the reach is usually runnable from early spring through late fall and is a good late-summer or fall option, but high flows after rain or Arpin Dam releases require extra caution.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly easy flatwater with light riffles and widely spaced boulder gardens. The nine-mile length, island channels, and high-water caution keep it above a casual beginner pond paddle.",
@@ -1259,11 +1625,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/pdf/map-chippewa3.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - Imalone to Bruce",
         "url": "https://ruskcountywi.com/chippewa-river-imalone-to-bruce/",
@@ -1282,16 +1644,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum; below that expect scrapier riffles and exposed rocks, while high or rising water makes the named rapids, island chutes, and wood hazards less forgiving.",
     "latitude": 45.671121,
     "longitude": -91.18108,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1318,15 +1671,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says this reach is usually runnable from early spring through late fall, with extra novice caution needed during high water after heavy rain or Arpin Dam releases.",
       "difficulty": "easy",
       "difficultyNotes": "This is still a class-I Northwoods run, but it is more active than the lower Chippewa segments because of repeated riffles, named rapids, and faster island chutes.",
@@ -1386,11 +1731,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-chippewa2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - County Highway D to Imalone",
         "url": "https://ruskcountywi.com/chippewa-river-hwy-d-to-imalone/",
@@ -1409,16 +1750,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum for the full run; below that the upper riffles get scrapier, while high or rising water increases hazard through the rapids, island chutes, and woodier middle miles.",
     "latitude": 45.671121,
     "longitude": -91.18108,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1445,15 +1777,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The same upper-Chippewa seasonal pattern applies across both stitched segments: generally runnable from spring through fall, but high flows after rain or Arpin Dam releases raise the caution level.",
       "difficulty": "easy",
       "difficultyNotes": "Technically this remains an easy class-I route, but the nearly twenty-mile length, repeated riffles, and long shuttle make it a stronger full-day commitment than the shorter Chippewa segments.",
@@ -1508,11 +1832,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/chippewa-river-county-a.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - County Highway D to Imalone",
         "url": "https://ruskcountywi.com/chippewa-river-hwy-d-to-imalone/",
@@ -1536,16 +1856,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum; below that expect slower island picking and more scraping, while high or rising water hides wood and speeds up the long final miles toward the Flambeau confluence.",
     "latitude": 45.452909,
     "longitude": -91.256361,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1572,15 +1883,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says this lower upper-Chippewa section is usually runnable from early spring through late fall and stays attractive in late summer and fall, but high water still raises the caution level.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly quiet flatwater with one easy named rapid and a few riffles. The main challenge is the full-day distance rather than technical whitewater.",
@@ -1640,11 +1943,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-chippewa4.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - Bruce to the Flambeau River",
         "url": "https://ruskcountywi.com/chippewa-river-bruce-to-the-flambeau-river/",
@@ -1690,13 +1989,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the core window. The exact-route report recommends waiting for about 6.4 to 7.0 ft so the riffles retain character without the route becoming unusually slow or fast.",
       "difficulty": "easy",
       "difficultyNotes": "Beginner-friendly when the gauge is in range, with mild riffles early and mostly forgiving current. The exact-route report observed clusters of deadfall in the narrower final meanders but says they did not require maneuvering; the nearly 15-mile distance remains the main commitment.",
@@ -1791,13 +2084,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the main window. This middle Namekagon trip is usually floatable through the season, but lower rainfall can turn the islanded Trego approach into a scrape-and-pick-your-channel finish.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly friendly for newer paddlers, with only occasional rock gardens and one quicker stretch near Highway 63. Low water and busy tubing traffic are more likely to degrade the day than technical difficulty.",
@@ -1915,13 +2202,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.3,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the main window. Wind matters almost as much as level on this broader channel, and cold shoulder-season water raises the cost of mistakes.",
       "difficulty": "moderate",
       "difficultyNotes": "Intermediate day trip with multiple channels, boulder gardens, and level-dependent rapids. A workable gauge does not erase the need for route-finding and wind judgment.",
@@ -2029,14 +2310,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the practical Riverway window. Water is often adequate after ice-out, but low summer levels can force wading and high water makes the boulder rapids more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the 23.4-mile reach Class I-II, and NPS Map 4 names several Class I-II rapid zones plus Coppermine Dam. The difficulty comes from length, rocks, cold water, campsite planning, and a remote rescue setting as much as from any single rapid.",
@@ -2133,11 +2407,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2314/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2196,14 +2466,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Wisconsin Trail Guide says SC3 is usually navigable throughout the warm-weather season. Low Danbury readings still mean more scraping and slower channel choices, while wind can dominate the broad river.",
       "difficulty": "moderate",
       "difficultyNotes": "WTG rates SC3 easy but notes one State Line Rapids area at Class I-II. The app keeps a moderate/caution posture for length, remoteness, cold water, islands, wind, wood, and campsite planning.",
@@ -2277,16 +2540,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.nps.gov/sacn/planyourvisit/current-conditions.htm",
         "provider": "nps"
       },
-      {
-        "label": "MN DNR river levels",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MN DNR river levels"] },
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2304,17 +2559,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Danbury DNR gauge as the corridor check. The official medium band is 1,500 to 2,200 cfs; below 1,250 cfs is scrapable, and above 6,000 cfs is very high.",
     "latitude": 46.0123699903488,
     "longitude": -92.4438199996948,
-    "gaugeSource": {
-      "id": "mn-dnr-212",
-      "provider": "mn_dnr",
-      "siteId": "212",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "St. Croix River nr Danbury, WI",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=34042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=34042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-212/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2344,14 +2589,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.4,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says this quietwater segment is generally navigable throughout warm weather. A low Danbury gauge can still expose shallow sandbars, and broad reaches are more enjoyable on lighter-wind days.",
       "difficulty": "easy",
       "difficultyNotes": "WTG rates SC4 easy and describes riffles rather than meaningful whitewater. The caution posture comes from 14.3 miles of broad water, wind, remoteness, islands, campsites, and landing navigation.",
@@ -2452,16 +2690,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.nps.gov/sacn/planyourvisit/maps.htm",
         "provider": "nps"
       },
-      {
-        "label": "MN DNR river levels",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MN DNR river levels"] },
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2480,17 +2710,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.9240200519562,
     "longitude": -92.6399600505829,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-212",
-      "provider": "mn_dnr",
-      "siteId": "212",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "St. Croix River nr Danbury, WI",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=34042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=34042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-212/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2521,14 +2741,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says SC5 is generally navigable through warm weather but the Kettle River Slough can be too shallow in low water. Use Danbury as the product gauge and make a same-day local check at Norway Point before committing to any right-channel plan.",
       "difficulty": "hard",
       "difficultyNotes": "The segment is short but contains the main SC5 decision point: the left main channel has Class I-II boulder gardens and Fox Landing, while the right Kettle River Slough has steeper flow, can miss Fox Landing, and can approach harder conditions at high local-gauge levels.",
@@ -2602,16 +2815,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-6_St-Croix_Sand-Creek-Landing-to-Highway-70_2024_508.pdf",
         "provider": "nps"
       },
-      {
-        "label": "MN DNR river levels",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MN DNR river levels"] },
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2668,14 +2873,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.4,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "This low-gradient route is usually more sensitive to wind, weeds, and heat than to small flow changes. WRT says typical summer 0-600 cfs levels can still be good, while 2001-3000 cfs is very high and 3001+ cfs may be too high and dirty.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly flatwater and slow marsh current, but the lake start, wind exposure, shallow or weedy summer water, powerboat launch context, and limited legal bank exits keep it from being a tiny park paddle.",
@@ -2749,11 +2947,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://portage.recdesk.com/Community/Facility/Detail?facilityId=52",
         "provider": "local"
       },
-      {
-        "label": "USGS 04073365 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04073365 monitoring location"] }
     ]
   },
   {
@@ -2771,17 +2965,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Fox River at Princeton gauge. WRT ran this at 820 cfs and calls it relatively low, but suggests skipping the reach at 1000 cfs and up; Paddle Today uses 350 cfs as a conservative low-water floor and withholds an ideal range.",
     "latitude": 43.82682,
     "longitude": -89.15854,
-    "gaugeSource": {
-      "id": "usgs-04073365",
-      "provider": "usgs",
-      "siteId": "04073365",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Fox River at Princeton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=04073365"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073365/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2808,14 +2992,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.3,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal window. WRT says 350 cfs may be the yearly low and 1500 cfs may be a yearly high, but the app uses only the conservative low-water floor because the high-side language is explicitly a guestimate.",
       "difficulty": "easy",
       "difficultyNotes": "Easy current and a short distance, but the required below-dam launch, open-river wind, and high-water ugliness keep it out of pure park-float territory.",
@@ -2889,11 +3066,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.cityofprincetonwi.com/?SEC=F11B550A-B808-473A-AA87-8145A5C4B32E",
         "provider": "local"
       },
-      {
-        "label": "USGS 04073365 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04073365 monitoring location"] }
     ]
   },
   {
@@ -2911,17 +3084,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Fox River at Princeton gauge. WRT calls 550 cfs average for this route, says the river rarely drops below 400 cfs, and describes 800 to 1000 cfs as higher water; Paddle Today uses a conservative 400 cfs minimum-only floor.",
     "latitude": 43.85238,
     "longitude": -89.133973,
-    "gaugeSource": {
-      "id": "usgs-04073365",
-      "provider": "usgs",
-      "siteId": "04073365",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Fox River at Princeton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=04073365"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073365/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2946,14 +3109,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.5,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The Fox is not very volatile, but WRT says it can run high in spring. Summer/fall usually has enough depth because the channel is dredged, while wind and heat can matter more than small flow changes.",
       "difficulty": "easy",
       "difficultyNotes": "Easy flatwater with little current. The practical challenge is slow exposed paddling, route monotony in the broad lower half, and committing to the White River public take-out.",
@@ -3036,11 +3192,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.cityofprincetonwi.com/?SEC=F11B550A-B808-473A-AA87-8145A5C4B32E",
         "provider": "local"
       },
-      {
-        "label": "USGS 04073365 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04073365 monitoring location"] }
     ]
   },
   {
@@ -3110,15 +3262,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "WRT recommends late October for salmon and fall color. Spring and post-rain windows can provide depth, but high or rising water makes dam approaches, strainers, and swims more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not technically hard at normal levels, but it includes two dam portages, long slow flowage sections, Class I riffles below Walderhaus, private-bank constraints, and a downstream proxy gauge.",
@@ -3182,11 +3326,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/sheboygan-river/kohler",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Sheboygan River Water Trail"] },
       {
         "label": "Wisconsin DNR Sheboygan River access map PDF",
         "url": "https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/LM_SheboyganRiverAccess.pdf",
@@ -3210,16 +3350,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Baraboo River near Baraboo gauge. Treat about 350 cfs as the practical minimum for the Haskins-to-Glenville riffles; around 470 to 600 cfs has strong same-route community support, while higher water reduces eddy detail and makes strainers and Class I-II ledges more consequential.",
     "latitude": 43.4681941,
     "longitude": -89.8106387,
-    "gaugeSource": {
-      "id": "usgs-05405000",
-      "provider": "usgs",
-      "siteId": "05405000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River Near Baraboo, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05405000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3243,15 +3374,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Baraboo gauge is above the same-route minimum. Summer drought can make the riffles bony, while rain can make the short urban rapids less playful and more pushy.",
       "difficulty": "moderate",
       "difficultyNotes": "Short but not a beginner float. Expect brisk current, riffles, Class I-II ledges through downtown Baraboo, bridge approaches, muddy banks, and wood or strainers that matter more as the river rises.",
@@ -3313,11 +3436,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/baraboo-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05405000 Baraboo River Near Baraboo",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05405000 Baraboo River Near Baraboo"] },
       {
         "label": "American Whitewater Baraboo gauge detail",
         "url": "https://www.americanwhitewater.org/content/Gauge2/detail/id/2234/",
@@ -3375,15 +3494,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical. The lower Baraboo is drought resistant compared with shallow riffly reaches, but rain can quickly make strainers and muddy banks more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "No rapids are expected on this reach, but steady current, strainers, muddy banks, and possible logjams mean it still needs alert river handling and conservative high-water judgment.",
@@ -3433,11 +3544,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/baraboo-river/glenville-landing",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05405000 Baraboo River Near Baraboo",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05405000 Baraboo River Near Baraboo"] },
       {
         "label": "Sauk County Paddle the Baraboo River",
         "url": "https://www.co.sauk.wi.us/landconservation/paddle-baraboo-river",
@@ -3504,14 +3611,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. This is more sensitive to low water than to a narrow sweet spot.",
       "difficulty": "easy",
       "difficultyNotes": "Generally mellow current, but distance, muddy shallows, small riffles, strainers, and long flat stretches still matter if you launch too low or too high.",
@@ -3620,14 +3720,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. This is another easy river where low water matters more than finding a perfect number.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly mellow current, but 11.5 miles plus deadfall and muddy bridge landings still make the day feel bigger than the label suggests.",
@@ -3719,15 +3812,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Verona gauge is above its shallow fall lows. Summer average water is a good fit, while rain-driven highs can make the current pushy and reduce clarity.",
       "difficulty": "easy",
       "difficultyNotes": "No rapids and only moderate current at normal levels. The main concerns are low-water scraping, strainers after storms, turbid water, and a few less-scenic open banks before the wooded final mile.",
@@ -3804,16 +3889,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Sugar River near Verona gauge as a low-water floor. Miles Paddled recommends at least 60 cfs; below that, expect shallow, frustrating water and more dragging.",
     "latitude": 42.77021,
     "longitude": -89.47913,
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3839,15 +3915,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Verona gauge is above the route-source floor. Summer low water is common, and post-rain highs can make strainers and muddy landings less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly mellow current over nine miles. The app keeps a caution profile for low water, strainers, private banks, warm-weather traffic, and the Albany dam corridor below the take-out.",
@@ -3919,16 +3987,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Badfish Creek near Cooksville gauge. Treat 51 to 150 cfs as the best broad-audience window, 151 to 200 cfs as normal-to-high but still reasonable, 201 to 300 cfs as pushy and experienced-only, and 301+ cfs as not recommended for a casual trip.",
     "latitude": 42.8532553,
     "longitude": -89.2566016,
-    "gaugeSource": {
-      "id": "usgs-05430150",
-      "provider": "usgs",
-      "siteId": "05430150",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Badfish Creek Near Cooksville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05430150/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05430150/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3954,17 +4013,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The creek often has enough water outside spring because wastewater effluent stabilizes baseflow. Warm-weather paddles are most common, but fresh storms can turn the same narrow bends and strainers into a much pushier trip.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I moving water with many tight turns, riffles, low branches, and occasional deadfall. It is not a lazy beginner float; paddlers need confident maneuvering and should be ready to portage fresh wood.",
@@ -4047,16 +4096,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 43.45456,
     "longitude": -88.84298,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05425912",
-      "provider": "usgs",
-      "siteId": "05425912",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Beaverdam River at Beaver Dam, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05425912/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05425912/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -4221,11 +4261,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6
-      ],
+      "seasonMonths": monthsInRange(4, 6),
       "seasonNotes": "Best in spring when flows are up and vegetation is down. By midsummer this reach often slides back toward scrapey, grassy conditions.",
       "difficulty": "moderate",
       "difficultyNotes": "Short but not casual. Tight bends, wood, and roadside access friction matter almost as much as the gauge.",
@@ -4314,15 +4350,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work because this lower marsh reach stays floatable even when shallow. Higher water can make the floodplain woods more interesting, but it also hides banks, expands marsh current, and can flood Burnt Village Park.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly slow flatwater with no rapids. The main issues are a possible hop-over logjam just below Princes Point, slow open marsh miles, motorboat traffic, private-bank no-trespassing areas, and flooded access when levels rise.",
@@ -4423,15 +4451,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall often provide cleaner, cooler flow. Summer can still work after rain, but the lower Pecatonica is muddy by nature and becomes pushier, browner, and less pleasant as the Darlington gauge climbs.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly flatwater and easy current, but the 12-plus-mile length, steep muddy banks, occasional strainers, possible partial logjams below town, and cold shoulder-season water make this more committed than a short park float.",
@@ -4530,14 +4550,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the normal window. Rain spikes and flashier summer storms matter more here than shoulder-season cold alone.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly approachable moving water, but shallow riffles, strainers, and fast-changing rain conditions make this more than a lazy float.",
@@ -4669,14 +4682,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the normal recreational window. The Kickapoo is shallow but flashy, so trend and recent rain matter more than the single CFS number.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly approachable riffles and moving water, but the route is long, has strainers and shallow riffles, and becomes more consequential when the narrow valley rises quickly after storms.",
@@ -4801,15 +4807,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall works when Cedarburg is clearly above the shallow bands. Higher water brings pushier current and less forgiving shoreline strainers through the downtown and prairie sections.",
       "difficulty": "moderate",
       "difficultyNotes": "Short mileage keeps this approachable, but it is not flatwater. Expect many Class I riffles, one bouncier Class II-in-high-water rapid below Indiana Avenue, fast current, and a few strainer-lined banks that deserve active boat control.",
@@ -4921,15 +4919,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring is the easiest time to find water, but Wisconsin River Trips notes mid-summer to late fall can be the best clarity window when flows stay up. Summer can still work after rain, while low water quickly turns the trip scrapey.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly straightforward current with intermittent riffles and easy Class I drops near Newburg. Low water and high-water speed matter more than the small moving-water features.",
@@ -5053,14 +5043,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. The route is more likely to lose quality from low water and summer weediness than from a narrow official sweet spot.",
       "difficulty": "moderate",
       "difficultyNotes": "The first mile asks for more boat control than the average easy Milwaukee route because of the island split, riffles, and a Class I ledge option. The lower half then slows down and picks up more suburban and motorboat context.",
@@ -5168,14 +5151,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the main window. Summer still works, but this longer lower-river shuttle loses quality quickly when the gauge slips toward scrape range or when fresh rain muddies the river and speeds it up.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly straightforward moving water, but one longer day, intermittent riffles, and an upper ledge-like feature keep it from being a pure flatwater float.",
@@ -5278,16 +5254,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.61092,
     "longitude": -88.59312,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04067958",
-      "provider": "usgs",
-      "siteId": "04067958",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Peshtigo River Near Wabeno, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04067958/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5315,15 +5282,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says this reach is usually best in spring and early summer, with summer and fall trips depending on moderate to heavy rainfall. The downstream Wabeno gauge is an estimate for this upstream forest reach, so use trend, recent rain, and visual checks together.",
       "difficulty": "moderate",
       "difficultyNotes": "Wisconsin Trail Guide rates this as novice whitewater at medium runnable levels, but the route includes Class I-II Camp 12, Coldwater, Preserve, Smiley, and Big Rock rapids, with boulders, strainers, and faster constrictions that require boat control.",
@@ -5389,11 +5348,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/peshtigo-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04067958 monitoring location"] },
       {
         "label": "Chequamegon-Nicolet National Forest",
         "url": "https://www.fs.usda.gov/r09/chequamegon-nicolet",
@@ -5462,15 +5417,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says the route is most likely to have adequate water in spring, early summer, or after sustained rain. Summer and fall runs need same-day gauge trend, local rain, and visual checks because low water exposes boulders and high water upgrades consequences fast.",
       "difficulty": "hard",
       "difficultyNotes": "Wisconsin Trail Guide lists the route as most difficult Class 3 (4), while Miles Paddled calls it Class II-III and names major whitewater. Treat Strong Falls as a mandatory scout/portage unless your group has current local expert knowledge and appropriate whitewater safety.",
@@ -5549,11 +5496,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2831/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04067958 monitoring location"] }
     ]
   },
   {
@@ -5587,16 +5530,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04067958",
-      "provider": "usgs",
-      "siteId": "04067958",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Peshtigo River Near Wabeno, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04067958/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -5610,15 +5544,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says this segment is best from late spring through mid-summer, and after sustained rain from mid-summer through fall. The Peshtigo rises quickly enough that same-day gauge and weather checks matter.",
       "difficulty": "moderate",
       "difficultyNotes": "This is described as novice-friendly when levels are adequate, but it still includes Class I-II Skinners Elbow, Class II Wilson Rapids, pushier current at higher levels, and strainer/deadfall consequences in wooded bends.",
@@ -5678,11 +5604,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://dnr.wisconsin.gov/topic/StateForests/govearl/recreation/water",
         "provider": "local"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04067958 monitoring location"] },
       {
         "label": "Marinette County Goodman Park",
         "url": "https://www.marinettecounty.com/parks/camping/goodman-park/",
@@ -5707,16 +5629,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.41351,
     "longitude": -88.34615,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04067958",
-      "provider": "usgs",
-      "siteId": "04067958",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Peshtigo River Near Wabeno, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04067958/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -5746,15 +5659,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-fed windows are the main targets. Wisconsin Trail Guide warns that varying water levels dramatically change the rapids, and DNR frames this section as skilled-paddler whitewater.",
       "difficulty": "hard",
       "difficultyNotes": "Expect nearly five miles of continuous class II-IV whitewater, including First Drop, Third Drop, Five Foot Falls, Horserace, and S-Curve. Scout rapids, paddle with whitewater rescue judgment, or use a local guided rafting outfitter.",
@@ -5819,11 +5724,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2305/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04067958 monitoring location"] }
     ]
   },
   {
@@ -5852,16 +5753,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5875,14 +5767,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the main paddling season. The upper Brule is more spring-fed and stable than many rivers, but DNR warns lower/northern sections can rise quickly after rain and snowmelt.",
       "difficulty": "moderate",
       "difficultyNotes": "Wisconsin DNR calls Stone’s Bridge to Winneboujou an easygoing upper-river trip that nearly anyone can handle, while Wisconsin Trail Guide still lists class I-II features and tells paddlers to scout rapids and know their limits.",
@@ -5933,16 +5818,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin DNR Brule River cold-water context",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
+      { ...routeSources["Wisconsin DNR Brule River cold-water context"] },
       {
         "label": "Wisconsin Trail Guide Bois Brule BB1 PDF",
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-boisbrule1.pdf",
@@ -5958,11 +5835,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/show-gauge-info/?reachid=2280",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -5981,16 +5854,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 46.5133,
     "longitude": -91.6022,
     "routeType": "recreational",
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6004,14 +5868,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The spring-fed Brule often holds water into the normal open-water season, but bony riffles appear near the low end and the lower/northern Brule can rise quickly after rain or snowmelt.",
       "difficulty": "moderate",
       "difficultyNotes": "This is the short link below the friendly Stone's-to-Winneboujou run. It is still cold moving water with class I rapids, designated-landing rules, and strainers that matter more as flows rise.",
@@ -6090,21 +5947,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-boisbrule1.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
       {
         "label": "Wisconsin River Trips Bois Brule",
         "url": "https://www.wisconsinrivertrips.com/segments/bois-brule",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6133,16 +5982,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6156,14 +5996,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal paddling season. The Brule is spring-fed and often holds water, but DNR warns lower/northern sections can rise quickly after rain or snowmelt.",
       "difficulty": "moderate",
       "difficultyNotes": "Wisconsin Trail Guide lists this BB2 route as class I, but it is a 10.3-mile cold-water Brule run with named rapids, bony low-water riffles, and high-water strainer consequences.",
@@ -6224,26 +6057,14 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-boisbrule2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin DNR Brule River cold-water context",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
+      { ...routeSources["Wisconsin DNR Brule River cold-water context"] },
       {
         "label": "Wisconsin Trail Guide Bois Brule overview",
         "url": "https://wisconsintrailguide.com/2024/paddle/bois-brule-river.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6258,16 +6079,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 46.61545,
     "longitude": -91.58264,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6281,14 +6093,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the main season. The Bois Brule is spring-fed and often runnable, but rain or snowmelt can make the ledges fast, pushy, and less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "Intermediate whitewater judgment is appropriate. Lenroot Ledges and Mays Ledges can reach Class II-III character, should be scouted as needed, and become more consequential at high flows.",
@@ -6355,16 +6160,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin DNR Brule River cold-water context",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
+      { ...routeSources["Wisconsin DNR Brule River cold-water context"] },
       {
         "label": "Wisconsin Trail Guide Bois Brule Pine Tree",
         "url": "https://wisconsintrailguide.com/2024/paddle/bois-brule-river-pine-tree.html",
@@ -6385,11 +6182,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2280/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6403,16 +6196,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Bois Brule at Brule gauge as a lower-river screen. Below 125 cfs is not recommended; 200 to 350 cfs is the best novice-friendly band; above 600 cfs novice paddlers should avoid this lower segment.",
     "latitude": 46.67795948,
     "longitude": -91.59535953,
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -6442,14 +6226,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the main paddling season. Wisconsin DNR warns that water levels in the lower northern Bois Brule can fluctuate significantly, and rain or snowmelt can quickly create fast and dangerous conditions.",
       "difficulty": "moderate",
       "difficultyNotes": "Wisconsin Trail Guide lists this as a novice route with Class I features, but the lower Brule still requires moving-water judgment, a mandatory lamprey-barrier portage, cold-water awareness, and careful landing discipline near Lake Superior.",
@@ -6494,11 +6271,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
       {
         "label": "Wisconsin DNR Highway 13 Canoe Landing details",
         "url": "https://dnrmaps.wi.gov/LF_ShowDetails/boats.aspx?ID=1661",
@@ -6524,11 +6297,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/pdf/map-bois-brule-full.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6584,15 +6353,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work, but this small urban river changes quickly after rain. Avoid recent storm or combined-sewer-overflow context even when the gauge number looks tempting.",
       "difficulty": "hard",
       "difficultyNotes": "The route includes many class I-II rapids and a scoutable class III-style ledge near the railroad/Wisconsin Avenue corridor. Strainers, walls, shallow rock, urban water quality, and fast post-rain rises make this a skilled-paddler route.",
@@ -6734,15 +6495,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is the main season. Cold water and fast post-rain changes matter more here than on the average easy float.",
       "difficulty": "hard",
       "difficultyNotes": "Continuous swiftwater, shallow class II features, anglers, and the steep state-park carry keep this well above a casual beginner run.",
@@ -6853,16 +6606,7 @@ export const wisconsinRoutes: River[] = [
     },
     "latitude": 43.1962605,
     "longitude": -90.4357156,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -6876,14 +6620,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. The Lower Wisconsin can change after upstream rain or dam operation changes even when the local forecast looks quiet.",
       "difficulty": "easy",
       "difficultyNotes": "Easy current in normal summer water, but broad channels, sandbar drop-offs, wind, powerboats, and deceptively strong current at high water still deserve respect.",
@@ -6916,26 +6653,14 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin Riverway LWSR3",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river-3.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin river safety",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin river safety"] },
       {
         "label": "Wisconsin DNR Lower Wisconsin camping rules",
         "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/camping",
@@ -6968,16 +6693,7 @@ export const wisconsinRoutes: River[] = [
     },
     "latitude": 43.20100666,
     "longitude": -90.57145464,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -6991,14 +6707,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. Low to moderate summer flows are best for sandbars; high water reduces camping options and raises current hazards.",
       "difficulty": "easy",
       "difficultyNotes": "Easy in normal water, but this is still a big sandy river with changing channels, surprise drop-offs, wind exposure, and faster current around islands.",
@@ -7037,26 +6746,14 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin Riverway LWSR3",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river-3.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin river safety",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin river safety"] },
       {
         "label": "Wisconsin DNR Lower Wisconsin camping rules",
         "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/camping",
@@ -7076,16 +6773,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Low water can make side channels and sandbar approaches shallow; high water covers sandbars and increases main-channel consequences.","The Lower Wisconsin can rise quickly after upstream rain or dam operations; check trend, weather, and daylight before committing.","Use the named public landings and do not camp on private sandbars or banks without current permission."],"reviewStatus":"reviewed"},
     "latitude": 43.20903,
     "longitude": -90.30424,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7099,14 +6787,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. Low to moderate flows are best for sandbars, while upstream rain or dam operation changes can create unexpected rises even when local weather is quiet.",
       "difficulty": "easy",
       "difficultyNotes": "Easy in normal summer water, but this is a broad sandy river with fast main-channel current, changing islands, strainers in narrow side channels, wind exposure, and surprise drop-offs along sandbars.",
@@ -7160,16 +6841,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-lwsr2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7207,14 +6880,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the main window. Summer low water makes sandbars bigger but can create shallow channels; high water reduces beaches and increases current.",
       "difficulty": "easy",
       "difficultyNotes": "Generally easy big-river paddling, but broad channels, wind, sandbar drop-offs, and choosing the correct island channel make it more involved than a small park float.",
@@ -7317,15 +6983,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work. Recent rain can make the river dirty and pushy, and floodplain wood can change the route faster than the gauge alone implies.",
       "difficulty": "moderate",
       "difficultyNotes": "Not technical whitewater, but deep muddy water, strainers, logjams, and difficult portage banks make it more serious than its short mileage suggests.",
@@ -7387,16 +7045,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Use the Muscoda trend with weather and upstream-rain awareness; the river can rise while local conditions look calm.","Low flow exposes shallow side channels and high flow covers sandbars, increases current, and reduces easy exits.","Stay with named Lower Wisconsin public landings and do not treat islands or sandbars as legal camping by default."],"reviewStatus":"reviewed"},
     "latitude": 43.2566,
     "longitude": -89.742,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7410,14 +7059,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. This upper riverway reach is especially popular in summer when sandbars are exposed.",
       "difficulty": "easy",
       "difficultyNotes": "Flatwater and beginner-friendly in normal summer water, but sandbar drop-offs, hidden current, strainers in narrow side channels, wind, and crowded weekends still matter.",
@@ -7455,26 +7097,14 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR1",
         "url": "https://wisconsintrailguide.com/2024/paddle/wisconsin-river-lower-sauk-prairie.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin river safety",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin river safety"] },
       {
         "label": "Sauk Canoe Access",
         "url": "https://paddling.com/paddle/locations/sauk-canoe-access",
@@ -7494,16 +7124,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Changing sandbars, islands, and side channels make low water a navigation and grounding problem rather than a simple score change.","Watch upstream weather and rapid rises; broad water, wind, and hidden current can overwhelm a calm-looking reach.","Use the named Arena and Spring Green public accesses and maintain a conservative take-out plan."],"reviewStatus":"reviewed"},
     "latitude": 43.1867782,
     "longitude": -89.9016376,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7517,14 +7138,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. Summer weekends can be busy around Arena and Spring Green, while shoulder-season cold water raises consequence.",
       "difficulty": "easy",
       "difficultyNotes": "Easy flatwater in normal conditions, but the river is broad and deceptively powerful around sandbar edges and island channels.",
@@ -7551,11 +7165,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR1",
         "url": "https://wisconsintrailguide.com/2024/paddle/wisconsin-river-lower-sauk-prairie.html",
@@ -7566,11 +7176,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.travelwisconsin.com/canoeing-kayaking-sup/pecks-landing-365711",
         "provider": "local"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7584,16 +7190,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Muscoda gauge for the Lower Wisconsin level ladder. Treat 4,000 to 10,000 cfs as the normal sandbar-friendly window, below about 2,500 cfs as too shallow for an app recommendation, 17,000 cfs and up as high-water day-trip only, and above 20,000 cfs as not recommended.",
     "latitude": 43.1462917,
     "longitude": -90.0602028,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7621,14 +7218,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. For a 22-mile day or overnight, check upstream rain and potential overnight surges before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is flat and beginner-friendly, but 22 miles, fatigue, weather exposure, and overnight logistics make this a bigger commitment than the shorter Lower Wisconsin day routes.",
@@ -7661,11 +7251,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin overview",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river.html",
@@ -7676,11 +7262,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.travelwisconsin.com/canoeing-kayaking-sup/pecks-landing-365711",
         "provider": "local"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7695,16 +7277,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Low flow can make the main route shallow and high flow covers sandbars while increasing current and wind exposure.","Check upstream rain, river trend, and daylight before the long Muscoda-to-Woodman commitment.","Use only the named public landings and do not assume legal overnight use on islands, sandbars, or private banks."],"reviewStatus":"reviewed"},
     "latitude": 43.198,
     "longitude": -90.44576,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7718,14 +7291,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal season. For overnight plans, check upstream rain and possible river surges even when local weather looks quiet.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is flatwater, but 24.5 miles, broad-water wind, side-channel choices, fatigue, and overnight logistics make it more committed than a short Lower Wisconsin day trip.",
@@ -7780,16 +7346,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-lwsr3.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7804,16 +7362,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["This 23-mile route has fewer bailout options; confirm water trend, weather, and daylight before launch.","Low water limits channel depth while high water reduces sandbars and increases current, wind, and strainer consequences.","Use the named Boscobel and Bridgeport landings and confirm any overnight plan with current Lower Wisconsin rules."],"reviewStatus":"reviewed"},
     "latitude": 43.1492722,
     "longitude": -90.715253,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7827,14 +7376,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. The lower river is quieter, but the full-day distance makes wind, heat, storms, and overnight water rises more important.",
       "difficulty": "moderate",
       "difficultyNotes": "Flatwater, but 23 miles, fewer bailout options, broad-water exposure, and overnight-style planning make this more committed than an easy short day trip.",
@@ -7861,21 +7403,13 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR4",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river-4.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
       {
         "label": "Bridgeport Landing North reference",
         "url": "https://paddling.com/paddle/locations/bridgeport-landing-north",
@@ -7907,16 +7441,7 @@ export const wisconsinRoutes: River[] = [
     },
     "latitude": 43.03505,
     "longitude": -90.96091,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3001,
@@ -7930,14 +7455,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal window. Check upstream rain and dam-driven changes because the lower river can rise even when local weather is quiet. Wind and Mississippi River boat traffic matter more here than on upstream sandbar segments.",
       "difficulty": "moderate",
       "difficultyNotes": "The Wisconsin River miles are flatwater, but this route finishes across the Wisconsin/Mississippi confluence and toward a Mississippi River beach landing. Broad water, wind, recreational boats, wakes, and confluence navigation make it more committed than the easy current suggests.",
@@ -8001,11 +7519,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://grantcounty.org/tourism/outdoor-activities/fishing/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -8043,14 +7557,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the main window. Early starts and lower-traffic weekdays improve the route because motorboat and jet-ski wakes are a key hazard.",
       "difficulty": "moderate",
       "difficultyNotes": "Back-channel choices, motorboat wakes, sandstone-wall rebound waves, wind, and hidden drop-offs make this a more attentive route than a short distance alone suggests.",
@@ -8152,15 +7659,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This spring-fed reach is more dependable than many small Wisconsin streams, but low water exposes ledges and post-storm wood can turn an otherwise friendly route into a portage day.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly riffles and modest ledges, but the route has fast current, logjam exposure, a former dam area, and a bridge take-out that should be checked before launching.",
@@ -8237,16 +7736,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 43.91421,
     "longitude": -91.07612,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05383075",
-      "provider": "usgs",
-      "siteId": "05383075",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "La Crosse River Near La Crosse, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05383075/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05383075/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8276,15 +7766,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The spring-fed La Crosse usually carries water, but post-rain rises make the class II ledge and strainers less forgiving. Late summer still works when the gauge is near the published target.",
       "difficulty": "moderate",
       "difficultyNotes": "Only 4.2 miles, but the below-dam launch, fast riffles, class II ledge, and campground take-out discipline make it more consequential than an easy float.",
@@ -8395,15 +7877,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Trempealeau gauge is a conservative planning proxy rather than an exact Whitehall gauge. Check recent rain, gauge trend, and local wood reports before treating a score as launch-ready.",
       "difficulty": "easy",
       "difficultyNotes": "Flatwater by gradient, but beginners should not ignore the strainers, shallow sand, and portage potential. The route is easiest when the gauge is clearly above the published minimum and not rising fast.",
@@ -8471,16 +7945,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["strainers","fast_rise","cold_water","urban_water_quality","private_banks"],"safetyNotes":["Fast bends and strainers require active boat control; verify current wood because older reports may not reflect present conditions.","Higher water can make the otherwise easy current pushy, especially around bridges and covered sandbars.","Use the named Veterans and Holiday Heights accesses, keep the campground/park logistics current, and plan for cold shoulder-season water."],"reviewStatus":"reviewed"},
     "latitude": 43.891232,
     "longitude": -91.116408,
-    "gaugeSource": {
-      "id": "usgs-05383075",
-      "provider": "usgs",
-      "siteId": "05383075",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "La Crosse River Near La Crosse, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05383075/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05383075/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 301,
@@ -8494,15 +7959,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical. The route is deep enough that low water is usually less important than avoiding pushy post-rain current, covered sandbars, and fast strainers.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly easy moving water with minor riffles and Class I current around I-90, but fast bends, strainers, and higher water can make the route more consequential than a flatwater float.",
@@ -8600,16 +8057,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","strainers","cold_water","private_banks"],"safetyNotes":["Very low water can require walking and exposes shallow obstacles; high water covers sandbars and increases current.","Watch for strainers and changing banks after storms, and do not assume a prior clearance report remains current.","Use the named Melrose and North Bend landings and treat broad river weather, wind, and cold water seriously."],"reviewStatus":"reviewed"},
     "latitude": 44.10863794,
     "longitude": -90.99645709,
-    "gaugeSource": {
-      "id": "usgs-053813595",
-      "provider": "usgs",
-      "siteId": "053813595",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-053813595/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -8623,14 +8071,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal window. Low to moderate water exposes the best sandbars and camping beaches, while higher water covers the beaches, speeds the current, and reduces the route character.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly beginner-friendly flatwater and easy current with no major rapids. The 10-mile length, headwind exposure, shallow late-route bars, shoreline strainers, powerboats in shallow water, and heavy weekend traffic still require planning.",
@@ -8737,15 +8178,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the normal paddling season. The county tourism page says most of this stretch remains deep enough even in dry years, but low water exposes the boulder gardens and high water makes wood and riffles more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "Easy to moderate moving water with frequent riffles and some Class I current. Fallen trees, rocks, boulder gardens, and pushier high-water current make this better for paddlers with some boat control than for first-time floaters.",
@@ -8863,14 +8296,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Wisconsin Trail Guide says this reach is usually navigable through spring, summer, and fall, but it can become scrappy during periods with little rainfall. Cold water and remote access raise the planning bar outside warm weather.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly novice-friendly moving water for prepared paddlers, but the 16-mile length, isolation, low road access, boulder gardens, class I-II rapids, and fast take-out current make this more than a casual beginner float.",
@@ -8959,16 +8385,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.49576,
     "longitude": -87.98712,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04066500",
-      "provider": "usgs",
-      "siteId": "04066500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pike River at Amberg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04066500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04066500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -9090,16 +8507,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.47494,
     "longitude": -87.87593,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04066500",
-      "provider": "usgs",
-      "siteId": "04066500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pike River at Amberg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04066500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04066500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -9216,16 +8624,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.7663,
     "longitude": -88.60577,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04063700",
-      "provider": "usgs",
-      "siteId": "04063700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Popple River Near Fence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04063700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -9322,11 +8721,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-popple1.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04063700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04063700 monitoring location"] }
     ]
   },
   {
@@ -9357,16 +8752,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04063700",
-      "provider": "usgs",
-      "siteId": "04063700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Popple River Near Fence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04063700/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -9445,11 +8831,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/pdf/guide-popple2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04063700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04063700 monitoring location"] },
       {
         "label": "USGS 04063700 water-year site metadata",
         "url": "https://waterdata.usgs.gov/nwis/wys_rpt/?site_no=04063700",
@@ -9590,11 +8972,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-popple2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04063700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04063700 monitoring location"] }
     ]
   },
   {
@@ -9624,16 +9002,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.75,
@@ -9643,14 +9012,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Wisconsin Trail Guide says this Pine segment is usually navigable in spring, summer, and fall, with flow controlled by Pine Dam two miles upstream of the County N wayside landing. Recheck the live gauge and powerplant-release context before driving north.",
       "difficulty": "easy",
       "difficultyNotes": "This is mostly flatwater and riffles with one easy Class I pitch, but it is still a remote Wild River corridor with cold water, wooded banks, and shallow-drag risk below the suggested minimum.",
@@ -9716,11 +9078,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-pine.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04064500 monitoring location"] },
       {
         "label": "USGS 04064500 legacy current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=04064500",
@@ -9764,16 +9122,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.3,
@@ -9837,16 +9186,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2308/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
-        "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 04064500 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Pine-Popple Wild Rivers water recreation"] },
       {
         "label": "Miles Paddled Pine River V",
         "url": "https://milespaddled.com/pine-river-v-florence-county/",
@@ -9887,16 +9228,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2,
@@ -9965,16 +9297,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.fs.usda.gov/r09/chequamegon-nicolet/recreation/chipmunk-rapids-recreation-area",
         "provider": "local"
       },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
-        "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 04064500 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Pine-Popple Wild Rivers water recreation"] }
     ]
   },
   {
@@ -10006,16 +9330,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2,
@@ -10084,16 +9399,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.fs.usda.gov/r09/chequamegon-nicolet/recreation/chipmunk-rapids-recreation-area",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
-        "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Wisconsin DNR Pine-Popple Wild Rivers water recreation"] },
+      { ...routeSources["USGS 04064500 monitoring location"] },
       {
         "label": "Miles Paddled Pine River II",
         "url": "https://milespaddled.com/pine-river-ii-florence-county/",
@@ -10149,14 +9456,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The reach is influenced by Little Quinnesec Falls Dam releases, so same-day gauge and release checks matter more than season alone. Warm-weather commercial rafting and experienced private boating are common when dam releases put the Niagara gauge in range.",
       "difficulty": "hard",
       "difficultyNotes": "Wisconsin Trail Guide rates Missicot Falls as Class IV and repeatedly limits higher ranges to advanced or expert paddlers. Powerful holes at Terminal Surfer, 2 Sisters, Volkswagen Rock, and 4th Pier can punish mistakes even when the run is short.",
@@ -10261,16 +9561,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05362000",
-      "provider": "usgs",
-      "siteId": "05362000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jump River at Sheldon, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05362000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -10284,15 +9575,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are most reliable. The Jump can be frustratingly shallow because it is wide and rocky, but the lower river also rises quickly after rain; recheck the Sheldon gauge before driving.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I riffles and boulder gardens, with occasional Class II-style push at high water. This is not a technical whitewater run, but low-water scraping, cold water, and faster race-level flows make boat control and scouting judgment useful.",
@@ -10357,11 +9640,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/jump-river/sheldon",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05362000 Jump River at Sheldon",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05362000 Jump River at Sheldon"] }
     ]
   },
   {
@@ -10380,16 +9659,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.3787,
     "longitude": -90.5338,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05362000",
-      "provider": "usgs",
-      "siteId": "05362000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jump River at Sheldon, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05362000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10418,15 +9688,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are the most reliable. The route can be too bony at summer lows even while the lower Jump remains paddleable, and the Little Falls finish changes character quickly as water rises.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates this reach Class I-II and describes mostly flatwater with generally mild boulder-bed rapids. The app keeps a caution profile because the route ends at Little Falls, where scouting and take-out discipline matter.",
@@ -10490,11 +9752,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/10832/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05362000 Jump River at Sheldon",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05362000 Jump River at Sheldon"] },
       {
         "label": "Price County Big Falls County Campground and Park",
         "url": "https://www.co.price.wi.us/Facilities/Facility/Details/Big-Falls-County-Campground-Park-3",
@@ -10518,16 +9776,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.400001525879,
     "longitude": -90.602996826172,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05362000",
-      "provider": "usgs",
-      "siteId": "05362000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jump River at Sheldon, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05362000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -10557,15 +9806,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are most common. Big Falls can be too shallow to be worth the drive at summer lows, then quickly becomes pushy and sticky as the Sheldon gauge rises through the AW band.",
       "difficulty": "hard",
       "difficultyNotes": "American Whitewater rates the route II-III(IV), with Little Falls as Class II+ and Big Falls as Class III+ / Class III-IV technical action. This should be shown as an advanced whitewater route, not as a short family float.",
@@ -10638,11 +9879,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2296/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05362000 Jump River at Sheldon",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05362000 Jump River at Sheldon"] },
       {
         "label": "Price County Big Falls County Campground and Park",
         "url": "https://www.co.price.wi.us/Facilities/Facility/Details/Big-Falls-County-Campground-Park-3",
@@ -10701,15 +9938,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin River Trips says the river rarely gets below 400 cfs, with 401-600 cfs typical for fall and 601-800 cfs a common but pushier summer depth. Spring and storm runoff can quickly move this reach into high-water strainer territory.",
       "difficulty": "moderate",
       "difficultyNotes": "The rapids are mostly easy Class I riffles, but the current is deceptively fast and downed trees create frequent strainers. High water raises the consequence of missed lines around islands, side channels, and wooded banks.",
@@ -10838,15 +10067,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This is a rain-window river. Wisconsin River Trips repeatedly describes the Big Eau Pleine as a Goldilocks stream that rises and drains quickly; spring and the day or two after rain are the most likely runnable windows.",
       "difficulty": "moderate",
       "difficultyNotes": "Frequent Class I rapids, boulder gardens, and several Class II or Class II+ rapids make this an intermediate moving-water route. At higher water, the rapids get pushy quickly and should be treated as a whitewater decision rather than a casual float.",
@@ -10946,16 +10167,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Turtle Creek at Carvers Rock Road gauge. Treat about 101 to 250 cfs as the best broad window, 0 to 100 cfs as low but often paddleable, 251 to 350 cfs as high but navigable, and 501+ cfs as too high for enjoyable paddling.",
     "latitude": 42.6113321,
     "longitude": -88.7804249,
-    "gaugeSource": {
-      "id": "usgs-05431486",
-      "provider": "usgs",
-      "siteId": "05431486",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05431486/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10982,15 +10194,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Wisconsin DNR notes drought years can make Turtle Creek shallow and challenging, while Wisconsin River Trips says higher water starts to submerge the creek character and reduce clarity.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly easy moving water with one manageable Class I riffle below South Carvers Rock Road. Low water can increase weed congestion, and paddlers should use the named access points rather than crossing adjacent private land.",
@@ -11079,16 +10283,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.76812,
     "longitude": -90.76075,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05360500",
-      "provider": "usgs",
-      "siteId": "05360500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Flambeau River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05360500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05360500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11112,15 +10307,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "derived",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says this North Fork corridor is generally good in spring, summer, and fall, but several rapids become scrappy at low flows. Less experienced paddlers should avoid winter melt-off, early spring surges, and sustained heavy-rain periods.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates Babbs Island / County W to Hervas as Class I-II, and Wisconsin Trail Guide adds Porcupine Rapids, Wannigan Rapids, and Flambeau Falls context. It is approachable whitewater for prepared moving-water paddlers, not a casual flatwater float.",
@@ -11230,16 +10417,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.64051,
     "longitude": -90.83491,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05360500",
-      "provider": "usgs",
-      "siteId": "05360500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Flambeau River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05360500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05360500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11265,15 +10443,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The North Fork is generally paddleable through spring, summer, and fall, but this short whitewater section is more level-sensitive than the flatwater reaches. Low water makes boulder gardens scrapey, while high or rising water increases push and hydraulic consequence.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the reach Class II. Wisconsin Trail Guide describes Cedar Rapids and Beaver Dam Rapids as the key hazards, with Beaver Dam becoming Class II-III in high flows and worth scouting or portaging for less experienced paddlers.",
@@ -11365,16 +10535,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Badfish Creek near Cooksville. WRT treats 51 to 100 cfs as very good, 101 to 150 cfs as OK, 201 to 300 cfs as very high and experienced-only, and 301+ cfs as not enjoyable.",
     "latitude": 42.89336,
     "longitude": -89.29837,
-    "gaugeSource": {
-      "id": "usgs-05430150",
-      "provider": "usgs",
-      "siteId": "05430150",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Badfish Creek Near Cooksville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05430150/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05430150/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11405,17 +10566,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The creek often remains runnable outside spring because of effluent-stabilized baseflow. Summer weeds and post-storm wood can still be the deciding factors, and higher water makes the channelized bends and strainers less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly swift Class I moving water. The route is not technical whitewater, but the current, narrow bends, bridge access, occasional logjams, and wastewater-quality context make it better for paddlers with confident boat control.",
@@ -11536,15 +10687,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-supported warm-season windows are best. The upper river gets scrape-heavy below the published minimum and can rise quickly after storms in the narrow Driftless valley.",
       "difficulty": "moderate",
       "difficultyNotes": "Miles Paddled rates the route intermediate with Class I, and WRT notes minor rapids, occasional snags, weedy bridge accesses, and one Class II set in the broader Wilton-to-Ontario family.",
@@ -11658,16 +10801,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Turtle Creek at Carvers Rock Road gauge. Wisconsin River Trips treats 81 to 150 cfs as a good clear-water level, 151 to 250 cfs as still usable, and 351+ cfs as high for an enjoyable paddle; low late-season readings can bring weed congestion.",
     "latitude": 42.6829232,
     "longitude": -88.6877302,
-    "gaugeSource": {
-      "id": "usgs-05431486",
-      "provider": "usgs",
-      "siteId": "05431486",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05431486/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 81,
@@ -11681,15 +10815,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical, with the best clarity at lower water. Late summer and fall can still work, but weed growth can constrict the route when the gauge is low.",
       "difficulty": "easy",
       "difficultyNotes": "The route has gentle current and no reported logjams in the route report, but it is an open marshy creek with wind exposure, cold spring water, weeds, and a muddy 280-foot take-out carry.",
@@ -11808,16 +10934,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Turtle Creek at Carvers Rock Road near Clinton. WRT treats 81 to 200 cfs as the useful/enjoyable range, 80 cfs and below as bumpy/low, 201 to 300 cfs as high but runnable with strainer caution, and 401+ cfs as maybe too high.",
     "latitude": 42.5507585,
     "longitude": -88.9925722,
-    "gaugeSource": {
-      "id": "usgs-05431486",
-      "provider": "usgs",
-      "siteId": "05431486",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05431486/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 81,
@@ -11831,15 +10948,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical. Low summer water can make riffles bumpy, while post-rain water can make bends and strainers much less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "The route is mostly easy current with many light riffles, but the hidden greenway take-out, short boat drag, private-feeling edges, and strainer exposure require attention.",
@@ -11974,15 +11083,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The route is spring-fed and can hold clear water, but the source explicitly warns Chaffee Creek is a small neighboring proxy rather than a direct White River gauge. Scout after rain, and favor sunny lower-water days for clarity.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly gentle current with light riffles, a Class I+ Hwy 22 rapid, three downed-tree duck/portage spots from the route report, and one easy low-bridge portage.",
@@ -12237,15 +11338,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best bets for clear, padded flow. Summer can be shallow, while heavy rain makes the small river faster, murkier, and more hazardous around bends, bridge corners, and logjams.",
       "difficulty": "moderate",
       "difficultyNotes": "Normal levels are mostly Class I riffles and light boulder gardens, but the route is not a simple float because the middle reach has several logjams and the river is cold, narrow, and quick.",
@@ -12303,16 +11396,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/prairie-river/dudley",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05394500 Prairie River Near Merrill",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Merrill canoeing and kayaking",
-        "url": "https://ci.merrill.wi.us/canoeing",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05394500 Prairie River Near Merrill"] },
+      { ...routeSources["City of Merrill canoeing and kayaking"] }
     ]
   },
   {
@@ -12364,15 +11449,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This lower Kickapoo reach is drought-resistant, but rising or high water makes the fast current and deadfall more consequential. Check Steuben stage, trend, recent rain, and take-out visibility before launching.",
       "difficulty": "easy",
       "difficultyNotes": "No rapids are reported, but WRT describes surprisingly fast current, deep/turbid water, and many strainers that require alert paddling.",
@@ -12505,15 +11582,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall works when the New Lisbon gauge is above the low floor. After storms, inspect the Mauston dam tailwater and the 19th Avenue bridge because fresh wood and pushy current can change the easy character quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is short and mostly gentle, but the dam-adjacent launch, immediate riffles, wooded bends, mosquitoes, private banks, and possible post-storm wood make it a cautious intermediate day rather than a casual beginner float.",
@@ -12662,14 +11731,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall can work when the Wheeler gauge is near or above the observed route-day floor. Avoid high-water wood because this route has numerous strainers and only limited bridge bailouts.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is mostly steady riffles with no real rapids, but WRT reports more than 20 obstacles, two portages at the reference level, poison ivy at the put-in, and long sections without road access.",
@@ -13698,15 +12760,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This urban Pine reach is generally floatable at normal summer levels, but it is most pleasant at modest flow. Avoid recent-flood or fast-rising conditions because the channel has wood, bridge, and urban-bank hazards.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly a short learning-friendly urban river trail, but the Pine still has riffles, wood, muddy banks, bridge corridors, and high-water speed that can surprise beginners.",
@@ -13879,15 +12933,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-supported windows are best. The Kelly gauge is far downstream of this headwater East Branch reach, so same-day visual checks at Wayside Park, County B, Bluebell Road, and County I matter after localized rain or dry weather.",
       "difficulty": "easy",
       "difficultyNotes": "WRT calls this stretch beginner-safe at normal levels, but paddlers still need to handle shallow wading, alder gauntlets, low bridge/wood portages, and a narrow trout-stream channel.",
@@ -14043,15 +13089,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This upper-branch route is sensitive to local rain and dry spells. The Kelly gauge is downstream, so confirm actual depth and clarity at County I, Highway H, Spring Road, or Highway 64 before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "Usually easy-to-moderate trout-stream paddling, but this route has required logjam/wading portages, Class I boulder gardens, and high-water spots that can become Class II.",
@@ -14372,15 +13410,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Low-water paddles can still work because the lower river is dredged and walled, but the North Avenue riffles, storm runoff, sewage-bypass context, wind, and boat wake drive the go/no-go call.",
       "difficulty": "moderate",
       "difficultyNotes": "The downtown section is short and accessible, but it is not a passive beginner float. Expect Class I-II riffle context near North Avenue, bridge traffic, hard seawalls, limited bailouts, and busy motorboat water near Bruce Street.",
@@ -14541,15 +13571,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Summer low water can still be navigable with careful line choice, but recent rain can make this urban reach murkier, faster, and less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "WRT describes only a few minor riffles and no logjams, and Forward Outdoor treats the section as easy with no rapids. The route still has dam-adjacent launch context, urban water quality, private banks, and high-water strainers to respect.",
@@ -14700,16 +13722,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(4, 11),
       "seasonNotes": "Spring, fall, and cool stable periods are best. Summer works after modest rain, but the lower Pecatonica is naturally muddy and becomes less attractive as the Darlington proxy climbs.",
       "difficulty": "easy",
       "difficultyNotes": "WRT reports no rapids, fences, or logjams on this leg and generally slow current. The practical difficulty comes from muddy lower-river banks, a rural shuttle, cold water, and high-water strainer risk.",
@@ -14985,15 +13998,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and rain-supported windows are the safest bets. Low water makes the boulder gardens scrapier; higher water increases push into wood, low bridges, and the Jordan Pond/dam approach.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly moderate moving water for paddlers comfortable with narrow current, boulder gardens, possible limbo wood, and a pond finish. Scout Sharonwood / former-dam features and do not continue past Jordan Park without a separate portage plan.",
@@ -15100,17 +14105,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Big Rib River at Rib Falls gauge. Wisconsin River Trips calls 101 to 200 cfs a common average, 201 to 325 cfs above normal but plenty doable, 326 to 500 cfs high but still navigable, and 501+ cfs very high and not recommended for casual paddlers.",
     "latitude": 45.1845475,
     "longitude": -90.0854874,
-    "gaugeSource": {
-      "id": "usgs-05396000",
-      "provider": "usgs",
-      "siteId": "05396000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Rib River at Rib Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05396000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -15124,15 +14119,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "WRT says the reach should still be navigable at very low flows, but 101-325 cfs is the practical target for a less bumpy day. High water makes low trees, snags, and the Highway 64 drag more awkward.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not a major whitewater route, but WRT reports light riffles, a few Class I rapids, possible Class II current, blocked island channels, logjams, and low trees that require active boat control.",
@@ -15207,11 +14194,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/big-rib-river/lemke",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05396000 Big Rib River at Rib Falls",
-        "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05396000 Big Rib River at Rib Falls"] }
     ]
   },
   {
@@ -15356,17 +14339,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Big Rib River at Rib Falls gauge. Wisconsin River Trips calls 201 to 300 cfs a common average and good target range, 101 to 200 cfs doable but bumpy, 401 to 500 cfs pretty high, and 501+ cfs very high and not recommended for casual paddlers.",
     "latitude": 45.090007,
     "longitude": -89.9943084,
-    "gaugeSource": {
-      "id": "usgs-05396000",
-      "provider": "usgs",
-      "siteId": "05396000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Rib River at Rib Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05396000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 201,
@@ -15380,15 +14353,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This segment can work at lower flows than the Rib Dells, but riffles become bumpy below the floor and high water makes low branches, snags, and the bridge take-out more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "WRT describes mostly brisk current, riffles, and light rapids no harder than Class I. Treat it as a moving-water day rather than a lake float, especially near low branches.",
@@ -15468,11 +14433,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.marathoncounty.gov/Home/Components/FacilityDirectory/FacilityDirectory/20/33",
         "provider": "local"
       },
-      {
-        "label": "USGS 05396000 Big Rib River at Rib Falls",
-        "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05396000 Big Rib River at Rib Falls"] }
     ]
   },
   {
@@ -15490,17 +14451,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Big Rib River at Rib Falls gauge. Miles Paddled treated 298 cfs as very good but near the practical minimum for this section, while Wisconsin River Trips calls 201 to 300 cfs a good target and 501+ cfs very high and not recommended for casual paddlers.",
     "latitude": 45.04691,
     "longitude": -89.95474,
-    "gaugeSource": {
-      "id": "usgs-05396000",
-      "provider": "usgs",
-      "siteId": "05396000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Rib River at Rib Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05396000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 298,
@@ -15514,15 +14465,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The route has a narrow broad-audience floor: Miles Paddled found 298 cfs comfortable but close to the minimum. WRT supports 201-300 cfs as the general target but this card keeps the higher Miles floor for fewer scrapes near island narrows.",
       "difficulty": "moderate",
       "difficultyNotes": "The moving water is mostly riffles, but the day is remote enough to require competent boat control, take-out discipline above Rib Falls, and a no-continuation mindset around the falls.",
@@ -15615,11 +14558,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.marathoncounty.gov/Home/Components/FacilityDirectory/FacilityDirectory/46/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05396000 Big Rib River at Rib Falls",
-        "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05396000 Big Rib River at Rib Falls"] }
     ]
   },
   {
@@ -16084,15 +15023,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Miles Paddled says this clear spring-fed route is usually reliable except in drought. Use the AW Tomorrow River proxy only as a conservative low-water screen and confirm local depth at Rural before launching.",
       "difficulty": "easy",
       "difficultyNotes": "This is mostly Class I riffles and boulder gardens, but tight bends, shallow rocks, tuber traffic, private banks, and occasional deadfall make it more involved than a lake paddle.",
@@ -16352,17 +15283,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05370000",
-      "provider": "usgs",
-      "siteId": "05370000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eau Galle River at Spring Valley, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05370000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05370000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05370000/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05370000-stage",
@@ -16473,17 +15394,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05370000",
-      "provider": "usgs",
-      "siteId": "05370000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eau Galle River at Spring Valley, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05370000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05370000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05370000/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05370000-stage",
@@ -16623,15 +15534,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This small ungauged tributary needs enough local runoff to avoid scraping but becomes much less forgiving when high because the dam runout and lower logjam corridor are tight. Treat the Sheboygan gauge as a rough after-the-fact proxy and inspect Sumac Road before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I riffles and small boulder gardens, but the route earns caution because of a dam portage, multiple logjams, private banks, and tight fast-current wood near the lower end.",
@@ -16692,11 +15595,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/04086000/",
         "provider": "usgs"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      }
+      { ...routeSources["Sheboygan River Water Trail"] }
     ]
   },
   {
@@ -16859,14 +15758,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG frames this upper Brule reach as usually paddleable spring through fall, but the narrow marsh and island channels get scratchy when the Highway 2 gauge falls below the suggested minimum.",
       "difficulty": "moderate",
       "difficultyNotes": "The rapids are only Class I, but 14.5 remote miles, marshy routefinding, wooded islands, cold water, and limited exits make this more than a beginner short float.",
@@ -16968,14 +15860,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says this segment is usually navigable spring through fall but can be scrappy during low-rain periods. High water makes La Chapelle and take-out timing more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "Mainly flatwater and easy current, but the route is long, remote, and includes Class I-II La Chapelle Rapids plus several riffles near Highway 2 and McGovern Creek.",
@@ -17082,14 +15967,7 @@ export const wisconsinRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Dam-controlled lower Wisconsin flows can change quickly. Use the Dells gauge with local wind, weather, and landing checks; low water exposes sandbars and high water covers islands and accelerates side channels.",
       "difficulty": "easy",
       "difficultyNotes": "The route is only about 6 miles and usually flatwater, but braided side channels, sandbars, current around islands, wind, and motorboat traffic near Portage require active route choice.",
@@ -17284,21 +16162,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/prairie-river-iii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05394500 Prairie River Near Merrill",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05394500 Prairie River Near Merrill"] },
       {
         "label": "Wisconsin River Trips Prairie River overview",
         "url": "https://www.wisconsinrivertrips.com/segments/prairie-river",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "City of Merrill canoeing and kayaking",
-        "url": "https://ci.merrill.wi.us/canoeing",
-        "provider": "local"
-      },
+      { ...routeSources["City of Merrill canoeing and kayaking"] },
       {
         "label": "Merrill Chamber Paddle Merrill",
         "url": "https://www.merrillchamber.org/2024/04/24/paddle-merrill/",
@@ -17360,15 +16230,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the direct gauge sits in range. Below the floor, expect scraping and shallow walking; above the range, bends, rocks, and wood become pushier.",
       "difficulty": "moderate",
       "difficultyNotes": "Intermediate-friendly Class I current with enough rocks, S-curves, and obstacles to make it more demanding than a flatwater town float.",
@@ -17441,11 +16303,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/prairie-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05394500 Prairie River Near Merrill",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05394500 Prairie River Near Merrill"] },
       {
         "label": "City of Merrill Stange's Park",
         "url": "https://ci.merrill.wi.us/index.asp?DE=6797174A-7381-4A96-A888-29C83928CE5F&SEC=D20C5B20-D05C-4A92-AE43-CCC722477791",
@@ -17456,11 +16314,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.merrillchamber.org/2024/04/24/paddle-merrill/",
         "provider": "local"
       },
-      {
-        "label": "City of Merrill canoeing and kayaking",
-        "url": "https://ci.merrill.wi.us/canoeing",
-        "provider": "local"
-      }
+      { ...routeSources["City of Merrill canoeing and kayaking"] }
     ]
   },
   {
@@ -17514,15 +16368,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. The app uses a minimum-only floor because the route source does not publish a complete ladder; high or rising water should be checked against the Watertown gauge, weather, and Rock River Park closure status.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly easy current, but the length, dam-adjacent start, private banks, wind exposure, and limited official stops keep this out of the short beginner-float category.",
@@ -17623,16 +16469,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough proxy only. WRT says 11 to 20 cfs is a fine paddling depth for Mecan Springs; below that may still be navigable but shallow, and 21+ cfs is high but likely viable.",
     "latitude": 44.0556796,
     "longitude": -89.4703342,
-    "gaugeSource": {
-      "id": "usgs-04073240-discharge",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-discharge/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-stage",
@@ -17655,15 +16492,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The headwaters are spring-fed and unusually stable, but this score still depends on a Chaffee Creek tributary proxy. Inspect the launch, Hwy GG bridge, and 9th Avenue take-out on the same day.",
       "difficulty": "easy",
       "difficultyNotes": "Flatwater on Mecan Springs transitions into a narrow spring creek with light Class I riffles, shallow water, a culvert approach, and downed-tree ducking or zig-zagging.",
@@ -17744,16 +16573,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://dnr.wisconsin.gov/topic/statenaturalareas/MecanSprings",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -17771,16 +16592,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough proxy only. WRT estimates 3.56 to 3.60 ft as good average fall depth, 3.61 to 3.65 ft as higher but navigable, and 3.71+ ft as very high.",
     "latitude": 44.0222228,
     "longitude": -89.4266698,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -17805,15 +16617,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The spring-fed upper Mecan often stays usable when nearby rivers are too low or too high, but WRT says 2 to 3 inches of rain can push it too high. Treat Chaffee as a rough proxy and scout the bridge accesses.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is narrow and fast for the first mile, with low branches and several easy portages or duck-unders possible. Short boats and good boat control make this friendlier.",
@@ -17880,16 +16684,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/cumberland-to-11th-rd",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -17907,16 +16703,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough proxy only. Recent same-route comments called 12.3 to 14.5 cfs / 3.7 ft excellent or good; keep the app conservative and make a visual check at 11th Road.",
     "latitude": 44.00744,
     "longitude": -89.391529,
-    "gaugeSource": {
-      "id": "usgs-04073240-discharge",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-discharge/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-stage",
@@ -17939,15 +16726,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring-fed baseflow makes this more stable than flashy creeks, but the page originally used a Silver Creek gauge WRT called not accurate. This card relies on later same-route Chaffee Creek reports and requires same-day visual checks.",
       "difficulty": "easy",
       "difficultyNotes": "Narrow, twisty spring-creek current with light riffles near the bridges, very clear shallow water, and occasional low trees or slide-overs. Short kayaks handle it better than long boats.",
@@ -18019,16 +16798,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/cumberland-to-11th-rd",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18046,16 +16817,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough Mecan proxy only. WRT treats 3.61 to 3.63 ft as average/good, 3.64 to 3.68 ft as above average, and 3.73+ ft as high/not ideal.",
     "latitude": 43.9886026,
     "longitude": -89.3584275,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -18080,15 +16842,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Mecan is spring-fed and often more stable than flashy southern streams, but this score uses a Chaffee Creek tributary proxy. Pair the score with same-day bridge visibility and do not rely on it after local storms or unusual drought.",
       "difficulty": "easy",
       "difficultyNotes": "Easy current with no major rapids, but WRT notes low branches, low private bridges, and possible short portages around bridge or branch obstructions.",
@@ -18156,16 +16910,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/dakota",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18183,16 +16929,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough Mecan proxy only. WRT treats 3.61 to 3.63 ft as average/good, 3.64 to 3.68 ft as above average, and 3.73+ ft as high/not ideal.",
     "latitude": 43.9521817,
     "longitude": -89.3258795,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -18217,15 +16954,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The spring-fed Mecan often stays runnable when other rivers are too high or low, but the score is still proxy-based. Check both bridges and recent weather before treating a green score as a go.",
       "difficulty": "easy",
       "difficultyNotes": "No rapids were documented for the reviewed route, and WRT describes consistently fast current. Bridge approaches, low branches, and fresh wood are the main practical concerns.",
@@ -18293,16 +17022,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/dixie-ave",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18320,16 +17041,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough Mecan proxy only. WRT treats 3.61 to 3.63 ft as average/good, 3.64 to 3.68 ft as above average, and 3.73+ ft as high/not ideal.",
     "latitude": 43.9161263,
     "longitude": -89.3126352,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -18354,15 +17066,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The gauge is a rough proxy, and the marsh adds wind and navigation exposure that the gauge cannot score. Avoid this route in strong wind, storms, or unclear barrier/dam access conditions.",
       "difficulty": "moderate",
       "difficultyNotes": "Current is generally easy, but the Germania Marsh section adds open-water wind, confusing channels, a low bridge, an electric-fish-barrier take-out/portage decision, and a required dam stop.",
@@ -18441,16 +17145,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/hwy-22",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18469,16 +17165,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Leonards gauge as a corridor check. WRT paddled this upper reach at 170 cfs / 2.08 ft; below that, expect shallow riffles, rocky Class I-II ledges, beaver dams, and possible walking.",
     "latitude": 46.22438,
     "longitude": -91.14934,
-    "gaugeSource": {
-      "id": "usgs-05331833",
-      "provider": "usgs",
-      "siteId": "05331833",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Namekagon River at Leonards, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05331833/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05331833-stage",
@@ -18500,14 +17187,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says May and June are usually best, with July through September relying on extended rainfall. NPS warns dry conditions can make the upper river extremely low or impassable.",
       "difficulty": "moderate",
       "difficultyNotes": "WTG rates the full N1 route easy/Class I, while WRT documents many Class I-II rapids and low-water rock consequences. The app treats it as a guarded whitewater discovery route for competent moving-water paddlers.",
@@ -18633,16 +17313,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Leonards gauge as a same-corridor check. WRT found roughly 50 cfs workable for light craft and 250 cfs normal; this card uses only a conservative 50 cfs minimum floor, not an ideal range.",
     "latitude": 46.0035,
     "longitude": -91.48906,
-    "gaugeSource": {
-      "id": "usgs-05331833",
-      "provider": "usgs",
-      "siteId": "05331833",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Namekagon River at Leonards, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05331833/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05331833-stage",
@@ -18664,14 +17335,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says this segment is usually navigable through the warm-weather season, but low water can expose shallow channels and high water can make the first Hayward miles pushier.",
       "difficulty": "moderate",
       "difficultyNotes": "WTG lists N2 as novice with riffles, but WRT documents fast first miles, Warder Rapids Class I-II, side-channel logjams, and a tricky strainer below Hayward Dam. It is marked whitewater to keep casual users from treating the route as a simple float.",
@@ -18787,16 +17451,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Planning only: the Leonards gauge provides river context, but no verified recreational flow threshold or same-day score is supplied for this trip. A May 25, 2024 outing recorded 155 cfs / 1.99 ft; that observation does not establish a minimum. NPS says the reach is generally floatable, with occasional scraping possible after particularly low rainfall.",
     "latitude": 45.95324,
     "longitude": -91.89136,
-    "gaugeSource": {
-      "id": "usgs-05331833",
-      "provider": "usgs",
-      "siteId": "05331833",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Namekagon River at Leonards, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05331833/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05331833-stage",
@@ -18817,14 +17472,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "NPS says this lower Namekagon reach is generally floatable throughout the season; unusually low rainfall can cause occasional scraping. Islands split the channel, and debris or vegetation can obstruct back channels.",
       "difficulty": "easy",
       "difficultyNotes": "Easy Riverway paddling in normal conditions, with several Class I riffles, remote shoreline, islands, and overhanging trees that require attention.",
@@ -18954,14 +17602,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says the broader Hayward-to-Springbrook N2 segment is normally a warm-weather route, but the app keeps this rapid connector conservative because no full official gauge ladder is published for the exact split.",
       "difficulty": "moderate",
       "difficultyNotes": "Class I-II Chippanazie / Highway 63-area rapids, a tight Stinnett chute, wooded islands, and fast current make this a skill-and-scouting route rather than a casual float.",
@@ -19113,14 +17754,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says N3 is usually navigable through the warm-weather season. The app uses minimum-only scoring because no exact Springbrook-to-Big-Bend high/ideal ladder surfaced.",
       "difficulty": "moderate",
       "difficultyNotes": "WTG rates the broader N3 route easy/Class I, but this short connector includes light rapids, grassy island channels, shallow riffles, and wooded-bank strainers.",
@@ -19252,14 +17886,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "WTG says N5 is usually navigable during the warm-weather season. This route still needs a call to the visitor center or same-day visual checks when the upstream gauge is near the floor.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly easy Class I Riverway paddling, but 17.5 miles, backcountry camps, wooded islands, confluence current, Big Island channels, and the St. Croix finish make it more committed than a short day float.",
@@ -19360,16 +17987,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-053813595",
-      "provider": "usgs",
-      "siteId": "053813595",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-053813595/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -19383,15 +18001,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Wisconsin Trail Guide says this segment is usually navigable spring through fall but can become scrappy during dry late-summer and fall periods. Treat cold water and rising-water debris as first-class checks outside warm stable weather.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly quietwater with a single Class I rapid area, but the 12.1-mile distance, split channels, remote state-forest banks, and changing sandbars make it more than a short beginner float.",
@@ -19478,16 +18088,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-053813595",
-      "provider": "usgs",
-      "siteId": "053813595",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-053813595/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -19501,15 +18102,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the normal window. Medium and lower levels expose the beaches that define the route, while late-summer lows can strand boats in sandy island channels.",
       "difficulty": "easy",
       "difficultyNotes": "Easy quietwater and riffles, but the nearly 12-mile distance, island-channel decisions, private-bank limits, and high-water strainers call for a planned shuttle and daylight margin.",
@@ -19621,15 +18214,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This upper rocky corridor is rain-sensitive and can be too shallow outside recent water. WRT paddled it in August at 500 cfs, but the route should be limited to stable or falling gauges and warm-water daylight windows.",
       "difficulty": "hard",
       "difficultyNotes": "Advanced moving-water judgment is needed because the route has many rapids, one Class III feature, scout/portage decisions, low-water rock contact, and limited clean bailout options.",
@@ -19731,15 +18316,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall usually offer the best chance of enough water. WRT found 86 cfs doable but shallow with repeated bumpy riffles, so the app ships a minimum-only floor and no inferred ideal range or upper cutoff.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly pool-and-riffle Class I moving water, but the low-head dam at the launch, shallow rocky riffles, cold clear water, private banks, and downstream proxy gauge keep this above a casual flatwater float.",
@@ -19814,11 +18391,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/sheboygan-river/johnsonville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Sheboygan River Water Trail"] },
       {
         "label": "USGS 04086000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04086000/",
@@ -19876,15 +18449,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This card uses the Miles Paddled 170 cfs minimum and 200 to 300 cfs ideal guidance for Dassow-to-Falls. Treat 400 cfs and rising as a high-caution signal because the route approaches the Sheboygan Falls dam and faster ledges.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly beginner-friendly Class I riffles and rocky shallows, but the long mileage, shallow boulder gardens, downstream falls/dam hazard, public take-out discipline, private banks, and cold water justify a moderate posture.",
@@ -19965,11 +18530,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/sheboygan-river/johnsonville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Sheboygan River Water Trail"] },
       {
         "label": "USGS 04086000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04086000/",
@@ -20027,15 +18588,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Lower Kickapoo is usually deep enough at Steuben stage readings below 6.5 ft, but WRT warns high water makes current extremely fast and unforgiving. The app uses the route-specific stage ladder and does not invent discharge thresholds.",
       "difficulty": "moderate",
       "difficultyNotes": "No rapids are reported, but the first miles can be surprisingly fast with submerged logs, the Gays Mills low-head dam requires a mandatory portage, and muddy landings plus flood-prone private banks raise the planning burden.",
@@ -20170,16 +18723,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05426000",
-      "provider": "usgs",
-      "siteId": "05426000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crawfish River at Milford, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05426000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -20193,15 +18737,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Low to moderate levels show the route character best. After heavy rain, the downstream gauge may lag local Columbus conditions and the route can become muddy, pushy, and harder around wood.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly easy moving water, but the below-dam launch, strainers, possible portage, proxy-distance gauge lag, and open windy lower reach justify a caution profile.",
@@ -20274,11 +18810,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.cityofcolumbuswi.com/2461/Udey-Dam",
         "provider": "local"
       },
-      {
-        "label": "USGS 05426000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05426000 monitoring location"] }
     ]
   },
   {
@@ -20307,16 +18839,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05426000",
-      "provider": "usgs",
-      "siteId": "05426000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crawfish River at Milford, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05426000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 60,
@@ -20328,15 +18851,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This slow marsh-and-farm reach is less scrape-sensitive than the rockier Crawfish segments. Fall color can be attractive; spring high water may improve depth but can worsen mud, wind exposure, and current around strainers.",
       "difficulty": "easy",
       "difficultyNotes": "Miles Paddled rates the exact reach beginner flatwater. PaddleToday still keeps a caution profile because of wind, muddy banks, private frontage, remote wildlife-area access, and the downstream gauge relationship.",
@@ -20409,11 +18924,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://dnr.wisconsin.gov/topic/Lands/WildlifeAreas/waterloo",
         "provider": "local"
       },
-      {
-        "label": "USGS 05426000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05426000 monitoring location"] }
     ]
   },
   {
@@ -20443,16 +18954,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05426000",
-      "provider": "usgs",
-      "siteId": "05426000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crawfish River at Milford, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05426000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 121,
@@ -20466,15 +18968,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Average summer levels are the target. Low water can require careful route-finding through shallows, while high water reduces clarity and increases wind, confluence, and dam-area caution.",
       "difficulty": "easy",
       "difficultyNotes": "The route is mostly slow flatwater with no major rapids, but its confluence finish, nearby dam context, wind exposure, private banks, and water-quality caveats keep it in the caution tier.",
@@ -20548,11 +19042,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://rockrivertrail.com/wp-content/uploads/2014/07/RRWT_Access_E.pdf",
         "provider": "local"
       },
-      {
-        "label": "USGS 05426000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05426000 monitoring location"] }
     ]
   },
   {
@@ -20585,16 +19075,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-054041665",
-      "provider": "usgs",
-      "siteId": "054041665",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River at Main Street at Reedsburg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-054041665/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-054041665/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 151,
@@ -20608,15 +19089,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical when the Reedsburg gauge is inside the community ladder. Summer lows remain possible but can mean muddy launches and more dragging; recent rain raises the strainer and portage consequences.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly gentle Baraboo current, but this is not a no-thought float because mud, minor logjams, strainers, railroad bridges, and longer rural rescue exposure can compound.",
@@ -20706,16 +19179,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-054041665",
-      "provider": "usgs",
-      "siteId": "054041665",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River at Main Street at Reedsburg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-054041665/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-054041665/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 151,
@@ -20729,15 +19193,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the normal planning window. The river is usually deep enough for paddling in the stated WRT bands, but high or rising water makes wood and muddy banks more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "Beginner-friendly for alert paddlers at normal levels, with one easy Class I riffle, long quiet reaches, muddy banks, and strainers that matter more above the target band.",
@@ -20827,16 +19283,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05405000",
-      "provider": "usgs",
-      "siteId": "05405000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River Near Baraboo, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05405000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 250,
@@ -20848,15 +19295,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical when the Baraboo gauge stays above the map-supported low-flow floor. High or rising water can quickly make the Haskins-area continuation and strainers more serious.",
       "difficulty": "easy",
       "difficultyNotes": "Easy-to-moderate connector water before the downtown Baraboo rapids. The key judgment is taking out at Haskins if you did not intentionally plan the downstream whitewater-lite section.",
@@ -20909,11 +19348,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://tn.baraboo.wi.gov/parks-recreation/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05405000 Baraboo River Near Baraboo",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05405000 Baraboo River Near Baraboo"] }
     ]
   },
   {
@@ -20942,16 +19377,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05433000",
-      "provider": "usgs",
-      "siteId": "05433000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "East Branch Pecatonica River near Blanchardville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05433000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 90,
@@ -20965,16 +19391,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(4, 11),
       "seasonNotes": "Miles Paddled says water levels on the lower East Branch are almost always reliable, but the narrow river can still turn bony in drought and strainers become more consequential after rain.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly beginner-friendly moving water with riffles, mud, a longer rural shuttle, and wood/portage potential between Highway 78 and River Road.",
@@ -21022,16 +19439,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/east-branch-of-the-pecatonica-river/blanchardville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Village of Argyle Pecatonica River",
-        "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05433000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Village of Argyle Pecatonica River"] },
+      { ...routeSources["USGS 05433000 monitoring location"] }
     ]
   },
   {
@@ -21060,16 +19469,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05433000",
-      "provider": "usgs",
-      "siteId": "05433000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "East Branch Pecatonica River near Blanchardville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05433000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 90,
@@ -21081,16 +19481,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(4, 11),
       "seasonNotes": "The lower East Branch is often paddleable into lower-water periods, but low stages expose mud and riffles while high/rising water increases wood and dam-approach consequences.",
       "difficulty": "easy",
       "difficultyNotes": "This is a mostly gentle rural float with riffles and a popular public-access pair, but the Argyle dam boundary and private-bank corridor justify caution copy.",
@@ -21133,21 +19524,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/pecatonica-river-east-branch-i/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Village of Argyle Pecatonica River",
-        "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Village of Argyle Pecatonica River"] },
       {
         "label": "Travel Wisconsin Pecatonica and East Branch",
         "url": "https://www.travelwisconsin.com/outdoors/on-the-water/pecatonica-and-east-branch-of-the-pecatonica-river",
         "provider": "local"
       },
-      {
-        "label": "USGS 05433000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05433000 monitoring location"] }
     ]
   },
   {
@@ -21176,16 +19559,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05433000",
-      "provider": "usgs",
-      "siteId": "05433000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "East Branch Pecatonica River near Blanchardville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05433000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 150,
@@ -21197,16 +19571,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(4, 11),
       "seasonNotes": "Spring through fall is the practical window. The lower corridor usually holds enough water, but high/rising water can make wood and the below-dam launch choice less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "Beginner-friendly riffles and a short campground-oriented shuttle, with caution retained for the Argyle dam boundary, strainers, and private banks.",
@@ -21249,21 +19614,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/east-branch-of-the-pecatonica-river",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Village of Argyle Pecatonica River",
-        "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Village of Argyle Pecatonica River"] },
       {
         "label": "Village of Argyle Blackhawk Memorial Park",
         "url": "https://www.argylewi.gov/directory/business/blackhawk-memorial-park/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05433000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05433000 monitoring location"] }
     ]
   },
   {
@@ -21590,16 +19947,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Beaverdam River at Beaver Dam gauge. Treat 30 to 140 cfs as the guarded useful window, below 30 cfs as too low, and 211+ cfs as too high for broad app recommendations.",
     "latitude": 43.40072,
     "longitude": -88.8661,
-    "gaugeSource": {
-      "id": "usgs-05425912",
-      "provider": "usgs",
-      "siteId": "05425912",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Beaverdam River at Beaver Dam, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05425912/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05425912/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05425912-stage",
@@ -21766,16 +20114,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04085427",
-      "provider": "usgs",
-      "siteId": "04085427",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Manitowoc River at Manitowoc, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04085427/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -21789,15 +20128,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-supported windows are most reliable. Summer can drop below the WRT floor, while storm water can quickly turn ledges, bridge approaches, and strainers into advanced whitewater hazards.",
       "difficulty": "hard",
       "difficultyNotes": "The mileage is short, but the reach includes a dam-adjacent launch, bedrock ledges, Lower Cato Falls, fast current, and private-bank bailout limits.",
@@ -21830,31 +20161,19 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MRW Manitowoc River Water Trail access inventory",
-        "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
-        "provider": "local"
-      },
+      { ...routeSources["MRW Manitowoc River Water Trail access inventory"] },
       {
         "label": "City of Manitowoc Water Trail Plan",
         "url": "https://www.manitowoc.org/2378/Water-Trail-Plan",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips Manitowoc River",
-        "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Wisconsin River Trips Manitowoc River"] },
       {
         "label": "American Whitewater Manitowoc A",
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3471/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04085427 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04085427 monitoring location"] }
     ]
   },
   {
@@ -21886,16 +20205,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04085427",
-      "provider": "usgs",
-      "siteId": "04085427",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Manitowoc River at Manitowoc, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04085427/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -21909,15 +20219,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Run this in spring or after enough rain to clear shallow ledges. Avoid steep rises, muddy flood water, and post-storm debris until the access points and bridge lines have been checked.",
       "difficulty": "moderate",
       "difficultyNotes": "This is shorter than the lower Manitowoc day but still has swift ledges, wood risk, water-quality concerns, and limited public exits.",
@@ -21950,21 +20252,9 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MRW Manitowoc River Water Trail access inventory",
-        "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Manitowoc River",
-        "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 04085427 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MRW Manitowoc River Water Trail access inventory"] },
+      { ...routeSources["Wisconsin River Trips Manitowoc River"] },
+      { ...routeSources["USGS 04085427 monitoring location"] }
     ]
   },
   {
@@ -21996,16 +20286,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04085427",
-      "provider": "usgs",
-      "siteId": "04085427",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Manitowoc River at Manitowoc, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04085427/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 250,
@@ -22017,15 +20298,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Manitowoc is most dependable in spring and after moderate rain. Avoid scraping lows, storm spikes, and flood-borne debris, and use the lower access only after verifying current park conditions.",
       "difficulty": "moderate",
       "difficultyNotes": "The 11-plus-mile distance, I-43 rapid complex, boulder gardens, private banks, and access exposure make this more than a casual flatwater run.",
@@ -22058,31 +20331,19 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MRW Manitowoc River Water Trail access inventory",
-        "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
-        "provider": "local"
-      },
+      { ...routeSources["MRW Manitowoc River Water Trail access inventory"] },
       {
         "label": "Manitowoc County Manitowoc River Access",
         "url": "https://manitowoccountywi.gov/departments/parks/lake-access/manitowoc-river-access/",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips Manitowoc River",
-        "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Wisconsin River Trips Manitowoc River"] },
       {
         "label": "Miles Paddled Manitowoc River II",
         "url": "https://milespaddled.com/manitowoc-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 04085427 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04085427 monitoring location"] }
     ]
   },
   {
@@ -22111,16 +20372,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 31,
@@ -22545,16 +20797,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 41,
@@ -22652,16 +20895,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 41,
@@ -22774,38 +21008,17 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05397500",
-      "provider": "usgs",
-      "siteId": "05397500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Eau Claire River at Kelly, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05397500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
       "idealMax": 2,
       "tooLow": 0.5,
       "tooHigh": 2,
-      "thresholdSource": {
-        "label": "Village of Weston Eau Claire River water-trail stage guidance",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Village of Weston Eau Claire River water-trail stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Ross/Kelly stage is in range. Summer lows expose boulder gardens and can require walking; storm highs make the small rapids pushier and increase wood risk.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach is short, but WRT and its KML describe rapids, boulder gardens, bridge access, possible alternate access, and route choice through shallow channels. Treat high water over the Weston 2 ft warning as experienced-paddler only.",
@@ -22838,16 +21051,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Village of Weston canoe/kayak launches",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Eau Claire River Marathon County",
-        "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Village of Weston canoe/kayak launches"] },
+      { ...routeSources["Wisconsin River Trips Eau Claire River Marathon County"] },
       {
         "label": "Wisconsin River Trips Edwin's Park to Ross Ave",
         "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county/weston",
@@ -22892,38 +21097,17 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05397500",
-      "provider": "usgs",
-      "siteId": "05397500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Eau Claire River at Kelly, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05397500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
       "idealMax": 2,
       "tooLow": 0.5,
       "tooHigh": 2,
-      "thresholdSource": {
-        "label": "Village of Weston Eau Claire River water-trail stage guidance",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Village of Weston Eau Claire River water-trail stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Use the Weston stage guidance as the main go/no-go screen, then scout County J and Ross. Low summer water exposes rocks; storms and releases can turn the final approach to Ross pushy.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is only 3.7 miles, but this is the liveliest lower-water-trail split, with boulder gardens, a Class II drop identified in WRT captions, fast current near Ross, and private-bank constraints.",
@@ -22956,16 +21140,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Village of Weston canoe/kayak launches",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Eau Claire River Marathon County",
-        "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Village of Weston canoe/kayak launches"] },
+      { ...routeSources["Wisconsin River Trips Eau Claire River Marathon County"] },
       {
         "label": "Wisconsin River Trips Clubhouse Road to Ross Road guest review",
         "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county/guest-review",
@@ -23010,38 +21186,17 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05397500",
-      "provider": "usgs",
-      "siteId": "05397500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Eau Claire River at Kelly, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05397500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
       "idealMax": 2,
       "tooLow": 0.5,
       "tooHigh": 2,
-      "thresholdSource": {
-        "label": "Village of Weston Eau Claire River water-trail stage guidance",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Village of Weston Eau Claire River water-trail stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Best treated as a normal spring-through-fall water-trail split when the Ross/Kelly stage is inside the Weston band. Low water may force walking and make side channels poor; higher water increases debris and rescue exposure.",
       "difficulty": "moderate",
       "difficultyNotes": "The distance is short and endpoints are public, but the practical-source record is thinner than the upstream Club House-to-Ross section. Keep the difficulty moderate because WRT notes some rapids and reported debris/snags downstream of Ross.",
@@ -23074,16 +21229,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Village of Weston canoe/kayak launches",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Eau Claire River Marathon County",
-        "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Village of Weston canoe/kayak launches"] },
+      { ...routeSources["Wisconsin River Trips Eau Claire River Marathon County"] },
       {
         "label": "Wisconsin River Trips Clubhouse Road to Ross Road guest review",
         "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county/guest-review",
@@ -23154,15 +21301,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall works when the Fulton gauge is inside the WRT ladder. Low summer water exposes shallow riffles and boulder gardens; high water hides the character and increases wood risk.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly beginner-friendly current with Class I riffles and boulder gardens, but the route includes dam-boundary discipline at Dunkirk, private-bank limits, and a downstream gauge that needs visual confirmation.",
@@ -23269,15 +21408,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Best as a spring-through-fall route when the Fulton gauge is in the lower-Yahara range. High water can erase riffles and sandbars and makes strainers more serious; low summer water can still be passable but less enjoyable.",
       "difficulty": "easy",
       "difficultyNotes": "The selected split avoids the access-conflicted Stebbinsville launch and uses a public park finish. It remains a moving-water trip with bridge approaches, private banks, debris risk, and a mandatory decision to stop before the Rock River extension.",
@@ -23372,16 +21503,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05436500",
@@ -23405,15 +21527,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Best during spring and after modest rain when the upstream Verona gauge is above the 60 cfs floor. Late-summer lows can make the wide lower river shallow and frustrating; storms can add debris and stronger current near the dam boundary.",
       "difficulty": "easy",
       "difficultyNotes": "The reach is beginner flatwater by gradient, but the finish sits near a dam, Decatur Lake routefinding matters, and summer tubing/private-bank pressure can complicate logistics.",
@@ -23662,15 +21776,7 @@ export const wisconsinRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical. The route source's 2,350-cfs observation is used conservatively as a minimum-only reference; rising water, heavy rain, bridge current, and the Rock County 6.5-ft slow-no-wake rule require a no-launch decision.",
       "difficulty": "moderate",
       "difficultyNotes": "Only 2.9 miles, but fast current below the dam, bridge-pillar hazards, strainers, industrial shoreline, and limited bailout choices make this unsuitable for an unprepared beginner.",

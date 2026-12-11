@@ -2,6 +2,729 @@
 import type { River } from '../../lib/types';
 import { minnesotaAccessPoints } from '../access-points/minnesota';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "mn-dnr-281/direct/gage_height_ft": {
+    "id": "mn-dnr-281",
+    "provider": "mn_dnr",
+    "siteId": "281",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Big Fork River nr Craigsville, MN6",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77107001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77107001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-5/direct/gage_height_ft": {
+    "id": "mn-dnr-5",
+    "provider": "mn_dnr",
+    "siteId": "5",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Big Fork River at Big Falls, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-294/direct/discharge_cfs": {
+    "id": "mn-dnr-294",
+    "provider": "mn_dnr",
+    "siteId": "294",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Little Fork River nr Little Fork, MN65",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76099001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76099001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-295/direct/discharge_cfs": {
+    "id": "mn-dnr-295",
+    "provider": "mn_dnr",
+    "siteId": "295",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Little Fork River nr Silverdale, MN65",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-180/direct/gage_height_ft": {
+    "id": "mn-dnr-180",
+    "provider": "mn_dnr",
+    "siteId": "180",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Red Lake River nr Red Lake Falls, CR13",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63025001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63025001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-20/direct/discharge_cfs": {
+    "id": "mn-dnr-20",
+    "provider": "mn_dnr",
+    "siteId": "20",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Chippewa River (TW) nr Watson, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=22079001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=22079001&var1=262&width=700&height=320"
+  },
+  "usgs-05384000/direct/discharge_cfs": {
+    "id": "usgs-05384000",
+    "provider": "usgs",
+    "siteId": "05384000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Root River near Lanesboro, MN"
+  },
+  "mn-dnr-211/direct/discharge_cfs": {
+    "id": "mn-dnr-211",
+    "provider": "mn_dnr",
+    "siteId": "211",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Rum River near St. Francis, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-328/direct/gage_height_ft": {
+    "id": "mn-dnr-328",
+    "provider": "mn_dnr",
+    "siteId": "328",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Sauk River nr St. Martin, CR12",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-229/direct/gage_height_ft": {
+    "id": "mn-dnr-229",
+    "provider": "mn_dnr",
+    "siteId": "229",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Snake River near Pine City, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-316/direct/discharge_cfs": {
+    "id": "mn-dnr-316",
+    "provider": "mn_dnr",
+    "siteId": "316",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Pine River nr Jenkins, CSAH15",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-316/proxy/discharge_cfs": {
+    "id": "mn-dnr-316",
+    "provider": "mn_dnr",
+    "siteId": "316",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Pine River nr Jenkins, CSAH15",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-112/proxy/gage_height_ft": {
+    "id": "mn-dnr-112",
+    "provider": "mn_dnr",
+    "siteId": "112",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Minnesota River near Jordan, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-310/direct/discharge_cfs": {
+    "id": "mn-dnr-310",
+    "provider": "mn_dnr",
+    "siteId": "310",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Fork Crow River nr Rockford, Farmington Ave",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=18088001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=18088001&var1=262&width=700&height=320"
+  },
+  "usgs-05374000/direct/gage_height_ft": {
+    "id": "usgs-05374000",
+    "provider": "usgs",
+    "siteId": "05374000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Zumbro River at Zumbro Falls, MN"
+  },
+  "mn-dnr-55/proxy/discharge_cfs": {
+    "id": "mn-dnr-55",
+    "provider": "mn_dnr",
+    "siteId": "55",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Crow Wing River at Nimrod, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-55/direct/discharge_cfs": {
+    "id": "mn-dnr-55",
+    "provider": "mn_dnr",
+    "siteId": "55",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Crow Wing River at Nimrod, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-89/direct/discharge_cfs": {
+    "id": "mn-dnr-89",
+    "provider": "mn_dnr",
+    "siteId": "89",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Long Prairie River at Long Prairie, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=14051001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-58/proxy/discharge_cfs": {
+    "id": "mn-dnr-58",
+    "provider": "mn_dnr",
+    "siteId": "58",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Crow Wing River near Pillager, Sylvan Dam",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12039001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12039001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-39/proxy/discharge_cfs": {
+    "id": "mn-dnr-39",
+    "provider": "mn_dnr",
+    "siteId": "39",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Cottonwood River nr New Ulm, MN68",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-149/direct/discharge_cfs": {
+    "id": "mn-dnr-149",
+    "provider": "mn_dnr",
+    "siteId": "149",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Mississippi River nr Royalton, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
+  },
+  "mn-dnr-342/proxy/discharge_cfs": {
+    "id": "mn-dnr-342",
+    "provider": "mn_dnr",
+    "siteId": "342",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Vermilion River at Buyck, CSAH 24",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-129/proxy/discharge_cfs": {
+    "id": "mn-dnr-129",
+    "provider": "mn_dnr",
+    "siteId": "129",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Mississippi River at St. Cloud, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-68/direct/discharge_cfs": {
+    "id": "mn-dnr-68",
+    "provider": "mn_dnr",
+    "siteId": "68",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Kettle River nr Sandstone, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=35065001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=35065001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-244/proxy/gage_height_ft": {
+    "id": "mn-dnr-244",
+    "provider": "mn_dnr",
+    "siteId": "244",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "proxy",
+    "siteName": "St. Louis River nr Forbes, US53",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-244/direct/gage_height_ft": {
+    "id": "mn-dnr-244",
+    "provider": "mn_dnr",
+    "siteId": "244",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "St. Louis River nr Forbes, US53",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-338/direct/gage_height_ft": {
+    "id": "mn-dnr-338",
+    "provider": "mn_dnr",
+    "siteId": "338",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "St. Louis River at Floodwood, CSAH8",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03034001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03034001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-116/direct/gage_height_ft": {
+    "id": "mn-dnr-116",
+    "provider": "mn_dnr",
+    "siteId": "116",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-124/proxy/discharge_cfs": {
+    "id": "mn-dnr-124",
+    "provider": "mn_dnr",
+    "siteId": "124",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Mississippi River at Grand Rapids, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-159/proxy/discharge_cfs": {
+    "id": "mn-dnr-159",
+    "provider": "mn_dnr",
+    "siteId": "159",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Otter Tail River nr Elizabeth, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=56050001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=56050001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-96/proxy/discharge_cfs": {
+    "id": "mn-dnr-96",
+    "provider": "mn_dnr",
+    "siteId": "96",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Minnesota River at Mankato, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=28042001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=28042001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-120/direct/discharge_cfs": {
+    "id": "mn-dnr-120",
+    "provider": "mn_dnr",
+    "siteId": "120",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Mississippi River at Aitkin, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-120/proxy/discharge_cfs": {
+    "id": "mn-dnr-120",
+    "provider": "mn_dnr",
+    "siteId": "120",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Mississippi River at Aitkin, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-267/direct/gage_height_ft": {
+    "id": "mn-dnr-267",
+    "provider": "mn_dnr",
+    "siteId": "267",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Zumbro River at Zumbro Falls, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=41031002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=41031002&var1=232&width=700&height=320"
+  },
+  "mn-dnr-175/direct/discharge_cfs": {
+    "id": "mn-dnr-175",
+    "provider": "mn_dnr",
+    "siteId": "175",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Red Lake River at Fisher, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63078001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63078001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-121/direct/discharge_cfs": {
+    "id": "mn-dnr-121",
+    "provider": "mn_dnr",
+    "siteId": "121",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Mississippi River at Brainerd, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10082002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10082002&var1=262&width=700&height=320"
+  },
+  "mn-dnr-341/direct/gage_height_ft": {
+    "id": "mn-dnr-341",
+    "provider": "mn_dnr",
+    "siteId": "341",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Stump Lake near Bemidji, CSAH12",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07115001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07115001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-207/proxy/gage_height_ft": {
+    "id": "mn-dnr-207",
+    "provider": "mn_dnr",
+    "siteId": "207",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "proxy",
+    "siteName": "Rum River at Onamia, CR25",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21018002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21018002&var1=232&width=700&height=320"
+  },
+  "mn-dnr-289/proxy/gage_height_ft": {
+    "id": "mn-dnr-289",
+    "provider": "mn_dnr",
+    "siteId": "289",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Cottonwood River nr Leavenworth, CR8",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29022001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29022001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-265/direct/gage_height_ft": {
+    "id": "mn-dnr-265",
+    "provider": "mn_dnr",
+    "siteId": "265",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge elevation",
+    "kind": "direct",
+    "siteName": "Whitewater River nr Beaver, CSAH30",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=40016001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=40016001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-01022001/proxy/discharge_cfs": {
+    "id": "mn-dnr-01022001",
+    "provider": "mn_dnr",
+    "siteId": "01022001",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Brule River nr Hovland, MN61",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
+  },
+} as const;
+
+const routeSources = {
+  "MN DNR river-level interpretation bands for Little Fork River at Littlefork": {
+    "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Little Fork River map 2 PDF": {
+    "label": "MN DNR Little Fork River map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
+  },
+  "MN DNR Littlefork gauge detail": {
+    "label": "MN DNR Littlefork gauge detail",
+    "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
+  },
+  "Koochiching State Forest": {
+    "label": "Koochiching State Forest",
+    "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
+  },
+  "MN DNR river-level interpretation bands for Big Fork River at Big Falls": {
+    "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Big Fork River map 2 PDF": {
+    "label": "MN DNR Big Fork River map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
+  },
+  "MN DNR Big Falls gauge detail": {
+    "label": "MN DNR Big Falls gauge detail",
+    "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
+  },
+  "MN DNR Little Fork River map 1 PDF": {
+    "label": "MN DNR Little Fork River map 1 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
+  },
+  "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65": {
+    "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Root River overview": {
+    "label": "MN DNR Root River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
+  },
+  "MN DNR Root River map PDF": {
+    "label": "MN DNR Root River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
+  },
+  "NPS lower St. Croix paddling guide PDF": {
+    "label": "NPS lower St. Croix paddling guide PDF",
+    "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
+  },
+  "USGS 05340500 monitoring location": {
+    "label": "USGS 05340500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
+  },
+  "USGS 05286000 monitoring location": {
+    "label": "USGS 05286000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
+  },
+  "Cold Spring Frogtown Park": {
+    "label": "Cold Spring Frogtown Park",
+    "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
+  },
+  "USGS 05270500 monitoring location": {
+    "label": "USGS 05270500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
+  },
+  "Stearns County Miller Landing": {
+    "label": "Stearns County Miller Landing",
+    "url": "https://www.stearnscountymn.gov/miller-landing"
+  },
+  "St. Cloud Knights of Columbus Park": {
+    "label": "St. Cloud Knights of Columbus Park",
+    "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
+  },
+  "MN DNR river-level interpretation bands for Snake River near Pine City": {
+    "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Snake River overview": {
+    "label": "MN DNR Snake River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
+  },
+  "Minnesota public water access dataset (GeoPackage zip)": {
+    "label": "Minnesota public water access dataset (GeoPackage zip)",
+    "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
+  },
+  "USGS 05338500 monitoring location": {
+    "label": "USGS 05338500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
+  },
+  "MN DNR Pine River map PDF": {
+    "label": "MN DNR Pine River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR Minnesota River overview": {
+    "label": "MN DNR Minnesota River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
+  },
+  "MN DNR river-level interpretation bands for Minnesota River at Morton": {
+    "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR river-level interpretation bands for Minnesota River near Jordan": {
+    "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Minnesota River map 6 PDF": {
+    "label": "MN DNR Minnesota River map 6 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
+  },
+  "MN DNR Mississippi River overview": {
+    "label": "MN DNR Mississippi River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
+  },
+  "MN DNR North Fork Crow overview": {
+    "label": "MN DNR North Fork Crow overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
+  },
+  "MN DNR North Fork Crow Map 1 PDF": {
+    "label": "MN DNR North Fork Crow Map 1 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR river-level interpretation bands for Crow Wing River at Nimrod": {
+    "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Crow Wing River Map 2 PDF": {
+    "label": "MN DNR Crow Wing River Map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
+  },
+  "Wadena County Anderson's Crossing Campground": {
+    "label": "Wadena County Anderson's Crossing Campground",
+    "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
+  },
+  "Wadena County Cottingham Park Campground": {
+    "label": "Wadena County Cottingham Park Campground",
+    "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
+  },
+  "Wadena County Little White Dog Campground": {
+    "label": "Wadena County Little White Dog Campground",
+    "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
+  },
+  "Wadena County Stigman's Mound Park": {
+    "label": "Wadena County Stigman's Mound Park",
+    "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
+  },
+  "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie": {
+    "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Long Prairie River map PDF": {
+    "label": "MN DNR Long Prairie River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR Chippewa River map PDF": {
+    "label": "MN DNR Chippewa River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
+  },
+  "NPS St. Croix Map 7 PDF": {
+    "label": "NPS St. Croix Map 7 PDF",
+    "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River near Royalton": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR river-level interpretation bands for Vermilion River at Buyck": {
+    "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Vermilion River segments and maps": {
+    "label": "MN DNR Vermilion River segments and maps",
+    "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
+  },
+  "MN DNR Vermilion River map PDF": {
+    "label": "MN DNR Vermilion River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River at St. Cloud": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "USGS Mississippi River at St. Cloud": {
+    "label": "USGS Mississippi River at St. Cloud",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
+  },
+  "MN DNR river-level interpretation bands for St. Louis River at Floodwood": {
+    "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR St. Louis River map 2 PDF": {
+    "label": "MN DNR St. Louis River map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR river-level interpretation bands for Minnesota River at Montevideo": {
+    "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Red Lake River Map 2 PDF": {
+    "label": "MN DNR Red Lake River Map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River at Aitkin": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Mississippi River Map 5 PDF": {
+    "label": "MN DNR Mississippi River Map 5 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
+    "provider": "mn_dnr"
+  },
+  "Mississippi Headwaters Board recreation routes": {
+    "label": "Mississippi Headwaters Board recreation routes",
+    "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
+  },
+  "MN DNR Mississippi River Map 1 PDF": {
+    "label": "MN DNR Mississippi River Map 1 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR river-level interpretation bands for Cedar River near Austin": {
+    "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html",
+    "provider": "mn_dnr"
+  },
+  "MN DNR recommended one-way routes PDF": {
+    "label": "MN DNR recommended one-way routes PDF",
+    "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
+    "provider": "mn_dnr"
+  },
+  "MN DNR recommended one-way sections": {
+    "label": "MN DNR recommended one-way sections",
+    "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
+    "provider": "mn_dnr"
+  },
+  "MN DNR Minnesota River State Water Trail": {
+    "label": "MN DNR Minnesota River State Water Trail",
+    "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
+  },
+  "American Whitewater upper Brule recommended flow": {
+    "label": "American Whitewater upper Brule recommended flow",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
+    "provider": "american_whitewater"
+  },
+} as const;
+
 export const minnesotaRoutes: River[] = [
   {
     "id": "big-fork-river-highway-6-south-north",
@@ -29,17 +752,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-281",
-      "provider": "mn_dnr",
-      "siteId": "281",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River nr Craigsville, MN6",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77107001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77107001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-281/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.5,
@@ -52,15 +765,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says the Big Fork usually peaks in late April and falls during summer, when rapids can become impassable. Heavy summer or autumn rain can bring it back into runnable shape.",
       "difficulty": "moderate",
       "difficultyNotes": "Most Big Fork rapids are Class I-II, and this recommended reach is primarily a remote wooded river day. The 15.7-mile length, cold water, isolation, and possible rocky low-water rapids make it more committed than an easy metro float.",
@@ -319,21 +1024,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1500,
       "tooLow": 400,
       "tooHigh": 2100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River at Littlefork"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Little Fork usually peaks in late spring and can drop into scrapy summer levels without fresh rain. Heavy rain raises current quickly on this wooded corridor.",
       "difficulty": "moderate",
       "difficultyNotes": "This is the easier of the new lower-Little-Fork adds, but it still belongs to paddlers who are comfortable with current, route-finding around wood, and remote northern logistics.",
@@ -386,22 +1080,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
-      {
-        "label": "MN DNR Littlefork gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Littlefork gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "Koochiching State Forest",
-        "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
-      }
+      { ...routeSources["Koochiching State Forest"] }
     ]
   },
   {
@@ -447,21 +1132,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1500,
       "tooLow": 400,
       "tooHigh": 2100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River at Littlefork"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The river usually drops through summer, and this lower reach is the first place where low water starts to feel pushy around specific rapids instead of just generally scrapy.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a long day with multiple light rapids and one named Class II feature. It is still broad-audience river running, but it is not a casual park drift.",
@@ -514,22 +1188,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
-      {
-        "label": "MN DNR Littlefork gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Littlefork gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "Koochiching State Forest",
-        "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
-      }
+      { ...routeSources["Koochiching State Forest"] }
     ]
   },
   {
@@ -576,21 +1241,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1500,
       "tooLow": 400,
       "tooHigh": 2100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River at Littlefork"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This route uses the same direct Littlefork gauge as the shorter lower split, but the longer mileage means low summer water, headwinds, and high-water recovery windows all matter more.",
       "difficulty": "moderate",
       "difficultyNotes": "It is still a class I-II northern river day rather than technical whitewater, but 23.8 miles plus two named rapid zones make this a serious full-day commitment.",
@@ -643,22 +1297,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
-      {
-        "label": "MN DNR Littlefork gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Littlefork gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "Koochiching State Forest",
-        "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
-      }
+      { ...routeSources["Koochiching State Forest"] }
     ]
   },
   {
@@ -692,38 +1337,17 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Big Fork levels usually peak in late April and fall during summer, while heavy summer or autumn rain can raise the river quickly and change the take-out approach.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a full-day northern river with mostly easier current, but the length, remote feel, and mandatory take-out above Big Falls make it more serious than a casual forest float.",
@@ -776,14 +1400,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -826,15 +1444,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says the Big Fork usually peaks in late April, falls through summer, and can become too rocky at low water. Heavy summer or autumn rain can raise levels quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is moderate, but this is a remote northern river corridor with cold water, limited exits, possible rocky Class I-II riffles, and a campsite finish rather than a developed town landing.",
@@ -938,38 +1548,17 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Big Fork usually falls through summer, but heavy summer or autumn rain can quickly raise current, move wood, and turn this long lower continuation into a much more serious outing.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a full-commitment post-portage forest run. It stays below the falls, but the long mileage, mapped rapid stretch, and sparse exits make it meaningfully more serious than the shorter lower Big Fork splits.",
@@ -1022,14 +1611,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1063,38 +1646,17 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Fork usually falls through summer, but heavy summer or autumn rain can quickly raise current, move wood, and make this full lower continuation feel much more serious.",
       "difficulty": "moderate",
       "difficultyNotes": "This is one of the most committing non-falls Big Fork continuations in the app. The water is still mostly broad-audience river running, but the rapid stretch, cold water, sparse exits, and outright mileage make it a very long-day or overnight route.",
@@ -1153,14 +1715,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1198,38 +1754,17 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Big Fork can feel sluggish at summer lows, but heavy summer or autumn rain still raises current quickly and changes the confluence approach on this full lower continuation.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a very long remote lower-river route with relatively gentle current but real commitment. Distance, sparse exits, cold water, and the Reedy Flats take-out make it more serious than a casual scenic shuttle.",
@@ -1282,14 +1817,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1350,15 +1879,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Little Fork usually peaks in late April and falls through summer. Rapids can become too shallow without recent rain, while high water raises the consequence of rapids, wood, and brushy exits.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR frames this as a route for paddlers with experience running Class II rapids. The mileage, rock riffles, remote feel, and need to scout larger rapids keep it out of the easy bucket.",
@@ -1405,10 +1926,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      }
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] }
     ]
   },
   {
@@ -1422,17 +1940,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The MN 65 gauge near Dentaybow is best from 700 to 2,732.9 cfs. Below 350 cfs this stretch gets scrapy fast, and above 3,777.3 cfs the current becomes too pushy for a general recommendation.",
     "latitude": 48.2140198,
     "longitude": -93.4818504,
-    "gaugeSource": {
-      "id": "mn-dnr-294",
-      "provider": "mn_dnr",
-      "siteId": "294",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Little Fork, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76099001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76099001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-294/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1460,15 +1968,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "MN DNR says Little Fork levels usually peak in late April, then decline through summer. This upper-middle reach can still paddle well into summer, but low water turns the rapids rocky and prolonged rain can push it out of the casual bucket quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "This is still a long river day with multiple riffles and light rapids, not a casual beginner float. Strong intermediates with route-reading skill will have the best experience.",
@@ -1509,10 +2009,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1530,17 +2027,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The MN 65 gauge near Dentaybow is best from 700 to 2,732.9 cfs. Below 350 cfs this stretch gets scrapy fast, and above 3,777.3 cfs the current becomes too pushy for a general recommendation.",
     "latitude": 48.2140198,
     "longitude": -93.4818504,
-    "gaugeSource": {
-      "id": "mn-dnr-294",
-      "provider": "mn_dnr",
-      "siteId": "294",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Little Fork, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76099001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76099001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-294/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1568,15 +2055,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "MN DNR says Little Fork levels usually peak in late April, then decline through summer. This longer Dentaybow continuation is still runnable into summer, but low water makes the rapids rocky and wet stretches can raise the consequence of wood and current quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a longer northern river day with multiple riffles and light rapids, not a beginner float. Strong intermediates with route-reading skill and remote-trip judgment are the right audience.",
@@ -1617,10 +2096,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1638,17 +2114,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Silverdale / MN 65 gauge is best from 500 to 1,300.5 cfs. Below 400 cfs, expect scraping; above 2,835 cfs, the current becomes too pushy for a general recommendation.",
     "latitude": 47.858288,
     "longitude": -92.870024,
-    "gaugeSource": {
-      "id": "mn-dnr-295",
-      "provider": "mn_dnr",
-      "siteId": "295",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Silverdale, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-295/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1670,21 +2136,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300.5,
       "tooLow": 400,
       "tooHigh": 2835,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Little Fork usually peaks in late April and falls through summer. This upper-middle corridor depends on recent rain to stay off the scrapy floor, while higher water shortens recovery windows in the rapids.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage, repeated riffle-and-rapid texture, and remote rescue profile keep this in the moderate bucket despite the campground-supported finish.",
@@ -1725,10 +2180,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1746,17 +2198,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Silverdale / MN 65 gauge is best from 500 to 1,300.5 cfs. Below 400 cfs, expect scraping; above 2,835 cfs, the current becomes too pushy for a general recommendation.",
     "latitude": 47.858288,
     "longitude": -92.870024,
-    "gaugeSource": {
-      "id": "mn-dnr-295",
-      "provider": "mn_dnr",
-      "siteId": "295",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Silverdale, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-295/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1778,21 +2220,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300.5,
       "tooLow": 400,
       "tooHigh": 2835,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Little Fork usually peaks in late April and falls through summer. This longer Silverdale finish needs enough water to keep the upper rapids moving cleanly without pushing the lower corridor into a high-consequence run.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a very long northern river day with repeated rapids, not a casual extension of the Highway 73 route. Strong intermediates with stamina and scouting discipline are the right fit.",
@@ -1833,10 +2264,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1854,17 +2282,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Silverdale / MN 65 gauge is best from 500 to 1,300.5 cfs. Below 400 cfs, expect scraping; above 2,835 cfs, the current becomes too pushy for a general recommendation.",
     "latitude": 47.9485284,
     "longitude": -93.0992707,
-    "gaugeSource": {
-      "id": "mn-dnr-295",
-      "provider": "mn_dnr",
-      "siteId": "295",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Silverdale, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-295/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1886,21 +2304,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300.5,
       "tooLow": 400,
       "tooHigh": 2835,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Little Fork usually peaks in late April and falls through summer. This short lower-Map-1 split stays workable longest after rain, but higher water quickly shortens recovery windows in the rapids and wood.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a shorter but still serious northern route. The mileage is approachable, yet repeated rapids, wood hazards, and remote rescue posture keep it above a casual easy float.",
@@ -1947,10 +2354,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -2005,15 +2409,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. This route is generally gentle, but high water can add debris, current, and dam-related consequences near Thief River Falls.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes this as a gentle stretch that is good for beginner paddlers. The main cautions are route length, wind, changing urban current, and not continuing downstream past the planned take-out without dam awareness.",
@@ -2071,18 +2467,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The CR 13 gauge near Red Lake Falls is best from 8 to 11 ft. Below 5 ft expect scraping through bouldery shallows, and above 15 ft this run is too high for a general recommendation.",
     "latitude": 47.8939989,
     "longitude": -96.2820976,
-    "gaugeSource": {
-      "id": "mn-dnr-180",
-      "provider": "mn_dnr",
-      "siteId": "180",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Red Lake River nr Red Lake Falls, CR13",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63025001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63025001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-180/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2108,15 +2493,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. This route usually holds enough water longer than tiny streams, but it still becomes rockier and slower near the low band and more forceful after big rains.",
       "difficulty": "moderate",
       "difficultyNotes": "MN DNR does not frame this as a beginner float. The route length is moderate, but the need to read bouldery current and avoid complacency around downstream dam country keeps it above easy.",
@@ -2179,17 +2556,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water"],"safetyNotes":["Below about 200 cfs, expect dragging, bony riffles, and slower progress rather than a relaxed family run.","Bridge-pier current shifts and scattered boulders still require active boat control even on this mostly flatwater route.","Open prairie bends are wind-exposed; check the weather and do not overcommit to the full day if conditions deteriorate."],"reviewStatus":"reviewed"},
     "latitude": 45.107814,
     "longitude": -95.7987081,
-    "gaugeSource": {
-      "id": "mn-dnr-20",
-      "provider": "mn_dnr",
-      "siteId": "20",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River (TW) nr Watson, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=22079001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=22079001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-20/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -2202,15 +2569,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is the practical window. This reach is broader and less flashy than tiny tributaries, but summer lows can still expose boulders while post-rain pulses quicken the current around bends and bridge piers.",
       "difficulty": "easy",
       "difficultyNotes": "MN DNR presents this as a family-friendly stretch with mostly flatwater and only light Class I features. The day stays approachable if you respect the mileage and do not run it outside the published gauge bands.",
@@ -2303,13 +2662,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says this recommended trip is best with late spring water levels. Later in the summer, expect the main-channel line to matter more and be ready for shallow sections.",
       "difficulty": "easy",
       "difficultyNotes": "This is a scenic, slow-flowing 8.4-mile day with few rapids, but DNR specifically calls out rock weirs, faster water near the take-out, culverts, low-headroom obstructions, and a low utility pipe just past the take-out.",
@@ -2424,14 +2777,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the normal window. Summer is still viable, but crowding can reduce trip quality.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly an easy day-trip river, but current still matters when the gauge climbs.",
@@ -2527,11 +2873,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6
-      ],
+      "seasonMonths": monthsInRange(4, 6),
       "seasonNotes": "Spring and early summer are the core window. By midsummer, this river often trends too low for a clean run.",
       "difficulty": "moderate",
       "difficultyNotes": "MN DNR describes this reach as narrow and fast, with light rapids plus maneuvering around snags and log jams; it is not for beginners.",
@@ -2633,15 +2975,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Shallow riffles become scrape-prone near the low end of the gauge range; reassess before launch.","Fresh wood or strainers can appear on blind bends after rain, so an older clear-channel report is not a guarantee.","Use the named public endpoints and plan for cold water outside midsummer."],"reviewStatus":"reviewed"},
     "latitude": 43.7368,
     "longitude": -91.9468,
-    "gaugeSource": {
-      "id": "usgs-05384000",
-      "provider": "usgs",
-      "siteId": "05384000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Root River near Lanesboro, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05384000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 325,
@@ -2654,15 +2988,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the normal window. Summer can still work well, but low water hurts quality before the route becomes impossible.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly approachable current, but shallow riffles, sweepers, and cold shoulder-season water still make this more than a blind yes.",
@@ -2703,18 +3029,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MilesPaddled Root River I",
         "url": "https://milespaddled.com/root-river-i/"
       },
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Root River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
-      },
+      { ...routeSources["MN DNR Root River map PDF"] },
       {
         "label": "MN DNR Root River Hwy 16 Public Water Access",
         "url": "https://www.dnr.state.mn.us/water_access/site.html?id=WAS02189"
@@ -2763,15 +3083,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "derived",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the normal window. Summer can still work, but lower water slows the day down fast and post-rain wood matters more than the easy rating suggests.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly friendly current and flatwater miles, but this is still a 15-mile day with sweepers, low-water riffles, and cold shoulder-season water.",
@@ -2821,10 +3133,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
@@ -2914,15 +3223,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Root River levels peak in spring and vary with rainfall. Late spring through fall can work, but low-water riffles and fast post-rain changes deserve a same-day gauge and visual check.",
       "difficulty": "easy",
       "difficultyNotes": "The lower Root is generally a gentle-to-moderate bluff-country touring river with riffles rather than technical rapids. Treat the route as easy at normal levels, with caution for wood, private banks, and high or fast-rising water.",
@@ -3025,15 +3326,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the normal window. This upper North Branch reach gets shallow sooner than the bigger lower Root routes, and fresh rain can change wood and current faster than the easy rating suggests.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly beginner-friendly moving water with riffles and steering, but low-water scraping, changeable woody obstructions, and private-bank limits still matter.",
@@ -3077,18 +3370,12 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Root River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
-      },
+      { ...routeSources["MN DNR Root River map PDF"] },
       {
         "label": "MN DNR Root River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root1.pdf"
@@ -3133,15 +3420,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05384000",
-      "provider": "usgs",
-      "siteId": "05384000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Root River near Lanesboro, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05384000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -3151,15 +3430,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "derived",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the normal window. This is a friendlier Root day than many tiny creeks, but low water still slows the trip down and fresh rain still raises debris and current risk before the score fully captures it.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly approachable moving water with some riffles, but the signed mandatory portage around the former Brightsdale Dam restoration area, underwater bridge debris near Whalan, long mileage, and shallow spots make this an advanced-planning route rather than a blind yes.",
@@ -3210,18 +3481,12 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Root River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
-      },
+      { ...routeSources["MN DNR Root River map PDF"] },
       {
         "label": "MN DNR Root River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root1.pdf"
@@ -3292,14 +3557,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.35,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. The gauge matters, but summer wind and boat traffic can shape the day almost as much as flow on this wider lower-river corridor.",
       "difficulty": "easy",
       "difficultyNotes": "Usually a friendly downstream day, but this is still a broad moving river with strainers, wingdams, sandbars, and powerboat traffic rather than a tiny sheltered creek.",
@@ -3338,10 +3596,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS lower St. Croix paddling guide PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
-      },
+      { ...routeSources["NPS lower St. Croix paddling guide PDF"] },
       {
         "label": "NPS Highway 8 to Osceola trip page",
         "url": "https://www.nps.gov/sacn/planyourvisit/8toosceola.htm"
@@ -3382,10 +3637,7 @@ export const minnesotaRoutes: River[] = [
         "label": "NPS Saint Croix current conditions",
         "url": "https://www.nps.gov/sacn/planyourvisit/current-conditions.htm"
       },
-      {
-        "label": "USGS 05340500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
-      }
+      { ...routeSources["USGS 05340500 monitoring location"] }
     ]
   },
   {
@@ -3433,14 +3685,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.45,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the main window. Wind and summer boat traffic can matter more than raw flow on this lower-river reach, especially once the river opens into broader lake-like stretches.",
       "difficulty": "easy",
       "difficultyNotes": "There are no rapids on this reach, but broad water, wakes, and a provisional shoreline hand-carry at the state park make it a bigger day than a tiny-flatwater beginner route.",
@@ -3479,10 +3724,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS lower St. Croix paddling guide PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
-      },
+      { ...routeSources["NPS lower St. Croix paddling guide PDF"] },
       {
         "label": "NPS St. Croix map 9 PDF",
         "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-9_St-Croix_Osceola-Landing-to-High-Bridge_2024_508.pdf"
@@ -3523,10 +3765,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MilesPaddled St. Croix River II",
         "url": "https://milespaddled.com/st-croix-river-ii/"
       },
-      {
-        "label": "USGS 05340500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
-      }
+      { ...routeSources["USGS 05340500 monitoring location"] }
     ]
   },
   {
@@ -3592,14 +3831,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.5,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical lower-St.-Croix window. Wind, wakes, and local access status can matter more than small changes in discharge on this broad reach.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach has no rapids, but it is an 11-plus-mile lower-river shuttle with wind, boat traffic, private shoreline, and access-status checks.",
@@ -3638,10 +3870,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS lower St. Croix paddling guide PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
-      },
+      { ...routeSources["NPS lower St. Croix paddling guide PDF"] },
       {
         "label": "NPS Saint Croix boating rules",
         "url": "https://www.nps.gov/sacn/planyourvisit/boating.htm"
@@ -3673,10 +3902,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0",
         "provider": "mn_dnr"
       },
-      {
-        "label": "USGS 05340500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
-      }
+      { ...routeSources["USGS 05340500 monitoring location"] }
     ]
   },
   {
@@ -3705,17 +3931,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-211",
-      "provider": "mn_dnr",
-      "siteId": "211",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rum River near St. Francis, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-211/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05286000",
@@ -3739,15 +3955,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the main window. Summer can still work well, but very low water slows the day down fast and post-rain debris still matters.",
       "difficulty": "easy",
       "difficultyNotes": "Generally beginner-friendly with wider, deeper current than the smallest creeks, but flood debris and cold shoulder-season water still deserve respect.",
@@ -3791,10 +3999,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Rum River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rumriver/segments-maps.html"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      },
+      { ...routeSources["USGS 05286000 monitoring location"] },
       {
         "label": "Anoka County Rum River North County Park",
         "url": "https://www.anokacountymn.gov/Facilities/Facility/Details/Rum-River-North-County-Park-15"
@@ -3825,17 +4030,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-211",
-      "provider": "mn_dnr",
-      "siteId": "211",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rum River near St. Francis, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-211/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05286000",
@@ -3859,15 +4054,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the main window. Summer remains viable on this park-to-park corridor, but low water slows the day down and the DNR map still calls for a same-day obstruction check.",
       "difficulty": "easy",
       "difficultyNotes": "This is broad, flat moving water with few rapids and is suitable for beginning and intermediate paddlers at moderate flows. Downed trees and snags remain the primary route-specific hazard.",
@@ -3938,10 +4125,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Anoka County Parks Rum River Central Regional Park",
         "url": "https://www.anokacountyparks.com/parks/rum-river-central-park"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -3968,17 +4152,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-211",
-      "provider": "mn_dnr",
-      "siteId": "211",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rum River near St. Francis, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-211/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05286000",
@@ -4002,15 +4176,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the normal window. Summer remains viable on this corridor, but low water slows a 14-mile day quickly and the DNR map still calls for a same-day obstruction check.",
       "difficulty": "easy",
       "difficultyNotes": "This is broad, flat moving water with few rapids and is suitable for beginning and intermediate paddlers at moderate flows. Downed trees and snags remain the primary route-specific hazard, and the 14.2-mile distance adds fatigue exposure.",
@@ -4079,10 +4245,7 @@ export const minnesotaRoutes: River[] = [
         "label": "City of Ramsey parks and trails amenities",
         "url": "https://www.cityoframseymn.gov/1119/Parks-and-Trails-Amenities"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -4141,15 +4304,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the practical window. Summer often works well, but the route gets slower fast when the proxy gauge slips toward scrape level and fresh debris can linger after storms.",
       "difficulty": "easy",
       "difficultyNotes": "Current and rapids are usually manageable for many paddlers, but this lower finish still requires attention to wood, take-out timing, and the downstream dam corridor in Anoka.",
@@ -4232,10 +4387,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota DNR public water access GIS",
         "url": "https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/struc_water_access_sites/MapServer"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -4280,15 +4432,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the main window. Summer is still viable on this wider middle-river segment, but low water and DNR-listed downed trees and snags still require a same-day check.",
       "difficulty": "easy",
       "difficultyNotes": "DNR recommends this moving-water day for beginning and intermediate paddlers at typical levels, but downed trees, snags, low water, and the 15.8-mile distance still require judgment.",
@@ -4371,10 +4515,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Isanti County parks overview",
         "url": "https://www.co.isanti.mn.us/184/Parks-Recreation"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -4402,17 +4543,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4436,14 +4567,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Summer low water and vegetation can dull this short reach before it fully quits.",
       "difficulty": "easy",
       "difficultyNotes": "This is one of the friendlier lower-Sauk segments at normal levels, but snags, fallen trees, changing levels, and private shoreline still require same-day judgment.",
@@ -4492,18 +4616,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -4531,17 +4649,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4565,14 +4673,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Summer low water and vegetation can knock quality down well before the route fully stops working.",
       "difficulty": "easy",
       "difficultyNotes": "This is still a broad-audience lower-Sauk float at normal levels, but snags, fallen trees, changing levels, and private shoreline remain real same-day concerns.",
@@ -4621,18 +4722,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "City of Rockville Eagle Park",
         "url": "https://rockvillemn.gov/eaglepark"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -4646,17 +4741,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Treat 15 to 17 ft at St. Martin as the sweet spot. Below 14 ft gets shallow and weedy, while flood-style caution matters above 20 ft.",
     "latitude": 45.45775,
     "longitude": -94.421,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4680,14 +4765,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the best window. Late-summer vegetation and low water can turn a normal easy day into a slog.",
       "difficulty": "easy",
       "difficultyNotes": "The river stays broadly approachable at sane levels, but this much mileage still deserves wood awareness, cold-water judgment, and honest energy management.",
@@ -4761,22 +4839,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["Stearns County Miller Landing"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -4804,17 +4873,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4838,14 +4897,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low summer water and vegetation can make the long lower corridor draggy, while higher water makes the long day faster but less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "The character stays broad-audience at normal levels because this route exits before the Class I-II mouth section, but snags, changing levels, private shoreline, and the 17.3-mile commitment still require active trip management.",
@@ -4900,22 +4952,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -4943,17 +4986,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4977,14 +5010,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Expect summer low-water and vegetation slowdowns before the segment becomes a true no-go.",
       "difficulty": "easy",
       "difficultyNotes": "This remains a broad-audience Sauk float at normal levels, but snags, fallen trees, changing levels, and private shoreline still require same-day judgment.",
@@ -5043,14 +5069,8 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["Stearns County Miller Landing"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5077,17 +5097,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5111,14 +5121,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the normal window. This lower corridor still gets weedy and slower near the floor, but it avoids the mouth rapids and stays friendlier than the Heims finish.",
       "difficulty": "easy",
       "difficultyNotes": "This is broad-audience lower-Sauk water at sane levels, but snags and fresh storm wood still require active avoidance. The DNR-mapped Class I-II mouth section starts about two river miles below the Knights take-out and is not part of this route.",
@@ -5177,14 +5180,8 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5213,17 +5210,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5247,14 +5234,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low water hurts this route twice: it slows the long middle miles and can make the final rapid section rocky and awkward.",
       "difficulty": "moderate",
       "difficultyNotes": "Most of the route is easy water, but 16.8 miles plus the DNR-noted Class I-II finish make this a more serious day than the shorter lower-Sauk cards.",
@@ -5317,10 +5297,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5350,17 +5327,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5384,14 +5351,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. The final rapid section can get bony at low water well before the broader lower Sauk stops being paddleable upstream.",
       "difficulty": "moderate",
       "difficultyNotes": "The last 2.5 miles include DNR-noted Class I-II rapids, so this is not the same skill demand as the easy lower-Sauk floats upstream.",
@@ -5452,10 +5412,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/389/Heims-Mill-Canoe-Access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5483,17 +5440,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5517,14 +5464,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the core window. By late summer, low water and vegetation can drag quality down before the route fully stops working.",
       "difficulty": "easy",
       "difficultyNotes": "Approachable for newer paddlers at normal levels, but the easy label does not guarantee a clear channel; the current DNR map still warns about snags and fallen trees.",
@@ -5568,18 +5508,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/sauk-river/segments-maps.html"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      },
+      { ...routeSources["USGS 05270500 monitoring location"] },
       {
         "label": "City of Rockville Eagle Park",
         "url": "https://rockvillemn.gov/eaglepark"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      }
+      { ...routeSources["Stearns County Miller Landing"] }
     ]
   },
   {
@@ -5606,17 +5540,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5640,14 +5564,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low summer water and vegetation can turn this from a pleasant day into a slow grind before the route fully quits.",
       "difficulty": "easy",
       "difficultyNotes": "This is still broad-audience lower-Sauk water at sane levels, but the full-day mileage, wood, and cold-water exposure make it more committing than the short Miller or Knights shuttles.",
@@ -5700,14 +5617,8 @@ export const minnesotaRoutes: River[] = [
         "label": "City of Rockville Eagle Park",
         "url": "https://www.rockvillecity.org/eaglepark"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5736,17 +5647,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5770,14 +5671,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. The easy upper miles stay workable longer, but the final rapid section can become bony before the broader corridor fully shuts down.",
       "difficulty": "moderate",
       "difficultyNotes": "Most of the route is easy lower-Sauk water, but the final 2.5 miles carry DNR-noted boulder-filled Class I-II rapids that make the full Eagle-to-Heims finish more serious than a standard day float.",
@@ -5840,10 +5734,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5871,17 +5762,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5905,14 +5786,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Summer low water and vegetation can make this reach a poor choice even before it becomes fully impassable.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly an approachable upper-Sauk day when the level is normal, but shallow riffles, snags, fallen trees, changing levels, and private shoreline still require same-day judgment.",
@@ -5975,10 +5849,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County St. Martin Canoe Access",
         "url": "https://www.stearnscountymn.gov/st-martin-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5993,17 +5864,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Below 14 ft, shallow riffles and vegetation can turn this long route into a slow, drag-prone commitment.","Fresh wood and strainers remain possible across the long reach; keep the Rockville bailout/campsite plan realistic.","Use the named county-park accesses and designated campsite only, and plan for cold water and weather exposure."],"reviewStatus":"reviewed"},
     "latitude": 45.529866726150793,
     "longitude": -94.775652824582878,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6027,14 +5888,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low summer flow and vegetation matter more here because the route is long enough that a merely slow river can still turn the day into a grind.",
       "difficulty": "moderate",
       "difficultyNotes": "The river character stays mostly easy, but 34.4 miles of moving water, wood management, and weather exposure make this a serious full-day or overnight-planned corridor rather than a casual float.",
@@ -6093,18 +5947,12 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Spring Hill County Park",
         "url": "https://www.stearnscountymn.gov/399/Spring-Hill-County-Park"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6133,17 +5981,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6167,14 +6005,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low summer flow and vegetation matter more here because the lower river can turn slow and scrapy before it fully quits, especially near the Heims rapid section.",
       "difficulty": "easy",
       "difficultyNotes": "Most of the run is broad-audience lower-Sauk water at sane levels, but 21.8 miles, wood, weather exposure, and the final Class I-II mouth section at Heims make it more serious than the short Miller or Knights shuttles.",
@@ -6229,10 +6060,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
@@ -6241,10 +6069,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/389/Heims-Mill-Canoe-Access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6259,17 +6084,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Below 14 ft, expect shallow riffles, vegetation, and extra drag across this long central-Sauk commitment.","Check the channel for fresh wood and strainers before launch and at intermediate access points.","Use the named St. Martin and Frogtown accesses plus the designated Rockville campsite; do not substitute private shoreline."],"reviewStatus":"reviewed"},
     "latitude": 45.520241,
     "longitude": -94.67885,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6293,14 +6108,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low summer flow and vegetation matter more here because the route is long enough that merely slow water can still turn the day into a grind.",
       "difficulty": "moderate",
       "difficultyNotes": "The river character stays mostly easy, but 25.3 miles of moving water, wood management, and weather exposure push this well beyond a casual beginner float.",
@@ -6359,18 +6167,12 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County St. Martin Canoe Access",
         "url": "https://www.stearnscountymn.gov/st-martin-canoe-access"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6385,17 +6187,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Low St. Martin readings can make shallow riffles and vegetation materially slower over the long route.","Inspect for fresh wood and strainers rather than relying on the route's easy general character.","Rockville is the planned legal campsite/finish; confirm current park rules and keep private-bank camping off the plan."],"reviewStatus":"reviewed"},
     "latitude": 45.520241,
     "longitude": -94.67885,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6419,14 +6211,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low summer flow and vegetation matter more here because the route is long enough that a merely slow river can still turn the day into a grind.",
       "difficulty": "moderate",
       "difficultyNotes": "The river character stays mostly easy, but 30.3 miles of moving water, wood management, and weather exposure push this beyond a casual beginner float.",
@@ -6489,10 +6274,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6507,17 +6289,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["This is a long commitment; below 14 ft, shallow riffles and vegetation can make progress unexpectedly slow.","Check for fresh wood and strainers throughout the reach and keep a realistic daylight plan.","Use the named St. Martin and Eagle Park accesses plus designated Rockville camping only; do not improvise private-bank stops."],"reviewStatus":"reviewed"},
     "latitude": 45.520241,
     "longitude": -94.67885,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6541,14 +6313,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Low summer flow and vegetation matter more here because the route is long enough that a merely slow river can still turn the day into a grind.",
       "difficulty": "moderate",
       "difficultyNotes": "The river character stays mostly easy, but 30.9 miles of moving water, wood management, and weather exposure push this beyond a casual beginner float.",
@@ -6609,10 +6374,7 @@ export const minnesotaRoutes: River[] = [
         "label": "City of Rockville Eagle Park",
         "url": "https://www.rockvillecity.org/eaglepark"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6640,17 +6402,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6674,14 +6426,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the normal window. Low summer water and vegetation show up before this short reach fully quits, but the short mileage helps keep the risk bounded.",
       "difficulty": "easy",
       "difficultyNotes": "This is a broad-audience lower-Sauk shuttle at sane levels, with the usual wood, strainers, and cold-water caveats but no DNR-noted rapid zone on this split.",
@@ -6736,18 +6481,9 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["Stearns County Miller Landing"] },
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6777,17 +6513,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6811,14 +6537,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. The upper half is straightforward, but the last 2.5 miles can become a poor choice at low water because the rapids near the mouth go bony before the broader river fully shuts down.",
       "difficulty": "moderate",
       "difficultyNotes": "Most of the route is an easy lower-Sauk float, but the DNR-noted boulder-filled Class I-II finish near the mouth makes the full Miller-to-Heims combination more serious than the short mileage alone suggests.",
@@ -6873,18 +6592,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
+      { ...routeSources["Stearns County Miller Landing"] },
       {
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6914,17 +6627,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6948,14 +6651,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This short lower reach can still become a poor choice at low water because the rapids near the mouth go bony before the broader river fully shuts down.",
       "difficulty": "moderate",
       "difficultyNotes": "The final 2.5 miles include DNR-noted boulder-filled Class I-II rapids, so this is a short but not casual lower-Sauk finish.",
@@ -7010,18 +6706,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
       {
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -7048,17 +6738,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-229",
-      "provider": "mn_dnr",
-      "siteId": "229",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Snake River near Pine City, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-229/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05338500",
@@ -7076,20 +6756,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2.3,
       "tooHigh": 6.3,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Snake River near Pine City"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. The Snake rises and falls quickly, so recent weather matters almost as much as the raw reading.",
       "difficulty": "easy",
       "difficultyNotes": "Usually approachable for most paddlers at sane levels, but wood and fast post-rain changes still deserve real attention.",
@@ -7144,10 +6814,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Snake River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
-      },
+      { ...routeSources["MN DNR Snake River overview"] },
       {
         "label": "MN DNR Snake River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/segments-maps.html"
@@ -7164,18 +6831,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR water-trail safety and rules",
         "url": "https://www.dnr.state.mn.us/state-water-trails/safety-rules.html"
       },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "City of Pine City recreation",
         "url": "https://pinecitymn.gov/recreation"
       },
-      {
-        "label": "USGS 05338500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
-      }
+      { ...routeSources["USGS 05338500 monitoring location"] }
     ]
   },
   {
@@ -7189,17 +6850,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Around 2.3 ft at Pine City is the low-water marker. The route usually improves with more water, but the official guidance is clearer about the low end than about a full ideal range.",
     "latitude": 45.8395826,
     "longitude": -92.9363969,
-    "gaugeSource": {
-      "id": "mn-dnr-229",
-      "provider": "mn_dnr",
-      "siteId": "229",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Snake River near Pine City, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-229/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05338500",
@@ -7230,20 +6881,10 @@ export const minnesotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 2.3,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Snake River near Pine City"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. The Snake drains quickly, so recent rain and rising trend matter almost as much as the raw reading.",
       "difficulty": "moderate",
       "difficultyNotes": "Class I rapids, low-water scraping, and the long runout to the St. Croix make this more than a lazy flatwater shuttle even though it is not a technical whitewater run.",
@@ -7292,10 +6933,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Snake River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
-      },
+      { ...routeSources["MN DNR Snake River overview"] },
       {
         "label": "MN DNR Snake River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/segments-maps.html"
@@ -7304,18 +6942,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Snake River map PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/snake.pdf"
       },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "MN DNR Chengwatana State Forest map PDF",
         "url": "https://files.dnr.state.mn.us/maps/state_forests/sft00012.pdf"
       },
-      {
-        "label": "USGS 05338500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
-      }
+      { ...routeSources["USGS 05338500 monitoring location"] }
     ]
   },
   {
@@ -7352,15 +6984,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are the cleanest bet. Summer lows can leave the middle Cottonwood shallow and slow, while high or rising water increases wood, muddy-bank, and bridge-current risk.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is not highly technical, but 24.9 miles between formal public accesses, few legal exits, wood, muddy banks, and an upstream proxy gauge make this an advanced-commitment route.",
@@ -7483,17 +7107,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Jenkins gauge is best from 50 to 200 cfs. Below 35 cfs, expect scraping; above 500 cfs, this wooded lower Pine route is too high for a general recommendation.",
     "latitude": 46.635762,
     "longitude": -94.092075,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7520,15 +7134,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Summer depends on enough water to keep the route above the scrapable band, while recent rain can move wood and sharpen current.",
       "difficulty": "moderate",
       "difficultyNotes": "The Pine is generally a wooded touring river at normal levels, but this Rock Dam-to-Harvey Drake segment is long enough that low water, strainers, and cold-water exposure make it more committed than an easy short route.",
@@ -7594,17 +7200,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Jenkins DNR gauge as a downstream Pine River proxy: 50 to 200 cfs is the medium band, below 35 cfs is scrapable, and above 500 cfs is very high. Below-scrapable readings should keep this short upper segment off the go list.",
     "latitude": 46.7306513,
     "longitude": -94.4090503,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7634,15 +7230,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Pine River levels usually peak in mid to late May, fall through summer, and can rise again in fall. Treat low summer readings conservatively on this upper segment.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and the endpoint access is strong, but low water, culvert checks, and private shoreland make it more than a casual pond shuttle.",
@@ -7680,11 +7268,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/watertrails/pineriver/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Pine River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Pine River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -7713,17 +7297,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Jenkins DNR gauge is on this water-trail corridor: 50 to 200 cfs is the medium band, below 35 cfs is scrapable, and above 500 cfs is very high. Add a same-day lake-wind and Cross Lake outflow check.",
     "latitude": 46.723177,
     "longitude": -94.400548,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7753,15 +7327,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.4,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Pine River levels usually peak in mid to late May and fall through summer, while the river below Cross Lake Dam is generally runnable through summer. Wind on the lake-chain portions can be the deciding factor even when flow is acceptable.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a longer shuttle through river and lake-chain water with wind, wake, and dam-system checks, despite generally nontechnical current.",
@@ -7799,11 +7365,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/watertrails/pineriver/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Pine River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Pine River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -7832,17 +7394,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Jenkins DNR gauge as the official upstream water-trail proxy: 50 to 200 cfs is the medium band, below 35 cfs is scrapable, and above 500 cfs is very high.",
     "latitude": 46.668515,
     "longitude": -94.112831,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7872,15 +7424,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Pine River levels usually peak in mid to late May and fall through summer, while the river below Cross Lake Dam is generally runnable through summer. Treat very low proxy readings as a reason to inspect the launch and rock bars before loading boats.",
       "difficulty": "easy",
       "difficultyNotes": "The distance is short and the DNR describes the Pine as a gravel-bottomed touring river, but the dam-adjacent launch, low-water scraping, and wooded debris make it more than a casual lake paddle.",
@@ -7918,11 +7462,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/watertrails/pineriver/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Pine River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Pine River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -7986,15 +7526,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical window. Because this is a larger river, wind and exposed sandbars can matter as much as the raw gauge number on a given day.",
       "difficulty": "easy",
       "difficultyNotes": "The current is usually manageable, but distance, open-water feel, wind, and motorboat-style landings make it a bigger day than a small-river easy label suggests.",
@@ -8037,18 +7569,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "City of Mankato Land of Memories Park",
         "url": "https://www.mankatomn.gov/about-mankato/parks-trails-and-recreation/community-parks/land-of-memories-park"
@@ -8122,15 +7648,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Open-water season is the practical window. Low water exposes sand and mud, while high or rising water adds pushy current, floating debris, and harder landings.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and DNR Map 5 frames the Mankato-to-Seven-Mile corridor as easy, but this connector is still a bigger-river urban paddle with bridge, wake, and cold-water exposure.",
@@ -8237,21 +7755,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical season. The Minnesota River has enough volume to stay paddleable longer than small creeks, but wind, heat, and flood-stage debris still matter.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes this exact stretch as easy and without major rapids, but it is still a big-river day with private shoreland, possible debris, and a long enough shuttle to require planning.",
@@ -8312,10 +7819,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
@@ -8362,17 +7866,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["Below 4 ft, expect a slower, draggy day with shallow channels and difficult muddy landings.","Wind, flood debris, and changing sandbars can matter as much as the Jordan proxy; verify weather and trend before committing.","Use only the named public accesses and do not treat private shoreland as a bailout or campsite."],"reviewStatus":"reviewed"},
     "latitude": 44.5244176,
     "longitude": -93.8862799,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -8390,21 +7884,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical window. This is a long open lower-river day, so wind and pace matter almost as much as the gauge.",
       "difficulty": "easy",
       "difficultyNotes": "The water is usually straightforward, but 17.4 miles on the Minnesota River is still a serious day because of distance, wind exposure, and big-river landings.",
@@ -8447,22 +7930,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "Le Sueur County Henderson Station River Access & Park",
         "url": "https://www.lesueurcounty.gov/Facilities/Facility/Details/Henderson-Station-River-Access-Park-6"
@@ -8485,17 +7959,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["This nearly 28-mile commitment becomes slower and more exposed below 4 ft at Jordan.","Broad bends can build wind and flood debris; check river trend, weather, and daylight before launch.","Use the named Henderson and Thompson Ferry accesses and plan no unscheduled private-bank exits."],"reviewStatus":"reviewed"},
     "latitude": 44.5244176,
     "longitude": -93.8862799,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -8513,22 +7977,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical window. This is a long open lower-river day, so wind, pace, and landing conditions matter almost as much as the gauge.",
       "difficulty": "easy",
       "difficultyNotes": "The water is usually nontechnical, but nearly 28 miles on the lower Minnesota River is a high-commitment day with broad bends, wind exposure, and muddy landings.",
@@ -8577,18 +8030,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -8615,17 +8062,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["Below 4 ft at Jordan, expect slower current, shallow stretches, and muddy access conditions.","Open bends and changing sandbars require weather, trend, and wind checks even on this shorter segment.","Use only the named Belle Plaine and Thompson Ferry public accesses and keep private shoreland off the route plan."],"reviewStatus":"reviewed"},
     "latitude": 44.6340972,
     "longitude": -93.7653127,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -8643,22 +8080,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical window. Even on a shorter route, lower-river wind and mud still matter more than the mileage alone suggests.",
       "difficulty": "easy",
       "difficultyNotes": "The water is usually straightforward, but this is still a broad lower-river route where headwinds, soft banks, and slow current can stretch the day.",
@@ -8701,18 +8127,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -8735,17 +8155,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["Below 4 ft at Jordan, shallow channels and muddy landings can turn the broad river into a slow day.","Flood debris and changing sandbars require a current visual check after high water, not just a favorable gauge number.","Use the named Belle Plaine and Carver accesses and do not use private shoreland for breaks or camping."],"reviewStatus":"reviewed"},
     "latitude": 44.6340972,
     "longitude": -93.7653127,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -8763,22 +8173,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical window. This is still exposed lower-river paddling where wind, soft banks, and flood debris can matter as much as current speed.",
       "difficulty": "easy",
       "difficultyNotes": "The route is usually nontechnical, but 18.6 miles on the lower Minnesota River is still a meaningful day because of open bends, wind exposure, and muddy landings.",
@@ -8821,18 +8220,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -8883,22 +8276,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical window. The route is shorter than other lower-Minnesota trips, but wind, muddy banks, and flood debris still affect same-day quality.",
       "difficulty": "easy",
       "difficultyNotes": "The route is usually straightforward big-river paddling at normal levels. It is still an exposed lower Minnesota River day where wind, current, and landing mud can make the trip feel harder than the mileage suggests.",
@@ -8935,18 +8317,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -9004,15 +8380,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the normal window. Because this split is well upstream of the Hwy 610 gauge, use the score as a planning signal and still make a same-day visual call at Norin.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not technical whitewater, but it is an 8-mile big-river split with current, islands, possible shallow bars, wind exposure, and a remote-feeling finish at Babcock.",
@@ -9049,10 +8417,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/segments-maps.html"
@@ -9133,15 +8498,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the normal window. This lower free-flowing reach can still be slow in the low band, exposed to wind, and affected by upstream rain or dam operations.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not technical whitewater, but it is a 12-mile big-river day with current, islands, wind exposure, motorboat wakes, and a busy Anoka finish near the Rum River confluence.",
@@ -9178,10 +8535,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/segments-maps.html"
@@ -9271,15 +8625,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical season. Recent rain matters, but this route is more likely to be ruled by commercial traffic, lock status, and wind exposure than by tiny day-to-day gauge wiggles.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not technical whitewater, but it is not a casual flatwater float either. Swift current, barge wakes, urban boat traffic, and lock or portage logistics demand solid boat handling and decision-making.",
@@ -9328,10 +8674,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR recommended paddling trip: East River Flats to Hidden Falls",
         "url": "https://www.dnr.state.mn.us/watertrails/recommended/miss1.html"
@@ -9424,15 +8767,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical window. The St. Paul reading is close to this route, but wind, commercial traffic, and park or flood closures can matter more than small gauge changes.",
       "difficulty": "moderate",
       "difficultyNotes": "This is urban big-river paddling rather than technical whitewater. Swift current, barge wakes, bridge piers, and the Minnesota River confluence require confident boat handling.",
@@ -9469,10 +8804,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/segments-maps.html"
@@ -9519,17 +8851,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-229",
-      "provider": "mn_dnr",
-      "siteId": "229",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Snake River near Pine City, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-229/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05338500",
@@ -9547,20 +8869,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2.3,
       "tooHigh": 6.3,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Snake River near Pine City"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. Recent storms matter more than the calendar because fresh wood and rising current can change the day fast.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly approachable at normal levels, but a 15-mile Mora day is still a real effort and higher water can turn a mellow shuttle float into a stronger moving-water commitment.",
@@ -9603,10 +8915,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Snake River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
-      },
+      { ...routeSources["MN DNR Snake River overview"] },
       {
         "label": "MN DNR Snake River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/segments-maps.html"
@@ -9627,10 +8936,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Vasaloppet Snake River Canoe Race",
         "url": "https://vasaloppet.us/snake-river-canoe-race/"
       },
-      {
-        "label": "USGS 05338500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
-      }
+      { ...routeSources["USGS 05338500 monitoring location"] }
     ]
   },
   {
@@ -9681,15 +8987,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the realistic window. Summer can work when rain keeps the Cokato gauge up, but low water and wood make this upper reach work harder than the lower river.",
       "difficulty": "moderate",
       "difficultyNotes": "The rapids are not the issue; the commitment comes from tight bends, strainers, steep access, occasional fences, and the need to steer well through a narrow channel.",
@@ -9732,10 +9030,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR North Fork Crow overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
-      },
+      { ...routeSources["MN DNR North Fork Crow overview"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/segments-maps.html"
@@ -9798,15 +9093,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is realistic when the Cokato gauge is at least above the scrapable floor. Low summer water slows the narrow channel, while storms can add wood and pushy bridge current.",
       "difficulty": "moderate",
       "difficultyNotes": "Easy rapids are mixed with overhanging trees, underwater branches, possible fences, low-water shallows, and post-storm wood. The full mileage requires active steering and conservative gauge judgment.",
@@ -9939,11 +9226,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -10001,15 +9284,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when levels are not scrapable and local landings look clean. Treat rising water, recent wind, or visible wood as stronger signals than the card score on this downstream proxy split.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not a whitewater reach, but it is a 10-mile rural moving-water day with bridge current, overhanging trees, underwater branches, possible fences, private banks, and limited bailout options.",
@@ -10098,11 +9373,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR North Fork Crow Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow2.pdf",
@@ -10136,17 +9407,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Rockford gauge is best from 500 to 1,500 cfs. Below 345 cfs gets too shallow and slow, and above 1,750 cfs is too high for a general day-trip recommendation.",
     "latitude": 45.0927624,
     "longitude": -93.7294189,
-    "gaugeSource": {
-      "id": "mn-dnr-310",
-      "provider": "mn_dnr",
-      "siteId": "310",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Crow River nr Rockford, Farmington Ave",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=18088001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=18088001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-310/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05280400",
@@ -10182,15 +9443,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the practical window. The reach is shorter than the Dayton route, but low water still drags across shallow gravel and recent high water can move wood.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes this section as straight and shallow with gravel, cobble, and boulder substrate. It is generally approachable at normal levels, but current, wood, and shallow spots still matter.",
@@ -10239,10 +9492,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR North Fork Crow overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
-      },
+      { ...routeSources["MN DNR North Fork Crow overview"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/segments-maps.html"
@@ -10297,17 +9547,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-310",
-      "provider": "mn_dnr",
-      "siteId": "310",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Crow River nr Rockford, Farmington Ave",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=18088001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=18088001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-310/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05280400",
@@ -10331,15 +9571,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the main window. Summer can still work, but low water drags down a 15-mile day quickly and flood debris still matters after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "Not especially technical at sane levels, but 15-plus miles, wood, and a lower-river shuttle make this more of a committed river day than a casual park float.",
@@ -10375,10 +9607,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR North Fork Crow overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
-      },
+      { ...routeSources["MN DNR North Fork Crow overview"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/segments-maps.html"
@@ -10445,15 +9674,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the best fit. This reach can move quickly after significant rainfall, and a low Delano reading can turn the full-day mileage into a slow scrape.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR calls the South Fork gentle at normal levels, but this is still a 14.3-mile day with a dam-adjacent start, wooded bends, strainers, and a take-out on the North Fork side near the confluence.",
@@ -10566,15 +9787,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR frames the South Fork Crow as gentle at normal levels but fast after significant rainfall. Spring and post-rain periods usually offer better depth, while low summer readings can expose shallow margins around Otter Lake and the city reach.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short public-access outing, but the mandatory take-out above the Hutchinson dam, possible wood, and fast post-rain current keep it in caution territory instead of a no-context novice float.",
@@ -10683,13 +9896,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.8,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Warm-season paddling only. This creek is flow-sensitive, bridge-heavy, and much less forgiving after rain or in cold shoulder-season water.",
       "difficulty": "easy",
       "difficultyNotes": "Technically approachable at proper flows, but urban obstacles, low bridges, portages, and fast post-rain current make this more than a blind beginner yes.",
@@ -10792,13 +9999,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This segment depends more on Island Lake Dam release conditions than on broad seasonal norms, so same-day flow matters more than the calendar.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I current with a few Class II rapids. A workable gauge does not remove the need to scout and portage, especially for less experienced paddlers.",
@@ -10885,15 +10086,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05374000",
-      "provider": "usgs",
-      "siteId": "05374000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05374000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -10906,14 +10099,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Most reliable from spring into early fall, but heavy rain matters more than the calendar here.",
       "difficulty": "moderate",
       "difficultyNotes": "Moderate when levels are normal. Flash flooding and fresh strainers can quickly change the day.",
@@ -11013,15 +10199,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Mazeppa gauge is stable. Thunderstorms can make the North Fork rise fast, move wood, and turn riffles or the Mazeppa rapid into a pushier finish.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a moderate day route at normal levels. DNR Map 1 flags old bridge supports and a Class I Mazeppa Rapids feature with a 90-yard right-bank portage near the finish, so beginners should not treat it as a passive float.",
@@ -11175,14 +10353,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. Lake wind matters almost as much as the gauge on this route.",
       "difficulty": "easy",
       "difficultyNotes": "Technically easy when levels cooperate, but lake exposure, culverts, and occasional portages change the day quality.",
@@ -11272,14 +10443,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. Rain-driven spikes matter more than the calendar on this runoff-fed reach.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly flatwater, but it is still a real river day with one Class I rapid and stronger current after storms.",
@@ -11355,17 +10519,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Nimrod DNR gauge as a downstream same-water-trail proxy: 400–800 cfs is medium, below 300 cfs is scrapable, and above 1,100 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 46.77839539490564,
     "longitude": -94.89298138194548,
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11383,19 +10537,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is practical when the upper Crow Wing has enough depth. Low summer water can expose sandy shallows, and storms can add wood or make the downstream Nimrod proxy less representative of the forest reach.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR presents this as an enjoyable recommended day trip, but it is still a remote forest reach with vegetation, wood, private-bank limits, and a downstream proxy gauge. Treat it as a real shuttle day, not a city-park float.",
@@ -11540,17 +10685,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11568,19 +10703,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This long continuation can still work in summer, but low water slows the full day down and rising water makes both the Nimrod rapids cluster and the lower crowded landings more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "A long but still approachable Crow Wing route with named rapids in the upper half and a busier campground / tubing finish in the lower half. It is not technical whitewater, but it does demand stamina and planning discipline.",
@@ -11641,26 +10767,14 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
-      {
-        "label": "Wadena County Cottingham Park Campground",
-        "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
+      { ...routeSources["Wadena County Cottingham Park Campground"] },
       {
         "label": "Wadena County Knob Hill Campground",
         "url": "https://www.co.wadena.mn.us/224/Knob-Hill-Campground"
       },
-      {
-        "label": "Wadena County Little White Dog Campground",
-        "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
-      },
+      { ...routeSources["Wadena County Little White Dog Campground"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -11693,17 +10807,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11721,19 +10825,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This route is often summer-viable, but low water slows the full day down and rising water makes the Nimrod-area rapids and wood more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "A long but approachable Crow Wing day with gentle upper miles, a small rapids cluster near Nimrod, and a calmer lower finish into Frame's Landing.",
@@ -11794,14 +10889,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
       {
         "label": "Wadena County Frame's Landing Campground",
         "url": "https://www.co.wadena.mn.us/221/Frames-Landing-Campground"
@@ -11838,17 +10927,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11866,19 +10945,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This longer run is still summer-viable, but low water slows it down and rising water makes the lower rapids cluster more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "A longer, more committed Crow Wing day with gentle upper miles and a small rapids sequence downstream. It is approachable, but not a no-thinking float.",
@@ -11939,14 +11009,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
-      {
-        "label": "Wadena County Stigman's Mound Park",
-        "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
-      },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
+      { ...routeSources["Wadena County Stigman's Mound Park"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -11983,17 +11047,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -12011,19 +11065,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical window. The full route usually stays paddleable, but low summer water and busier weekend recreation both matter more on this longest option.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly easy moving water, but long mileage, rapids in the upper half, and a busier recreation finish make it a deliberate full-day route.",
@@ -12084,26 +11129,14 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
-      {
-        "label": "Wadena County Little White Dog Campground",
-        "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
+      { ...routeSources["Wadena County Little White Dog Campground"] },
       {
         "label": "Wadena County Knob Hill Campground",
         "url": "https://www.co.wadena.mn.us/222/Knob-Hill-Campground"
       },
-      {
-        "label": "Wadena County Cottingham Park Campground",
-        "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
-      },
+      { ...routeSources["Wadena County Cottingham Park Campground"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -12136,17 +11169,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -12164,19 +11187,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This short route often stays runnable through summer, but low water still exposes sandbars quickly and rising water can hide fresh wood on the bends.",
       "difficulty": "easy",
       "difficultyNotes": "A beginner-friendly Crow Wing half day with gentle current and a simple gauge story, but still a real moving-water route with wood hazards and blind bends.",
@@ -12227,18 +11241,9 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowwingriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Stigman's Mound Park",
-        "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
-      },
-      {
-        "label": "Wadena County Little White Dog Campground",
-        "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Stigman's Mound Park"] },
+      { ...routeSources["Wadena County Little White Dog Campground"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -12275,17 +11280,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -12303,19 +11298,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This lower corridor often stays paddleable, but low summer water and busier weekend recreation both matter more on the longest downstream option.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly easy moving water, but the mileage, low-water pace, and busier downstream recreation zone make this a deliberate full-day route.",
@@ -12372,18 +11358,9 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowwingriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Stigman's Mound Park",
-        "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
-      },
-      {
-        "label": "Wadena County Cottingham Park Campground",
-        "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Stigman's Mound Park"] },
+      { ...routeSources["Wadena County Cottingham Park Campground"] },
       {
         "label": "Wadena County Knob Hill Campground",
         "url": "https://www.co.wadena.mn.us/222/Knob-Hill-Campground"
@@ -12427,14 +11404,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the practical window. Rapid rises after rain matter more than the calendar, and Lake Zumbro wind still affects the finish.",
       "difficulty": "easy",
       "difficultyNotes": "Generally beginner-friendly at the right level, but rising water, wood, and wind on Lake Zumbro can change the day quickly.",
@@ -12530,15 +11500,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05374000",
-      "provider": "usgs",
-      "siteId": "05374000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05374000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -12551,14 +11513,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the normal window, but this reach should still be treated as storm-sensitive and flashier than its easy rating suggests.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly approachable moving water at normal levels, but isolation, mud, and storm-changed wood still matter.",
@@ -12655,15 +11610,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05374000",
-      "provider": "usgs",
-      "siteId": "05374000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05374000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -12676,14 +11623,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring through early fall is the main window. Wind and Mississippi conditions near the finish matter more on this reach than on the upstream Zumbro calls.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly straightforward current at normal levels, but not a blind beginner call when the river is rising or the Mississippi finish is windy.",
@@ -12771,14 +11711,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the normal window. Summer still works, but low-water riffles and post-rain wood change the quality quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly beginner-friendly moving water, but the long mileage, occasional riffles, and storm-changed wood still deserve respect.",
@@ -12881,15 +11814,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the main window. Summer can still work well, but low water slows the day down fast and post-rain rises deserve extra caution.",
       "difficulty": "easy",
       "difficultyNotes": "MN DNR presents this as a beginner-friendly route, but fallen trees, farm fences, changing levels, and the constructed rapid immediately before the Appleton access still require attention.",
@@ -12964,37 +11889,17 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Long Prairie DNR gauge: 200 to 500 cfs is the official medium band. Below 53 cfs is scrapable, and above 650 cfs is very high.",
     "latitude": 45.99163640813891,
     "longitude": -94.94490209063423,
-    "gaugeSource": {
-      "id": "mn-dnr-89",
-      "provider": "mn_dnr",
-      "siteId": "89",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Long Prairie River at Long Prairie, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=14051001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-89/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 500,
       "tooLow": 53,
       "tooHigh": 650,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Long Prairie River at Long Prairie"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "DNR says the Long Prairie is usually best in spring and early summer, and that summer lows can make portions slow, shallow, or impassable. This upper-town connector needs bridge, culvert, and wood checks before launch.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short, narrow, winding connector into town. It is easier than the full Browerville day, but low bridges, culverts, wood, private banks, and low-water dragging keep it from being a blind beginner recommendation.",
@@ -13083,11 +11988,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/long-prairie-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Long Prairie River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Long Prairie River map PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -13110,17 +12011,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Treat the official DNR medium band as the cleanest window. Below 53 cfs is too scrapy, and above 650 cfs is a very high-water call for this narrow section.",
     "latitude": 45.975537,
     "longitude": -94.865877,
-    "gaugeSource": {
-      "id": "mn-dnr-89",
-      "provider": "mn_dnr",
-      "siteId": "89",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Long Prairie River at Long Prairie, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=14051001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-89/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -13141,20 +12032,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 500,
       "tooLow": 53,
       "tooHigh": 650,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Long Prairie River at Long Prairie"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring and early summer are usually the cleanest window. By later summer this section can get slow and shallow enough to become frustrating or intermittently impassable.",
       "difficulty": "easy",
       "difficultyNotes": "This is still an approachable meandering river day, but the full-day mileage, tight bends, and changing wood conditions mean it is not a lazy float at every level.",
@@ -13199,11 +12080,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Long Prairie River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/longprairieriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Long Prairie River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Long Prairie River map PDF"] },
       {
         "label": "MN DNR interactive gauge detail for Long Prairie site 89",
         "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001"
@@ -13222,17 +12099,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 47.84043782419257,
     "longitude": -93.50349149920625,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-281",
-      "provider": "mn_dnr",
-      "siteId": "281",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River nr Craigsville, MN6",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77107001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77107001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-281/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -13261,15 +12128,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Big Fork levels usually peak in late April and fall during summer, when rapids may become impassable. Rain can restore runnable levels, but high water increases wave, portage, and rescue consequences.",
       "difficulty": "hard",
       "difficultyNotes": "Advanced trip planning is required: the route is long, remote, and includes Class II rapids plus a Class IV-V waterfall portage. It is not a general day-float card.",
@@ -13385,15 +12244,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is realistic when the Benson gauge is above the scrapable floor. Summer lows expose riffles and shallow bends, while post-rain water can move wood and speed up outside bends.",
       "difficulty": "easy",
       "difficultyNotes": "MN DNR describes the Chippewa as mostly flatwater with some Class I rapids. This 11.9-mile rural day is straightforward at medium levels, but low-water dragging, wood, wind, and private banks can make it feel longer.",
@@ -13469,10 +12320,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Chippewa River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/chippewa-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR Chippewa River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
-      },
+      { ...routeSources["MN DNR Chippewa River map PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -13514,15 +12362,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-supported summer windows are most reliable for this longer gap. If Milan is only low, plan for a slow day with shallow riffles and more channel picking.",
       "difficulty": "moderate",
       "difficultyNotes": "The river character stays mostly approachable, but the 19.1-mile distance, rural rescue spacing, wind exposure, and wood hazards make this a committed long day rather than a casual family float.",
@@ -13599,10 +12439,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Chippewa River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/chippewa-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR Chippewa River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
-      },
+      { ...routeSources["MN DNR Chippewa River map PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -13620,17 +12457,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Watson DNR gauge directly on this lower reach. The official medium band is 400 to 600 cfs; below 200 cfs is scrapable, and above 800 cfs is very high.",
     "latitude": 45.0234918,
     "longitude": -95.7902702,
-    "gaugeSource": {
-      "id": "mn-dnr-20",
-      "provider": "mn_dnr",
-      "siteId": "20",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River (TW) nr Watson, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=22079001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=22079001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-20/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -13644,15 +12471,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical when Watson is above the scrape band. Low water exposes shallow riffles and mud, while rain can make the lower river faster near Montevideo.",
       "difficulty": "easy",
       "difficultyNotes": "The river remains mostly approachable, but the route starts at a dam-area access and approaches the lower Chippewa, where DNR notes steeper banks and faster water near the Minnesota River confluence.",
@@ -13735,10 +12554,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Chippewa River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/chippewa-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR Chippewa River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
-      },
+      { ...routeSources["MN DNR Chippewa River map PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -13792,14 +12608,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.4,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal Riverway window. The St. Croix Falls gauge is downstream of the selected split, so pair it with same-day checks for shallow bars, Stevens Creek rapid character, wood, and wind.",
       "difficulty": "moderate",
       "difficultyNotes": "A long Riverway day with a short rapid sequence near Stevens Creek, shallow bars, downed trees, wind, private or restricted banks, and remote-response exposure.",
@@ -13919,10 +12728,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS St. Croix Map 7 PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
-      },
+      { ...routeSources["NPS St. Croix Map 7 PDF"] },
       {
         "label": "NPS St. Croix Riverway maps",
         "url": "https://www.nps.gov/sacn/planyourvisit/maps.htm"
@@ -13996,14 +12802,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.6,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical Riverway season. The selected finish is upstream of the lake-like Indian Head Flowage and the St. Croix Falls dam-pool card, so do not extend past Wild River unless that separate take-out plan is staged.",
       "difficulty": "moderate",
       "difficultyNotes": "This is an approachable but committed Riverway split. NPS flags shallow-water sandbars, downed trees, erratic currents near old landings, and deceptively turbulent water at the old Nevers Dam site in this map section.",
@@ -14087,10 +12886,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS St. Croix Map 7 PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
-      },
+      { ...routeSources["NPS St. Croix Map 7 PDF"] },
       {
         "label": "NPS St. Croix Riverway maps",
         "url": "https://www.nps.gov/sacn/planyourvisit/maps.htm"
@@ -14164,14 +12960,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.7,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal window. The 10-mile Indian Head Flowage above the dam can feel lake-like, so wind, motorboats, low-water sandbars, and a timely dam take-out matter as much as the gauge.",
       "difficulty": "moderate",
       "difficultyNotes": "The paddling is not technical whitewater, but the route ends at a mandatory dam take-out. Groups continuing downstream must complete the official Taylors Falls portage to Minnesota Interstate State Park rather than trying to paddle below the hydroelectric dam.",
@@ -14252,10 +13041,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS St. Croix Map 7 PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
-      },
+      { ...routeSources["NPS St. Croix Map 7 PDF"] },
       {
         "label": "NPS St. Croix Map 8 PDF",
         "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-8_St-Croix_Highway-8-to-Osceola-Landing_2024_508.pdf"
@@ -14317,15 +13103,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is realistic when the lower Rum is above the scrape floor. This middle reach is below the current RM 101-98 tree alert, but fresh wood and low water still control the day.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes Map 2 as wider, deeper, and slower than the upper Rum with moderate flows and few rapids, but this is still a 14-mile rural day with wood, private banks, and limited public exits.",
@@ -14436,15 +13214,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is realistic when the lower Rum is above the scrape floor. Summer lows can expose wood and shallows, while rain makes logjams and outside bends more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR describes Map 2 as wider, deeper, and slower than the upper Rum with moderate flows and few rapids, but this 16.6-mile route includes the Princeton logjam zone, private banks, and a downstream proxy gauge.",
@@ -14568,14 +13338,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.3,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is the practical window. The route uses an upstream DNR gauge, so local lake-chain wind, vegetation, and the Lions Park take-out matter even when the St. Martin reading looks favorable.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage and current are approachable, but the route crosses the Sauk River Chain of Lakes and must finish at Lions Park above the Cold Spring Dam.",
@@ -14715,15 +13478,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Open-water season is the practical window. Low water can expose sandbars and slow the route, while high or rising water adds pushy current, floating debris, and harder city-park landings.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes Mankato to Seven Mile Creek as an easy stretch, but the Minnesota is broad enough for wind, wake, cold water, and bridge-current effects to matter.",
@@ -14822,17 +13577,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -14850,19 +13595,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the main window. DNR says the Crow Wing is generally deep enough for canoeing, but low readings below 300 cfs can make this sandy, wooded reach scrape-heavy and slow.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly gentle moving water with twists, islands, and forested banks. The caution rating comes from low-water dragging, wood, private shoreland, and busier summer recreation around the lower parks.",
@@ -14902,10 +13638,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR Crow Wing River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-wing-river/segments-maps.html"
@@ -14947,36 +13680,17 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Best during normal late-spring through early-fall levels. Below the 300 cfs scrapable floor, expect exposed sandbars and slow current; above the high band, wooded bends, the Leaf River confluence area, and strainers become more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly gentle moving water, but the 10.6-mile commitment, proxy-gauge limits, rural rescue spacing, Leaf River confluence debris, wood, and county-park logistics keep it in a cautious planning posture.",
@@ -15010,10 +13724,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -15035,17 +13746,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Sylvan Dam gauge as the lower-Crow-Wing corridor check: 800 to 3,000 cfs is the official medium band. Below 400 cfs is scrapable; above 5,000 cfs is very high.",
     "latitude": 46.42190905939157,
     "longitude": -94.82559695181752,
-    "gaugeSource": {
-      "id": "mn-dnr-58",
-      "provider": "mn_dnr",
-      "siteId": "58",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River near Pillager, Sylvan Dam",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12039001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12039001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-58/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15074,15 +13775,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the lower river is above the scrapable band. Summer lows expose sand and slow travel; rain can speed current and move wood into bends.",
       "difficulty": "easy",
       "difficultyNotes": "Generally gentle Crow Wing water, but the 12.5-mile length, wooded banks, proxy gauge, rural rescue spacing, and private shoreline make local judgment important.",
@@ -15153,10 +13846,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR Crow Wing River overview",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-wing-river/index.html"
@@ -15186,17 +13876,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Sylvan Dam gauge as the lower-Crow-Wing corridor check: 800 to 3,000 cfs is the official medium band. Below 400 cfs is scrapable; above 5,000 cfs is very high.",
     "latitude": 46.35203578493438,
     "longitude": -94.71513976221165,
-    "gaugeSource": {
-      "id": "mn-dnr-58",
-      "provider": "mn_dnr",
-      "siteId": "58",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River near Pillager, Sylvan Dam",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12039001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12039001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-58/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15226,15 +13906,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Use normal spring-through-fall lower-Crow-Wing windows, but avoid windy reservoir days and high/rising dam-approach conditions. Summer lows may require dragging in sandy bends above Al Vah.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is generally gentle, but the 14.6-mile length, reservoir wind exposure, and mandatory take-out just above Pillager Dam push this above an easy float.",
@@ -15311,10 +13983,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR Crow Wing River overview",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-wing-river/index.html"
@@ -15344,17 +14013,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the New Ulm gauge as a near-put-in check. The official medium band is 250 to 870 cfs; below 150 cfs is scrapable, and above 2,190 cfs is very high.",
     "latitude": 44.2826599,
     "longitude": -94.4360667,
-    "gaugeSource": {
-      "id": "mn-dnr-39",
-      "provider": "mn_dnr",
-      "siteId": "39",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr New Ulm, MN68",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-39/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -15367,15 +14026,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-fed windows are most reliable. The gauge is just upstream of the put-in and the final miles include the Cottonwood confluence and a Minnesota River finish, so same-day launch and take-out inspection matters.",
       "difficulty": "moderate",
       "difficultyNotes": "The lower Cottonwood has no major rapids, but this connector adds confluence judgment, bigger Minnesota River water, wind, muddy banks, private shoreland, and limited public exits.",
@@ -15491,21 +14142,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. The Royalton gauge sits downstream of Pike Creek and below the Blanchard Dam corridor, so same-day visual checks below Little Falls Dam and at Pike Creek remain decisive.",
       "difficulty": "moderate",
       "difficultyNotes": "This short reach starts below the Little Falls dam/portage boundary, but Map 7 warns the Little-Falls-to-Royalton reach drops quickly and includes dam-influenced current. Keep it as a staged day route ending at Pike Creek.",
@@ -15613,18 +14254,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the direct Royalton DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.9527854,
     "longitude": -94.3914773,
-    "gaugeSource": {
-      "id": "mn-dnr-149",
-      "provider": "mn_dnr",
-      "siteId": "149",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River nr Royalton, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-149/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05267000",
@@ -15642,21 +14272,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. Low water exposes rocky margins and slower channels; high or rising water raises the consequence of the Blanchard Dam portage, bridge approaches, and the Royalton landing.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is manageable, but this is not a casual float because it passes Blanchard Dam. Paddlers must identify the left-bank portage, leave the river above the structure, and relaunch below the dam before continuing to Royalton.",
@@ -15805,18 +14425,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -15931,39 +14540,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Buyck DNR gauge conservatively: 200 to 1300 cfs is the official medium band. Below 70 cfs is scrapable, and above 1600 cfs is very high.",
     "latitude": 47.9885552,
     "longitude": -92.4675615,
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 1300,
       "tooLow": 70,
       "tooHigh": 1600,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Vermilion River at Buyck"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "DNR says the Vermilion rises and falls slowly because Lake Vermilion supplies much of its flow, and it is usually canoeable well into autumn. Wind, remote access, and low-band scraping still control the day.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR describes the Twomile-to-Eightmile day as wide, easy water with a gentle current, but the remote setting, lake-like sections, cold water, and mandatory Eightmile exit make it more serious than a casual town float.",
@@ -16037,14 +14625,8 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Vermilion River segments and maps",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
-      },
-      {
-        "label": "MN DNR Vermilion River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
-      },
+      { ...routeSources["MN DNR Vermilion River segments and maps"] },
+      { ...routeSources["MN DNR Vermilion River map PDF"] },
       {
         "label": "MN DNR Vermilion River State Water Trail",
         "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/index.html"
@@ -16071,39 +14653,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Buyck DNR gauge conservatively: 200 to 1,300 cfs is the official medium band. Below 70 cfs is scrapable, and above 1,600 cfs is very high.",
     "latitude": 47.9698841,
     "longitude": -92.4661064,
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 1300,
       "tooLow": 70,
       "tooHigh": 1600,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Vermilion River at Buyck"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "DNR says the Vermilion rises and falls slowly because Lake Vermilion supplies much of its flow, and it is usually canoeable well into autumn. The upstream falls still require same-day scouting and portage judgment.",
       "difficulty": "hard",
       "difficultyNotes": "DNR maps Shively Falls as Class III, Liftover Falls as Class II, and Everett Rapids as Class I-II before the route enters the quieter Chain of Lakes. Long portages, remote access, and the mandatory Eightmile exit make this an advanced route.",
@@ -16164,14 +14725,8 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Vermilion River segments and maps",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
-      },
-      {
-        "label": "MN DNR Vermilion River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
-      },
+      { ...routeSources["MN DNR Vermilion River segments and maps"] },
+      { ...routeSources["MN DNR Vermilion River map PDF"] },
       {
         "label": "MN DNR recommended one-way routes",
         "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways"
@@ -16202,39 +14757,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Buyck DNR gauge: 200 to 1,300 cfs is the official medium band. Below 70 cfs is scrapable, and above 1,600 cfs is very high.",
     "latitude": 48.0546146,
     "longitude": -92.4809237,
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 1300,
       "tooLow": 70,
       "tooHigh": 1600,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Vermilion River at Buyck"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The Vermilion is usually canoeable well into autumn, but this segment is controlled by rapid and portage conditions rather than season alone. Low water exposes rocks; high water increases consequence around the canyon and portage landings.",
       "difficulty": "hard",
       "difficultyNotes": "DNR maps Table Rock Falls as Class IV-VI with a 1,900-yard portage and a steep narrow canyon below. This route is for expert whitewater or portage-focused paddlers who have intentionally selected the hazard zone.",
@@ -16294,14 +14828,8 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Vermilion River segments and maps",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
-      },
-      {
-        "label": "MN DNR Vermilion River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
-      },
+      { ...routeSources["MN DNR Vermilion River segments and maps"] },
+      { ...routeSources["MN DNR Vermilion River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -16327,18 +14855,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream St. Cloud DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.3837473,
     "longitude": -93.9148507,
-    "gaugeSource": {
-      "id": "mn-dnr-129",
-      "provider": "mn_dnr",
-      "siteId": "129",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at St. Cloud, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-129/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270700",
@@ -16356,21 +14873,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. The gauge is upstream at St. Cloud, so verify wind, riffles, wood, and local landing depth before committing.",
       "difficulty": "easy",
       "difficultyNotes": "A short big-river day with straightforward public endpoints, but low-water riffles, motorboat wake, and wind can still matter.",
@@ -16444,10 +14951,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "USGS Mississippi River at St. Cloud",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
-      }
+      { ...routeSources["USGS Mississippi River at St. Cloud"] }
     ]
   },
   {
@@ -16461,18 +14965,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream St. Cloud DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.3259685,
     "longitude": -93.8236798,
-    "gaugeSource": {
-      "id": "mn-dnr-129",
-      "provider": "mn_dnr",
-      "siteId": "129",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at St. Cloud, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-129/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270700",
@@ -16490,21 +14983,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. Use the St. Cloud gauge as the same-map flow check, then make a local call for wind, side-channel depth, and island-routing conditions.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short-to-moderate Mississippi connector with public park endpoints, island channels, and low-water riffle or shallow-bar concerns.",
@@ -16578,10 +15061,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "USGS Mississippi River at St. Cloud",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
-      }
+      { ...routeSources["USGS Mississippi River at St. Cloud"] }
     ]
   },
   {
@@ -16621,15 +15101,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says the Kettle depends on runoff and responds dramatically to rain. Spring and rain windows are the realistic season; low gauge readings can mean scraping and dragging, while high or rising water tightens recovery margins quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR describes this as a full-day trip with small rapids and calls out Class I-II rapids between river miles 33.5 and 32. Keep the trip to this mapped reach unless the group has separately planned the Banning whitewater sections downstream.",
@@ -16763,15 +15235,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Red River can be unusably shallow at low stages and can flood quickly after basin-wide rain. Pair the Halstad reading with wind, flood-stage, and landing condition checks before launching.",
       "difficulty": "easy",
       "difficultyNotes": "The route is a mapped 11.2-mile meandering border-river day trip with no mapped rapids, but muddy banks, snags, current, wind exposure, and few mid-route exits make the trip more committing than the gradient suggests.",
@@ -16883,17 +15347,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Sandstone DNR gauge conservatively: 1,000 to 1,500 cfs is the official medium band. Below 800 cfs is scrapable, and above 2,000 cfs is very high.",
     "latitude": 46.1079205,
     "longitude": -92.863723,
-    "gaugeSource": {
-      "id": "mn-dnr-68",
-      "provider": "mn_dnr",
-      "siteId": "68",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Kettle River nr Sandstone, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=35065001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=35065001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-68/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1000,
@@ -16907,15 +15361,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-fed windows are the realistic season. DNR says the Kettle depends on runoff and responds dramatically to rain, so low readings can mean dragging while high or rising water tightens recovery margins quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "This starts below the main Big Spring Falls / Sandstone Rapids hazard corridor, but it is still a runoff-driven Kettle River segment with rocky riffles, ledges, wood, and limited road exits. Do not start upstream of #4 unless the group is prepared for the Banning whitewater portage sequence.",
@@ -17028,18 +15474,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 47.429,
     "longitude": -92.255,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -17052,13 +15487,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says upper St. Louis flow usually peaks in late April and falls through summer. County Road 4-to-95 has shallow sandy sections, and nearby upstream boulder beds can be difficult at medium-low water.",
       "difficulty": "hard",
       "difficultyNotes": "DNR recommends the trip but describes the put-in as undeveloped and says to carry in on the downstream side of the bridge. Treat the route as a remote, cold-water upper-river day with shallow sections, wood, and a downstream proxy gauge.",
@@ -17174,18 +15603,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 47.4009308,
     "longitude": -92.3775989,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -17198,13 +15616,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says upper St. Louis flow usually peaks in late April and falls through summer. Low water exposes rocks and sand, while rain can quickly sharpen current around bends, boulder beds, and wood.",
       "difficulty": "hard",
       "difficultyNotes": "DNR Map 1 puts this reach below the roughest Skibo-to-Highway-100 boulder-bed corridor, but it still has remote cold-water exposure, logjam history upstream, a gauge inside the reach, and Forbes Dam at the finish boundary.",
@@ -17332,15 +15744,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says the Cedar is highest in spring, can flood, and usually has enough summer water. Use the same-day Lansing gauge and inspect both the County Road 2 launch area and Ramsey Mill Pond.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and DNR describes moderate flow with no major rapids, but the Ramsey low-head dam, private banks, snags, and fast rises keep the route in a caution posture.",
@@ -17430,18 +15834,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -17454,13 +15847,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says upper St. Louis flow usually peaks in late April and falls through summer. Pair the upstream Forbes gauge with visual checks at Zim, Toivola, and any planned campsite stop.",
       "difficulty": "hard",
       "difficultyNotes": "DNR Map 1 shows this route below the roughest Skibo-to-Hwy-100 corridor, but still flags Class I rapids near river mile 99. Low water, remote banks, cold water, and wood make it an advanced moving-water route.",
@@ -17569,19 +15956,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says this St. Louis segment usually peaks in late April and falls through summer, with enough water for paddling most of the season. Treat low Floodwood readings and local storms as route-changing conditions.",
       "difficulty": "hard",
       "difficultyNotes": "The route is not a continuous whitewater run, but the long mileage, remote access spacing, cold water, possible Class I current, and downstream proxy gauge make it an advanced moving-water day.",
@@ -17628,10 +16006,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR St. Louis River map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis1.pdf"
       },
-      {
-        "label": "MN DNR St. Louis River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
-      },
+      { ...routeSources["MN DNR St. Louis River map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -17671,37 +16046,17 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-338",
-      "provider": "mn_dnr",
-      "siteId": "338",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River at Floodwood, CSAH8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03034001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03034001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-338/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 28,
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says the Meadowlands-to-Highway-2 segment usually has enough water for paddling, but low readings still expose rocks and shoals while rain can make even short reaches pushy.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but the route still uses an advanced St. Louis safety posture because of cold water, limited exits, wooded banks, and the need to land up the Floodwood River.",
@@ -17744,10 +16099,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR St. Louis River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/st-louis-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR St. Louis River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
-      },
+      { ...routeSources["MN DNR St. Louis River map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -17787,37 +16139,17 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-338",
-      "provider": "mn_dnr",
-      "siteId": "338",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River at Floodwood, CSAH8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03034001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03034001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-338/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 28,
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says the river usually peaks in late April and falls through summer, with generally enough water for paddling. Low-water rocks and high-water rapid danger are the main same-day gates.",
       "difficulty": "hard",
       "difficultyNotes": "This route contains mapped Class I-II rapid sections, an island split, wooded private-bank exposure, and limited exits. It is not appropriate for casual flatwater paddlers when levels are high or rising.",
@@ -17860,10 +16192,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR St. Louis River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/st-louis-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR St. Louis River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
-      },
+      { ...routeSources["MN DNR St. Louis River map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -17919,22 +16248,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is realistic for prepared groups. Summer lows can create shoals and dragging, while rain events add strong current, floating debris, muddy exits, and pushier rapid consequences.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is not a continuous whitewater run, but the 34-plus-mile distance, rural rescue spacing, mapped Class I rapids, ledges, wind, mud, and campsite logistics require experienced planning.",
@@ -18006,18 +16324,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Days High Landing DNR gauge: 1,273.8 to 1,274.5 ft is the official medium band. Below 1,272.9 ft is scrapable, and above 1,275 ft is very high.",
     "latitude": 47.225074,
     "longitude": -93.8021304,
-    "gaugeSource": {
-      "id": "mn-dnr-116",
-      "provider": "mn_dnr",
-      "siteId": "116",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-116/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1273.8,
@@ -18031,14 +16338,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. This short headwaters segment can still be shallow in low water and can collect fresh wood after rain or wind events.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and DNR treats this Map 2 corridor as gentle enough for beginners, but paddlers still need moving-water basics, wood avoidance, and a real shuttle plan for the remote public access finish.",
@@ -18135,18 +16435,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Days High Landing DNR gauge: 1,273.8–1,274.5 ft is the official medium band. Below 1,272.9 ft is scrapable, and above 1,275 ft is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 47.225074,
     "longitude": -93.8021304,
-    "gaugeSource": {
-      "id": "mn-dnr-116",
-      "provider": "mn_dnr",
-      "siteId": "116",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-116/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1273.8,
@@ -18160,14 +16449,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal window. Low readings create shallow riffles and slow reservoir margins, while high or rising water adds debris and faster approaches to accesses and dam portages.",
       "difficulty": "moderate",
       "difficultyNotes": "The river character is generally gentle, but 18.7 miles, a reservoir section, mapped dams/portages near Grand Rapids, private-bank limits, and wind exposure make this more committed than the short Schoolcraft-to-#10 card.",
@@ -18305,14 +16587,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. Low water can expose bars and slow the route, while high or rising water adds faster current, debris, and harder landings.",
       "difficulty": "easy",
       "difficultyNotes": "This is a manageable Mississippi mainstem split by mileage, but broad-river wind, boat wake, cold water, Camp Ripley shoreline restrictions, and proxy-gauge limits keep it cautious.",
@@ -18412,15 +16687,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the practical window. This upper reach can be slower, weedier, or shallower than the downstream St. Martin gauge implies, so inspect the Mill Pond launch and Oak take-out before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is mostly approachable, but the immediate Melrose Dam portage, 12-mile length, wood, weeds, private banks, and downstream proxy gauge make it more consequential than a casual short float.",
@@ -18532,15 +16799,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says normal levels can be beginner-friendly, but heavy rain can flood the Des Moines and make it flow quickly. This lower split should be checked for wood, wire, and take-out conditions before launch.",
       "difficulty": "moderate",
       "difficultyNotes": "This is shorter than the long Christianna-to-Petersburg card, but it still includes the Jackson former-dam rapid context, a DNR-mapped wire hazard downstream, snags, muddy banks, and private shoreline.",
@@ -18627,18 +16886,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Days High Landing DNR gauge conservatively: 1273.8 to 1274.5 ft is the official medium band. Below 1272.9 ft is scrapable, and above 1275.0 ft is very high.",
     "latitude": 47.3020891,
     "longitude": -93.9033943,
-    "gaugeSource": {
-      "id": "mn-dnr-116",
-      "provider": "mn_dnr",
-      "siteId": "116",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-116/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1273.8,
@@ -18652,14 +16900,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.3,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. Low water can make the marshy river slow and grabby, while wind on broad bends and the Leech Lake River confluence can dominate the day even inside the official band.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not technical whitewater, but it is a 14.7-mile headwaters day with remote-feeling marsh sections, limited exits, campsite-only overnight structure, and cold-water exposure.",
@@ -18762,18 +17003,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream Grand Rapids DNR gauge: 44 to 1410 cfs is the official medium band. Below 30 cfs is scrapable, and above 1910 cfs is very high.",
     "latitude": 47.1736507,
     "longitude": -93.4186453,
-    "gaugeSource": {
-      "id": "mn-dnr-124",
-      "provider": "mn_dnr",
-      "siteId": "124",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Grand Rapids, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-124/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05211000",
@@ -18791,21 +17021,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the usual window. The Grand Rapids gauge is upstream of this specific pair, so treat it as a corridor check and verify level, wind, and debris at Blackberry Bridge before launching.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes the broader Steamboat-to-County-Road-72 outing as an easy upper-Mississippi day with no significant rapids, but shallow riffles, open bends, and big-river wind can still slow this lower half.",
@@ -18895,18 +17115,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream Grand Rapids DNR gauge: 44 to 1410 cfs is the official medium band. Below 30 cfs is scrapable, and above 1910 cfs is very high.",
     "latitude": 47.1084087,
     "longitude": -93.3903507,
-    "gaugeSource": {
-      "id": "mn-dnr-124",
-      "provider": "mn_dnr",
-      "siteId": "124",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Grand Rapids, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-124/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05211000",
@@ -18924,21 +17133,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the usual window. The Grand Rapids gauge is upstream of this access pair, so use it as a same-corridor condition check and verify depth, wind, and debris at County Road 72 before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR Map 3 describes this corridor as flat to slow with no major rapids, but the 15.9-mile day, limited exits, low-water riffles, and cold-water exposure make it more committing than a short beginner float.",
@@ -19045,18 +17244,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream Grand Rapids DNR gauge: 44 to 1410 cfs is the official medium band. Below 30 cfs is scrapable, and above 1910 cfs is very high.",
     "latitude": 47.0343553,
     "longitude": -93.3229605,
-    "gaugeSource": {
-      "id": "mn-dnr-124",
-      "provider": "mn_dnr",
-      "siteId": "124",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Grand Rapids, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-124/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05211000",
@@ -19074,21 +17262,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the usual window. Grand Rapids is upstream of the route, so pair the official band with same-day visual checks at County Line and Jacobson for wind, debris, and depth.",
       "difficulty": "easy",
       "difficultyNotes": "DNR lists this as a 4.9-mile recommended day trip. It is short and generally gentle, but limited exits, cold water, private banks, and changing debris still require a planned shuttle.",
@@ -19216,18 +17394,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Elizabeth DNR gauge conservatively: 300 to 700 cfs is the official medium band, below 100 cfs is scrapable, and above 1200 cfs is very high.",
     "latitude": 46.3821667,
     "longitude": -95.8210176,
-    "gaugeSource": {
-      "id": "mn-dnr-159",
-      "provider": "mn_dnr",
-      "siteId": "159",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Otter Tail River nr Elizabeth, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=56050001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=56050001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-159/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -19241,13 +17408,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the normal window. The route is short, but lake-influenced water and a downstream gauge mean launch-day wind, weeds, and visual level checks still control the decision.",
       "difficulty": "easy",
       "difficultyNotes": "DNR calls the Phelps Mill-to-West Lost Lake section gentle and enjoyable for a couple of hours. Phelps Mill dam/portage discipline, low-water dragging, and wind on West Lost Lake remain the practical hazards.",
@@ -19368,14 +17529,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is practical when the St. Martin gauge is not scrape-low, but this upper segment is far upstream of the gauge. Check current DNR alerts, bridge-work status, and visual level at the Sauk Centre carry-in before launching.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes the route as a long, easy city-to-city stretch through wetlands, open lowlands, and tree-lined bends. The distance, active bridge-work notices, low water, wood, and the downstream Melrose dam boundary make it a full-day planning route.",
@@ -19486,22 +17640,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9,
       "tooLow": 3,
       "tooHigh": 14,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Montevideo"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is realistic when the Montevideo gauge is in range. Summer lows expose shoals and slow the Class I riffle area, while rain can add push, muddy banks, and floating debris.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short, but DNR Map 2 shows a Class I rapid, a railroad bridge, a nearby river-level gauge, and private-bank/campsite rules. Treat it as an easy big-river day only at stable levels.",
@@ -19610,22 +17753,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Morton corridor gauge is stable. Summer lows expose shoals and muddy bars; rain and reservoir-influenced rises add current, debris, and difficult exits.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach is about 11 miles with broad bends, wildlife-management-area banks, limited exits, and a gauge upstream of the split. It is moderate because of big-river exposure rather than technical whitewater.",
@@ -19717,17 +17849,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Mankato DNR gauge as the downstream lower-Minnesota proxy: 4,550 to 17,900 cfs is the official medium band. Below 566.9 cfs is scrapable, and above 22,500 cfs is very high.",
     "latitude": 44.3862362,
     "longitude": -94.5992038,
-    "gaugeSource": {
-      "id": "mn-dnr-96",
-      "provider": "mn_dnr",
-      "siteId": "96",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Minnesota River at Mankato, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=28042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=28042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-96/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4550,
@@ -19741,15 +17863,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season when the downstream lower-Minnesota gauge and local landing checks agree. Summer lows can be slow and muddy; rain can make current, debris, and landings less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and nontechnical, but it is still a broad agricultural river with wind, muddy banks, floating debris, and limited legal exits between public accesses.",
@@ -19859,15 +17973,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is realistic when the Highway 22 gauge is at or above the official low floor. Summer lows expose shallow gravel and riffles, while rain can make the narrow bends and wood pushier.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short upper-river connector, but DNR notes snags, easy rapids, overhanging trees, and low bridge issues on the upper North Fork Crow. It is not a beginner float at marginal levels.",
@@ -19931,11 +18037,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -19988,15 +18090,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Red Lake Falls gauge is in range, but this upstream split still needs same-day visual checks because the nearer Thief River Falls gauge is stale in the current DNR feed.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not a whitewater card, but low-water boulders, strainers, long rural spacing, and the proxy-gauge relationship make it a planning route for competent moving-water paddlers.",
@@ -20055,11 +18149,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR recommended one-way routes",
         "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
@@ -20093,39 +18183,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge at the put-in: 1,500–6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 46.5423989,
     "longitude": -93.713071,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall can work when the Aitkin gauge is in range. At low readings the long mileage can become slow and shallow; at high readings wood, debris, and landing exposure increase.",
       "difficulty": "moderate",
       "difficultyNotes": "This is easy-gradient Mississippi water, but the 25-plus-mile distance, wind, motorboats, cold water, private banks, and limited public exits make it a committed long day or carefully staged overnight/basecamp route.",
@@ -20184,11 +18253,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Mississippi River Map 5 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 5 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -20217,39 +18282,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as the downstream same-map check: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high.",
     "latitude": 46.709611,
     "longitude": -93.485152,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "This flat Aitkin County section is most useful in the open-water season when the Aitkin gauge is above the scrapable band. Low water can expose riffles and inside bars; high water spreads into oxbows, wood, and floodplain edges.",
       "difficulty": "moderate",
       "difficultyNotes": "MHB frames this as a roughly four-hour signed excursion, but 12.3 meandering miles, few bailout points, private banks, snags, and floodplain navigation make it more committed than a short park float.",
@@ -20313,10 +18357,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MHB Palisade to Waldeck map",
         "url": "https://www.mississippiheadwaters.org/rivermaps/palisade_map.pdf"
@@ -20342,39 +18383,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as the downstream same-map check: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high.",
     "latitude": 46.651684,
     "longitude": -93.61233,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Use this route when the Aitkin gauge is out of the scrapable band and winds are manageable. At low water, the long meanders can get slow and shallow; high water can make oxbows, strainers, and landings harder to read.",
       "difficulty": "moderate",
       "difficultyNotes": "MHB frames Waldeck to Kimball as a 3.5-hour excursion, but the route covers about 11.5 river miles with limited exits, floodplain bends, wood, and private banks.",
@@ -20438,10 +18458,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MHB Waldeck to Kimball map",
         "url": "https://www.mississippiheadwaters.org/rivermaps/waldeck_map.pdf"
@@ -20467,39 +18484,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge near the take-out: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high.",
     "latitude": 46.57967,
     "longitude": -93.660697,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "This shorter Aitkin approach is best when the direct Aitkin gauge is in range. Low water can slow riffles and shallow bars; high water raises current, debris, and landing exposure at the campground.",
       "difficulty": "easy",
       "difficultyNotes": "The route is shorter than the upstream Aitkin County excursions and finishes at a managed campground/boat landing, but wood, private banks, cold water, and the Rice River diversion channel context still require caution.",
@@ -20563,10 +18559,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MHB Kimball to Aitkin map",
         "url": "https://www.mississippiheadwaters.org/rivermaps/kimball_map.pdf"
@@ -20621,14 +18614,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. Low readings on the Brainerd gauge can mean slower bars and longer travel upstream of Brainerd; rain can strengthen current, especially after the Pine River enters midway.",
       "difficulty": "easy",
       "difficultyNotes": "DNR frames this as an easy no-rapids route, but the 11.7-mile wide-river commitment, motorboat wake, wind, rain-swollen current, and downstream Brainerd dam corridor keep it in a caution posture.",
@@ -20682,20 +18668,13 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 5 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 5 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -20744,14 +18723,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. Low water can expose bars and slow the day, while high or rising water adds faster current, debris, and harder landings at city and state-park accesses.",
       "difficulty": "easy",
       "difficultyNotes": "A practical Brainerd-area mainstem day with public endpoints, but wide-river wind, boat traffic, cold water, and a state-park finish make same-day checks important.",
@@ -20842,18 +18814,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the direct Royalton DNR gauge: 3,000–9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 45.8297201,
     "longitude": -94.3506845,
-    "gaugeSource": {
-      "id": "mn-dnr-149",
-      "provider": "mn_dnr",
-      "siteId": "149",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River nr Royalton, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-149/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05267000",
@@ -20871,21 +18832,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the usual window. Low readings expose rocky riffles and slow island-channel decisions; high or rising water increases debris, current, and landing exposure.",
       "difficulty": "easy",
       "difficultyNotes": "DNR frames this as a recommended day trip through islands, woods, and farmland. It is not whitewater, but 11.4 miles, rocky low-water riffles, private islands, and broad-river wind make it a real day plan.",
@@ -21001,14 +18952,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. Low readings can make this 25.6-mile reach a scrape-and-drag day, while high or rising water adds stronger current, debris, harder landings, and fewer practical bailout choices.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach is not a whitewater trip, but the length, broad-river wind, Camp Ripley shoreline restrictions, private banks, and limited legal exits make it a committed day or overnight plan.",
@@ -21116,18 +19060,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the direct Royalton DNR gauge: 3,000–9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 45.8297201,
     "longitude": -94.3506845,
-    "gaugeSource": {
-      "id": "mn-dnr-149",
-      "provider": "mn_dnr",
-      "siteId": "149",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River nr Royalton, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-149/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05267000",
@@ -21145,21 +19078,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. Low water exposes rocky riffles and slows island-channel choices; high or rising water increases push, debris, and landing exposure.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR lists this as a longer recommended one-way, not a whitewater run. The 19.8 miles, private islands, open bends, low-water riffles, and mandatory Sartell take-out above the dam make it a committed route.",
@@ -21262,18 +19185,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Zumbro Falls DNR gauge: 7.0–9.0 ft is the official medium band. Below 5.2 ft is scrapable, and above 10.5 ft is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 44.2212366,
     "longitude": -92.3690609,
-    "gaugeSource": {
-      "id": "mn-dnr-267",
-      "provider": "mn_dnr",
-      "siteId": "267",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=41031002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=41031002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-267/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -21286,15 +19198,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Zumbro Falls gauge is in range and stable. The Zumbro is storm-sensitive, so recent rain, rising water, and fresh wood should lower confidence quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR describes a lively current, Hammond Rapids, snags, dams, and flash-flood risk on this water trail. The route is not technical whitewater, but it is not a passive beginner drift at marginal or rising levels.",
@@ -21381,18 +19285,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Red Lake Falls CR 13 DNR gauge near the take-out: 8 to 11 ft is the official medium band. Below 5 ft is scrapable, and above 15 ft is very high.",
     "latitude": 48.0092108,
     "longitude": -96.2088527,
-    "gaugeSource": {
-      "id": "mn-dnr-180",
-      "provider": "mn_dnr",
-      "siteId": "180",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Red Lake River nr Red Lake Falls, CR13",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63025001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63025001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-180/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 8,
@@ -21405,15 +19298,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical when the Red Lake Falls gauge is in range. Low water exposes boulder-field scraping, while high water can turn normally manageable rapids and tuber traffic zones into a more consequential day.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR Map 2 marks intermittent Class I-II rapids from below St. Hilaire toward Crookston and high tuber frequency above Red Lake Falls. The route is long enough that wood, low water, rescue spacing, and fatigue matter.",
@@ -21473,11 +19358,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -21526,15 +19407,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Crookston gauge is in range. Low water means scraping through boulder fields and shoals; high or rising water can make the long farmland reach faster, debrisier, and less forgiving.",
       "difficulty": "hard",
       "difficultyNotes": "The route is not whitewater-filtered, but it is about 24 miles with limited exits, low-water rock, Class I-II context upstream, private banks, and a mandatory Crookston take-out before constructed rapids downstream.",
@@ -21594,11 +19467,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -21649,15 +19518,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says the Des Moines is beginner-friendly at normal levels but can flood and move quickly after heavy rain. Spring usually has the most reliable water; summer low water can mean scraping and slow progress.",
       "difficulty": "moderate",
       "difficultyNotes": "This 16.3-mile route has several Class I rapids, a long rural shuttle, private banks, designated-campsite-only rules, and a take-out just above the Jackson former-dam rapid area.",
@@ -21749,18 +19610,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Fisher DNR gauge at the take-out: 237 to 1,960 cfs is the official medium band. Below 195 cfs is scrapable, and above 2,850 cfs is very high.",
     "latitude": 47.7783856,
     "longitude": -96.6308629,
-    "gaugeSource": {
-      "id": "mn-dnr-175",
-      "provider": "mn_dnr",
-      "siteId": "175",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Red Lake River at Fisher, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63078001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63078001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-175/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 237,
@@ -21774,15 +19624,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Fisher gauge is in range. Low water exposes shallow bends and slows the long farmland reach; high or rising water increases debris, current, and limited-exit exposure.",
       "difficulty": "moderate",
       "difficultyNotes": "The route starts below the Crookston rapid/portage zone, but the 23.1-mile distance, private banks, wind, snags, and sparse exits make it a committed lower-river day.",
@@ -21841,11 +19683,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -21878,18 +19716,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Elizabeth DNR gauge downstream of the route: 300 to 700 cfs is the official medium band, below 100 cfs is scrapable, and above 1,200 cfs is very high.",
     "latitude": 46.3821667,
     "longitude": -95.8210176,
-    "gaugeSource": {
-      "id": "mn-dnr-159",
-      "provider": "mn_dnr",
-      "siteId": "159",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Otter Tail River nr Elizabeth, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=56050001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=56050001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-159/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -21903,13 +19730,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the normal window. Lake wind, aquatic vegetation, bridge/culvert headroom, and downstream-gauge proxy limits matter as much as discharge on this lake-influenced reach.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR recommends the 11.8-mile day trip, but it is more exposed than the existing short West Lost Lake card because it adds lake-influenced mileage, wind exposure, and a longer shuttle.",
@@ -22036,21 +19857,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. Low readings expose riffles and sand; high or rising water increases current, floating wood, and landing consequence.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes this 8-mile route as easy with no significant rapids, but the route starts just below the Grand Rapids dam corridor and still needs wood, private-bank, and low-water checks.",
@@ -22137,18 +19948,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Brainerd DNR gauge near Lum Park: 1,800 to 7,000 cfs is the official medium band. Below 908 cfs is scrapable, and above 10,000 cfs is very high.",
     "latitude": 46.5149237,
     "longitude": -94.0696772,
-    "gaugeSource": {
-      "id": "mn-dnr-121",
-      "provider": "mn_dnr",
-      "siteId": "121",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Brainerd, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10082002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10082002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-121/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1800,
@@ -22162,14 +19962,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal window. This reach can be scraped out near the low floor, while rain can make the Brainerd dam approach and broad impounded water less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "The route avoids going through the Potlatch Dam portage by finishing at Lum Park, but it is still a 13.6-mile big-river day with motorboat traffic, French Rapids context, wind, and dam-adjacent take-out discipline.",
@@ -22224,11 +20017,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 5 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 5 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -22257,18 +20046,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Brainerd DNR gauge at the Potlatch Dam corridor. The official medium band is 1,800 to 7,000 cfs; below 908 cfs is scrapable, and above 10,000 cfs is very high.",
     "latitude": 46.370838,
     "longitude": -94.1659805,
-    "gaugeSource": {
-      "id": "mn-dnr-121",
-      "provider": "mn_dnr",
-      "siteId": "121",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Brainerd, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10082002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10082002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-121/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1800,
@@ -22283,14 +20061,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is the practical window. Low water can expose bars and make landings awkward, while high or rising water makes the dam portage and urban bridges a stricter call.",
       "difficulty": "moderate",
       "difficultyNotes": "The paddling mileage is short, but the required Potlatch Dam portage, urban bridges, possible boat traffic, cold water, and below-scrapable conditions keep it out of the easy bucket.",
@@ -22396,21 +20167,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. Low water exposes riffles and shallow side channels; high water makes island channels, fast current, and debris less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR frames this as a family-friendly corridor at typical levels, but it is still 12.1 miles with island channels, private/public island mix, riffles at low water, and fast current at high water.",
@@ -22537,15 +20298,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, summer, and fall can work when the RR1 gauge is inside the official bands. Avoid flood rises, storm runoff, strong wind, and exposed low-water mud.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR frames this as a 10.4-mile day trip with boat ramps at both ends, but the Red is a broad, muddy, rural border river with snags, islands, wind exposure, and limited casual exits.",
@@ -22641,21 +20394,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says stream flow usually peaks in late April and falls through summer, though this segment generally has enough water for paddling. High water makes the Class I-II rapids more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "The 7.9-mile route is a normal day-trip length, but shallow rapids, wood, cold water, rural access spacing, and high-water consequences keep it out of easy-float territory.",
@@ -22766,15 +20508,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is possible when the Garden City gauge is in range. Summer low water can mean dragging, while rain can make current faster and exits muddier.",
       "difficulty": "moderate",
       "difficultyNotes": "The route has no major rapids in DNR’s corridor summary, but its 14.6-mile length, snags, private farmland banks, muddy exits, and current swings make it more than a beginner park float.",
@@ -22888,14 +20622,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "DNR says the Cloquet has medium to heavy stream flow and rises quickly after rain. Late spring through fall is practical, but same-day Brimson level and storm trends matter more than the calendar.",
       "difficulty": "hard",
       "difficultyNotes": "This is an intermediate-to-expert 10.3-mile DNR route with Class I-II rapids, Camp G Rapids Class II, a mapped portage option, cold water, strainers, and remote forest access spacing.",
@@ -23034,14 +20761,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The upper headwaters can become shallow around beaver dams and riffles, while high water makes culverts and wood more consequential. Use Vern with a same-day Itasca and Coffee Pot access check.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR frames the headwaters as narrow and scenic but not trivial: Class I riffles, Vekin's Dam, culverts, beaver dams, log jams, cold water, and limited exits make this a moderate route despite modest gradient.",
@@ -23124,11 +20844,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -23188,15 +20904,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is practical when the Red is neither too shallow nor rising toward flood. Pair the Drayton official band with wind, flood-stage, and landing checks at Golden Grain and Hilltop.",
       "difficulty": "easy",
       "difficultyNotes": "The 9-mile route is slow-moving and has no mapped rapids, but muddy banks, snags, wind on open bends, border-river remoteness, and limited bailout options require a caution posture.",
@@ -23293,18 +21001,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Zumbro Falls DNR gauge: 7.0–9.0 ft is the official medium band. Below 5.2 ft is scrapable, and above 10.5 ft is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 44.27977688739134,
     "longitude": -92.42343276302006,
-    "gaugeSource": {
-      "id": "mn-dnr-267",
-      "provider": "mn_dnr",
-      "siteId": "267",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=41031002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=41031002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-267/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -23317,15 +21014,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Zumbro Falls gauge is stable and in range. Recent rain should lower confidence quickly because DNR warns the Zumbro can flash after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR describes a lively current with easy riffles, snags, logs, dams, and flash-flood risk. This is a short main-stem day, but it is not a passive beginner drift at marginal or rising levels.",
@@ -23449,14 +21138,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. DNR says the route can be fairly shallow, especially late in summer, and high or rising water adds debris, faster current, and harder landings.",
       "difficulty": "easy",
       "difficultyNotes": "DNR calls this an easy paddle, but the proxy-gauge relationship, islands and backwaters, private/Camp Ripley shoreline limits, late-summer shallows, wind, and cold water justify a caution profile.",
@@ -23559,39 +21241,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as a downstream same-map proxy: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high. Compare the live reading and trend with these bands before launch.",
     "latitude": 46.78631874695744,
     "longitude": -93.32156252290518,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall can work when the Aitkin gauge and same-day launch checks agree. Low readings expose riffles and slow the Sandy River lead-in; high water raises snag, diversion-channel, and landing risk.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes this as an easy section, but the one-mile Sandy River lead-in, low-water riffles, private banks, snags, floodplain exposure, and downstream proxy gauge make it a check-first day rather than an automatic beginner recommendation.",
@@ -23708,14 +21369,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall can work when the Wilton gauge and same-day access checks agree. Low water exposes riffles and vegetation obstructions; high or rising water can make the wetland maze and wood more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not a technical whitewater route, but DNR Map 1 marks dense wetland vegetation, Stumphges Rapids Class I, log-jam potential, private banks, and long exit spacing between named accesses.",
@@ -23781,11 +21435,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -23839,14 +21489,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. At low Wilton readings the upper Mississippi can be slow, shallow, or vegetation-choked; high water increases wood, cold-water, and landing exposure.",
       "difficulty": "easy",
       "difficultyNotes": "A mostly easy headwaters section, but DNR Map 1 still flags aquatic vegetation obstructions, watercraft-campsite rules, and private-bank constraints. The take-out is at the gauge bridge and must be identified before launch.",
@@ -23939,11 +21582,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -23972,18 +21611,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Stump Lake / County Road 12 DNR gauge: 2.8 to 3.6 ft is the official medium band. Below 1.8 ft is scrapable, and above 5 ft is very high.",
     "latitude": 47.48371925901912,
     "longitude": -94.72834186733037,
-    "gaugeSource": {
-      "id": "mn-dnr-341",
-      "provider": "mn_dnr",
-      "siteId": "341",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Stump Lake near Bemidji, CSAH12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-341/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
@@ -23997,14 +21625,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Use this as a short open-water-season trip when Stump Lake is in band and the dam portage/launch area is clearly usable. Low water exposes Island Point Rapids; high or rising water makes the dam boundary, bridge current, and wood less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but the route begins at a dam/portage boundary, includes Island Point Rapids Class I with no established portage, and requires a clean County Road 25 take-out before continuing downstream.",
@@ -24089,11 +21710,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -24148,14 +21765,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.35,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season only, and only when wind and waves on lake-transition mileage are manageable. Low water adds vegetation, dragging, and narrow-channel problems; high or rising water increases wood, bridge-current, and shoreline-exit consequences.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not technical whitewater, but it is a remote headwaters connector with wetlands, lake edges, private shoreline, wind exposure, and long spacing between clean exits.",
@@ -24250,11 +21860,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi2.pdf",
@@ -24292,18 +21898,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Stump Lake / County Road 12 DNR gauge for the finish: 2.8 to 3.6 ft is the official medium band. Also check Wilton upstream before committing to the full 22.9-mile corridor.",
     "latitude": 47.43547995293871,
     "longitude": -94.99941150842695,
-    "gaugeSource": {
-      "id": "mn-dnr-341",
-      "provider": "mn_dnr",
-      "siteId": "341",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Stump Lake near Bemidji, CSAH12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-341/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "mn-dnr-155",
@@ -24328,14 +21923,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.4,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "This is an open-water-season route only. Lake Irving, Lake Bemidji, Stump Lake, and the long mileage make wind, daylight, and weather checks as important as the gauge.",
       "difficulty": "hard",
       "difficultyNotes": "The river itself is not a technical whitewater run, but the long distance, lake crossings, city bridges, private banks, possible vegetation, and mandatory finish at a dam/portage boundary make this a hard planning day or overnight.",
@@ -24421,11 +22009,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -24455,17 +22039,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 46.180297166482895,
     "longitude": -92.83211495888368,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-68",
-      "provider": "mn_dnr",
-      "siteId": "68",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Kettle River nr Sandstone, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=35065001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=35065001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-68/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1000,
@@ -24479,15 +22053,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 1.05,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain windows are the practical season. DNR says the Kettle depends on runoff and responds dramatically to rain, so rising water can change the Banning rapids quickly.",
       "difficulty": "hard",
       "difficultyNotes": "This is an advanced whitewater/portage route, not a casual rec-kayak float. DNR site skills call out dangerous currents, undercut walls, ledges, Banning Rapids, and Big Spring Falls portages.",
@@ -24664,14 +22230,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.25,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. Low Hwy 610 readings expose slower bars and shallow rapid lines; high or rising water makes the swift city corridor and bridge approaches less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR calls the current swift in this stretch, and Map 9 marks Durnam Island Rapids as Class I near the take-out. It is short, but it is not a lazy beginner float.",
@@ -24815,14 +22374,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the practical open-water season. The Red can flood in spring, summer, or fall, and DNR warns that low water can make paddling unsuitable, so pair the interpreted Fargo band with a same-day bank and current check.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is normally approachable, but this 9.3-mile urban route requires mandatory portages at Midtown Dam and North Dam, plus careful handling around muddy banks, bridge current, snags, and high water.",
@@ -25005,14 +22557,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Spring through fall is the practical season, with flood-stage and low-water checks controlling the go/no-go decision. DNR warns that low Red River levels may not be suitable for paddling and that floods can happen well outside spring.",
       "difficulty": "easy",
       "difficultyNotes": "DNR frames this as a quick two-mile trip between developed park landings, but muddy banks, snags, bridge approaches, urban water quality, and the border-river setting keep it in a caution posture.",
@@ -25175,15 +22720,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and recent-rain windows are most reliable. Summer lows can leave the Redwood shallow, while storms can push fresh wood into a narrow, agricultural corridor.",
       "difficulty": "moderate",
       "difficultyNotes": "The public-access pair is straightforward, but DNR's Redwood map shows a rural corridor with bridges, powerline crossings, WMAs, and limited exits. Treat low water, strainers, and high/rising water as the main difficulty drivers.",
@@ -25327,15 +22864,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain periods are the most reliable. Summer lows can make the lower Redwood shallow, while storms can create fast rises, wood movement, and dam-approach risk at Redwood Falls.",
       "difficulty": "moderate",
       "difficultyNotes": "This is shorter than the upstream Vesta-to-Wabasso route, but the mandatory Redwood Lake finish above the Highway 19 dam, narrow channel, wood, and low-water scraping keep it out of easy-float territory.",
@@ -25473,22 +23002,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is realistic for prepared groups. Summer lows can expose shoals and mud, while rain events add stronger current, debris, and tougher landings below tributary mouths.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR recommends the 9.2-mile day trip and this split avoids the lower Vicksburg rapid sequence, but it remains a rural Minnesota River run with muddy banks, wood, confluence current, campsite logistics, and a downstream proxy gauge.",
@@ -25605,18 +23123,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -25630,13 +23137,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR says upper St. Louis flow usually peaks in late April and falls through summer. Rain can quickly change the shallow boulder and wood picture, while low summer readings can mean dragging.",
       "difficulty": "hard",
       "difficultyNotes": "This is an upper-river public-access gap with Class I-II context, dam awareness at Forbes, remote cold-water exposure, and an official gauge inside the corridor.",
@@ -25761,14 +23262,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the usual planning window. Low water can expose riffles and shallows; storms can raise the lower Cannon quickly and add fresh wood.",
       "difficulty": "easy",
       "difficultyNotes": "The distance is short and the access pair is clean, but the route still needs moving-water judgment for wood, riffles, private banks, and gauge-proxy distance.",
@@ -25894,14 +23388,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The short route can work in the usual open-water season, but shallow flows can expose debris and dam rubble while storm runoff can create faster city-bridge current.",
       "difficulty": "easy",
       "difficultyNotes": "Short mileage and public endpoints make this approachable, but dam boundaries, urban debris, fast rises, and a proxy gauge keep it in the caution tier.",
@@ -26021,21 +23508,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1290,
       "tooLow": 50,
       "tooHigh": 1670,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Cedar River near Austin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The DNR says the Cedar usually has enough summer water in this corridor, but dry spells expose shallow bars and storm runoff can quickly add push, debris, and difficult city landings.",
       "difficulty": "easy",
       "difficultyNotes": "Short mileage and public endpoints make this an easy-distance route, but dam boundaries, snags, overhanging trees, bridge current, and a downstream gauge keep it in the caution tier.",
@@ -26155,14 +23631,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.25,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal planning window. The gauge is official for this Map 2 corridor, but wind on Cass/Winnibigoshish and dam/shoreline conditions still decide the day.",
       "difficulty": "moderate",
       "difficultyNotes": "The river miles are approachable, but lake exposure, dam awareness, shore-hugging navigation, and remote headwaters rescue spacing push this beyond a simple beginner float.",
@@ -26256,18 +23725,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-207",
-      "provider": "mn_dnr",
-      "siteId": "207",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "Rum River at Onamia, CR25",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21018002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21018002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-207/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 10.5,
@@ -26281,15 +23739,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are most reliable. Summer lows can make this shallow, rocky route scrapey; high or fast-rising water raises the consequence of old structures and wood.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR calls the day trip 16.2 miles and warns about shallow rocky portions plus Old Whitney Log Dam. The water is mostly Class I, but distance and obstruction awareness matter.",
@@ -26361,18 +23811,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Onamia / CR25 DNR gauge as the official upstream same-corridor check: 10.5 to 11.5 ft is medium, below 10 ft is scrapable, and above 12.5 ft is very high.",
     "latitude": 45.74400774,
     "longitude": -93.64874214,
-    "gaugeSource": {
-      "id": "mn-dnr-207",
-      "provider": "mn_dnr",
-      "siteId": "207",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "Rum River at Onamia, CR25",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21018002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21018002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-207/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 10.5,
@@ -26386,15 +23825,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are most reliable. Summer lows can make this shallow and scrapey; high or fast-rising water raises the consequence of wood and tight bends.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short 6.4-mile public-access run with campsite context, but the upper Rum still has shallow water, wood, private banks, and an active DNR obstruction alert downstream of the take-out.",
@@ -26556,22 +23987,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1290,
       "tooLow": 50,
       "tooHigh": 1670,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Cedar River near Austin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says the Cedar is highest in spring, occasionally floods, and usually has sufficient summer water. Use the Austin gauge plus a same-day shuttle check at the no-parking State Line Road take-out.",
       "difficulty": "easy",
       "difficultyNotes": "Beginner-friendly moderate flow when levels are normal, but the no-parking take-out, rural access, snags, overhanging trees, private banks, and flood potential require planning.",
@@ -26672,15 +24091,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Straight is most reliable in spring and early summer and can be too low by July. Because the selected gauge is downstream, make a same-day visual check at County Road 45 before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "This selected split starts below Clinton Falls and ends before the Walcott/Kroghs rapid area, but DNR still describes the Straight as narrow, fast, rocky in places, and snag-prone.",
@@ -26791,15 +24202,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR describes the Watonwan as usually calm but sometimes quick after rain. This upper split is especially vulnerable to scrapeable low water, so pair the downstream Garden City gauge with launch-side inspection in Madelia.",
       "difficulty": "easy",
       "difficultyNotes": "No major rapids are documented on the Watonwan, but low water, farm-country wood, muddy banks, and a downstream-only gauge make this a cautious easy-water day.",
@@ -26904,15 +24307,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the normal window. The South Branch is spring-fed enough to stay useful beyond peak runoff, but low summer water can expose riffles and heavy rain can quickly sharpen bends, wood, and the Lanesboro dam approach.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not a whitewater route, but the 14-mile South Branch day includes shallow riffles, rural wood exposure, the Lanesboro dam corridor at the finish, and a smaller channel than the main-stem trail-town routes.",
@@ -27023,15 +24418,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and early summer have the most reliable depth. Summer lows can make sandy shallows scrape, while rain can push the narrow farm corridor into faster current with fresh wood or fence hazards.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not technical whitewater, but it is a 12.5-mile rural connector with Class I riffles, farm fences, strainers, and an official gauge downstream of the take-out rather than in the exact split.",
@@ -27143,15 +24530,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows can improve depth, but this urban rapid/portage split should be skipped when the gauge is low, rising quickly, or near high water.",
       "difficulty": "hard",
       "difficultyNotes": "The mileage is short, but DNR maps constructed rock rapids that can reach Class III depending on flow and a 160-yard right-bank portage. This should be treated as a skilled-paddler or portage-first city connector, not a casual float.",
@@ -27212,11 +24591,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -27264,15 +24639,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Driftless Root can rise quickly after bluff-country rain. Summer lows expose riffles, while shoulder-season water stays cold even on an otherwise easy town-to-town shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short connector on a friendly state water trail, but DNR maps submerged dam/caution features upstream of Rushford and the gauge is downstream, so same-day visual checks still matter.",
@@ -27374,17 +24741,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-289",
-      "provider": "mn_dnr",
-      "siteId": "289",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr Leavenworth, CR8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29022001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-289/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 967,
@@ -27398,15 +24755,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-fed windows are most reliable. Summer lows can be scrapable below the official low-water floor, while high and very-high readings can move wood and make muddy access slopes harder.",
       "difficulty": "easy",
       "difficultyNotes": "The route is an 8-mile maintained-corridor day with no major rapids in the DNR description. Low water, wood, private banks, and current after storms keep it from being casual at the edges of the official bands.",
@@ -27503,17 +24852,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-289",
-      "provider": "mn_dnr",
-      "siteId": "289",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr Leavenworth, CR8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29022001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-289/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 967,
@@ -27527,15 +24866,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-fed windows are most reliable. The short mileage makes this a practical local day, but summer lows can scrape and storm rises can quickly change wood and muddy-bank conditions.",
       "difficulty": "easy",
       "difficultyNotes": "The DNR describes the Cottonwood as having no major rapids and being a good beginning-paddler river, and this selected reach is about 6.7 miles between public accesses. Treat it as harder when the DNR band is low or high.",
@@ -27632,17 +24963,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-39",
-      "provider": "mn_dnr",
-      "siteId": "39",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr New Ulm, MN68",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-39/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -27656,15 +24977,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-fed windows are most reliable. The lower Cottonwood can become scrape-prone in summer lows and reacts quickly to storm runoff, so use the interpreted band with launch-site inspection.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach has no major rapids in DNR’s water-trail description, but it is about 11 miles, has fewer formal exits than the upstream connectors, and depends on clean wood and suitable water before reaching the state-park finish.",
@@ -27761,17 +25074,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-39",
-      "provider": "mn_dnr",
-      "siteId": "39",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr New Ulm, MN68",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-39/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -27785,15 +25088,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-fed windows are most reliable. The New Ulm gauge sits in the selected lower-river corridor, but shallow bars, wood, and state-park access conditions still require a same-day visual check.",
       "difficulty": "easy",
       "difficultyNotes": "Short mileage and public endpoints keep the route approachable, but low-water scraping, muddy banks, snags, and urban bridge approaches justify a caution posture.",
@@ -27899,15 +25194,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Cannon River paddling is generally possible unless unusually dry, but shallow rocky areas appear in dry periods and heavy rain can produce flooding. Pair the Northfield reading with a fresh visual check at the Wilderness access.",
       "difficulty": "easy",
       "difficultyNotes": "The selected recommended section avoids the Northfield dam by ending at Riverside City Park. Expect mostly moderate current with few rapids, but low-water rocks, strainers, and the mandatory take-out keep it from being a casual lake paddle.",
@@ -27968,11 +25255,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/recommended-paddling.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR Cannon River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/cannon-river/segments-maps.html",
@@ -28034,15 +25317,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says the Straight is best in spring and early summer and is often too low by July. Treat the downstream gauge as a corridor check and make a same-day visual call at Medford, especially after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR describes the Straight as narrow and rocky with mild rapids, fast water, and obstructions. This split begins below Clinton Falls but still includes the former Walcott Mill Dam Class I-II feature just above Kroghs Landing.",
@@ -28102,11 +25377,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/recommended-paddling.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR Straight River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/straight-river/segments-maps.html",
@@ -28165,15 +25436,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.25,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR describes this part of the Minnesota as a gentle, widened river with exposed sandbars at medium and low levels. Heavy rain can raise the river, cover bars, and move large debris; wind can also slow this open valley section.",
       "difficulty": "easy",
       "difficultyNotes": "This is one of DNR Map 5 better day-length options and is usually a gentle wide-river paddle, but the Minnesota is still a large floodplain river with snags, muddy banks, private property constraints, and limited mid-route exits.",
@@ -28233,11 +25496,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/recommended-paddling.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR Minnesota River map 5 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota5.pdf",
@@ -28305,15 +25564,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the practical window. The route can be shallow, weedy, or woodier than the downstream St. Martin gauge implies, especially in midsummer or after storm rises.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes the selected reach as a long, easy stretch through open lowlands and tree-lined corridors, but the 10.8-mile distance, wood, vegetation, and proxy gauge keep it at caution level.",
@@ -28362,11 +25613,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk1.pdf",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -28430,15 +25677,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and rain-supported summer windows are the safest planning bet. Low water can mean walking or scraping, while higher water makes dam approaches, culverts, rocks, and strainers less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "The main current is generally manageable at normal levels, but this is a 15.5-mile route with dam infrastructure, portage discipline, bridge/culvert hazards, and limited public exits between official accesses.",
@@ -28487,11 +25726,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/ottertail2.pdf",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0",
@@ -28561,13 +25796,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 3,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the normal lake-paddling window. Because this selected route is lake-only, wind, thunderstorms, water temperature, algae, and park access conditions can matter more than downstream stage.",
       "difficulty": "easy",
       "difficultyNotes": "DNR recommends Albert Lea Lake access-to-access paddling for easier trip planning, but open-water wind and the nearby dam/river hazards keep this as a caution route rather than a river-current score alone.",
@@ -28664,15 +25893,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring runoff and dam-release/rain-supported windows are most reliable. The Burnett gauge is downstream of the selected reach, so pair it with a local visual check at Bachelor Road and Highway 53.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR Map 1 shows repeated Class I rapids between Bachelor Road and Highway 53, plus dam-release dependency and several bridges. Treat low water, fresh wood, and rising water as route-changing conditions.",
@@ -28761,18 +25982,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 44.09223907243242,
     "longitude": -92.01339865057027,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-265",
-      "provider": "mn_dnr",
-      "siteId": "265",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge elevation",
-      "kind": "direct",
-      "siteName": "Whitewater River nr Beaver, CSAH30",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=40016001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=40016001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-265/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05377500",
@@ -28796,14 +26006,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring and rain-supported windows are best. The Whitewater can become scrapey at low levels and quickly consequential around wood after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR marks this as a recommended section, but the Whitewater is narrow and wood-sensitive. The route is short, direct-gauged, and access-backed, yet it still calls for active boat handling and logjam judgment.",
@@ -28926,18 +26129,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 44.1496762,
     "longitude": -92.005621,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-265",
-      "provider": "mn_dnr",
-      "siteId": "265",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge elevation",
-      "kind": "direct",
-      "siteName": "Whitewater River nr Beaver, CSAH30",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=40016001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=40016001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-265/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05377500",
@@ -28961,14 +26153,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Spring and rain-supported windows are best. The Whitewater can change quickly after storms; high water around wood and constructed rock drops is more consequential than the mileage suggests.",
       "difficulty": "hard",
       "difficultyNotes": "DNR warns the lower Beaver-to-Weaver stretch is not suitable for novice paddlers because of trees and occasional log jams. Map 2 also marks multiple constructed rock rapids below Beaver.",
@@ -29061,18 +26246,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream St. Cloud DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.4194636,
     "longitude": -94.0423392,
-    "gaugeSource": {
-      "id": "mn-dnr-129",
-      "provider": "mn_dnr",
-      "siteId": "129",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at St. Cloud, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-129/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270700",
@@ -29090,21 +26264,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical window. The gauge is upstream at St. Cloud, so verify the Clearwater launch, wind, and local riffles before committing.",
       "difficulty": "easy",
       "difficultyNotes": "This is a shorter Mississippi day than the adjacent Beaver Island route, but it still has big-river wind, motorboat, private-bank, and low-water riffle concerns.",
@@ -29178,10 +26342,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "USGS Mississippi River at St. Cloud",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
-      }
+      { ...routeSources["USGS Mississippi River at St. Cloud"] }
     ]
   },
   {
@@ -29220,14 +26381,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the normal planning window. Lake Byllesby Dam can affect downstream levels, and storm runoff can quickly add push and fresh wood.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR lists this as a recommended 20.8-mile one-way section. The mileage, dam start, riffles, wood, private banks, and limited exits make it a long caution route.",
@@ -29296,11 +26450,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR Cannon River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/cannon-river/segments-maps.html",
@@ -29356,15 +26506,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is realistic when the Highway 22 gauge is at or above the official low floor. Low water can make riffles too shallow; storms can move wood and increase bridge current.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR flags sandy erodible banks, silver maples, underwater branches, overhanging trees, low bridges, easy rapids, and possible fences on the upper North Fork Crow. Treat this as a moving-water route with frequent obstruction checks.",
@@ -29413,21 +26555,13 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -29476,15 +26610,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and early summer are most reliable. Summer lows can expose sandy shallows, while rain can create faster current, fresh wood, and farm-fence problems.",
       "difficulty": "moderate",
       "difficultyNotes": "The Pomme is not technical whitewater, but this is a 10.3-mile rural corridor with Class I riffles, strainers, farm fences, private banks, and a man-made rapid near Appleton City Park.",
@@ -29552,11 +26678,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR Minnesota River Map 1 PDF including Pomme de Terre",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota1.pdf",
@@ -29608,21 +26730,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1290,
       "tooLow": 50,
       "tooHigh": 1670,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Cedar River near Austin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The DNR says the Cedar usually has enough summer water in this corridor, but dry spells expose shallow bars and storms can quickly add push and new wood.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and DNR describes no major rapids on the Cedar, but dams upstream, snags, overhanging trees, bridge current, and private banks still require normal moving-water judgment.",
@@ -29730,13 +26841,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR notes that Little Fork flows usually peak in late April and fall through summer; rapids may become impassable in summer unless rain has raised the river.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a long lower-river commitment with rapids near Highway 217, rapidly changing water levels, limited intermediate public exits, and a Rainy River finish.",
@@ -29844,14 +26949,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "DNR says the Rum usually has sufficient summer water, but the St. Francis gauge is downstream of this reach and local visual checks remain important during low or rising water.",
       "difficulty": "easy",
       "difficultyNotes": "The distance is modest and the lower Rum is broad, but DNR notes downed trees, snags, dams, log jams, and changing bridge/current conditions on the water trail.",
@@ -29977,15 +27075,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DNR says Snake River levels peak in April, can rebound in June, and fluctuate quickly after rain because the watershed drains quickly. Summer low water can make the lower river difficult or impossible.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a long middle-river day with Class I-II context at the Mora gauge, wood, bridge current, and sparse formal exits before Canary Road. It is more committed than the shorter downstream recommended trip.",
@@ -30113,14 +27203,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.4,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "This Chain of Lakes section can paddle well in open-water season, but low summer readings slow channels and high/rising water or wind can make bridge and lake crossings more awkward.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and the route is mostly lake-chain paddling, but wind, boat traffic, bridge approaches, weeds, and the need to stay out of downstream dam plans still require normal judgment.",
@@ -30194,11 +27277,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -30239,21 +27318,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 500,
       "tooLow": 53,
       "tooHigh": 650,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Long Prairie River at Long Prairie"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "DNR says the Long Prairie is usually best in spring and early summer, while some portions become slow, shallow, or impassable in summer. The headwaters route needs a fresh outlet and portage check even when the downstream gauge is acceptable.",
       "difficulty": "moderate",
       "difficultyNotes": "Mileage is short, but the Lake Carlos outlet, constructed rock rapids with portage right, low bridges and culverts, and downstream proxy gauge make it a planning route rather than a casual park loop.",
@@ -30324,16 +27393,8 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/long-prairie-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Long Prairie River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Long Prairie River map PDF"] },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -30390,21 +27451,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9,
       "tooLow": 3,
       "tooHigh": 14,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Montevideo"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Montevideo gauge is stable. Low summer water exposes ledges and shoals; rain and reservoir releases can add pushy current and debris.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is reasonable for a long day, but the Granite Falls dam portage, Class I-II Downtown Rapids, low-water rocks, and rural rescue exposure make this more than a casual beginner float.",
@@ -30483,10 +27533,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 2",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota2.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -30540,21 +27587,10 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Morton gauge is stable. Summer lows expose shoals and logjam channels; rain and reservoir-influenced rises add current, debris, and difficult exits.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is generally broad and moderate, but the 26.3-mile distance, known logjam, campsite planning, and sparse bailouts make this a committed long day or overnight rather than a simple float.",
@@ -30633,10 +27669,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 4",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota4.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -30673,17 +27706,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-96",
-      "provider": "mn_dnr",
-      "siteId": "96",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Minnesota River at Mankato, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=28042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=28042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-96/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4550,
@@ -30696,15 +27719,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Mankato gauge is stable and local landings are open. Summer lows expose mud and shoals; rain can add debris and strong bridge current.",
       "difficulty": "easy",
       "difficultyNotes": "The section is only about 5.2 miles and has no mapped rapids, but bridge current, mud, wind, and the downstream proxy gauge justify a cautious same-day check.",
@@ -30783,10 +27798,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 4",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota4.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -30808,39 +27820,18 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as a downstream same-map proxy: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high; this run found the gauge below scrapable.",
     "latitude": 46.74673080617531,
     "longitude": -93.39734256533568,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall can work when the Aitkin gauge and same-day access checks agree. Low readings expose riffles, bars, and long shallow bends; high water spreads into wood, oxbows, and floodplain edges.",
       "difficulty": "moderate",
       "difficultyNotes": "This is gentle headwaters Mississippi water, but the 9.6-mile rural gap has few clean bailouts, private banks, snags, cold water, and a downstream proxy gauge.",
@@ -30964,14 +27955,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Open-water season is best. Low Brainerd readings can make the Fort Ripley-to-Overlook corridor shallow and slow; high or rising water adds debris, harder island-channel decisions, and more exposed landings.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not whitewater, but it is a long central-Mississippi day with Camp Ripley no-access shoreline, island/backwater choices, private banks, wind, cold water, and proxy-gauge uncertainty.",
@@ -31080,22 +28064,11 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9,
       "tooLow": 3,
       "tooHigh": 14,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Montevideo"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Montevideo gauge is stable and downstream visual checks agree. Low summer water exposes rock, shoals, and ledges; rain and dam-influenced changes add debris and pushier current.",
       "difficulty": "moderate",
       "difficultyNotes": "The distance is short, but this starts immediately below Granite Falls and DNR Map 3 flags Minnesota Falls and small-rapid context nearby. Scout if water is low, high, or rising.",
@@ -31158,10 +28131,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 3",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota3.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -31221,14 +28191,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.4,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "This pool-and-island metro reach is most usable in the open-water season when wind, dam operations, and current levels allow a clean take-out before Coon Rapids Dam.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR lists Dayton to Mississippi Gateway as a recommended 13.4-mile section, but the required take-out above Coon Rapids Dam, island routing, wind, wake, and water-quality context make it more than a passive float.",
@@ -31381,14 +28344,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical Riverway window. Danbury is an upstream proxy, and the Kettle River joins near the lower route, so pair the gauge with same-day checks at Sand Creek and Highway 70.",
       "difficulty": "moderate",
       "difficultyNotes": "NPS Map 6 includes shallow channels, island splits, easy rapids after the Kettle River confluence, an optional Kettle River Slough route with a regular Class II ledge/rapid series, and wood hazards. Stay in the main St. Croix channel unless the group intentionally scouts the slough.",
@@ -31493,18 +28449,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Fisher DNR gauge at the put-in: 237 to 1,960 cfs is the official medium band. Below 195 cfs is scrapable, and above 2,850 cfs is very high.",
     "latitude": 47.8007512,
     "longitude": -96.8090097,
-    "gaugeSource": {
-      "id": "mn-dnr-175",
-      "provider": "mn_dnr",
-      "siteId": "175",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Red Lake River at Fisher, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63078001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63078001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-175/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 237,
@@ -31518,15 +28463,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.08,
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Fisher gauge is in range. Wind, shallow bends, and fresh flood debris can turn this into a longer trip than the mileage suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is mostly nontechnical, but 27.6 miles, sparse public exits, wind, private banks, strainers, and the mandatory take-out above constructed rock rapids create an advanced logistics commitment.",
@@ -31616,11 +28553,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -31674,14 +28607,7 @@ export const minnesotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "DNR says the Cloquet has medium to heavy flow and rises quickly after rain. This lower Map 2 reach needs same-day visual checks because the Brimson gauge is upstream of the selected put-in.",
       "difficulty": "hard",
       "difficultyNotes": "This is a long remote Class I-II river-to-reservoir trip with primitive campsites, portage/scout decisions, cold water, strainers, limited road access, and an open-water Island Lake finish.",
@@ -31806,26 +28732,12 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Brule River near Hovland DNR gauge as a downstream same-river proxy. American Whitewater recommends more than 500 cfs for the upper river; no published upper cutoff exists, so rising or pushy water still requires a local visual check.",
     "latitude": 48.0077,
     "longitude": -90.4169,
-    "gaugeSource": {
-      "id": "mn-dnr-01022001",
-      "provider": "mn_dnr",
-      "siteId": "01022001",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Brule River nr Hovland, MN61",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-01022001/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 500,
       "tooLow": 500,
-      "thresholdSource": {
-        "label": "American Whitewater upper Brule recommended flow",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater upper Brule recommended flow"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 9, 10],
@@ -31884,26 +28796,12 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the downstream Brule River near Hovland DNR gauge and require at least 500 cfs. Because the source publishes no upper cutoff and this section contains steeper gradient, rising water or unfamiliar conditions are a no-go without experienced local judgment.",
     "latitude": 47.9879264831543,
     "longitude": -90.34851837158203,
-    "gaugeSource": {
-      "id": "mn-dnr-01022001",
-      "provider": "mn_dnr",
-      "siteId": "01022001",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Brule River nr Hovland, MN61",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-01022001/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 500,
       "tooLow": 500,
-      "thresholdSource": {
-        "label": "American Whitewater upper Brule recommended flow",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater upper Brule recommended flow"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 9, 10],
@@ -31963,26 +28861,12 @@ export const minnesotaRoutes: River[] = [
     "statusText": "American Whitewater recommends more than 500 cfs on the downstream Brule River near Hovland DNR gauge. This is minimum-only guidance with no published high-water ceiling; cancel on a sharp rise or if either road access or the middle gradient cannot be inspected safely.",
     "latitude": 48.0077,
     "longitude": -90.4169,
-    "gaugeSource": {
-      "id": "mn-dnr-01022001",
-      "provider": "mn_dnr",
-      "siteId": "01022001",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Brule River nr Hovland, MN61",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-01022001/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 500,
       "tooLow": 500,
-      "thresholdSource": {
-        "label": "American Whitewater upper Brule recommended flow",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater upper Brule recommended flow"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 9, 10],

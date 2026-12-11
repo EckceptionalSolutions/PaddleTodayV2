@@ -1,6 +1,627 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-05480500/direct/discharge_cfs": {
+    "id": "usgs-05480500",
+    "provider": "usgs",
+    "siteId": "05480500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Des Moines River at Fort Dodge, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/"
+  },
+  "usgs-05482430/direct/gage_height_ft": {
+    "id": "usgs-05482430",
+    "provider": "usgs",
+    "siteId": "05482430",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "North Raccoon River near Lanesboro, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
+  },
+  "usgs-05482430/proxy/gage_height_ft": {
+    "id": "usgs-05482430",
+    "provider": "usgs",
+    "siteId": "05482430",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "North Raccoon River near Lanesboro, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
+  },
+  "usgs-05480080/direct/gage_height_ft": {
+    "id": "usgs-05480080",
+    "provider": "usgs",
+    "siteId": "05480080",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Lizard Creek near Fort Dodge, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
+  },
+  "usgs-05490500/direct/discharge_cfs": {
+    "id": "usgs-05490500",
+    "provider": "usgs",
+    "siteId": "05490500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Des Moines River at Keosauqua, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
+  },
+  "usgs-05482500/direct/discharge_cfs": {
+    "id": "usgs-05482500",
+    "provider": "usgs",
+    "siteId": "05482500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Raccoon River near Jefferson, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
+  },
+  "usgs-05486490/direct/discharge_cfs": {
+    "id": "usgs-05486490",
+    "provider": "usgs",
+    "siteId": "05486490",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Middle River near Indianola, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
+  },
+  "usgs-05463500/direct/discharge_cfs": {
+    "id": "usgs-05463500",
+    "provider": "usgs",
+    "siteId": "05463500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Black Hawk Creek at Hudson, IA"
+  },
+  "usgs-05462000/direct/discharge_cfs": {
+    "id": "usgs-05462000",
+    "provider": "usgs",
+    "siteId": "05462000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Shell Rock River at Shell Rock, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/"
+  },
+  "usgs-05387440/direct/discharge_cfs": {
+    "id": "usgs-05387440",
+    "provider": "usgs",
+    "siteId": "05387440",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Upper Iowa River at Bluffton, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
+  },
+  "usgs-05418500/direct/discharge_cfs": {
+    "id": "usgs-05418500",
+    "provider": "usgs",
+    "siteId": "05418500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Maquoketa River near Maquoketa, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
+  },
+  "usgs-05412400/direct/gage_height_ft": {
+    "id": "usgs-05412400",
+    "provider": "usgs",
+    "siteId": "05412400",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Volga River at Littleport, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
+  },
+  "usgs-05421740/proxy/discharge_cfs": {
+    "id": "usgs-05421740",
+    "provider": "usgs",
+    "siteId": "05421740",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Wapsipinicon River near Anamosa, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
+  },
+  "usgs-05481000/direct/discharge_cfs": {
+    "id": "usgs-05481000",
+    "provider": "usgs",
+    "siteId": "05481000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Boone River near Webster City, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
+  },
+  "usgs-05416900/direct/discharge_cfs": {
+    "id": "usgs-05416900",
+    "provider": "usgs",
+    "siteId": "05416900",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Maquoketa River at Manchester, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
+  },
+  "usgs-05412020/direct/discharge_cfs": {
+    "id": "usgs-05412020",
+    "provider": "usgs",
+    "siteId": "05412020",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
+  },
+  "usgs-05412500/direct/discharge_cfs": {
+    "id": "usgs-05412500",
+    "provider": "usgs",
+    "siteId": "05412500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Turkey River at Garber, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
+  },
+  "usgs-05418400/direct/discharge_cfs": {
+    "id": "usgs-05418400",
+    "provider": "usgs",
+    "siteId": "05418400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Fork Maquoketa River near Fulton, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
+  },
+  "usgs-05457700/direct/discharge_cfs": {
+    "id": "usgs-05457700",
+    "provider": "usgs",
+    "siteId": "05457700",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Cedar River at Charles City, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
+  },
+  "usgs-05458300/direct/discharge_cfs": {
+    "id": "usgs-05458300",
+    "provider": "usgs",
+    "siteId": "05458300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Cedar River at Waverly, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
+  },
+  "usgs-05389000/direct/discharge_cfs": {
+    "id": "usgs-05389000",
+    "provider": "usgs",
+    "siteId": "05389000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Yellow River near Ion, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05389000/"
+  },
+  "usgs-06807410/direct/gage_height_ft": {
+    "id": "usgs-06807410",
+    "provider": "usgs",
+    "siteId": "06807410",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "West Nishnabotna River at Hancock, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06807410/"
+  },
+  "usgs-05483600/direct/discharge_cfs": {
+    "id": "usgs-05483600",
+    "provider": "usgs",
+    "siteId": "05483600",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Middle Raccoon River at Panora, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
+  },
+  "usgs-05481300/proxy/discharge_cfs": {
+    "id": "usgs-05481300",
+    "provider": "usgs",
+    "siteId": "05481300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Des Moines River near Stratford, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
+  },
+  "usgs-05481300/direct/discharge_cfs": {
+    "id": "usgs-05481300",
+    "provider": "usgs",
+    "siteId": "05481300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Des Moines River near Stratford, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
+  },
+  "usgs-05490500/proxy/discharge_cfs": {
+    "id": "usgs-05490500",
+    "provider": "usgs",
+    "siteId": "05490500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Des Moines River at Keosauqua, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
+  },
+  "usgs-05482500/proxy/discharge_cfs": {
+    "id": "usgs-05482500",
+    "provider": "usgs",
+    "siteId": "05482500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "North Raccoon River near Jefferson, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
+  },
+  "usgs-05457700/proxy/discharge_cfs": {
+    "id": "usgs-05457700",
+    "provider": "usgs",
+    "siteId": "05457700",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Cedar River at Charles City, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
+  },
+} as const;
+
+const routeSources = {
+  "CanWePaddle Fort Dodge to Lehigh estimated range": {
+    "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
+    "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
+    "provider": "local"
+  },
+  "Iowa DNR Des Moines River Water Trail guide": {
+    "label": "Iowa DNR Des Moines River Water Trail guide",
+    "url": "https://www.iowadnr.gov/media/8886/download?inline=",
+    "provider": "local"
+  },
+  "Webster County Des Moines River map": {
+    "label": "Webster County Des Moines River map",
+    "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
+    "provider": "local"
+  },
+  "Visit Fort Dodge Des Moines River Water Trail": {
+    "label": "Visit Fort Dodge Des Moines River Water Trail",
+    "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
+    "provider": "local"
+  },
+  "CanWePaddle Des Moines River Fort Dodge to Lehigh": {
+    "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
+    "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
+    "provider": "local"
+  },
+  "USGS 05480500 monitoring location": {
+    "label": "USGS 05480500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
+    "provider": "usgs"
+  },
+  "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance": {
+    "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
+    "url": "https://www.iowadnr.gov/media/8896/download?inline=",
+    "provider": "local"
+  },
+  "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide": {
+    "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
+    "url": "https://www.iowadnr.gov/media/8896/download?inline=",
+    "provider": "local"
+  },
+  "USGS 05482430 monitoring location": {
+    "label": "USGS 05482430 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
+    "provider": "usgs"
+  },
+  "USGS 05482500 monitoring location": {
+    "label": "USGS 05482500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
+    "provider": "usgs"
+  },
+  "USGS 05462000 monitoring location": {
+    "label": "USGS 05462000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
+    "provider": "usgs"
+  },
+  "American Whitewater Lizard Creek optimum stage guidance": {
+    "label": "American Whitewater Lizard Creek optimum stage guidance",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
+    "provider": "american_whitewater"
+  },
+  "American Whitewater Lizard Creek": {
+    "label": "American Whitewater Lizard Creek",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
+    "provider": "american_whitewater"
+  },
+  "Iowa DNR / Webster County Lizard Creek Water Trail brochure": {
+    "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
+    "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
+    "provider": "local"
+  },
+  "USGS 05480080 monitoring location": {
+    "label": "USGS 05480080 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
+    "provider": "usgs"
+  },
+  "Villages of Van Buren Des Moines River Trail": {
+    "label": "Villages of Van Buren Des Moines River Trail",
+    "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
+    "provider": "local"
+  },
+  "Outdoor Adventures Made Easy Geode Paddle": {
+    "label": "Outdoor Adventures Made Easy Geode Paddle",
+    "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
+    "provider": "local"
+  },
+  "USGS 05490500 monitoring location": {
+    "label": "USGS 05490500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
+    "provider": "usgs"
+  },
+  "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes": {
+    "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
+    "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
+    "provider": "local"
+  },
+  "Iowa DNR Lower Des Moines River guide": {
+    "label": "Iowa DNR Lower Des Moines River guide",
+    "url": "https://www.iowadnr.gov/media/8889/download?inline=",
+    "provider": "local"
+  },
+  "Skunk River Paddlers South Skunk Water Trail flow guidance": {
+    "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
+    "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
+  },
+  "CanWePaddle North Raccoon Jefferson to Cooper estimated range": {
+    "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
+    "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
+    "provider": "local"
+  },
+  "CanWePaddle North Raccoon Jefferson to Cooper": {
+    "label": "CanWePaddle North Raccoon Jefferson to Cooper",
+    "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
+    "provider": "local"
+  },
+  "Iowa DNR North Raccoon Greene County guide": {
+    "label": "Iowa DNR North Raccoon Greene County guide",
+    "url": "https://www.iowadnr.gov/media/8895/download?inline=",
+    "provider": "local"
+  },
+  "Iowa DNR Middle and South Raccoon River guide": {
+    "label": "Iowa DNR Middle and South Raccoon River guide",
+    "url": "https://www.iowadnr.gov/media/8897/download?inline=",
+    "provider": "local"
+  },
+  "USGS 05418500 monitoring location": {
+    "label": "USGS 05418500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
+    "provider": "usgs"
+  },
+  "USGS 05412400 Volga River at Littleport": {
+    "label": "USGS 05412400 Volga River at Littleport",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
+    "provider": "usgs"
+  },
+  "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range": {
+    "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
+    "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
+    "provider": "local"
+  },
+  "CanWePaddle Wapsipinicon River Anamosa to Oxford": {
+    "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
+    "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
+    "provider": "local"
+  },
+  "Hamilton County Boone River touring information": {
+    "label": "Hamilton County Boone River touring information",
+    "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
+    "provider": "local"
+  },
+  "USGS 05481000 monitoring location": {
+    "label": "USGS 05481000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
+    "provider": "usgs"
+  },
+  "USGS 05416900 monitoring location": {
+    "label": "USGS 05416900 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
+    "provider": "usgs"
+  },
+  "Turkey River Water Trail map and guide": {
+    "label": "Turkey River Water Trail map and guide",
+    "url": "https://turkeyriver.org/map/",
+    "provider": "local"
+  },
+  "MyCountyParks Big Spring Campground": {
+    "label": "MyCountyParks Big Spring Campground",
+    "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
+    "provider": "local"
+  },
+  "Miles Paddled Turkey River IV": {
+    "label": "Miles Paddled Turkey River IV",
+    "url": "https://milespaddled.com/turkey-river-iv/",
+    "provider": "miles_paddled"
+  },
+  "USGS 05412020 monitoring location": {
+    "label": "USGS 05412020 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
+    "provider": "usgs"
+  },
+  "Clayton County Conservation Motor Mill Historic Site": {
+    "label": "Clayton County Conservation Motor Mill Historic Site",
+    "url": "https://www.claytoncountyconservation.org/motor-mill-park",
+    "provider": "local"
+  },
+  "Turkey River Water Trail guide PDF": {
+    "label": "Turkey River Water Trail guide PDF",
+    "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
+    "provider": "local"
+  },
+  "USGS 05412500 monitoring location": {
+    "label": "USGS 05412500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
+    "provider": "usgs"
+  },
+  "City of Cascade Riverview Park": {
+    "label": "City of Cascade Riverview Park",
+    "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
+    "provider": "local"
+  },
+  "Wisconsin River Trips North Fork Maquoketa River": {
+    "label": "Wisconsin River Trips North Fork Maquoketa River",
+    "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
+    "provider": "wisconsin_river_trips"
+  },
+  "Dubuque County paddling access list": {
+    "label": "Dubuque County paddling access list",
+    "url": "https://dubuquecountyiowa.gov/767/Paddling",
+    "provider": "local"
+  },
+  "USGS 05418400 monitoring location": {
+    "label": "USGS 05418400 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
+    "provider": "usgs"
+  },
+  "Jones County North Fork Maquoketa River": {
+    "label": "Jones County North Fork Maquoketa River",
+    "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
+    "provider": "local"
+  },
+  "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder": {
+    "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
+    "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
+    "provider": "wisconsin_river_trips"
+  },
+  "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area": {
+    "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
+    "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
+    "provider": "wisconsin_river_trips"
+  },
+  "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance": {
+    "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
+    "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
+    "provider": "local"
+  },
+  "Iowa DNR Boone River guide PDF": {
+    "label": "Iowa DNR Boone River guide PDF",
+    "url": "https://www.iowadnr.gov/media/8883/download?inline=",
+    "provider": "local"
+  },
+  "CanWePaddle Boone River Webster City to Stratford": {
+    "label": "CanWePaddle Boone River Webster City to Stratford",
+    "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
+    "provider": "local"
+  },
+  "Cedar River Paddling Trips Charles City gauge guidance": {
+    "label": "Cedar River Paddling Trips Charles City gauge guidance",
+    "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
+    "provider": "local"
+  },
+  "Mitchell County Cedar River Water Trail": {
+    "label": "Mitchell County Cedar River Water Trail",
+    "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
+    "provider": "local"
+  },
+  "USGS 05457700 monitoring location": {
+    "label": "USGS 05457700 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
+    "provider": "usgs"
+  },
+  "City of Nashua Cedar River float access": {
+    "label": "City of Nashua Cedar River float access",
+    "url": "https://www.cityofnashuaia.com/float",
+    "provider": "local"
+  },
+  "Cedar River Paddling Trips Waverly/Charles City gauge guidance": {
+    "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
+    "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
+    "provider": "local"
+  },
+  "USGS 05458300 monitoring location": {
+    "label": "USGS 05458300 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
+    "provider": "usgs"
+  },
+  "Cedar River Paddling Trips Waverly gauge guidance": {
+    "label": "Cedar River Paddling Trips Waverly gauge guidance",
+    "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
+    "provider": "local"
+  },
+  "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note": {
+    "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
+    "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
+    "provider": "local"
+  },
+  "Iowa Parklands Fall Paddle on the Raccoon": {
+    "label": "Iowa Parklands Fall Paddle on the Raccoon",
+    "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
+    "provider": "local"
+  },
+  "USGS 05483600 monitoring location": {
+    "label": "USGS 05483600 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
+    "provider": "usgs"
+  },
+  "USGS 05481300 monitoring location": {
+    "label": "USGS 05481300 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
+    "provider": "usgs"
+  },
+  "Boone County Des Moines River Water Trail": {
+    "label": "Boone County Des Moines River Water Trail",
+    "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
+    "provider": "local"
+  },
+  "USACE Boone County Des Moines River trail map": {
+    "label": "USACE Boone County Des Moines River trail map",
+    "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
+    "provider": "local"
+  },
+  "Iowa DNR Fish Iowa Ottumwa Dam to Farmington": {
+    "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
+    "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
+    "provider": "local"
+  },
+  "Villages of Van Buren river trail brochure": {
+    "label": "Villages of Van Buren river trail brochure",
+    "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
+    "provider": "local"
+  },
+  "Cedar River Paddling Trips Otranto-to-Janesville guide": {
+    "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
+    "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
+    "provider": "local"
+  },
+  "Iowa DNR Wapsipinicon River Water Trail guide": {
+    "label": "Iowa DNR Wapsipinicon River Water Trail guide",
+    "url": "https://www.iowadnr.gov/media/8899/download?inline=",
+    "provider": "local"
+  },
+  "Wapsipinicon River Clinton & Scott County map": {
+    "label": "Wapsipinicon River Clinton & Scott County map",
+    "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
+    "provider": "local"
+  },
+} as const;
+
 export const iowaRoutes: River[] = [
   {
     "id": "cedar-river-moscow-saulsbury",
@@ -54,15 +675,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical season for this county float. Water levels, wind, storms, and debris change quickly; use the live gauge and a same-day visual check.",
       "difficulty": "easy",
       "difficultyNotes": "A county-supported flatwater float with developed ramps and a campground endpoint, but moving water, floodplain wood, private banks, and limited intermediate exits warrant caution.",
@@ -172,22 +785,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 8000,
       "tooLow": 400,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Fort Dodge to Lehigh estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the practical paddling window. Spring rain can make the Des Moines pushy through Fort Dodge, while late summer can expose riffles, boulders, bridge remnants, and shallow approaches.",
       "difficulty": "moderate",
       "difficultyNotes": "An intermediate moving-water route with steel-girder debris below Deer Creek, bridge current, wood, and a former low-head-dam transition near the finish.",
@@ -256,31 +857,11 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Visit Fort Dodge Des Moines River Water Trail",
-        "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
+      { ...routeSources["Visit Fort Dodge Des Moines River Water Trail"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05480500 monitoring location"] }
     ],
     "aliases": [
       "Deer Creek Access to Becker Access",
@@ -313,38 +894,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480500",
-      "provider": "usgs",
-      "siteId": "05480500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
       "idealMax": 8000,
       "tooLow": 400,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Fort Dodge to Lehigh estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the practical paddling window. Spring rain can make the Des Moines pushy through Fort Dodge, while late summer can expose riffles, boulders, bridge remnants, and shallow approaches.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is short and close to town, but bridge current, industrial stormwater outfalls, dam-removal remnants, urban debris, and the required South River District stop keep it at caution level.",
@@ -383,31 +943,11 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Visit Fort Dodge Des Moines River Water Trail",
-        "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
+      { ...routeSources["Visit Fort Dodge Des Moines River Water Trail"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05480500 monitoring location"] }
     ]
   },
   {
@@ -441,36 +981,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR guidance is level-based rather than calendar-based. Late-summer lows can make the upper riffles scrape or strand boats; storms can quickly add wood, bank erosion, and stronger current.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I current, but the full route is a long rural commitment with wood, bridge current, private banks, and changing depth. The McDonald access makes a more conservative day possible.",
@@ -527,11 +1048,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Sac County North Raccoon River Water Trail",
         "url": "https://www.saccountyiowa.gov/conservation/parks/north_raccoon_river_water_trail/",
@@ -542,11 +1059,7 @@ export const iowaRoutes: River[] = [
         "url": "https://saccity.city/nature-trails/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05482430 monitoring location"] },
       {
         "label": "USGS 05482300 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482300/",
@@ -590,36 +1103,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Treat this as a scout-first warm-season reach. Low water exposes unstable boulders at the dams; rising water increases consequences at the Sac City and Hagge rock-dam approaches.",
       "difficulty": "hard",
       "difficultyNotes": "Mileage is short, but the route is advanced because DNR documents multiple rock dams, a mandatory Hagge portage, tricky take-out timing, unstable boulders, and logjam risk.",
@@ -652,11 +1146,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Sac City parks and North Raccoon Water Trails",
         "url": "https://saccity.city/parks-recreation/",
@@ -672,11 +1162,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/County/Sac/Park/Hagge-Park/Facility/Hagge-Park-Campground",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -707,36 +1193,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Warm-season runs depend on enough local depth over boulders and riffles. Storms can quickly raise the non-meandered corridor and add wood at rock dams and bridge approaches.",
       "difficulty": "hard",
       "difficultyNotes": "Long mileage below a mandatory dam portage, unstable boulder relaunch, logjams, private banks, and the White Horse rock-dam boundary make this an advanced-planning route.",
@@ -769,11 +1236,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Sac County North Raccoon River Water Trail",
         "url": "https://www.saccountyiowa.gov/conservation/parks/north_raccoon_river_water_trail/",
@@ -784,11 +1247,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/news-release/2025-07-29/gravel-pits-raccoon-river-timber-and-prairie-white-horse-access-offers-lot-outdoor-recreation-sac",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -818,36 +1277,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Best treated as a warm-season scout-first route. Low water can expose rock riffles and dam debris; high/rising water raises consequence at the Grant take-out.",
       "difficulty": "hard",
       "difficultyNotes": "The distance is short, but DNR's unsigned Grant rock-dam portage, private banks, and White Horse rock-dam context make the route advanced for planning.",
@@ -880,11 +1320,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Iowa DNR White Horse Access news release",
         "url": "https://www.iowadnr.gov/news-release/2025-07-29/gravel-pits-raccoon-river-timber-and-prairie-white-horse-access-offers-lot-outdoor-recreation-sac",
@@ -895,11 +1331,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/sac/Park/Grant-Park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -929,36 +1361,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Warm-season paddling depends on recent rain without unsafe rises. Low water can scrape through riffles; high water makes wood and eroded-bank corners more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a committed rural day even after the Grant dam is avoided: expect private banks, wood, limited exits, eroding bends, and a walk-down Rainbow Bend take-out.",
@@ -991,11 +1404,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "MyCountyParks Grant Park",
         "url": "https://www.mycountyparks.com/county/sac/Park/Grant-Park",
@@ -1006,11 +1415,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/Calhoun/Park/Raccoon-River-Wildlife-Area-and-Rainbow-Bend",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -1039,16 +1444,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -1062,13 +1458,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "DNR guidance is level-based rather than calendar-based. Summer lows can expose riffles and access drops; storms can quickly turn the wooded bends pushy.",
       "difficulty": "moderate",
       "difficultyNotes": "The Iowa DNR guide classifies this as an intermediate stretch because of its 18-mile length, riffles, rock-dam context, wood, and difficult or unsigned accesses.",
@@ -1111,16 +1501,8 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/places-go/water-trails/brochures",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -1173,15 +1555,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "CanWePaddle lists April through October as the normal season for the dam-to-Iowa-City reach. Reservoir releases can matter more than local rain timing.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and mostly flatwater, but the dam-tailwater launch, release changes, urban bridges, and cold or debris-laden water justify a caution profile.",
@@ -1292,13 +1666,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Summer levels can scrape through the limestone and cobble shallows. Rain can improve depth but may also add wood and pushy current.",
       "difficulty": "easy",
       "difficultyNotes": "This is a day-trip flatwater/moving-water route, but shallow ledges, wading, strainers, and the proxy gauge keep it out of the lowest-risk category.",
@@ -1357,11 +1725,7 @@ export const iowaRoutes: River[] = [
         "url": "https://cerrogordo.gov/conservation/parks/shellrock_river_greenbelt_and_preserve/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05462000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05462000 monitoring location"] }
     ]
   },
   {
@@ -1392,38 +1756,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480080",
-      "provider": "usgs",
-      "siteId": "05480080",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Lizard Creek near Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480080/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
       "idealMax": 8,
       "tooLow": 5,
       "tooHigh": 8,
-      "thresholdSource": {
-        "label": "American Whitewater Lizard Creek optimum stage guidance",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Lizard Creek optimum stage guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are most reliable, but the creek changes quickly. Check the Fort Dodge stage trend and weather upstream before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "Iowa DNR classifies Lentsch-to-Cunningham as intermediate and American Whitewater rates the whole reach Class I-II. The short mileage does not make it beginner water.",
@@ -1456,21 +1799,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "American Whitewater Lizard Creek",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
-      {
-        "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480080 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
-        "provider": "usgs"
-      }
+      { ...routeSources["American Whitewater Lizard Creek"] },
+      { ...routeSources["Iowa DNR / Webster County Lizard Creek Water Trail brochure"] },
+      { ...routeSources["USGS 05480080 monitoring location"] }
     ]
   },
   {
@@ -1501,38 +1832,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480080",
-      "provider": "usgs",
-      "siteId": "05480080",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Lizard Creek near Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480080/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
       "idealMax": 8,
       "tooLow": 5,
       "tooHigh": 8,
-      "thresholdSource": {
-        "label": "American Whitewater Lizard Creek optimum stage guidance",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Lizard Creek optimum stage guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and timely rain windows are best. Low water exposes bony riffles, while fast rises make fences, bridge piers, logs, and sharp bends more consequential.",
       "difficulty": "hard",
       "difficultyNotes": "Iowa DNR classifies Cunningham-to-Rasch as intermediate but explicitly says the pastured section below Cunningham is particularly difficult. The app treats it as a hard, whitewater-filtered creek run.",
@@ -1565,21 +1875,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "American Whitewater Lizard Creek",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
-      {
-        "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480080 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
-        "provider": "usgs"
-      }
+      { ...routeSources["American Whitewater Lizard Creek"] },
+      { ...routeSources["Iowa DNR / Webster County Lizard Creek Water Trail brochure"] },
+      { ...routeSources["USGS 05480080 monitoring location"] }
     ]
   },
   {
@@ -1611,38 +1909,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480080",
-      "provider": "usgs",
-      "siteId": "05480080",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Lizard Creek near Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480080/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
       "idealMax": 8,
       "tooLow": 5,
       "tooHigh": 8,
-      "thresholdSource": {
-        "label": "American Whitewater Lizard Creek optimum stage guidance",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Lizard Creek optimum stage guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are most reliable, but this lower challenge reach should be avoided when the gauge is below the AW floor, rising quickly, or above the published optimum window.",
       "difficulty": "hard",
       "difficultyNotes": "This is the most challenging Lizard Creek split: DNR rates it advanced and AW flags Class 2 rapids in the final mile near Fort Dodge.",
@@ -1675,21 +1952,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "American Whitewater Lizard Creek",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
-      {
-        "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480080 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
-        "provider": "usgs"
-      }
+      { ...routeSources["American Whitewater Lizard Creek"] },
+      { ...routeSources["Iowa DNR / Webster County Lizard Creek Water Trail brochure"] },
+      { ...routeSources["USGS 05480080 monitoring location"] }
     ]
   },
   {
@@ -1741,13 +2006,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season. Spring rain can push the river above the selected range, while late-summer low water can expose gravel.",
       "difficulty": "easy",
       "difficultyNotes": "CanWePaddle rates the reach Class I. The app keeps a caution profile for bridge current, wood, private banks, and fast rises.",
@@ -1852,13 +2111,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season, with spring high water and late-summer low water as recurring limits.",
       "difficulty": "easy",
       "difficultyNotes": "CanWePaddle rates the reach Class I. The dam-adjacent launch, strainers, private banks, and fast-rising prairie runoff keep this as a caution route.",
@@ -1963,13 +2216,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season, with spring runoff and late-summer low water as practical limits.",
       "difficulty": "easy",
       "difficultyNotes": "CanWePaddle rates the reach Class I. Dam proximity at Fertile, access verification at Mason City, wood, and private banks justify the caution classification.",
@@ -2061,15 +2308,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "derived",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. This is a broader Iowa River float than the tiny creeks in the app, so recent rain, debris, and muddy landings still matter even when the route is not technical.",
       "difficulty": "easy",
       "difficultyNotes": "Usually an approachable downstream day, but nine-plus miles, storm wood, and soft river banks keep it from being a blind beginner yes.",
@@ -2164,16 +2403,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Des Moines River at Keosauqua gauge. Treat roughly 3,500 cfs as the preferred low-water exploring level, expect walking at 700 to 800 cfs or less, and avoid claiming a normal trip above about 6,000 cfs because the rock bars go under.",
     "latitude": 40.72454,
     "longitude": -91.85125,
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2200,15 +2430,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late summer and early fall often expose the rock and geode bars that make this route distinctive. Spring flows can still be paddleable, but higher water covers the bars and changes the trip from a slow explore into a broader moving-water float.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and generally beginner-friendly at lower levels, but old lock-and-dam remnants, riffles, exposed rock bars, and changing sand/gravel landings require attention. Treat very low water as a walking-and-scraping trip, not a clean float.",
@@ -2269,21 +2491,9 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/Van-Buren/Park/Bentonsport-Park",
         "provider": "local"
       },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] },
       {
         "label": "Iowa DNR Fish Iowa Des Moines River Ottumwa Dam to Farmington",
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
@@ -2328,38 +2538,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. Red Rock release management can override local rainfall patterns, so use the live Keosauqua gauge and look at the landing before launching.",
       "difficulty": "easy",
       "difficultyNotes": "Iowa DNR calls this 8.6-mile reach appropriate for beginners at normal levels. Rock obstructions below Keosauqua, bridge current, cold water, release-driven speed, and an 8.6-mile committing bend keep it in caution.",
@@ -2392,26 +2581,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -2452,21 +2625,10 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
-      "thresholdSource": {
-        "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
-        "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
-      },
+      "thresholdSource": { ...routeSources["Skunk River Paddlers South Skunk Water Trail flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows usually provide the best depth, but this wooded upper Story County corridor can collect new strainers quickly. The Ames gauge is downstream on the same river, so pair it with same-day hazard reports and visual scouting.",
       "difficulty": "moderate",
       "difficultyNotes": "Story County and MyCountyParks identify this as an official water-trail corridor, but the Story County access guidance warns that log jams are usual between Story City and Soper's Mill. Treat the trip as moving-water problem solving, not a passive float.",
@@ -2580,21 +2742,10 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
-      "thresholdSource": {
-        "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
-        "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
-      },
+      "thresholdSource": { ...routeSources["Skunk River Paddlers South Skunk Water Trail flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows usually give the cleanest depth. The South Skunk rises and drops quickly enough that wood, muddy banks, and recent storm debris can matter more than the gauge number alone.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but shallow rock riffles, private-bank constraints, and the River Valley Park mitigated-dam / paddler-passage area make this more than a passive float. Scout the 13th Street feature if levels or skills are uncertain.",
@@ -2703,21 +2854,10 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
-      "thresholdSource": {
-        "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
-        "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
-      },
+      "thresholdSource": { ...routeSources["Skunk River Paddlers South Skunk Water Trail flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows usually make the upper Story County water trail less scrapey. The local gauge is downstream at W Riverside Road, so use it as a close same-river signal and still expect wood, shallow riffles, and muddy banks to change after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but Story County describes the Soper's-to-Peterson stretch as suitable for paddlers with at least intermediate skill because of trees and riffles. Scout the constructed Soper's Mill riffle and be ready for shallow gravel or fresh strainers.",
@@ -2840,15 +2980,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The feature works best during high-water events rather than summer base flow. Because the channel is shallow and rock-lined, pair the gauge with same-day visual scouting and avoid tubing or casual floating through the feature.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the reach I-II, but describes shallow play features where rolling carries impact risk. Treat this as a whitewater skills feature for boaters with helmets, PFDs, quick rolls, and good judgment, not as a beginner tubing chute.",
@@ -2962,13 +3094,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season. Story County hazard notes and the low Ames gauge floor both make same-day wood and dam checks important after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "CanWePaddle rates Ames to Cambridge Class I. The app keeps this as caution/moderate because the route passes the lower Ames access chain, constructed riffles, possible dam-portage decisions, private banks, and storm wood.",
@@ -3045,16 +3171,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Raccoon near Jefferson gauge. CanWePaddle estimates 150 to 2,000 cfs for the Jefferson-to-Cooper corridor; wood, rock dams, and private banks still require a same-day visual call.",
     "latitude": 41.95019920963978,
     "longitude": -94.29097621877891,
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3076,20 +3193,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season. Spring runoff and summer storms can make the wooded bends pushy or newly obstructed.",
       "difficulty": "easy",
       "difficultyNotes": "This short split is Class I in normal water, but the app keeps a caution profile for wood, private-bank limits, fishing riffles, and the need to confirm Adkins Bridge access before launching.",
@@ -3128,26 +3235,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
       {
         "label": "Greene County Squirrel Hollow Park",
         "url": "https://www.mycountyparks.com/county/greene/park/squirrel-hollow-park",
         "provider": "local"
       },
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -3177,16 +3272,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 41.352351,
     "longitude": -94.281724,
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3199,15 +3285,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and fall are the best planning windows. The route is explicitly sensitive to both low and high water, and storm debris can change bends and riffles quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "County materials describe this as a moderately challenging paddle for experienced canoeists, with numerous bends, riffles, occasional chutes, and ledges. Treat the gauge band as a planning filter, not a substitute for scouting.",
@@ -3297,16 +3375,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3319,15 +3388,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and fall are the best planning windows. The Madison County reach reacts to both rain and drought, so scout landings and riffles even when the downstream gauge is in the preferred band.",
       "difficulty": "moderate",
       "difficultyNotes": "Madison County describes this 7-mile leg as moderately challenging, with timbered valleys, open pasture, scattered chutes and riffles, and a shale ledge drop upstream of the P53 bridge.",
@@ -3407,16 +3468,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3430,15 +3482,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The guide says Middle River is most enjoyable in spring, early summer, and fall. Low water exposes chutes and ledges, while storms can quickly add wood and pushy current.",
       "difficulty": "moderate",
       "difficultyNotes": "The official guide calls this the most scenic Madison County section but notes numerous chutes, ledges, rock bluffs, longer fast-water chutes, and the Pammel ford portage.",
@@ -3523,16 +3567,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3546,15 +3581,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and fall remain the main paddling seasons. Late-summer lows can make riffles bony; storms can add wood and raise the ford/bridge approaches quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I water, but rock riffles, chutes, snags, fallen trees, and the longer combined mileage require active boat control and conservative water-level judgment.",
@@ -3682,13 +3709,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "May through September is the published season. Spring rain can push the river out of the comfortable range, and late summer can expose shallow riffles or force dragging.",
       "difficulty": "easy",
       "difficultyNotes": "CanWePaddle rates the reach Class I. The app keeps it in caution because of rural access verification, wood, private banks, and limited mid-route bailout support.",
@@ -3743,15 +3764,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Only consider this when Hudson is inside the published 100 to 500 cfs band. Even then, this is a skilled-creek call, not a casual yes.",
     "latitude": 42.40404,
     "longitude": -92.46443,
-    "gaugeSource": {
-      "id": "usgs-05463500",
-      "provider": "usgs",
-      "siteId": "05463500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black Hawk Creek at Hudson, IA"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05463500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -3777,14 +3790,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Warm-season paddling only. Recent storms can add fresh wood and strainers fast on this narrow creek.",
       "difficulty": "hard",
       "difficultyNotes": "The Iowa DNR brochure says this is not the best choice for novice paddlers. Expect strainers, deadfalls, portages, and tight maneuvering.",
@@ -3857,16 +3863,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05462000",
-      "provider": "usgs",
-      "siteId": "05462000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Shell Rock River at Shell Rock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05462000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -3880,15 +3877,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "May through September is the published core season. Low summer water can expose shallow riffles, while spring and storm runoff can push the gauge above the comfortable range quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Butler County describes Renning's Landing to Shell Rock Recreation Area as a popular 5-mile float, making this easier and shorter than a full Clarksville-to-Shell-Rock day. The dam boundary, high-water current, and wood still require a conservative take-out plan.",
@@ -3948,11 +3937,7 @@ export const iowaRoutes: River[] = [
         "url": "https://canwepaddle.com/rivers/iowa/shell-rock-river-clarksville-to-shell-rock/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05462000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05462000 monitoring location"] },
       {
         "label": "Iowa Whitewater Shell Rock Dam",
         "url": "https://www.iowawhitewater.org/lhd/LHDshellrock.html",
@@ -3987,16 +3972,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05462000",
-      "provider": "usgs",
-      "siteId": "05462000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Shell Rock River at Shell Rock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05462000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -4010,13 +3986,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "May through September is the published core season for the broader Clarksville-to-Shell-Rock corridor. Spring runoff and storm rises can quickly make this dam-adjacent connector inappropriate.",
       "difficulty": "easy",
       "difficultyNotes": "The water is generally Class I once below the Heery Woods dam area, but launch discipline, wood, private banks, and downstream gauge distance make this a guarded connector rather than a casual park float.",
@@ -4064,11 +4034,7 @@ export const iowaRoutes: River[] = [
         "url": "https://canwepaddle.com/rivers/iowa/shell-rock-river-clarksville-to-shell-rock/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05462000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05462000 monitoring location"] },
       {
         "label": "Iowa DNR Fish Iowa Shell Rock River",
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RSR12",
@@ -4106,16 +4072,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05387440",
-      "provider": "usgs",
-      "siteId": "05387440",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Upper Iowa River at Bluffton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05387440/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -4129,13 +4086,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season. Heavy rain can raise current and wood risk quickly on this bluff-country run, and late-summer lows can expose riffles.",
       "difficulty": "moderate",
       "difficultyNotes": "CanWePaddle rates the reach Class I, but PaddleToday keeps it moderate because Kendallville-to-Bluffton is a long moving-water day with riffles, private-bank constraints, wood, cold shoulder-season water, and limited simple exits.",
@@ -4232,16 +4183,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05387440",
-      "provider": "usgs",
-      "siteId": "05387440",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Upper Iowa River at Bluffton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05387440/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
@@ -4252,15 +4194,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton gauge is above the scrape-prone floor. Summer lows expose riffles, while fresh rain can make the Decorah bends faster and can move new wood into bridge and park approaches.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly easy Class I riffles at sensible levels, but the 11-mile distance, shallow ledges, city bridge approaches, private banks, and cold spring inflows make it more than a lazy park float.",
@@ -4358,15 +4292,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05463500",
-      "provider": "usgs",
-      "siteId": "05463500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black Hawk Creek at Hudson, IA"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05463500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -4379,14 +4305,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Warm-season paddling only. Storm debris and fresh strainers can change this creek quickly even when the gauge is inside the official range.",
       "difficulty": "hard",
       "difficultyNotes": "Intermediate-to-hard creek style. The Iowa DNR brochure calls out frequent deadfalls, sweepers, and two ford hazards that can behave like low-head dams.",
@@ -4476,15 +4395,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the normal window. This reach stays scenic through a longer season than tiny creeks, but low water still hurts trip quality first.",
       "difficulty": "easy",
       "difficultyNotes": "Generally beginner-friendly at workable levels, but distance, riffles, and the dam portage still make this a real day rather than a park float.",
@@ -4599,13 +4510,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "May through September is the normal published season. Summer can be pleasant when the Independence gauge stays above the floor, but fast rises after rain should override the score.",
       "difficulty": "moderate",
       "difficultyNotes": "Class I moving water with long day mileage, sandbars, logs, and dam-adjacent logistics at Independence. Confident beginners can use it at moderate levels, but it is not a no-consequence town float.",
@@ -4726,15 +4631,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the published season. Summer low water can expose bony reaches; spring storms and urban runoff can push the river up quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly flatwater and Class I current, but Commerce Ledges, high-water current, bridge zones, and the urban downstream dam corridor make take-out discipline important.",
@@ -4850,15 +4747,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the published season. Summer can scrape near the low floor, while spring rain and tiled agricultural runoff can raise the South Raccoon quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is mostly Class I moving water, but Dallas County/Iowa DNR materials call out riffles, sweepers, wood, and non-meandered private-bank constraints. Treat high water as a meaningful safety escalation.",
@@ -4902,11 +4791,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.dallascountyiowa.gov/332/Middle-South-Raccoon-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
       {
         "label": "CanWePaddle South Raccoon Redfield to Van Meter",
         "url": "https://canwepaddle.com/rivers/iowa/south-raccoon-river-redfield-to-van-meter/",
@@ -4950,16 +4835,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -4973,13 +4849,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "May through September is the published season for the broader Jefferson corridor. This direct-gauge reach can drop into scratchy summer levels and can rise quickly after heavy rain.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but DNR describes dead trees, log piles, and rock-dam handling in this exact corridor. Treat it as a moving-water skills route, not a casual tube float.",
@@ -5033,16 +4903,8 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/greene/Park/Henderson-Park",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -5090,14 +4952,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(4, 9),
       "seasonNotes": "Late spring through early fall is the practical window. This stretch stays pretty through summer, but lower water quickly turns riffles into scraping.",
       "difficulty": "easy",
       "difficultyNotes": "Quietwater with some riffles. The route is friendly for newer paddlers when levels are workable, but it is still a 9-mile moving-water day.",
@@ -5183,16 +5038,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 42.16279,
     "longitude": -90.891807,
-    "gaugeSource": {
-      "id": "usgs-05418500",
-      "provider": "usgs",
-      "siteId": "05418500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River near Maquoketa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 701,
@@ -5206,15 +5052,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are the most reliable for depth and current. WRT found 620 cfs paddleable but low, so dry late-summer periods can mean grounding in gravel shallows.",
       "difficulty": "easy",
       "difficultyNotes": "This is generally a beginner-friendly moving-water trip with steady current and no major rapids or dams on the route, but wind, low-water grounding, and pushier high water still matter.",
@@ -5292,11 +5130,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/maquoketa-river/buzzard-ridge-wildlife-area",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05418500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05418500 monitoring location"] },
       {
         "label": "IOWATER Royerton Bridge monitoring site",
         "url": "https://www.waterqualitydata.us/provider/STORET/IOWATER/IOWATER-949023/",
@@ -5335,16 +5169,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412400",
-      "provider": "usgs",
-      "siteId": "05412400",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Volga River at Littleport, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412400/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 5,
@@ -5355,15 +5180,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and timely post-rain windows are best. Miles Paddled calls the upper Volga shallow and hard to catch with enough water, and Iowa DNR says spring trail crossings in the state recreation area can be impassable, so same-day level and weather checks matter.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I riffles, but this is an intermediate small-river run because the channel is narrow, shallow, swift in spots, and strainer-prone near Heron Road. The last mile can be skipped by using the easier state-park picnic-area access if conditions look messy.",
@@ -5434,11 +5251,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/6641/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "USGS 05412400 Volga River at Littleport",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412400 Volga River at Littleport"] },
       {
         "label": "Volga River Access topo feature",
         "url": "https://www.topozone.com/iowa/fayette-ia/locale/volga-river-access/",
@@ -5469,16 +5282,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412400",
-      "provider": "usgs",
-      "siteId": "05412400",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Volga River at Littleport, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412400/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.4,
@@ -5492,15 +5296,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall give the best mix of clarity and exposed rock. Dry summer spells can make the riffles scrape-prone, while rain can quickly make the Mederville gorge, low branches, and steep take-out more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "At normal levels this is mostly easy moving water with several light Class I riffles. The practical difficulty comes from hidden access roads, steep banks, and the need to identify the Mederville take-out before the downstream gorge continues.",
@@ -5556,11 +5352,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/volga-river/osborne",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412400 Volga River at Littleport",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412400 Volga River at Littleport"] },
       {
         "label": "Clayton County Conservation 2024 annual report",
         "url": "https://www.claytoncountyconservation.org/_files/ugd/155093_74badccc039042c9b23261221c12324e.pdf",
@@ -5589,16 +5381,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Maquoketa River near Maquoketa gauge. Treat 701 to 1,000 cfs as the best broad target, below 500 cfs as too low for enjoyable paddling, and 2,001+ cfs as very high and pushy.",
     "latitude": 42.24511929,
     "longitude": -91.17077245,
-    "gaugeSource": {
-      "id": "usgs-05418500",
-      "provider": "usgs",
-      "siteId": "05418500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River near Maquoketa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5626,15 +5409,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are the most reliable. The lower Maquoketa can still be paddleable in summer, but dry periods expose gravel shallows and very high water reduces clarity and makes landings more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "The DNR-backed water-trail guide describes this eight-mile section as appropriate for all skill levels, though it is long for beginners. Treat high water, strainers, and the steep Pictured Rocks access road as real planning factors.",
@@ -5723,11 +5498,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/maquoketa-river/buzzard-ridge-wildlife-area",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05418500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05418500 monitoring location"] },
       {
         "label": "Water Quality Portal Mon-Maq Dam",
         "url": "https://www.waterqualitydata.us/provider/STORET/IOWATER_WQX/IOWATER_WQX-953030/",
@@ -5779,36 +5550,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical lower-Wapsi window. Low water can expose riffles and bars; high or rising water makes wood and rural take-outs more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "Moving flatwater with wood, rural access exposure, and a long full-corridor commitment. Olin and Jungletown provide practical shorter options, but the live Anamosa gauge remains an upstream proxy.",
@@ -5916,11 +5668,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.waterqualitydata.us/provider/STORET/21IOWA/21IOWA-15530003/",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05421740 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/",
@@ -5979,36 +5727,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical Wapsi window. Avoid high or rising water because this short card finishes at a mandatory above-dam take-out.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly easy moving water at normal levels, but the Anamosa dam boundary makes take-out discipline non-negotiable.",
@@ -6062,11 +5791,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.jonescountyiowa.gov/conservation/rivers/wapsipinicon_river/",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05421740 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/",
@@ -6099,16 +5824,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6122,15 +5838,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is typical. Long dry spells can make riffles scrapable; after rain, wood and city-park constrictions become the main risk.",
       "difficulty": "easy",
       "difficultyNotes": "This is the gentler half of the existing Riverside-to-Albright family. Keep it as a normal-water novice route, not a high-water beginner trip.",
@@ -6168,21 +5876,13 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8883/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
       {
         "label": "Webster City Boone River Trail",
         "url": "https://www.webstercity.com/Facilities/Facility/Details/Boone-River-Trail-14",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -6211,16 +5911,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6234,15 +5925,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This section rewards normal spring-to-fall flow but is bony below the floor and pushier than the upstream Riverside-to-Briggs section after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "Short mileage does not make it a beginner default. The faster gradient, boulders, and rock rapids are appropriate for comfortable novice-to-intermediate paddlers at normal water.",
@@ -6280,21 +5963,13 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8883/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
       {
         "label": "Travel Iowa Boone River Water Trail",
         "url": "https://www.traveliowa.com/trails/boone-river-water-trail/81/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -6324,16 +5999,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
@@ -6347,15 +6013,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "May through September is the published core season, with spring and post-rain windows often best. The route should be treated conservatively after heavy rain because the narrow wooded channel, downed trees, and Manchester features all get less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "This is not the rejected Backbone-to-Dundee dam-adjacent card. It starts at the designated Dundee water-trail access and runs the official Dundee-to-Manchester reach, which Iowa DNR frames as intermediate because of riffles and downed trees.",
@@ -6415,11 +6073,7 @@ export const iowaRoutes: River[] = [
         "url": "https://canwepaddle.com/rivers/iowa/maquoketa-river-dundee-to-manchester/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05416900 monitoring location"] },
       {
         "label": "Delaware County Dundee Wildlife Area",
         "url": "https://www.mycountyparks.com/county/Delaware/Park/Dundee-Wildlife-Area",
@@ -6456,16 +6110,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412400",
-      "provider": "usgs",
-      "siteId": "05412400",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Volga River at Littleport, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412400/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.4,
@@ -6479,15 +6124,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best scenery and clarity windows. The Volga can get shallow during dry late-summer periods, while heavy rain quickly makes the Littleport landing, riffles, and low-branch bends more consequential.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly beginner-suitable Class I current at normal levels, but the Mederville launch and Littleport take-out are steep, hidden, and easier with a rope or a second person.",
@@ -6549,11 +6186,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/volga-river/mederville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412400 Volga River at Littleport",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412400 Volga River at Littleport"] },
       {
         "label": "Water Quality Portal Volga River at Mederville Access",
         "url": "https://www.waterqualitydata.us/provider/STORET/21IOWA/21IOWA-11220006/",
@@ -6587,16 +6220,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Turkey River above French Hollow Creek at Elkader gauge. Treat about 220 cfs / 5.25 ft as very shallow but recommended for Big Spring to Elkader, and prefer roughly 250+ cfs for more margin.",
     "latitude": 42.91229,
     "longitude": -91.483,
-    "gaugeSource": {
-      "id": "usgs-05412020",
-      "provider": "usgs",
-      "siteId": "05412020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -6621,15 +6245,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Big Spring adds reliable coldwater inflow, so this shorter lower leg can hold up better than the shallower Elgin-to-Big-Spring approach. Dry spells can still expose gravel and scrape-prone riffles, while rain can make the Elkader dam approach and landing faster.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly beginner-friendly quietwater and riffles at normal levels, but the Elkader take-out sits upstream of a dam. Identify Access #39A early, land on river left, and never drift past posted portage warnings.",
@@ -6674,26 +6290,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail map and guide",
-        "url": "https://turkeyriver.org/map/",
-        "provider": "local"
-      },
-      {
-        "label": "MyCountyParks Big Spring Campground",
-        "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
-        "provider": "local"
-      },
-      {
-        "label": "Miles Paddled Turkey River IV",
-        "url": "https://milespaddled.com/turkey-river-iv/",
-        "provider": "miles_paddled"
-      },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Turkey River Water Trail map and guide"] },
+      { ...routeSources["MyCountyParks Big Spring Campground"] },
+      { ...routeSources["Miles Paddled Turkey River IV"] },
+      { ...routeSources["USGS 05412020 monitoring location"] },
       {
         "label": "Turkey River Big Spring Trout Hatchery",
         "url": "https://turkeyriver.org/big-spring-trout-hatchery/",
@@ -6725,16 +6325,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412020",
-      "provider": "usgs",
-      "siteId": "05412020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412020/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 251,
@@ -6748,15 +6339,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the most reliable scenic windows. The river is somewhat spring-fed and can hold up better than some nearby streams, but recent rain still changes clarity, riffle speed, and whitewater-park consequences quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The downstream run is mostly Class I riffles at normal levels, but the optional whitewater-park ledges at the start are more consequential and should be scouted or bypassed by casual paddlers.",
@@ -6813,31 +6396,19 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail map and guide",
-        "url": "https://turkeyriver.org/map/",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail map and guide"] },
       {
         "label": "Wisconsin River Trips Turkey River Elkader",
         "url": "https://www.wisconsinrivertrips.com/segments/turkey-river/elkader",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412020 monitoring location"] },
       {
         "label": "Iowa Whitewater Coalition Elkader Whitewater Park",
         "url": "https://www.iowawhitewater.org/lhd/LHDelkader2.html",
         "provider": "local"
       },
-      {
-        "label": "Clayton County Conservation Motor Mill Historic Site",
-        "url": "https://www.claytoncountyconservation.org/motor-mill-park",
-        "provider": "local"
-      },
+      { ...routeSources["Clayton County Conservation Motor Mill Historic Site"] },
       {
         "label": "Motor Mill Access map record",
         "url": "https://mapcarta.com/W413496370",
@@ -6895,15 +6466,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall works best. Big Spring adds reliable coldwater flow only at the end of this route, so the upstream Elgin half still gets scrapier first during dry spells and can rise quickly after storms.",
       "difficulty": "easy",
       "difficultyNotes": "This is beginner-friendly moving water at normal levels, but it is a long day with shallow riffles, wide valley wind exposure, and limited bridge exits between Elgin and Big Spring.",
@@ -6948,31 +6511,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Miles Paddled Turkey River IV",
-        "url": "https://milespaddled.com/turkey-river-iv/",
-        "provider": "miles_paddled"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
+      { ...routeSources["Miles Paddled Turkey River IV"] },
       {
         "label": "Fayette County Gilbertson Park",
         "url": "https://www.fayettecountyconservation.org/gilbertson-conservation-education-a",
         "provider": "local"
       },
-      {
-        "label": "MyCountyParks Big Spring Campground",
-        "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MyCountyParks Big Spring Campground"] },
+      { ...routeSources["USGS 05412020 monitoring location"] }
     ]
   },
   {
@@ -6991,16 +6538,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Turkey River above French Hollow Creek at Elkader gauge. Treat about 250 cfs / 5.5 ft as the conservative minimum for the full Elgin-to-Elkader day; 220 cfs / 5.25 ft is very shallow and better limited to the shorter Big-Spring-to-Elkader half.",
     "latitude": 42.95817,
     "longitude": -91.62423,
-    "gaugeSource": {
-      "id": "usgs-05412020",
-      "provider": "usgs",
-      "siteId": "05412020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7025,15 +6563,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall works best. Big Spring adds coldwater support late in the route, but the upper Elgin half still gets shallow first during dry spells and rises quickly after thunderstorms.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly beginner-friendly moving water at normal levels, but the 19.5-mile commitment, limited exits, and mandatory Elkader take-out above the dam make this more serious than a casual park float.",
@@ -7078,31 +6608,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Miles Paddled Turkey River IV",
-        "url": "https://milespaddled.com/turkey-river-iv/",
-        "provider": "miles_paddled"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
+      { ...routeSources["Miles Paddled Turkey River IV"] },
       {
         "label": "Fayette County Gilbertson Park",
         "url": "https://www.fayettecountyconservation.org/gilbertson-conservation-education-a",
         "provider": "local"
       },
-      {
-        "label": "MyCountyParks Big Spring Campground",
-        "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MyCountyParks Big Spring Campground"] },
+      { ...routeSources["USGS 05412020 monitoring location"] }
     ]
   },
   {
@@ -7137,16 +6651,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 42.80692,
     "longitude": -91.35124,
-    "gaugeSource": {
-      "id": "usgs-05412500",
-      "provider": "usgs",
-      "siteId": "05412500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River at Garber, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 550,
@@ -7157,15 +6662,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This lower corridor holds water better than many nearby Driftless rivers, but recent rain still pushes the riffles and muddies landings. Low drought windows can still slow the day despite the big watershed.",
       "difficulty": "moderate",
       "difficultyNotes": "Technically friendly for experienced flatwater paddlers, but this is a long, relatively isolated day with few easy exits, many riffles, and private-bank limits along a broad rural corridor.",
@@ -7210,26 +6707,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
       {
         "label": "Miles Paddled Turkey River I",
         "url": "https://milespaddled.com/turkey-river/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Clayton County Conservation Motor Mill Historic Site",
-        "url": "https://www.claytoncountyconservation.org/motor-mill-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Clayton County Conservation Motor Mill Historic Site"] },
+      { ...routeSources["USGS 05412500 monitoring location"] },
       {
         "label": "Turkey River river levels",
         "url": "https://turkeyriver.org/river-levels/",
@@ -7276,16 +6761,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412500",
-      "provider": "usgs",
-      "siteId": "05412500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River at Garber, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -7299,15 +6775,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The spring-fed lower Turkey often keeps enough water after smaller neighboring rivers fade, but drought still exposes gravel and high water turns the broad bends, bridges, and wood into a more consequential trip.",
       "difficulty": "moderate",
       "difficultyNotes": "Generally light moving water, but wood, rural response time, bluff-corridor current, and the full 15-mile commitment require solid boat control and a same-day local check.",
@@ -7369,21 +6837,13 @@ export const iowaRoutes: River[] = [
         "url": "https://turkeyriver.org/map/",
         "provider": "local"
       },
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
       {
         "label": "Wisconsin River Trips Turkey River Elkader",
         "url": "https://www.wisconsinrivertrips.com/segments/turkey-river/elkader",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412500 monitoring location"] },
       {
         "label": "Miles Paddled Turkey River III",
         "url": "https://milespaddled.com/turkey-river-iii/",
@@ -7446,15 +6906,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Plan this as a stable-weather lower-river outing. The Turkey River may remain floatable in dry weather, but the final Mississippi approach is more affected by wind, waves, and big-river visibility than by the Garber cfs number alone.",
       "difficulty": "moderate",
       "difficultyNotes": "The Turkey River mileage is short and mostly quietwater, but the final mouth-and-ferry approach raises consequence for wind, boat traffic, missed take-outs, and confused access points.",
@@ -7492,11 +6944,7 @@ export const iowaRoutes: River[] = [
         "url": "https://turkeyriver.org/map/",
         "provider": "local"
       },
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
       {
         "label": "Travel Iowa Millville",
         "url": "https://www.traveliowa.com/cities/millville-iowa/196/",
@@ -7507,11 +6955,7 @@ export const iowaRoutes: River[] = [
         "url": "https://milespaddled.com/turkey-river-iii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05412500 monitoring location"] }
     ]
   },
   {
@@ -7544,16 +6988,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412500",
-      "provider": "usgs",
-      "siteId": "05412500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River at Garber, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 550,
@@ -7564,15 +6999,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Best in spring through fall with stable weather. This full route benefits from the Turkey River watershed size, but wind, muddy water, and faster riffles stack up over a longer day when levels climb.",
       "difficulty": "moderate",
       "difficultyNotes": "Not technically difficult for competent paddlers at normal levels, but it is a committed all-day route with the optional Elkader whitewater ledges at the start, many riffles, long mileage, and limited public exits before Garber.",
@@ -7622,21 +7049,9 @@ export const iowaRoutes: River[] = [
         "url": "https://milespaddled.com/turkey-river/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Clayton County Conservation Motor Mill Historic Site",
-        "url": "https://www.claytoncountyconservation.org/motor-mill-park",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
+      { ...routeSources["USGS 05412500 monitoring location"] },
+      { ...routeSources["Clayton County Conservation Motor Mill Historic Site"] },
       {
         "label": "Iowa Whitewater Coalition Elkader Whitewater Park",
         "url": "https://www.iowawhitewater.org/lhd/LHDelkader2.html",
@@ -7690,15 +7105,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and after-rain windows are most reliable. The route can get scrapey below the Eldorado 6 ft mark, while fresh rain can quickly raise current around fences, wires, riffles, and bridge landings.",
       "difficulty": "moderate",
       "difficultyNotes": "The paddling is mostly riffles and occasional Class I water, but Miles Paddled and Paddling Iowa warnings about seasonal fences and wires make this an intermediate judgment call rather than a casual beginner float.",
@@ -7743,11 +7150,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail map and guide",
-        "url": "https://turkeyriver.org/map/",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail map and guide"] },
       {
         "label": "Fayette County Gouldsburg Park",
         "url": "https://www.mycountyparks.com/county/fayette/Park/Gouldsburg-Park",
@@ -7786,16 +7189,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.29902,
     "longitude": -91.01244,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7824,15 +7218,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best scenery windows. Heavy rain can quickly make the North Fork pushy and muddy, while dry late-summer windows expose more gravel and make the D61 take-out creek shallower.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I moving water at normal levels, but the launch sits just below Cascade’s dam zone, the route has many riffles and outside-bend boulders, and the D61 exit requires attention at the Whitewater Creek mouth.",
@@ -7877,36 +7263,20 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "City of Cascade Riverview Park",
-        "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
-        "provider": "local"
-      },
+      { ...routeSources["City of Cascade Riverview Park"] },
       {
         "label": "Silos and Smokestacks Cascade Historic Limestone Silo",
         "url": "https://www.silosandsmokestacks.org/attraction/cascade-limestone-silo/",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
       {
         "label": "Miles Paddled Maquoketa River North Fork III",
         "url": "https://milespaddled.com/maquoketa-river-north-fork-iii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -7925,16 +7295,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.27778,
     "longitude": -90.9371,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7964,15 +7325,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best scenery windows. Heavy rain quickly raises the North Fork and makes this isolated middle corridor faster and muddier, while dry late-summer periods make riffles scrapier and the Whitewater Creek launch shallower.",
       "difficulty": "hard",
       "difficultyNotes": "The rapids are mostly Class I at normal levels, but this is a committed 12-mile wilderness day with very few practical public exits once you leave Whitewater Creek and head toward Ozark Bridge.",
@@ -8017,31 +7370,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County Maquoketa River Water Trail",
         "url": "https://www.mycountyparks.com/County/Jackson/Park/Maquoketa-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8060,16 +7397,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.29902,
     "longitude": -91.01244,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8092,22 +7420,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 400,
       "tooLow": 150,
       "tooHigh": 701,
-      "thresholdSource": {
-        "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      "thresholdSource": { ...routeSources["Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best scenery windows. Heavy rain quickly raises the North Fork and makes this long no-bailout day more consequential, while dry late-summer periods turn riffles scrapier and slower.",
       "difficulty": "hard",
       "difficultyNotes": "The whitewater is mostly easy at normal levels, but this is a committed near-20-mile day with no reliable intermediate public exit once you pass the Whitewater Creek mouth and enter the long wooded bluff corridor to Ozark.",
@@ -8152,31 +7468,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "City of Cascade Riverview Park",
-        "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["City of Cascade Riverview Park"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County Maquoketa River Water Trail",
         "url": "https://www.mycountyparks.com/County/Jackson/Park/Maquoketa-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8206,16 +7506,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 42.19452517752233,
     "longitude": -90.87580561082818,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 231,
@@ -8229,15 +7520,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best scenery windows because leaf-off conditions expose more cliffs and boulders. Heavy rain can quickly make the North Fork pushy and turbid, while dry late-summer periods can make riffles too shallow.",
       "difficulty": "moderate",
       "difficultyNotes": "The run is short and mostly Class I at normal levels, but the accesses are undeveloped, the current stays swift, and higher water makes the narrow bends and bridge-area landings less forgiving.",
@@ -8287,21 +7570,9 @@ export const iowaRoutes: River[] = [
         "url": "https://content.mycountyparks.com/Production/RelatedItem/Content/abb43783-a1f1-495a-9490-9542bf53fe5d",
         "provider": "local"
       },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area"] },
+      { ...routeSources["USGS 05418400 monitoring location"] },
       {
         "label": "Jackson County Maquoketa River Water Trail overview",
         "url": "https://www.mycountyparks.com/County/Jackson/Park/Maquoketa-River-Water-Trail",
@@ -8325,16 +7596,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.27778,
     "longitude": -90.9371,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8357,22 +7619,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 400,
       "tooLow": 150,
       "tooHigh": 701,
-      "thresholdSource": {
-        "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      "thresholdSource": { ...routeSources["Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best scenery windows. Heavy rain quickly raises the North Fork and makes this isolated corridor more pushy and muddy, while dry late-summer periods expose more gravel and force slower progress.",
       "difficulty": "hard",
       "difficultyNotes": "The whitewater is still mostly Class I at normal levels, but this is a long, remote day with very limited public exits between D61 and the undeveloped Jackson County bridge accesses.",
@@ -8417,36 +7667,16 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County access table PDF",
         "url": "https://content.mycountyparks.com/Production/RelatedItem/Content/abb43783-a1f1-495a-9490-9542bf53fe5d",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8465,16 +7695,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.29902,
     "longitude": -91.01244,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8497,22 +7718,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 400,
       "tooLow": 150,
       "tooHigh": 701,
-      "thresholdSource": {
-        "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      "thresholdSource": { ...routeSources["Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are the best scenery windows. Heavy rain quickly raises the North Fork and makes this full-corridor route far more consequential, while dry late-summer periods can turn the long middle miles into a scrape-heavy grind.",
       "difficulty": "hard",
       "difficultyNotes": "This is a committed full-day or expert-planned long route. The rapids stay mostly Class I at normal levels, but the 24-mile distance, undeveloped exits, and remote middle miles make it far more serious than the shorter North Fork records.",
@@ -8557,41 +7766,17 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "City of Cascade Riverview Park",
-        "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
-        "provider": "local"
-      },
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["City of Cascade Riverview Park"] },
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County access table PDF",
         "url": "https://content.mycountyparks.com/Production/RelatedItem/Content/abb43783-a1f1-495a-9490-9542bf53fe5d",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8620,16 +7805,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -8643,15 +7819,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and early summer usually offer the best depth. Long dry spells can leave the Boone scrapable around riffles and boulder gardens, while high water makes strainers, low dams, and ledges more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "The first city reach is generally beginner-friendly at normal levels, but the Briggs Woods-to-Albright section has faster gradient, rocks, boulders, and moderate swiftwater. Treat the full eight-mile combination as a guarded novice-to-intermediate day.",
@@ -8696,11 +7864,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
       {
         "label": "Paddling.com Boone River in Iowa",
         "url": "https://paddling.com/paddle/trips/boone-river-iowa",
@@ -8716,11 +7880,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/County/Hamilton/Park/Albrights-Canoe-Access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -8750,38 +7910,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
       "idealMax": 1100,
       "tooLow": 120,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and early summer usually offer the cleanest depth. Long dry spells expose bony riffles and the Tunnel Mill drop, while rain can quickly make the remote bends and wood more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "Hamilton County calls this one of the most remote Boone sections and says the first two miles below Albright have the highest gradient on the Boone, with Class I-II rapids that require maneuvering.",
@@ -8820,21 +7959,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Boone River guide PDF",
-        "url": "https://www.iowadnr.gov/media/8883/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Boone River Webster City to Stratford",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
+      { ...routeSources["Iowa DNR Boone River guide PDF"] },
+      { ...routeSources["CanWePaddle Boone River Webster City to Stratford"] },
       {
         "label": "MyCountyParks Albright's Canoe Access",
         "url": "https://www.mycountyparks.com/County/Hamilton/Park/Albrights-Canoe-Access",
@@ -8845,11 +7972,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/hamilton/Park/Tunnel-Mill-Canoe-Access-Wildlife-Mgmt-Area",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -8878,38 +8001,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
       "idealMax": 1100,
       "tooLow": 120,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Use this as a spring-through-fall wooded day when the Webster City gauge is in range. Low water can slow the shallow bends, and post-rain rises can carry fresh wood into the narrow channel.",
       "difficulty": "easy",
       "difficultyNotes": "Hamilton County describes Tunnel Mill to Bell's Mill as calmer than the Albright-to-Tunnel reach, but remoteness, wood, and limited exits keep it above a casual park float.",
@@ -8948,21 +8050,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Boone River guide PDF",
-        "url": "https://www.iowadnr.gov/media/8883/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Boone River Webster City to Stratford",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
+      { ...routeSources["Iowa DNR Boone River guide PDF"] },
+      { ...routeSources["CanWePaddle Boone River Webster City to Stratford"] },
       {
         "label": "MyCountyParks Tunnel Mill Canoe Access",
         "url": "https://www.mycountyparks.com/county/hamilton/Park/Tunnel-Mill-Canoe-Access-Wildlife-Mgmt-Area",
@@ -8973,11 +8063,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/hamilton/park/bells-mill-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -9006,38 +8092,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
       "idealMax": 1100,
       "tooLow": 120,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This lower finish is most attractive in normal spring-through-fall flows. Very low water can expose long sandy shallows, and high or rising water can hide the take-out and load the banks with fresh wood.",
       "difficulty": "easy",
       "difficultyNotes": "The water is generally easier than the upstream Albright/Tunnel section, but the hidden take-out, no downstream bailout, strainers, and confluence proximity require disciplined trip planning.",
@@ -9076,36 +8141,20 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Boone River guide PDF",
-        "url": "https://www.iowadnr.gov/media/8883/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
+      { ...routeSources["Iowa DNR Boone River guide PDF"] },
       {
         "label": "Iowa DNR Boone Forks canoe ramp plans",
         "url": "https://programs.iowadnr.gov/engreal/documents/attachments/2018626740580.15.02.94.08%20Boone%20Forks%20Canoe%20Ramp%20Project.pdf",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Boone River Webster City to Stratford",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Boone River Webster City to Stratford"] },
       {
         "label": "MyCountyParks Bell's Mill Park",
         "url": "https://www.mycountyparks.com/county/hamilton/park/bells-mill-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -9119,16 +8168,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge as the closest route-ready signal. Treat 200 cfs as the minimum floor and 400 to 600 cfs as the better guide-published range; above that, expect faster current and more consequential wood or bridge landings rather than an inferred ideal/high cutoff.",
     "latitude": 43.253006,
     "longitude": -92.811759,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9146,22 +8186,10 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and post-rain windows usually provide the best depth. The guide says 400 to 600 cfs is the better range, while lower water can scrape and higher water can make the current faster without giving a route-specific high cutoff.",
       "difficulty": "easy",
       "difficultyNotes": "This is a flatwater/moving-water Cedar River day at normal levels. Treat it as caution rather than beginner-default because the gauge is downstream, wood moves after storms, and public exits are limited between named accesses.",
@@ -9211,26 +8239,14 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Water Trails",
         "url": "https://www.iowadnr.gov/places-go/water-trails",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Nashua Cedar River float access",
-        "url": "https://www.cityofnashuaia.com/float",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] },
+      { ...routeSources["City of Nashua Cedar River float access"] }
     ]
   },
   {
@@ -9244,16 +8260,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge. Treat 200 cfs as the minimum floor and 400 to 600 cfs as the better guide-published range; above that, expect swifter current and fewer forgiving wood/bridge recovery windows.",
     "latitude": 43.1633388,
     "longitude": -92.7540921,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9271,22 +8278,10 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and post-rain windows usually provide the best depth. The guide says 400 to 600 cfs is the better range, while lower water can scrape and higher water can make the current faster without giving a route-specific high cutoff.",
       "difficulty": "easy",
       "difficultyNotes": "This is a flatwater/moving-water Cedar River day at normal levels. Treat it as caution rather than beginner-default because the gauge is downstream, wood moves after storms, and public exits are limited between named accesses.",
@@ -9336,26 +8331,14 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Water Trails",
         "url": "https://www.iowadnr.gov/places-go/water-trails",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Nashua Cedar River float access",
-        "url": "https://www.cityofnashuaia.com/float",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] },
+      { ...routeSources["City of Nashua Cedar River float access"] }
     ]
   },
   {
@@ -9369,16 +8352,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge in the take-out corridor. Treat 200 cfs as the minimum floor and 400 to 600 cfs as the better guide-published range; above that, expect pushier current approaching the mandatory downtown dam take-out.",
     "latitude": 43.1164289,
     "longitude": -92.706542,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9396,22 +8370,10 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and post-rain windows usually provide the best depth. The guide says 400 to 600 cfs is the better range, while lower water can scrape and higher water can make the current faster without giving a route-specific high cutoff.",
       "difficulty": "easy",
       "difficultyNotes": "This is a flatwater/moving-water Cedar River day at normal levels. Treat it as caution rather than beginner-default because the gauge is downstream, wood moves after storms, and public exits are limited between named accesses.",
@@ -9461,26 +8423,14 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Water Trails",
         "url": "https://www.iowadnr.gov/places-go/water-trails",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Nashua Cedar River float access",
-        "url": "https://www.cityofnashuaia.com/float",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] },
+      { ...routeSources["City of Nashua Cedar River float access"] }
     ]
   },
   {
@@ -9495,16 +8445,7 @@ export const iowaRoutes: River[] = [
     "latitude": 43.064968,
     "longitude": -92.677829,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -9532,17 +8473,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The park is open year-round, but American Whitewater notes the rain-fed course is generally best in spring and early summer, can come back with fall rain, and is commonly lowest in late July through September.",
       "difficulty": "hard",
       "difficultyNotes": "The city lists the 1,200-foot whitewater/kayak area as Class II-III. Large eddies make laps manageable at normal levels, but the constructed features are still whitewater; helmets, PFDs, swimming ability, and feature-specific judgment matter.",
@@ -9602,11 +8533,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/10267/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -9620,16 +8547,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge. CanWePaddle estimates 200 to 2,500 cfs for Charles City to Nashua; take out above the Nashua dam and avoid high, fast, or debris-laden water.",
     "latitude": 43.064968,
     "longitude": -92.677829,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9659,13 +8577,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season. The route can be slow near the Nashua impoundment at low water and pushy after rain.",
       "difficulty": "easy",
       "difficultyNotes": "CanWePaddle rates the reach Class I. The route remains a caution card because it begins below a whitewater/dam corridor and finishes at a mandatory above-dam take-out in Nashua.",
@@ -9724,11 +8636,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.cityofnashuaia.com/float",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -9758,35 +8666,14 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly/Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. The guide says 400 to 600 cfs is a better range, but the app keeps this minimum-only because no source gives a defended high-water cutoff for this exact split.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short flatwater/moving-water Cedar leg at normal levels, but the below-dam launch, limited Pearl Rock parking, private banks, and downstream proxy gauge keep it in caution.",
@@ -9840,11 +8727,7 @@ export const iowaRoutes: River[] = [
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RCR07",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -9873,35 +8756,14 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly/Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring, early summer, and post-rain windows usually provide the best depth. Late summer can scrape below the floor, while high water increases wood and private-bank consequences.",
       "difficulty": "easy",
       "difficultyNotes": "A moderate-length Class I-style Cedar River float at normal levels. The route remains caution because access is rural, the gauge is downstream, and there are limited public exits.",
@@ -9955,11 +8817,7 @@ export const iowaRoutes: River[] = [
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RCR07",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -9988,35 +8846,14 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly/Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The guide-published better range is 400 to 600 cfs, but summer lows can expose gravel and high water can speed up wooded bends. Cedar Bend vehicle access is seasonal per county park guidance.",
       "difficulty": "easy",
       "difficultyNotes": "This is a mostly flatwater/moving-water county-park route at normal levels. Longer mileage, rural exposure, possible wood, and the downstream proxy gauge justify caution.",
@@ -10070,11 +8907,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/bremer/park/cedar-bend-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10104,35 +8937,14 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. The guide says 400 to 600 cfs is a better range, but this card stays minimum-only because no source gives a defended high-water cutoff for the Waverly urban split.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short moving-water Cedar leg at normal levels. The downstream dam context, take-out discipline, wood, and private-bank limits keep the route in caution.",
@@ -10169,11 +8981,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/bremer/park/cedar-bend-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10203,35 +9011,14 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Run this only in normal recreational conditions with a visible, usable Kohlmann landing. The app keeps the guide floor but withholds any high-water recommendation because of the dam-adjacent take-out.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is easy, but the mandatory informal take-out above the dam makes access discipline more important than distance.",
@@ -10268,11 +9055,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.waverlyia.com/leisure-services/departments/parks/park-information.aspx",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10301,35 +9084,14 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Use normal-level windows only. High water can affect Waverly city parks and the below-dam current; low water can make the short connector shallow or awkward.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short urban below-dam connector, but the route depends on correct portage/relaunch discipline and a prompt Brookwood take-out.",
@@ -10366,11 +9128,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.waverlyia.com/webres/File/leisure-services/parks/Brookwood%20Park.pdf",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10400,16 +9158,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05389000",
-      "provider": "usgs",
-      "siteId": "05389000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Yellow River near Ion, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05389000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05389000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 201,
@@ -10423,15 +9172,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are best for scenery and stable clarity. Summer is popular but can be lower or more crowded; recent rain can raise the river quickly and reduce clarity.",
       "difficulty": "moderate",
       "difficultyNotes": "Most rapids are Class I and beginner-suitable at normal levels, but this is a fast, coldwater stream with several strainers and high-water escalation toward Class II-style consequences.",
@@ -10526,16 +9267,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Yellow River near Ion gauge. Treat 201 to 300 cfs as the best broad target, 100 cfs as the low floor, and 600+ cfs as too high for a normal recreational recommendation because rapids, strainers, and Mississippi backwater debris get more consequential.",
     "latitude": 43.1277592,
     "longitude": -91.3140227,
-    "gaugeSource": {
-      "id": "usgs-05389000",
-      "provider": "usgs",
-      "siteId": "05389000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Yellow River near Ion, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05389000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05389000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10565,15 +9297,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall are best for this long Driftless day. Summer can be workable when the Ion gauge stays above the low floor, but the lower river can be affected by recent rain, reduced clarity, and Mississippi backwater near the mouth.",
       "difficulty": "moderate",
       "difficultyNotes": "Miles Paddled rates this reach intermediate with riffles and Class I+ water. Wisconsin River Trips describes the Sixteen-to-Ion leg as faster and more rugged than the popular upstream reach, with bigger Class II-style rapids possible as water rises.",
@@ -10680,16 +9404,7 @@ export const iowaRoutes: River[] = [
     "latitude": 42.482137,
     "longitude": -91.458424,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -10716,17 +9431,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The city says the park is open year-round, but Maquoketa River levels respond quickly to rain. Summer low water can leave features very shallow, while high water changes eddy access and raises consequences.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the park I-II at normal play levels and II+ to III as flows rise. The city stresses that the river is not an amusement park; PFDs, helmets, water shoes, and shore scouting are appropriate even for short laps.",
@@ -10791,11 +9496,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/show-gauge-info/?reachid=10410",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -10824,38 +9525,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480500",
-      "provider": "usgs",
-      "siteId": "05480500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
       "idealMax": 8000,
       "tooLow": 400,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Fort Dodge to Lehigh estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the practical paddling window. Spring rain can make the Des Moines pushy through Fort Dodge and Dolliver, while late summer can expose riffles and boulders.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is not whitewater under normal conditions, but Iowa DNR labels the South River District to Dolliver reach intermediate because of length, riffles, boulders, bridge remains, and limited public exits.",
@@ -10894,26 +9574,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Visit Fort Dodge Des Moines River Water Trail",
-        "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Visit Fort Dodge Des Moines River Water Trail"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05480500 monitoring location"] }
     ]
   },
   {
@@ -10965,15 +9629,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the normal paddling season. Gauge and recent-rain checks matter more than the calendar because low summer water and post-storm wood both change the trip quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "CanWePaddle classifies this as flatwater, but the 18-mile length, rural access spacing, private banks, and Amana dam/diversion caveat make it a committed day rather than a beginner short float.",
@@ -11089,15 +9745,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the normal season. This reach can be too shallow near the floor and too fast through Cedar Rapids after storms or upstream releases.",
       "difficulty": "moderate",
       "difficultyNotes": "CanWePaddle labels the route flatwater, but the long open channel, urban take-out discipline, downstream dam corridor, motorboat wakes, and high-water closures make it a caution route.",
@@ -11225,13 +9873,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season. The upstream Turkey can rise quickly after storms and can scrape in late-summer low water.",
       "difficulty": "moderate",
       "difficultyNotes": "The segment is listed as Class I, but the dam-adjacent start, swift riffles, wood, and private banks make it more than a casual tubing float.",
@@ -11307,16 +9949,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05418500",
-      "provider": "usgs",
-      "siteId": "05418500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River near Maquoketa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -11330,13 +9963,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal lower-Maquoketa paddling season. Spring and storm runoff can make the lower river fast and muddy.",
       "difficulty": "easy",
       "difficultyNotes": "Flatwater with ordinary riffles in normal conditions, but the route keeps a caution profile for a lower-river shuttle, private banks, wood, and high-water bridge current.",
@@ -11373,11 +10000,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/jackson/Park/Maquoketa-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "USGS 05418500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05418500 monitoring location"] }
     ]
   },
   {
@@ -11406,16 +10029,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06807410",
-      "provider": "usgs",
-      "siteId": "06807410",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "West Nishnabotna River at Hancock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06807410/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06807410/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.5,
@@ -11429,13 +10043,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "May through September is the normal West Nish paddling season. The route is gauge-first because the watershed is flashy and upstream rain can change the level quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is normally an easy water-trail float, but the smaller East Branch start, bridge sequence, private banks, and fast rises justify a caution profile.",
@@ -11522,16 +10130,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06807410",
-      "provider": "usgs",
-      "siteId": "06807410",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "West Nishnabotna River at Hancock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06807410/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06807410/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.5,
@@ -11545,13 +10144,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Use the Hancock gauge and weather forecast rather than the calendar. The water-trail partner says a large upstream storm can raise the river even when local Pottawattamie County rain is limited.",
       "difficulty": "easy",
       "difficultyNotes": "Normally flatwater, but bridges, wood, water-quality context, private banks, and rapid level changes keep this in the caution tier.",
@@ -11666,13 +10259,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "May through September is the normal season. The West Nishnabotna is rain-sensitive, can become too shallow in dry spells, and can become unsafe during rapid rises.",
       "difficulty": "easy",
       "difficultyNotes": "Normally flatwater, but the long rural shuttle, muddy banks, wood, water-quality uncertainty, and sparse exits keep it in the caution tier.",
@@ -11781,13 +10368,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season. Summer can expose shallow bars near the floor, while thunderstorms can push the river up quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Flatwater in normal conditions, but muddy banks, wood, water-quality uncertainty, private shoreline, and rural spacing keep the app in a caution posture.",
@@ -11891,15 +10472,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall usually provide better water and more visible bluffs. Summer weekends can be busier around Pictured Rocks, and low water can make the broad Maquoketa scrape on gravel.",
       "difficulty": "easy",
       "difficultyNotes": "Quietwater with scarce riffles, but the route still has moving-water hazards, wind-prone broad sections, strainers, and a take-out that must be identified before continuing downstream.",
@@ -11947,11 +10520,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.jonescountyiowa.gov/conservation/parks/eby039s_mill_bridge_access/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12004,14 +10573,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "Late spring through fall is the practical season. This downstream continuation is less livery-dense than the Bluffton corridor, so daylight, wind, and water temperature matter more.",
       "difficulty": "moderate",
       "difficultyNotes": "Class I moving water, but 15.75 miles, downstream remoteness, dam-boundary launch discipline, possible scraping, and wood exposure make this more committed than the shorter Decorah cards.",
@@ -12097,16 +10659,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -12117,15 +10670,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall tend to provide better water and more visible rock. Summer drought can leave the broad channel scrapey, while storm pulses increase wood, bridge current, and bank-exit exposure.",
       "difficulty": "easy",
       "difficultyNotes": "Miles Paddled rates the reach beginner and quietwater with scarce riffles. Paddle Today keeps caution copy because it is an 8.25-mile rural connector with weak bailout options, low-water scraping, wind, and wood.",
@@ -12179,11 +10724,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.jonescountyiowa.gov/conservation/parks___wildlife_areas/eby_s_mill_wildlife_area/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12213,16 +10754,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 51,
@@ -12236,15 +10768,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and fall show the Backbone bluffs best. Dry late-summer water can make the route bumpy, and park gate closures or storm cleanup can affect dam-area access outside the main recreation season.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short route, but the dam-adjacent start, split channels, ledge, low branches, and wood make it a scouting-first moving-water run rather than a beginner float.",
@@ -12303,11 +10827,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/places-go/state-parks/all-parks/backbone-state-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12339,16 +10859,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 195,
@@ -12359,15 +10870,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the useful window. Low water below the source trip level increases scraping, while high or rising water changes whitewater-park hydraulics and makes wood and bridge current less forgiving.",
       "difficulty": "moderate",
       "difficultyNotes": "Miles Paddled calls the route beginner only if the Manchester rapids are not run. Because the normal line includes Class I-II at the put-in and Class II whitewater-park features, the app keeps it whitewater-filtered.",
@@ -12421,11 +10924,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8890/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12455,36 +10954,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05483600",
-      "provider": "usgs",
-      "siteId": "05483600",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle Raccoon River at Panora, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05483600/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 400,
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and post-rain windows are most dependable. Summer can fall well below the 400 cfs pleasant-ride floor, and Lake Panorama releases can change short-term levels.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but DNR says the protected Middle Raccoon access chain has frequent riffles, sweepers, and boulders, so it is best for intermediate or experienced paddlers.",
@@ -12517,26 +10995,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
       {
         "label": "Guthrie County Tourism recreation access list",
         "url": "https://www.discoverguthriecounty.org/recreation",
         "provider": "local"
       },
-      {
-        "label": "Iowa Parklands Fall Paddle on the Raccoon",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05483600 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa Parklands Fall Paddle on the Raccoon"] },
+      { ...routeSources["USGS 05483600 monitoring location"] }
     ]
   },
   {
@@ -12565,36 +11031,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05483600",
-      "provider": "usgs",
-      "siteId": "05483600",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle Raccoon River at Panora, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05483600/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 400,
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Best windows are usually spring, early summer, and after moderate rain or release bumps. Check trend and weather because riffles and sweepers get less forgiving when the river rises.",
       "difficulty": "moderate",
       "difficultyNotes": "This is the most attractive short planner split in the DNR 9-mile Panora-to-Cowles section, but the riffle/sweeper density keeps it from being a beginner-only recommendation.",
@@ -12627,16 +11072,8 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa Parklands Fall Paddle on the Raccoon",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
+      { ...routeSources["Iowa Parklands Fall Paddle on the Raccoon"] },
       {
         "label": "Paddling Hub P-28 Access",
         "url": "https://thepaddlinghub.com/directory/iowa/p-28-access",
@@ -12647,11 +11084,7 @@ export const iowaRoutes: River[] = [
         "url": "https://thepaddlinghub.com/directory/iowa/cowles-access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05483600 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05483600 monitoring location"] }
     ]
   },
   {
@@ -12681,36 +11114,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05483600",
-      "provider": "usgs",
-      "siteId": "05483600",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle Raccoon River at Panora, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05483600/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 400,
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Use the gauge trend, dam-release context, and recent rain together. This lower protected section can be scrape-prone when low and pushy around wood when high.",
       "difficulty": "moderate",
       "difficultyNotes": "The DNR says the distance is beginner-sized but the frequent riffles and sweepers require at least intermediate skill. The Redfield Dam boundary adds consequence at the finish.",
@@ -12743,21 +11155,13 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
       {
         "label": "Dallas County Middle/South Raccoon River Water Trail",
         "url": "https://www.dallascountyiowa.gov/332/Middle-South-Raccoon-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Iowa Parklands Fall Paddle on the Raccoon",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa Parklands Fall Paddle on the Raccoon"] },
       {
         "label": "Paddling Hub Cowles Access",
         "url": "https://thepaddlinghub.com/directory/iowa/cowles-access",
@@ -12768,11 +11172,7 @@ export const iowaRoutes: River[] = [
         "url": "https://thepaddlinghub.com/directory/iowa/redfield-dam",
         "provider": "local"
       },
-      {
-        "label": "USGS 05483600 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05483600 monitoring location"] }
     ]
   },
   {
@@ -12801,16 +11201,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -12824,15 +11215,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and early summer usually have the most reliable depth. Late summer can expose riffles; storms can quickly turn the broad meandered river pushy and reduce safe beach stops.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but Iowa DNR classifies this water-trail reach as intermediate and the downstream gauge/threshold relationship is corridor-level rather than exact.",
@@ -12865,26 +11248,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -12913,16 +11280,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -12936,15 +11294,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This long reach is most practical when spring or early-summer depth is steady. Low late-summer water slows the day, while high or rising water can erase beaches and make wood avoidance harder.",
       "difficulty": "hard",
       "difficultyNotes": "The route is mostly flatwater, but Iowa DNR labels the 15.5-mile Deception-to-Skillet reach advanced because length, rural exposure, and hazard management matter.",
@@ -12977,31 +11327,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
       {
         "label": "Iowa DNR Skillet Creek Access 261 GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/query?objectIds=25&outFields=*&returnGeometry=true&outSR=4326&f=pjson",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -13030,16 +11364,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -13053,15 +11378,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the practical window, with spring and early summer usually offering the most reliable depth. Wind, heat, and long rural bends can make moderate summer levels feel slower than the gauge suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "Terrain360 frames Skillet-to-North-Fraser as an intermediate flatwater trip. Distance, rural exposure, private banks, and same-day access checks keep it at caution level.",
@@ -13105,31 +11422,15 @@ export const iowaRoutes: River[] = [
         "url": "https://www.terrain360.com/trail/skillet-creek-access-to-north-fraser-access",
         "provider": "local"
       },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Webster County Des Moines River map"] },
       {
         "label": "Iowa DNR Skillet Creek Access 261 GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/query?objectIds=25&outFields=*&returnGeometry=true&outSR=4326&f=pjson",
         "provider": "local"
       },
-      {
-        "label": "Boone County Des Moines River Water Trail",
-        "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Boone County Des Moines River trail map",
-        "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Boone County Des Moines River Water Trail"] },
+      { ...routeSources["USACE Boone County Des Moines River trail map"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -13158,16 +11459,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -13181,15 +11473,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the practical window. Boone County is influenced by upstream reservoir operations and storms; use a stable or falling hydrograph and local visual checks.",
       "difficulty": "moderate",
       "difficultyNotes": "The float is short and DNR frames the section as suitable for all skill levels, but the nearby Fraser dam, downstream Waterworks rapids boundary, private uplands, and proxy gauge justify caution.",
@@ -13227,26 +11511,10 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8885/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Boone County Des Moines River Water Trail",
-        "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Boone County Des Moines River trail map",
-        "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Boone County Des Moines River Water Trail"] },
+      { ...routeSources["USACE Boone County Des Moines River trail map"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -13276,16 +11544,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -13299,15 +11558,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and early summer normally have the most dependable depth. Late-summer lows can expose bars and old bridge remnants; storm rises and Saylorville conditions can make the lower bends pushy or cover bars and ramps.",
       "difficulty": "easy",
       "difficultyNotes": "DNR says both component sections are appropriate for paddlers of all skill levels and all three accesses are developed, but the combined 11-mile distance, bridge hazards, proxy gauge, and Saylorville-influenced lower reach warrant a caution profile.",
@@ -13351,26 +11602,10 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8885/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Boone County Des Moines River Water Trail",
-        "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Boone County Des Moines River trail map",
-        "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Boone County Des Moines River Water Trail"] },
+      { ...routeSources["USACE Boone County Des Moines River trail map"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] },
       {
         "label": "USGS 05481650 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481650/",
@@ -13404,38 +11639,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season, but Lake Red Rock release management can matter more than local rainfall. Check the Keosauqua gauge trend and the ramp current before committing.",
       "difficulty": "easy",
       "difficultyNotes": "Iowa DNR frames Eldon-to-Shidepoke as short and often beginner-appropriate, but release-driven speed, steep banks, bridge hazards, silver carp, and cold water justify a caution profile.",
@@ -13468,31 +11682,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
       {
         "label": "Meet Ottumwa Lower Des Moines River Water Trail",
         "url": "https://www.meetottumwa.org/explore/lower_des_moines_river_water_trail_/",
         "provider": "local"
       },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13521,38 +11719,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. Red Rock releases, upstream rain, and bridge debris should override a simple gauge score.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short official water-trail segment, but bridge-piling current, log accumulation, pipeline signage, silver carp, and release-driven speed make it a watchful beginner route rather than an automatic yes.",
@@ -13585,31 +11762,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
       {
         "label": "Villages of Van Buren Douds river access",
         "url": "https://villagesofvanburen.com/explore/douds_county_park_des_moines_river_access/",
         "provider": "local"
       },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13639,38 +11800,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. Summer lows can slow the longer reach, while release-driven high water can make wooded bends and bridge approaches pushy.",
       "difficulty": "moderate",
       "difficultyNotes": "The Douds-to-Austin distance is close to 10 miles and the DNR says that may be a bit long for beginners. The route is mostly flatwater, but length, exposure, release-driven current, wind, and fewer easy exits justify moderate difficulty.",
@@ -13703,36 +11843,12 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13761,38 +11877,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. Summer lows can expose bars and slow the trip; release-driven high water can make bridge approaches and wooded bends less beginner-friendly.",
       "difficulty": "easy",
       "difficultyNotes": "Iowa DNR calls this 5.8-mile reach appropriate for beginners at normal water levels. Bridge pilings, release-driven current, wind, cold water, and private-bank limits still require a normal same-day river check.",
@@ -13825,31 +11920,11 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13878,38 +11953,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late summer and fall often expose more rock and geode-bar context, but very low water can require dragging or careful walking. Spring or release-driven high water can bury bars and make the Bonaparte start pushy.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but the old dam remnants directly below Bonaparte, the required cross-river move, private banks, and release-driven current justify more caution than a simple three-mile float.",
@@ -13942,36 +11996,16 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
       {
         "label": "Snoflo Des Moines River Access launch record",
         "url": "https://snoflo.org/boat-launches/iowa/des-moines-river-access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -14000,38 +12034,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is typical. This last short reach can be a straightforward finish at normal levels, but release-driven high water, cold water, wind, or debris can make the take-out timing more important.",
       "difficulty": "easy",
       "difficultyNotes": "Iowa DNR calls this straight three-mile reach easy. The caution rating reflects the large-river setting, upstream-release control, private banks, debris, and the need to identify the Farmington take-out below Highway 2.",
@@ -14064,26 +12077,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
       {
         "label": "Snoflo Des Moines River Access launch record",
         "url": "https://snoflo.org/boat-launches/iowa/des-moines-river-access",
@@ -14094,11 +12091,7 @@ export const iowaRoutes: River[] = [
         "url": "https://snoflo.org/boat-launches/iowa/farmington-access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -14112,16 +12105,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Bluffton USGS gauge as the direct corridor check: about 150 cfs is the scrape-prone floor, 200 to 500 cfs is the broad target, and 700+ cfs is too pushy for a normal recreational recommendation. Make a same-day visual call for wood, bridge approaches, and rising water before committing to this long day.",
     "latitude": 43.4149,
     "longitude": -91.95874,
-    "gaugeSource": {
-      "id": "usgs-05387440",
-      "provider": "usgs",
-      "siteId": "05387440",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Upper Iowa River at Bluffton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05387440/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -14135,15 +12119,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the practical window. This is a long, commitment-heavy family route; low water can make riffles slow and high water can make current, wood, and bridge approaches too consequential for a general recreational recommendation.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly Class I moving water with scenic bluffs and multiple named accesses, but the 18.2-mile commitment, limited bailouts between access points, cold spring inflows, private banks, and uncertain high-water ceiling warrant a moderate caution posture.",
@@ -14326,15 +12302,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "derived",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. This lower Johnson County segment can be pleasant at moderate levels, but floodplain access closures, recent rain, and debris can override a simple low-water floor.",
       "difficulty": "easy",
       "difficultyNotes": "Johnson County presents the segment as a normal water-trail paddle, but the 9.8-mile distance, sinuous wooded channel, soft landings, and closure-prone River Junction floodplain justify a caution profile.",
@@ -14448,13 +12416,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season for the Ames-to-Cambridge family. Spring or post-rain water can help depth but also moves wood and mud into the channel.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short official-access connector, but shallow riffles, sweepers, private-bank limits, and a direct gauge at the take-out corridor make same-day judgment important.",
@@ -14545,36 +12507,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the normal planning window. Low summer water can expose rock-dam and riffle hazards, while storm rises make wood avoidance harder on this non-meandered river.",
       "difficulty": "easy",
       "difficultyNotes": "DNR describes this Richey-to-Hyde segment as appropriate for all skill levels, but downed trees, private-bank limits, and the Hyde Park rock-dam boundary still require active scouting.",
@@ -14601,21 +12544,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -14644,36 +12575,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the normal planning window. Rain can quickly turn the wooded bends and rock-dam approaches pushy, and summer lows can make riffles and access drops scrapey.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR recommends this Hyde-to-McMahon segment for intermediate paddlers because of its length, frequent downed trees, and multiple rock-dam hazards.",
@@ -14706,26 +12618,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
       {
         "label": "Greene County McMahon Access",
         "url": "https://www.mycountyparks.com/county/greene/Park/McMahon-Access",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -14754,36 +12654,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the normal planning window. Use extra caution after rain because wood, unsigned accesses, and the Squirrel Hollow rock-dam portage become more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "The selected split is moderate because DNR documents unsigned access visibility, a rock-dam portage above Squirrel Hollow, wood, and private-bank limits despite otherwise manageable gradient.",
@@ -14816,26 +12697,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
       {
         "label": "Greene County Squirrel Hollow Park",
         "url": "https://www.mycountyparks.com/county/greene/park/squirrel-hollow-park",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -14867,36 +12736,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical planning window. Low water exposes metal and rock near the broken Acorn dam; high or rising water makes the dam, wood, and rural landings more consequential.",
       "difficulty": "hard",
       "difficultyNotes": "The mileage is moderate, but the Acorn broken-dam finish, upstream dam discipline, riffles, private banks, and proxy gauge push this into an advanced planning category.",
@@ -14934,21 +12782,13 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Cedar River Water Trail dedication",
         "url": "https://www.iowadnr.gov/event/2023-06-27/cedar-river-water-trail-mitchell-county-dedicated-june-29",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -14977,36 +12817,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This short leg is most useful in normal spring-through-fall flows. Low water can scrape through riffles, while higher water shortens the approach time to the St. Ansgar dam take-out.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach is short, but the dam-adjacent finish, private banks, and proxy gauge require more discipline than a casual float.",
@@ -15044,21 +12863,13 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Halvorson Park concrete-ramp GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/68?f=pjson",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15088,36 +12899,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Normal spring-through-fall flows are the best fit. Low water can expose approach shallows, while high or rising water increases dam-approach consequence and shoreline debris.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short-to-moderate water-trail leg, but the Mitchell dam boundary, lake-like wind exposure, private-bank limits, and proxy gauge keep it at caution level.",
@@ -15161,21 +12951,13 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Halvorson Park concrete-ramp GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/68?f=pjson",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
 ,
       {
         "label": "Mitchell County Conservation Interstate Park page",
@@ -15215,36 +12997,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Normal spring-through-fall flows are the best fit. Low water can expose shallow riffles; higher or rising water reduces decision time below the dam and around wood.",
       "difficulty": "easy",
       "difficultyNotes": "Mileage is short and the reach is not technical, but the below-dam start, private-bank limits, and proxy gauge justify a caution profile.",
@@ -15282,16 +13043,8 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
+      { ...routeSources["USGS 05457700 monitoring location"] }
 ,
       {
         "label": "Mitchell County Conservation Interstate Park page",
@@ -15331,36 +13084,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring and early-summer water are usually more forgiving. Late-summer lows can make the riffles scrape-prone, while storm runoff can make the short wooded reach pushy.",
       "difficulty": "moderate",
       "difficultyNotes": "The distance is short, but frequent riffles, bluff bends, private banks, and proxy-gauge limits require active moving-water judgment.",
@@ -15398,16 +13130,8 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15435,36 +13159,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This short reach is most practical when the upper Cedar has enough water over riffles. Dry spells can expose the fish riffle; storms can add wood and faster current.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is easy, but the named fish riffle, shallow-rock exposure, private banks, and proxy gauge make it more than a casual tube float.",
@@ -15502,16 +13205,8 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15539,36 +13234,15 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the normal window. The guide's 400 to 600 cfs better range is documented, but this card stays minimum-only because no source publishes a high cutoff for the footbridge reach.",
       "difficulty": "moderate",
       "difficultyNotes": "Mileage is short, but shallow rock, the low pontoon footbridge, private-bank limits, and proxy-gauge limitations make this a caution route.",
@@ -15611,11 +13285,7 @@ export const iowaRoutes: River[] = [
         "url": "https://mitchellcountyconservation.com/t-38-access/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15666,15 +13336,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. Low water can scrape in riffles; rain can improve depth but add wood and faster current on tight bends.",
       "difficulty": "easy",
       "difficultyNotes": "Miles Paddled rates the reach beginner / Class I, but distance, rural exposure, riffles, private banks, and cold-water springs justify caution.",
@@ -15758,36 +13420,17 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical lower-Wapsi window. Dry spells can expose bars and force walking; storms can turn side channels, wood, and rural take-outs into higher-consequence hazards.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is generally moving flatwater, but the full corridor is a long and exposed commitment with wood, private banks, wind, and an upstream proxy gauge. Use the intermediate accesses for a more conservative day.",
@@ -15868,11 +13511,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
       {
         "label": "Iowa DNR / Jones County Wapsipinicon map",
         "url": "https://www.jonescountyiowa.gov/files/conservation/the_wapsipinicon_river_iowa_dnr_map_95320.pdf",
@@ -15883,11 +13522,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/Cedar/Park/Massillon-Park",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05421740 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/",
@@ -15898,11 +13533,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.clintoncounty-ia.gov/conservation/parks/walnut_grove_park/",
         "provider": "local"
       },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Lincoln Highway corridor plan",
         "url": "https://www.krosradio.com/wp-content/uploads/2017/02/Lincoln-Highway-CMP-Clinton.pdf",
@@ -15942,16 +13573,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05422000",
@@ -15970,20 +13592,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical lower-Wapsi window. Low water can expose long bars and dead-end side channels; storms can create pushy current, floating wood, and muddy access.",
       "difficulty": "moderate",
       "difficultyNotes": "DNR frames Syracuse-to-Sherman as a 6-plus-mile beginner option only inside favorable conditions. Treat it as moderate because the route uses an upstream threshold proxy and the sandbar/access story is level-sensitive.",
@@ -16022,26 +13634,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Sherman Park - Clinton County",
         "url": "https://www.clintoncounty-ia.gov/conservation/parks/sherman_park/",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05422000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05422000/",
@@ -16076,16 +13676,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05422000",
@@ -16104,20 +13695,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical lower-Wapsi window. Dry late summer can make sandbars and side-channel choices tricky; storms can float wood and make eddies/ramps harder to use.",
       "difficulty": "moderate",
       "difficultyNotes": "This approximately 11-mile split avoids the full 21-mile commitment but remains an intermediate lower-river route with wood, side channels, private banks, and remote response.",
@@ -16156,16 +13737,8 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Sherman Park - Clinton County",
         "url": "https://www.clintoncounty-ia.gov/conservation/parks/sherman_park/",
@@ -16176,11 +13749,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.scottcountyiowa.gov/conservation/allens-grove",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      }
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] }
     ]
   },
   {
@@ -16210,16 +13779,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05422000",
@@ -16238,20 +13798,10 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "Late spring through early fall is the practical lower-Wapsi window. The south-fork lower route can carry more water than upstream splits; use fresh De Witt readings and on-site checks before relying on the upstream model.",
       "difficulty": "moderate",
       "difficultyNotes": "The split is roughly the second half of the 21-mile Sherman-to-Gambril route. It is shorter than the full section but still has lower-river side channels, log tangles, private banks, and rural rescue exposure.",
@@ -16290,16 +13840,8 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Allen's Grove Public Use Area - Scott County",
         "url": "https://www.scottcountyiowa.gov/conservation/allens-grove",
@@ -16370,15 +13912,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through fall is the practical season. Spring rain and fast rises can make the reach unsafe even while the guide band appears runnable; late-summer low water can expose gravel.",
       "difficulty": "easy",
       "difficultyNotes": "A documented flatwater/moving-water canoe reach, but snags, deep holes, shallow gravel, private banks, and rapidly changing water warrant a caution profile.",
@@ -16501,15 +14035,7 @@ export const iowaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Late spring through early fall is the practical season. The county's paddling material describes normal low-water summer use, but cold water, storms, debris, and seasonal campground closures still require same-day checks.",
       "difficulty": "easy",
       "difficultyNotes": "A short flatwater reach with a developed county ramp and campground finish, but shallow water, a rocky landing, strainers, and a historic rock-dam remnant warrant caution and competent boat handling.",

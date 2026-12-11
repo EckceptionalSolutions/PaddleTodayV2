@@ -1,6 +1,529 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-08175800/direct/discharge_cfs": {
+    "id": "usgs-08175800",
+    "provider": "usgs",
+    "siteId": "08175800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Guadalupe Rv at Cuero, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
+  },
+  "usgs-08167500/direct/discharge_cfs": {
+    "id": "usgs-08167500",
+    "provider": "usgs",
+    "siteId": "08167500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Guadalupe Rv nr Spring Branch, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
+  },
+  "usgs-08181800/direct/discharge_cfs": {
+    "id": "usgs-08181800",
+    "provider": "usgs",
+    "siteId": "08181800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "San Antonio Rv nr Elmendorf, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/"
+  },
+  "usgs-08151500/direct/discharge_cfs": {
+    "id": "usgs-08151500",
+    "provider": "usgs",
+    "siteId": "08151500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Llano Rv at Llano, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08151500/"
+  },
+  "usgs-08172000/direct/discharge_cfs": {
+    "id": "usgs-08172000",
+    "provider": "usgs",
+    "siteId": "08172000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "San Marcos Rv at Luling, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/"
+  },
+  "usgs-08158000/direct/discharge_cfs": {
+    "id": "usgs-08158000",
+    "provider": "usgs",
+    "siteId": "08158000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Colorado Rv at Austin, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
+  },
+  "usgs-08159200/direct/discharge_cfs": {
+    "id": "usgs-08159200",
+    "provider": "usgs",
+    "siteId": "08159200",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Colorado Rv at Bastrop, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
+  },
+  "usgs-08160400/direct/discharge_cfs": {
+    "id": "usgs-08160400",
+    "provider": "usgs",
+    "siteId": "08160400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Colorado Rv abv La Grange, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08160400/"
+  },
+  "usgs-08093100/direct/discharge_cfs": {
+    "id": "usgs-08093100",
+    "provider": "usgs",
+    "siteId": "08093100",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Brazos Rv nr Aquilla, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/"
+  },
+  "usgs-08090800/direct/discharge_cfs": {
+    "id": "usgs-08090800",
+    "provider": "usgs",
+    "siteId": "08090800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Brazos Rv nr Dennis, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/"
+  },
+  "usgs-08116850/direct/discharge_cfs": {
+    "id": "usgs-08116850",
+    "provider": "usgs",
+    "siteId": "08116850",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Brazos Rv nr West Columbia, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/"
+  },
+  "usgs-08041500/direct/discharge_cfs": {
+    "id": "usgs-08041500",
+    "provider": "usgs",
+    "siteId": "08041500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Village Ck nr Kountze, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
+  },
+  "usgs-08149900/direct/discharge_cfs": {
+    "id": "usgs-08149900",
+    "provider": "usgs",
+    "siteId": "08149900",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
+  },
+  "usgs-08074000/direct/discharge_cfs": {
+    "id": "usgs-08074000",
+    "provider": "usgs",
+    "siteId": "08074000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo Bayou at Houston, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/"
+  },
+  "usgs-08055500/direct/discharge_cfs": {
+    "id": "usgs-08055500",
+    "provider": "usgs",
+    "siteId": "08055500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
+  },
+  "usgs-08047000/direct/discharge_cfs": {
+    "id": "usgs-08047000",
+    "provider": "usgs",
+    "siteId": "08047000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
+  },
+  "usgs-08048000/direct/discharge_cfs": {
+    "id": "usgs-08048000",
+    "provider": "usgs",
+    "siteId": "08048000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "W Fk Trinity Rv at Ft Worth, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
+  },
+  "usgs-08375300/direct/discharge_cfs": {
+    "id": "usgs-08375300",
+    "provider": "usgs",
+    "siteId": "08375300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
+  },
+  "usgs-0817887350/direct/discharge_cfs": {
+    "id": "usgs-0817887350",
+    "provider": "usgs",
+    "siteId": "0817887350",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Medina Rv at Patterson Rd at Medina, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
+  },
+  "usgs-08178880/direct/discharge_cfs": {
+    "id": "usgs-08178880",
+    "provider": "usgs",
+    "siteId": "08178880",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Medina Rv at Bandera, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/"
+  },
+} as const;
+
+const routeSources = {
+  "Brazos River Authority On The River": {
+    "label": "Brazos River Authority On The River",
+    "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
+    "provider": "local"
+  },
+  "Texas River Flows five-level Guadalupe / Cuero gauge table": {
+    "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "TPWD Guadalupe Valley Paddling Trail": {
+    "label": "TPWD Guadalupe Valley Paddling Trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
+    "provider": "local"
+  },
+  "TPWD Texas River/Stream Flow": {
+    "label": "TPWD Texas River/Stream Flow",
+    "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
+    "provider": "local"
+  },
+  "Texas River Flows for 5 Levels of Paddling": {
+    "label": "Texas River Flows for 5 Levels of Paddling",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "USGS 08175800 monitoring location": {
+    "label": "USGS 08175800 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association Upper Guadalupe flow guidance": {
+    "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association Guadalupe River": {
+    "label": "Texas Rivers Protection Association Guadalupe River",
+    "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association San Antonio River guidance": {
+    "label": "Texas Rivers Protection Association San Antonio River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
+    "provider": "local"
+  },
+  "SARA Current Conditions": {
+    "label": "SARA Current Conditions",
+    "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association San Antonio River": {
+    "label": "Texas Rivers Protection Association San Antonio River",
+    "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association Llano River guidance": {
+    "label": "Texas Rivers Protection Association Llano River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
+    "provider": "local"
+  },
+  "TRPA Llano River": {
+    "label": "TRPA Llano River",
+    "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
+    "provider": "local"
+  },
+  "Texas River Flows lower Colorado Austin-to-Bastrop table": {
+    "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "LCRA Paddle the Colorado": {
+    "label": "LCRA Paddle the Colorado",
+    "url": "https://lcraparks.com/paddle-the-colorado",
+    "provider": "local"
+  },
+  "USGS 08158000 monitoring location": {
+    "label": "USGS 08158000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
+    "provider": "usgs"
+  },
+  "Travis County Little Webberville Park": {
+    "label": "Travis County Little Webberville Park",
+    "url": "https://parks.traviscountytx.gov/parks/little-webberville",
+    "provider": "local"
+  },
+  "Texas River Flows lower Colorado table": {
+    "label": "Texas River Flows lower Colorado table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "USGS 08159200 monitoring location": {
+    "label": "USGS 08159200 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
+    "provider": "usgs"
+  },
+  "USGS 08159200 Water Services current values": {
+    "label": "USGS 08159200 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Brazos River Authority Stay Informed On The River": {
+    "label": "Brazos River Authority Stay Informed On The River",
+    "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
+    "provider": "local"
+  },
+  "Texas River Flows five-level Village Creek / Kountze gauge table": {
+    "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "TPWD Village Creek Paddling Trail": {
+    "label": "TPWD Village Creek Paddling Trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
+    "provider": "local"
+  },
+  "NPS FM 418 Boat Launch": {
+    "label": "NPS FM 418 Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
+    "provider": "nps"
+  },
+  "NPS TX 327 Boat Launch": {
+    "label": "NPS TX 327 Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
+    "provider": "nps"
+  },
+  "TPWD Analysis of Texas Waterways - Village Creek": {
+    "label": "TPWD Analysis of Texas Waterways - Village Creek",
+    "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
+    "provider": "local"
+  },
+  "USGS 08041500 monitoring location": {
+    "label": "USGS 08041500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
+    "provider": "usgs"
+  },
+  "NPS Paddling Trails - Village Creek": {
+    "label": "NPS Paddling Trails - Village Creek",
+    "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
+    "provider": "nps"
+  },
+  "NPS Baby Galvez Road Boat Launch": {
+    "label": "NPS Baby Galvez Road Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
+    "provider": "nps"
+  },
+  "NPS US 96 Boat Launch": {
+    "label": "NPS US 96 Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
+    "provider": "nps"
+  },
+  "TPWD Village Creek State Park": {
+    "label": "TPWD Village Creek State Park",
+    "url": "https://tpwd.texas.gov/state-parks/village-creek",
+    "provider": "local"
+  },
+  "TPWD Village Creek State Park trails info": {
+    "label": "TPWD Village Creek State Park trails info",
+    "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association South Llano overview": {
+    "label": "Texas Rivers Protection Association South Llano overview",
+    "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
+    "provider": "local"
+  },
+  "TPWD South Llano paddling trail": {
+    "label": "TPWD South Llano paddling trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
+    "provider": "local"
+  },
+  "TPWD South Llano River State Park": {
+    "label": "TPWD South Llano River State Park",
+    "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
+    "provider": "local"
+  },
+  "USGS 08149900 monitoring location": {
+    "label": "USGS 08149900 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
+    "provider": "usgs"
+  },
+  "USGS 08149900 Water Services current values": {
+    "label": "USGS 08149900 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "TPWD Buffalo Bayou Paddling Trail": {
+    "label": "TPWD Buffalo Bayou Paddling Trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
+    "provider": "local"
+  },
+  "TPWD Buffalo Bayou Paddling Trail map": {
+    "label": "TPWD Buffalo Bayou Paddling Trail map",
+    "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
+    "provider": "local"
+  },
+  "Save Buffalo Bayou paddling guide": {
+    "label": "Save Buffalo Bayou paddling guide",
+    "url": "https://www.savebuffalobayou.org/?page_id=9823",
+    "provider": "local"
+  },
+  "City of Houston park rules": {
+    "label": "City of Houston park rules",
+    "url": "https://www.houstontx.gov/parks/parkrules.html",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association Elm Fork Trinity River guidance": {
+    "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
+    "provider": "local"
+  },
+  "Trinity Coalition paddling trail": {
+    "label": "Trinity Coalition paddling trail",
+    "url": "https://trinitycoalition.org/paddling-trail",
+    "provider": "local"
+  },
+  "TRPA Elm Fork Trinity River": {
+    "label": "TRPA Elm Fork Trinity River",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
+    "provider": "local"
+  },
+  "USGS 08055500 monitoring location": {
+    "label": "USGS 08055500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
+    "provider": "usgs"
+  },
+  "USGS 08055500 Water Services current values": {
+    "label": "USGS 08055500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association Clear Fork Trinity River guidance": {
+    "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
+    "provider": "local"
+  },
+  "TRPA Clear Fork Trinity River": {
+    "label": "TRPA Clear Fork Trinity River",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
+    "provider": "local"
+  },
+  "Trinity Coalition Clear and West Forks map": {
+    "label": "Trinity Coalition Clear and West Forks map",
+    "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
+    "provider": "local"
+  },
+  "Trinity Trails paddling guidance": {
+    "label": "Trinity Trails paddling guidance",
+    "url": "https://trinitytrailsfw.com/paddling/",
+    "provider": "local"
+  },
+  "Fort Worth park rules": {
+    "label": "Fort Worth park rules",
+    "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
+    "provider": "local"
+  },
+  "USGS 08047000 monitoring location": {
+    "label": "USGS 08047000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
+    "provider": "usgs"
+  },
+  "USGS 08047000 Water Services current values": {
+    "label": "USGS 08047000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association West Fork Trinity River guidance": {
+    "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
+    "provider": "local"
+  },
+  "TRPA West Fork Trinity River": {
+    "label": "TRPA West Fork Trinity River",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
+    "provider": "local"
+  },
+  "USGS 08048000 monitoring location": {
+    "label": "USGS 08048000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
+    "provider": "usgs"
+  },
+  "USGS 08048000 Water Services current values": {
+    "label": "USGS 08048000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "USGS 08375300 monitoring location": {
+    "label": "USGS 08375300 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association Medina River guidance": {
+    "label": "Texas Rivers Protection Association Medina River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
+    "provider": "local"
+  },
+  "TRPA Medina River": {
+    "label": "TRPA Medina River",
+    "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
+    "provider": "local"
+  },
+  "USGS 0817887350 monitoring location": {
+    "label": "USGS 0817887350 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
+    "provider": "usgs"
+  },
+  "USGS 0817887350 Water Services current values": {
+    "label": "USGS 0817887350 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "USGS 08178880 monitoring location": {
+    "label": "USGS 08178880 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
+    "provider": "usgs"
+  },
+} as const;
+
 export const texasRoutes: River[] = [
   {
     "id": "brazos-river-hwy16-fm4-upper-middle",
@@ -282,11 +805,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.waco-texas.com/Departments/Parks-Recreation/River-Activities",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08096500 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08096500/",
@@ -367,9 +886,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The bayou is rain- and flood-control sensitive in every season. Use the threshold only as a minimum-only planning cue; avoid rising water, flood stages, and recent heavy rainfall.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is a short urban day paddle, but channel walls, bridge approaches, debris, water-quality exposure, traffic at access sites, and rapidly changing flood conditions require deliberate scouting and conservative judgment.",
@@ -502,9 +1019,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The route is a controlled tailwater and can be affected by dam-release schedules in every season. Plan around same-day gauge conditions, weather, and daylight; no upper paddling band is claimed.",
       "difficulty": "moderate",
       "difficultyNotes": "The 16.5-mile distance, limited intermediate access, controlled releases, shallow low-flow ramp, and abundant woody debris make this a committed day trip rather than a casual lake paddle.",
@@ -593,40 +1108,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08175800",
-      "provider": "usgs",
-      "siteId": "08175800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv at Cuero, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08175800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Guadalupe / Cuero gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This route can work much of the year, but the Cuero reach is rainfall-sensitive. Runoff can create temporary high flows, stronger current, and poorer water quality, so same-day weather and river checks matter.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but this is not a lazy beginner drift. TPWD describes faster riffles on a reach that also requires a mandatory portage around remnant dam structure, so paddlers need to recognize hazards, manage eddies, and handle short carries.",
@@ -665,26 +1154,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Guadalupe Valley Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Texas River/Stream Flow",
-        "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08175800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Guadalupe Valley Paddling Trail"] },
+      { ...routeSources["TPWD Texas River/Stream Flow"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08175800 monitoring location"] }
     ]
   },
   {
@@ -717,40 +1190,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08175800",
-      "provider": "usgs",
-      "siteId": "08175800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv at Cuero, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08175800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Guadalupe / Cuero gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This lower Cuero reach can work much of the year, but it remains rainfall-sensitive. Runoff can create temporary high flows, stronger current, and poorer water quality, so same-day weather and river checks matter.",
       "difficulty": "easy",
       "difficultyNotes": "This is flatter and less technical than the upstream Hell's Gate split, but it is still a real half-day paddle with wood, private-bank limits, and enough current change after rain to justify a conservative same-day call.",
@@ -789,26 +1236,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Guadalupe Valley Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Texas River/Stream Flow",
-        "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08175800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Guadalupe Valley Paddling Trail"] },
+      { ...routeSources["TPWD Texas River/Stream Flow"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08175800 monitoring location"] }
     ]
   },
   {
@@ -843,40 +1274,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08175800",
-      "provider": "usgs",
-      "siteId": "08175800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv at Cuero, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08175800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Guadalupe / Cuero gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This full trail can work much of the year, but the Cuero reach is rainfall-sensitive. Runoff can create temporary high flows, stronger current, and poorer water quality, so same-day weather and river checks matter.",
       "difficulty": "moderate",
       "difficultyNotes": "The river itself stays mostly straightforward, but 13.8 miles plus the remnant-dam portage create a longer day that demands shuttle discipline, hazard recognition, and energy management even when the gauge looks friendly.",
@@ -915,26 +1320,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Guadalupe Valley Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Texas River/Stream Flow",
-        "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08175800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Guadalupe Valley Paddling Trail"] },
+      { ...routeSources["TPWD Texas River/Stream Flow"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08175800 monitoring location"] }
     ]
   },
   {
@@ -954,16 +1343,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge as the Upper Guadalupe flow check. TRPA lists 100 cfs as the minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; scout the county-park river access, low-water crossings, private-bank limits, and Bergheim landing before committing.",
     "latitude": 29.8998365,
     "longitude": -98.6420277,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -987,27 +1367,10 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Upper Guadalupe can work year-round when spring flow, recent rain, and access conditions line up, but TRPA notes that the upper river is rain dependent and can mean dragging during dry periods. Cancel after storms, rising gauges, low-water-crossing debris, or endpoint access uncertainty.",
       "difficulty": "hard",
       "difficultyNotes": "The route is long for a same-day Upper Guadalupe run and has Class I-III Hill Country current, private banks, simple access anchors, limited exits, and fast-rise exposure. Keep it behind the whitewater filter rather than presenting it as a casual float.",
@@ -1052,11 +1415,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "TRPA Kreutzberg Canyon map link",
         "url": "https://goo.gl/maps/4HCP3qixmVjg6ZsG6",
@@ -1101,16 +1460,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge. TRPA lists 100 cfs as the Upper Guadalupe minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; scout FM 3351, Edge Falls Road, and the state-park landing before committing.",
     "latitude": 29.8922,
     "longitude": -98.559,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1133,27 +1483,10 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Upper Guadalupe can work year-round when spring flow, rain, and access conditions line up, but TRPA notes the upper river is rain dependent and dry periods can mean dragging. After storms, use same-day USGS, road-crossing visibility, debris, and park-access checks before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is a practical half-day, but this remains Class II Hill Country water with rock gardens, a debris-prone low-water crossing, private-bank limits, and fast rises. The whitewater filter keeps it out of casual Explore discovery.",
@@ -1213,11 +1546,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/point-of-interest/access/104705",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "TPWD Guadalupe River State Park",
         "url": "https://tpwd.texas.gov/state-parks/guadalupe-river",
@@ -1247,16 +1576,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge as the Upper Guadalupe flow check. TRPA lists 100 cfs as the Upper Guadalupe minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; this state-park run still needs visual scouting at the low-water crossing and after rain.",
     "latitude": 29.872,
     "longitude": -98.49,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1279,27 +1599,10 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Upper Guadalupe can run year-round when spring flow, rain, and access conditions line up, but TRPA notes the upper river is rain dependent and dry periods can mean dragging. After storms, treat rising water, debris, and private-bank portage limits conservatively.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but TPWD frames the state-park trail as rugged and requires a carry around a low-water crossing. The whitewater filter keeps this reach out of casual discovery because fast rises, strainers, and private-bank portage limits can make a simple-looking trip consequential.",
@@ -1349,11 +1652,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/guadalupe-river/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "TPWD Guadalupe River State Park campsites",
         "url": "https://tpwd.texas.gov/state-parks/guadalupe-river/fees-facilities/campsites",
@@ -1383,16 +1682,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge. TRPA lists 100 cfs as the Upper Guadalupe minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; Paddle Today treats this as a whitewater route that still needs same-day scouting.",
     "latitude": 29.8794,
     "longitude": -98.4483,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1415,27 +1705,10 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Upper Guadalupe can work year-round when spring flow, rain, and access conditions line up, but TRPA notes that the upper river is rain dependent and can involve dragging during dry periods. After storms, treat rising water, debris, and private-bank portage limits conservatively.",
       "difficulty": "moderate",
       "difficultyNotes": "TPWD describes a 9.9-mile reach with several rapids, Mueller Falls, Rust Falls, and mandatory scouting or portaging around hazardous areas. It is manageable for prepared paddlers at moderate flows but belongs behind the whitewater filter because mistakes at fast-water chutes and strainers matter.",
@@ -1485,11 +1758,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/upper-guadalupe/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "USGS 08167500 Guadalupe River near Spring Branch",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/",
@@ -1560,20 +1829,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The spring-fed Comal can be used much of the year when city access is open, but New Braunfels manages closures and caution bands around high water. Check the same-day gauge, posted river status, storms, and crowd-control rules before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is short, but this is not treated as a casual flatwater card because it includes chute/dam features, low-head-dam awareness, crowd pressure, and a mandatory public exit before the lower Guadalupe hazard corridor.",
@@ -1701,27 +1957,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "SARA and TRPA frame the San Antonio River as year-round and dependable, but the Mission Reach is an urban restored channel. Same-day decisions should be conservative after rain, when bacteria or flow notices change, when the San Antonio gauge is below the 200 cfs corridor floor, or when the Espada Dam portage is crowded or unclear.",
       "difficulty": "moderate",
       "difficultyNotes": "SARA labels the Mission Reach beginner-friendly, but the full eight-mile route includes many canoe chutes, riffles, no shade, urban runoff exposure, and a required dam portage. The whitewater filter keeps the route out of casual discovery until paddlers intentionally choose swiftwater-style urban paddling.",
@@ -1787,16 +2026,8 @@ export const texasRoutes: River[] = [
         "url": "https://www.sanantonio.gov/ParksAndRec/Programs-Classes-Fun/Fun-On-Your-Own/Paddling",
         "provider": "local"
       },
-      {
-        "label": "SARA Current Conditions",
-        "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["SARA Current Conditions"] },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "USGS 08178000 San Antonio River at San Antonio",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178000/",
@@ -1839,40 +2070,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08181800",
-      "provider": "usgs",
-      "siteId": "08181800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Antonio Rv nr Elmendorf, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08181800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The San Antonio River south of the city is usually dependable enough to paddle, but this upper SASPAMCO route still needs same-day flow, weather, bacteria, and logjam checks. The route should be downgraded after rain, near the conservative floor, or when SARA posts fresh debris or access notices.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is mostly quiet pools and small riffles, but the route is a 12-mile rural commitment with possible log jams, soft mud banks, limited cell coverage, and a current downstream closure that makes the Helton take-out boundary important.",
@@ -1927,11 +2132,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/saspamco-paddling-trail/",
         "provider": "local"
       },
-      {
-        "label": "SARA Current Conditions",
-        "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
-        "provider": "local"
-      },
+      { ...routeSources["SARA Current Conditions"] },
       {
         "label": "SARA River Crossing Park",
         "url": "https://www.sariverauthority.org/parks-trails/river-crossing-park/",
@@ -1942,11 +2143,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/john-william-helton-san-antonio-river-nature-park/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "USGS 08181800 San Antonio River near Elmendorf",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/",
@@ -1989,40 +2186,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08181800",
-      "provider": "usgs",
-      "siteId": "08181800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Antonio Rv nr Elmendorf, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08181800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The San Antonio River south of the city is usually dependable enough to paddle, but this shorter SASPAMCO leg still needs same-day flow, weather, bacteria, and logjam checks. Downgrade the route after rain, near the conservative floor, or when SARA posts debris or access notices.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is a shorter half-day alternative to the full upper SASPAMCO card, with quiet pools, small riffles, possible log jams, soft mud banks, variable cell coverage, and a firm Helton take-out boundary because the downstream section is temporarily closed.",
@@ -2077,11 +2248,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/saspamco-paddling-trail/",
         "provider": "local"
       },
-      {
-        "label": "SARA Current Conditions",
-        "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
-        "provider": "local"
-      },
+      { ...routeSources["SARA Current Conditions"] },
       {
         "label": "SARA Graytown Park",
         "url": "https://www.sariverauthority.org/parks-trails/graytown-park-on-the-san-antonio-river/",
@@ -2092,11 +2259,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/john-william-helton-san-antonio-river-nature-park/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "USGS 08181800 San Antonio River near Elmendorf",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/",
@@ -2153,27 +2316,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower San Antonio River near Goliad usually has enough water for paddling, but this long rural trail still needs same-day flow, weather, and logjam checks. TRPA publishes 300 cfs as an ideal cue and 2,000 cfs as a maximum; Paddle Today scores only the conservative 200 cfs floor and leaves high-side decisions to safety review.",
       "difficulty": "moderate",
       "difficultyNotes": "SARA lists the active Riverdale-to-state-park trail as experience-recommended, mostly because it is long, rural, has no cell coverage, may contain log jams, and finishes at a fee-controlled state park take-out. The water is not framed as technical whitewater.",
@@ -2228,11 +2374,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/south-texas-plains/goliad/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "TPWD Goliad State Park",
         "url": "https://tpwd.texas.gov/state-parks/goliad",
@@ -2325,20 +2467,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Blanco is strongly rainfall-dependent. John Knox Ranch and USGS both emphasize same-day monitoring, and flash-flood watches or upstream storm cells should cancel the trip even if the gauge is approaching a runnable floor.",
       "difficulty": "hard",
       "difficultyNotes": "The selected TPWD float is short, but the Blanco is a flash-prone Hill Country river with Class I-II current, low-water crossings, post-flood wood and root-wad uncertainty, private banks, and strict access logistics at both endpoints.",
@@ -2459,43 +2588,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08151500",
-      "provider": "usgs",
-      "siteId": "08151500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Llano Rv at Llano, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08151500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08151500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 65,
       "idealMin": 100,
       "idealMax": 500,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Llano River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Llano River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA describes the Llano as year-round when weather and flow cooperate, but this main-stem reach is rainfall-sensitive. Low summer water can expose limestone ledges, while thunderstorms can create fast rises and debris.",
       "difficulty": "hard",
       "difficultyNotes": "The route is hidden as whitewater because TRPA rates the Llano Class II-II+ and the selected endpoints are public-road-crossing access anchors that require same-day bank, parking, and sign checks.",
@@ -2540,11 +2643,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Llano River",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Llano River"] },
       {
         "label": "TRPA James River Crossing map",
         "url": "https://goo.gl/maps/rJ6RqxGRQBgQ1yGK8",
@@ -2600,43 +2699,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08151500",
-      "provider": "usgs",
-      "siteId": "08151500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Llano Rv at Llano, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08151500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08151500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 65,
       "idealMin": 100,
       "idealMax": 500,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Llano River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Llano River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA describes the Llano as year-round when weather and flow cooperate, but this main-stem reach is rainfall-sensitive. Low summer water can expose limestone ledges, while thunderstorms can create fast rises and debris.",
       "difficulty": "hard",
       "difficultyNotes": "The route is hidden as whitewater because TRPA rates the Llano Class II-II+ and the selected endpoints are public-crossing access anchors that require same-day bank, parking, and sign checks.",
@@ -2681,11 +2754,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Llano River",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Llano River"] },
       {
         "label": "TRPA Martin / Simonsville Crossing map",
         "url": "https://goo.gl/maps/GQDM1gk8QreebCLm6",
@@ -2764,27 +2833,10 @@ export const texasRoutes: River[] = [
       "idealMin": 100,
       "idealMax": 500,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Llano River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Llano River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA describes the Llano as year-round when weather and flow cooperate, but this main-stem reach is rainfall-sensitive. Low summer water can expose limestone ledges, while thunderstorms can create fast rises and debris.",
       "difficulty": "hard",
       "difficultyNotes": "The route is hidden as whitewater because TRPA rates the Llano Class II-II+, American Whitewater rates the overlapping US-87 reach II(III), and the US-87 access is steep and muddy with limited route-manager infrastructure.",
@@ -2829,11 +2881,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Llano River",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Llano River"] },
       {
         "label": "TPWD Castell Crossing",
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/llano_castell.phtml",
@@ -2918,20 +2966,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The spring-fed San Marcos often has year-round flow, but TRPA warns that weather, Blanco River runoff, flash flooding, crowds, and confusing downstream gauge context still matter for same-day decisions.",
       "difficulty": "hard",
       "difficultyNotes": "The base current is approachable, but this card is hidden as whitewater because the route includes manmade drops, multiple dam-portage choices, strong-current eddies, and a high-consequence Cummings Dam hazard before the private/RACA take-out.",
@@ -3042,16 +3077,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08172000",
-      "provider": "usgs",
-      "siteId": "08172000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Marcos Rv at Luling, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08172000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3062,20 +3088,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The spring-fed San Marcos can hold boatable water through dry periods, but this reach responds to Blanco River runoff, local storms, debris, and access restrictions. Make a same-day call on both gauge trend and bridge/rapid conditions.",
       "difficulty": "hard",
       "difficultyNotes": "The run is short and generally Class I-II, but this card is hidden as whitewater because Cottonseed has a documented sieve, Scull Road is a critical take-out, and high or rising water can make the bridge and downstream dam sequence much less forgiving.",
@@ -3199,16 +3212,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08172000",
-      "provider": "usgs",
-      "siteId": "08172000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Marcos Rv at Luling, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08172000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3219,20 +3223,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The spring-fed San Marcos can run in most seasons, but this lower Luling reach still needs same-day flow and weather checks. Low water makes wood and shallow route-finding more consequential, while post-rain pulses can change current, debris, and water quality.",
       "difficulty": "easy",
       "difficultyNotes": "TPWD frames the route as gentle and family-friendly, with small Class I rapids and quiet pools. The route stays caution-rated because of numerous snags and the firm Zedler Mill take-out above a downstream dam.",
@@ -3281,11 +3272,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/publications/pwdpubs/media/pwd_mp_t3200_1192.pdf",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
       {
         "label": "USGS 08172000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/",
@@ -3328,41 +3315,15 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.35,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The short River Camp-to-FM 973 split can work year-round when Texas River School access, releases, runoff, weather, and take-out conditions line up. Low water can expose bars and make the landing awkward, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and normally flatwater, but it stays caution-rated because access is reservation-controlled at the put-in, FM 973 has limited parking and an uneven carry, and release-driven flow, wind, heat, debris, and private banks can still matter.",
@@ -3412,21 +3373,9 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/riverschool.phtml",
         "provider": "local"
       },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&period=P1D&parameterCd=00060,00065&siteStatus=all",
@@ -3464,41 +3413,15 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.45,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Austin-to-Webberville corridor can work year-round when releases, runoff, weather, and access conditions line up. Low water can expose bars and slow the 17.5-mile trip, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is normally flatwater, but it is moderate because the 17.5-mile distance, few public exits, urban-to-rural transition, wind exposure, heat, motorboat traffic, and release-driven flow changes require an early start and conservative planning.",
@@ -3553,26 +3476,10 @@ export const texasRoutes: River[] = [
         "url": "https://texasriverschool.org/programs/campground-and-colorado-river-access/",
         "provider": "local"
       },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Travis County Little Webberville Park",
-        "url": "https://parks.traviscountytx.gov/parks/little-webberville",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Travis County Little Webberville Park"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&period=P1D&parameterCd=00060,00065&siteStatus=all",
@@ -3610,41 +3517,15 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.45,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The FM 973-to-Webberville corridor can work year-round when releases, runoff, weather, and access conditions line up. Low water can expose bars and slow the 12-mile trip, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is normally flatwater, but it is moderate because the 12-mile distance, few public exits, uneven FM 973 launch carry, wind exposure, heat, and release-driven flow changes require early planning.",
@@ -3689,26 +3570,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Travis County Little Webberville Park",
-        "url": "https://parks.traviscountytx.gov/parks/little-webberville",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Travis County Little Webberville Park"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&period=P1D&parameterCd=00060,00065&siteStatus=all",
@@ -3746,41 +3611,15 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.3,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Webberville reach can work year-round when releases, runoff, weather, and county-park access line up. Low water can make the short trip scrape-prone and slow, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and normally gentle, but it stays caution-rated because paddlers share a broad regulated river with motorboats, low-water bars, wind exposure, changing releases, and private banks away from the two public parks.",
@@ -3825,31 +3664,15 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Travis County Little Webberville Park",
-        "url": "https://parks.traviscountytx.gov/parks/little-webberville",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Travis County Little Webberville Park"] },
       {
         "label": "Travis County Webberville Park",
         "url": "https://parks.traviscountytx.gov/parks/webberville",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=rdb&sites=08158000&parameterCd=00060,00065&siteStatus=all",
@@ -3887,41 +3710,15 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.4,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Webberville-to-Utley reach can work year-round when releases, runoff, weather, and access conditions line up. Low water can make the 14 miles scrape-prone and slow, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is normally gentle, but the route is moderate because 14 miles on a broad regulated river leaves little room for a late start, headwind, low-flow dragging, heat, motorboat traffic, or a missed take-out.",
@@ -3966,11 +3763,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "Travis County Webberville Park",
         "url": "https://parks.traviscountytx.gov/parks/webberville",
@@ -3981,16 +3774,8 @@ export const texasRoutes: River[] = [
         "url": "https://txrivers.org/discover-texas-rivers/colorado-river-basin/",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&parameterCd=00060,00065&siteStatus=all",
@@ -4028,41 +3813,15 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.35,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado near Bastrop can work year-round when releases, runoff, wind, heat, and access conditions cooperate. Low flow can make the route shallow and slow, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "easy",
       "difficultyNotes": "The river is normally gentle and the mileage is short, but this is still a rural lower-Colorado shuttle with limited public exits, private banks, low-water dragging, summer heat, wind exposure, and advance access requirements at the put-in.",
@@ -4117,26 +3876,10 @@ export const texasRoutes: River[] = [
         "url": "https://tpwmagazine.com/adventure-recreation/texas-parks-and-wildlife-department-adds-river-access-sites-on-brazos-colorado/",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      }
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] },
+      { ...routeSources["LCRA Paddle the Colorado"] }
     ]
   },
   {
@@ -4169,40 +3912,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado near Bastrop can work year-round when releases, runoff, wind, heat, and access conditions cooperate. Low flow makes the 14-mile day slower and more scrape-prone, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "moderate",
       "difficultyNotes": "Most of the reach is calm, but 14 river miles, a full-day shuttle, limited public exits, and low-water wood or dragging make this a moderate commitment rather than a beginner outing.",
@@ -4251,26 +3968,10 @@ export const texasRoutes: River[] = [
         "url": "https://apps.mycitybikes.org/usa-tx/bastrop/water-trails-map-3.php",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] },
       {
         "label": "TPWD Bastrop State Park",
         "url": "https://tpwd.texas.gov/state-parks/bastrop",
@@ -4308,16 +4009,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 800,
@@ -4328,20 +4020,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado near Bastrop can be paddled year-round when flow, weather, and access conditions cooperate. Low releases make shallow bars and dragging more likely, while storms or upstream releases can quickly change current, debris, and water quality.",
       "difficulty": "easy",
       "difficultyNotes": "TPWD frames this as a wide, slow-moving six-mile trail. It stays caution-rated because shallow water, side-channel wood, sandbars, heat, and regulated-flow changes can still turn a simple family paddle into a poor same-day choice.",
@@ -4390,21 +4069,9 @@ export const texasRoutes: River[] = [
         "url": "https://apps.mycitybikes.org/usa-tx/bastrop/water-trails-map-3.php",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] },
       {
         "label": "TPWD Bastrop State Park",
         "url": "https://tpwd.texas.gov/state-parks/bastrop",
@@ -4442,16 +4109,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -4463,20 +4121,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.4,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado from Bastrop County to Smithville can be paddled year-round when releases, rainfall, wind, heat, and access conditions cooperate. Low flow makes the long day slower and shallower, while storms or upstream release changes can quickly alter current, debris, water quality, and landings.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is generally Class I, but the route is moderate because it is roughly 20 miles with a long shuttle, limited public exits, headwind exposure, heat, slow current near the floor, and private-bank limits.",
@@ -4521,11 +4166,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "Explore Bastrop County Colorado River",
         "url": "https://explorebastropcounty.com/listings/colorado-river-in-bastrop-county/",
@@ -4546,16 +4187,8 @@ export const texasRoutes: River[] = [
         "url": "https://southwestpaddler.com/docs/colorado5.html",
         "provider": "local"
       },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] }
     ]
   },
   {
@@ -4612,20 +4245,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.35,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Wharton-area lower Colorado can be paddled year-round when flow, weather, access, and shuttle conditions cooperate. Dry periods can push the reach below the conservative floor; storms and releases can raise current, debris, and bank hazards quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is generally flatwater, but the 19-mile commitment, steep/unimproved FM 960 access, limited public exits, heat, wind, and private-bank limits make this a moderate logistical day.",
@@ -4744,28 +4364,11 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.3,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Columbus reach can be paddled year-round when flow, weather, and access conditions cooperate. Low releases can expose shallow islands and sandbars, while storms can raise the broad river quickly and make simple bridge or park landings less forgiving.",
       "difficulty": "easy",
       "difficultyNotes": "The route is wide and generally calm, but it is still a 6.5-mile moving-water day with wind exposure, islands, sandy shoals, and private-bank limits.",
@@ -4809,11 +4412,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/columbus/",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
       {
         "label": "USGS 08161000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08161000/",
@@ -4861,16 +4460,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08160400",
-      "provider": "usgs",
-      "siteId": "08160400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv abv La Grange, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08160400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08160400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -4882,20 +4472,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.35,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado near La Grange can be paddled year-round when releases, rainfall, wind, heat, and access conditions cooperate. Low flow makes the long day slower and rockier, while storms or upstream release changes can quickly alter current, debris, water quality, and sandbar availability.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is mostly calm Class I water, but 18 miles, a long shuttle, limited exits, shallow rock gardens near low water, wind exposure, heat, and private-bank limits make this a moderate commitment.",
@@ -4946,11 +4523,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "LCRA Plum Park on the Colorado",
         "url": "https://lcraparks.com/parks/plum-park-on-the-colorado",
@@ -5013,16 +4586,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08160400",
-      "provider": "usgs",
-      "siteId": "08160400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv abv La Grange, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08160400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08160400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -5034,20 +4598,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.35,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado from Smithville to Plum Park can be paddled year-round when releases, rainfall, wind, heat, and access conditions cooperate. Summer heat and headwinds can make the long flatwater day more demanding, while storms can raise the broad river quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is mostly calm Class I water, but 17 miles, a long shuttle, limited public exits, wind exposure, heat, and private-bank limits make this a moderate commitment.",
@@ -5092,11 +4643,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "Visit Smithville Colorado River Access",
         "url": "https://www.visitsmithvilletx.org/colorado-river",
@@ -5150,16 +4697,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08093100",
-      "provider": "usgs",
-      "siteId": "08093100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Aquilla, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08093100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5174,20 +4712,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.25,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This dam-tailwater reach can work year-round when Whitney releases, same-day flow, access, and weather cooperate. Low-water scraping, release-driven rises, storms, heat, wind, and private-bank limits all require same-day checks.",
       "difficulty": "easy",
       "difficultyNotes": "TPWD RACA calls the 9.59-mile Whitney-to-Spivey segment a good day trip, but Lake Whitney Dam releases, below-floor lows, private banks, rural access logistics, and possible wood keep it from being treated as a casual park loop.",
@@ -5247,11 +4772,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/spivey_crossing.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08093100 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/",
@@ -5300,16 +4821,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08093100",
-      "provider": "usgs",
-      "siteId": "08093100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Aquilla, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08093100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5324,20 +4836,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.25,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This dam-tailwater corridor can work year-round when Whitney releases, same-day flow, access, and weather cooperate. Low-water scraping, release-driven rises, storms, heat, wind, and private-bank limits all require same-day checks.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is mostly straightforward, but the route is a rural 10-to-11-mile tailwater day with two reservation-controlled leased accesses, below-floor lows, private banks, primitive BRNC facilities, and possible wood or release debris.",
@@ -5403,11 +4902,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/server/rest/services/Inland/River_Access_and_Conservation_Areas/FeatureServer/0",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08093100 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/",
@@ -5451,16 +4946,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08090800",
-      "provider": "usgs",
-      "siteId": "08090800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Dennis, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08090800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5475,20 +4961,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.35,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This upper-middle Brazos segment is short enough for year-round day use when access and flow cooperate, but shallow readings near the 200 cfs floor, upstream reservoir releases, storms, summer heat, and private-bank limits all require same-day judgment.",
       "difficulty": "easy",
       "difficultyNotes": "The route is only 4.1 miles and TPWD frames it as a fishing and paddling access float, but leased-access logistics, low-water bars, reservoir-release changes, private banks, and simple rural landings keep it from being treated as a casual park loop.",
@@ -5537,11 +5010,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/sandy_bottoms.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority Stay Informed On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority Stay Informed On The River"] },
       {
         "label": "USGS 08090800 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/",
@@ -5585,16 +5054,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08090800",
-      "provider": "usgs",
-      "siteId": "08090800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Dennis, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08090800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5609,20 +5069,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.25,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This Sandy Bottoms connector is only about 1.5 river miles, so it is most useful as a short practice, fishing, or family shuttle when the Dennis gauge is comfortably above the 200 cfs floor, access is confirmed, and weather or reservoir-release changes are not pushing the Brazos upward.",
       "difficulty": "easy",
       "difficultyNotes": "The route is very short and TPWD names both access points, but leased-access logistics, shallow low-water bars, private banks, rural landing conditions, and fast-changing Brazos releases still require same-day checks.",
@@ -5666,11 +5113,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/sandy_bottoms.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority Stay Informed On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority Stay Informed On The River"] },
       {
         "label": "USGS 08090800 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/",
@@ -5751,20 +5194,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.25,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This middle Brazos route can work year-round when the lease sites and flow cooperate, but low-water bars, muddy bottomland access, upstream rain, reservoir releases, summer heat, and private-bank limits make same-day checks mandatory.",
       "difficulty": "easy",
       "difficultyNotes": "The route is only five miles and TPWD frames it as a downstream paddling access connection, but the route should still be treated as a rural river day with a prearranged take-out path, possible low-water dragging, changing mud conditions, wood, and private banks.",
@@ -5814,11 +5244,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/brazos_milam.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority Stay Informed On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority Stay Informed On The River"] },
       {
         "label": "USGS 08098290 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08098290/",
@@ -5866,16 +5292,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08116850",
-      "provider": "usgs",
-      "siteId": "08116850",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr West Columbia, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08116850/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5890,20 +5307,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.45,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Brazos can be paddled year-round when flow, wind, tide, and access conditions cooperate. Gulf Coast heat, thunderstorms, basin-wide runoff, and tidal or coastal wind effects can change a simple-looking trip quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "TPWD presents the route as a half-day trail with no man-made obstructions, but the broad tidal lower river, quicksand banks, low-water snags, alligators, wind, and runoff-driven flow changes justify more than a beginner-flatwater label.",
@@ -5952,11 +5356,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.brazoriacountytx.gov/departments/parks-department/brazos-river",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08116850 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/",
@@ -5999,16 +5399,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08116850",
-      "provider": "usgs",
-      "siteId": "08116850",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr West Columbia, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08116850/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -6023,20 +5414,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.65,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The coastal lower Brazos can be paddled year-round when flow, wind, tide, access, and weather cooperate. Gulf Coast heat, thunderstorms, basin-wide runoff, coastal headwinds, and tidal influence can make this short-looking route feel much more committed.",
       "difficulty": "moderate",
       "difficultyNotes": "TPWD presents Gulf Prairie Run as a 4-5 hour trail with no man-made obstructions, but coastal wind, tide/current interaction, levee-bounded banks, quicksand, snags, alligators, and runoff-driven flow changes justify a moderate caution rating.",
@@ -6080,11 +5458,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/stephen-f-austin-gulf-prairie-run/",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08116850 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/",
@@ -6127,40 +5501,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This route can work year-round, but summer heat and insects make low-water days less pleasant, and rainfall can push the creek from calm flatwater into a much faster run. Treat storms and rising water conservatively.",
       "difficulty": "easy",
       "difficultyNotes": "Usually calm flatwater and friendly for novice groups, but 8.6 miles is still a real half-day shuttle. Low water can force dragging or short portages around sandbars and logs, and high water removes the easy feel quickly.",
@@ -6205,41 +5553,17 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
       {
         "label": "NPS Paddle Village Creek",
         "url": "https://home.nps.gov/thingstodo/paddle-village-creek.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS FM 418 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS TX 327 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS FM 418 Boat Launch"] },
+      { ...routeSources["NPS TX 327 Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6272,40 +5596,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This short Village Creek segment can work much of the year, but runoff changes it quickly. Treat fresh rain, rising water, heat, and insects conservatively.",
       "difficulty": "easy",
       "difficultyNotes": "This is the shortest and easiest named Village Creek segment in the public trail chain, but low water can still force shallow route-finding and high water can erase the beginner feel.",
@@ -6344,41 +5642,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS TX 327 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS TX 327 Boat Launch"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6411,40 +5681,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This route can work year-round, but nearly 12 miles of exposed creek makes summer heat, insects, and rain-driven current matter more than on the shortest split. Treat storms and rising water conservatively.",
       "difficulty": "easy",
       "difficultyNotes": "Usually calm flatwater and friendly for broad audiences, but this is a real half-day to full-day shuttle. Low water can add dragging or wood dodging, and high water removes the easy feel quickly.",
@@ -6483,41 +5727,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS FM 418 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS FM 418 Boat Launch"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6550,40 +5766,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This route can work year-round, but summer heat, insects, and fluctuating rain-driven flow matter more on the longer Baby Galvez to Lumberton run.",
       "difficulty": "easy",
       "difficultyNotes": "The water is usually easy flatwater, but 7.1 miles makes this a real half-day route. Low water can add dragging or wood dodging, while high water removes the beginner feel quickly.",
@@ -6622,41 +5812,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6689,40 +5851,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This route can work year-round, but about ten and a half miles of creek makes heat, insects, and rain-driven current more relevant than on the short starter segments.",
       "difficulty": "easy",
       "difficultyNotes": "The water is usually easy flatwater, but this is a real half-day to full-day route. Low water can add dragging and wood dodging, while high water removes the beginner feel quickly.",
@@ -6761,41 +5897,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS TX 327 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS TX 327 Boat Launch"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6828,40 +5936,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This short downstream segment can work much of the year, but flood-sensitive access, heat, insects, and rain-driven current still matter.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short easy paddle between two public launches, but low water can still expose sandbars and wood, and high water can change the feel and access logistics quickly.",
@@ -6900,41 +5982,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park trails info",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["TPWD Village Creek State Park"] },
+      { ...routeSources["TPWD Village Creek State Park trails info"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6967,40 +6021,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This lower continuation can work year-round, but ten-plus miles, heat, insects, and flood-sensitive park access matter more here than on the short final segment.",
       "difficulty": "easy",
       "difficultyNotes": "This is usually easy flatwater between public launches, but the longer mileage, flood-sensitive finish, and wildlife context make it a more committed day than the short US 96 to state-park run.",
@@ -7039,46 +6067,14 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park trails info",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["TPWD Village Creek State Park"] },
+      { ...routeSources["TPWD Village Creek State Park trails info"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -7111,40 +6107,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This route can work year-round, but it is long enough that heat, insects, and rain-driven current matter more than on the short splits. Treat storms and rising water conservatively.",
       "difficulty": "moderate",
       "difficultyNotes": "The water is usually easy flatwater, but 20.9 miles is too long for most one-day groups. Plan it as a strong all-day push or an overnight with a legal camping plan, and expect extra judgment at low water, in heat, or after rain.",
@@ -7183,41 +6153,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park trails info",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS FM 418 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["TPWD Village Creek State Park"] },
+      { ...routeSources["TPWD Village Creek State Park trails info"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS FM 418 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -7236,16 +6178,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative community floor, and expect a better glide above roughly 100 cfs. TPWD says the South Llano averages around 75 cfs and paddles best when it is on a slight rise.",
     "latitude": 30.393543,
     "longitude": -99.886693,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7263,27 +6196,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The South Llano is one of the more reliable spring-fed Texas runs and can work year-round when weather and gauge conditions cooperate. Even so, shallow riffles appear sooner near the 65 cfs floor, while storms can raise the current quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The current is generally gentle, but this is still a 9.3-mile moving-water day with shallow riffles, line choice around wood, bright sun exposure, and a public-park finish that deserves some planning.",
@@ -7350,36 +6266,16 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/index.phtml",
         "provider": "local"
       },
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
       {
         "label": "TPWD Texas waterway analysis for the Llano",
         "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/20_c_tx_llano.phtml",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7398,16 +6294,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor and expect a cleaner ride above roughly 100 cfs. At low water, the biggest issue is scraping through riffles and weaving around woody edges.",
     "latitude": 30.4498,
     "longitude": -99.8128,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7426,27 +6313,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This short state-park segment can work most of the year, but it still feels bony near the 65 cfs floor and more pushy after storms. Warm-season day use is easiest because the route is short and the park services are fully active.",
       "difficulty": "easy",
       "difficultyNotes": "This is a gentle moving-water float, not a whitewater run, but the start requires a manager-directed bridge portage and the riffles still reward basic boat control.",
@@ -7491,31 +6361,11 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7534,16 +6384,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor, with a cleaner glide above roughly 100 cfs. This one-hour segment is still a moving river, so wood and post-rain current matter more than the mileage suggests.",
     "latitude": 30.4789,
     "longitude": -99.7778,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7561,27 +6402,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This short town-edge connector can work in most seasons when the gauge is not scraping at the floor or surging after rain. Because the mileage is low, it works best as a quick outing or as part of a basecamp weekend.",
       "difficulty": "easy",
       "difficultyNotes": "Quiet pools and easy riffles keep the route approachable, but it is still moving water with occasional wood and changing current after storms.",
@@ -7626,26 +6450,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7664,16 +6472,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor and expect a cleaner ride above roughly 100 cfs. This route is the full TPWD state-park-to-town trail and includes the required bridge portage at the start.",
     "latitude": 30.4498,
     "longitude": -99.8128,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7692,27 +6491,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This official trail can work in most seasons when the Flat Rock gauge is not scraping at the floor or surging after rain. Warm-season day use is easiest because the route is long enough to feel real while still fitting a half-day shuttle from the park.",
       "difficulty": "easy",
       "difficultyNotes": "The river is gentle overall, but this remains moving water with a required manager-directed portage, low-water scraping, and post-rain current changes that deserve attention.",
@@ -7757,31 +6539,11 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7800,16 +6562,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor and expect a better glide above roughly 100 cfs. This is the longest South Llano day route in the app and it includes the required bridge portage in the state park.",
     "latitude": 30.393543,
     "longitude": -99.886693,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7828,27 +6581,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This long South Llano day route can work year-round when weather and gauge conditions cooperate, but it is most realistic in seasons with manageable heat and enough flow to reduce dragging. After storms, the same gentle spring-fed corridor can speed up quickly enough to deserve a harder same-day decision.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is mostly gentle, but the longer mileage, mandatory midpoint portage, and fewer practical bailout points make this a more committed day than the shorter state-park or Junction-area options.",
@@ -7909,36 +6645,16 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/index.phtml",
         "provider": "local"
       },
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
       {
         "label": "TPWD Texas waterway analysis for the Llano",
         "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/20_c_tx_llano.phtml",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7993,20 +6709,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Highway 6-to-Beltway 8 reach can be paddleable year-round at base flow, but same-day rain, reservoir releases, and visible obstructions control the decision more than season. Treat 150 cfs as a local minimum-only floor and downgrade quickly after storms, sewage or bacteria alerts, fast rises, or fresh logjams.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach has little gradient, but the actual trip is an urban bayou run with rough or muddy access, changing reservoir releases, variable water quality, strainers, shallow obstructions, low bridges, and private-bank discipline.",
@@ -8051,31 +6754,15 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
       {
         "label": "Harris County Terry Hershey Park",
         "url": "https://cp4.harriscountytx.gov/Explore/Parks/Precinct-4-Parks/terry-hershey-park",
         "provider": "local"
       },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08073500 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08073500/",
@@ -8152,20 +6839,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Beltway 8-to-Woodway reach can be paddleable year-round at base flow, but same-day rain, reservoir releases, and visible obstructions control the decision more than season. Treat 150 cfs as a local minimum-only floor and downgrade quickly after storms, sewage or bacteria alerts, fast rises, or fresh logjams.",
       "difficulty": "hard",
       "difficultyNotes": "TPWD's two segment estimates add up to a long day, and this middle bayou reach has rough or muddy public accesses, variable water quality, reservoir-release swings, strainers, gravel bars, and private-bank discipline. Briar Bend is the source-backed midpoint bailout.",
@@ -8210,26 +6884,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08073700 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08073700/",
@@ -8274,16 +6932,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08074000",
-      "provider": "usgs",
-      "siteId": "08074000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo Bayou at Houston, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08074000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -8294,20 +6943,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Woodway-to-Sabine reach can be paddleable year-round at base flow, but same-day rain and reservoir releases control the decision more than season. Treat the 150 cfs floor as minimum-only and downgrade quickly after storms, sewage/water-quality alerts, visible strainers, or fast rising water.",
       "difficulty": "moderate",
       "difficultyNotes": "The route has few riffles, but it is an urban bayou with muddy access, variable water quality, reservoir-release swings, strainers, low bridges, and private banks. It is best for paddlers who can self-rescue, portage obstructions, and make conservative water-quality calls.",
@@ -8352,26 +6988,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08074000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/",
@@ -8416,16 +7036,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08074000",
-      "provider": "usgs",
-      "siteId": "08074000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo Bayou at Houston, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08074000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -8436,20 +7047,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Sabine-to-Allen's downtown reach can be paddleable year-round at base flow, but same-day rain and reservoir releases control the decision more than season. Treat the 150 cfs floor as minimum-only and downgrade quickly after storms, sewage or bacteria alerts, visible strainers, or fast rising water.",
       "difficulty": "easy",
       "difficultyNotes": "The mileage is short and TPWD estimates about one hour, but this is still an urban bayou segment with variable water quality, reservoir-release swings, bridge approaches, strainers, private banks, and a downtown take-out that must not be missed.",
@@ -8494,26 +7092,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08074000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/",
@@ -8580,20 +7162,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.55,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The official Greens Bayou route can be used year-round when park access, gauge, tide, wind, weather, and water quality cooperate. Treat 25 cfs as a conservative low-water floor only; the lower bayou is tidal, and storms or urban runoff can change current, debris, and water quality quickly.",
       "difficulty": "easy",
       "difficultyNotes": "TPWD describes the trail as suitable for all skill levels and estimates 2-3.5 hours for the full 7.7 miles, but the route stays caution-rated because tidal stretches, wind, shallow low-water spots, steep banks, heavy undergrowth, alligators, urban water quality, and private-bank limits matter.",
@@ -8659,11 +7228,7 @@ export const texasRoutes: River[] = [
         "url": "https://thcc.clubexpress.com/content.aspx?club_id=496051&module_id=139482&page_id=22",
         "provider": "local"
       },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08076000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08076000/",
@@ -8731,20 +7296,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The dam-tailwater route can be paddleable year-round, but the decision is release-driven. Check same-day LLELA conditions, USGS 08053000, weather, and recent dam release context before staging a shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short Class I urban-wilderness run, but the launch is primitive, the current below the dam can be strong, strainers and downed trees are common, and the route requires a committed downstream shuttle to Hebron Parkway.",
@@ -8863,43 +7415,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Elm Fork as year-round and tied to USGS Carrollton. Treat this regulated urban river conservatively after rain, below the 100 cfs floor, near the 2,000 cfs maximum caution, or whenever release, dam, and wood conditions are unclear.",
       "difficulty": "moderate",
       "difficultyNotes": "The mapped segment is Class I and only about 5.75 miles, but the route stays moderate because it is release-influenced, wood-prone after floods, bordered by private or managed parkland, and requires a reliable shuttle.",
@@ -8944,11 +7470,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition LLELA to McInnish map",
         "url": "https://clevermuttportal.com/_tnc_media/08_llelatomcinnish.pdf",
@@ -8959,26 +7481,14 @@ export const texasRoutes: River[] = [
         "url": "https://www.llela.org/visit/things-to-do-or-see/kayaking-and-canoeing",
         "provider": "local"
       },
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "Dallas County Elm Fork Preserve",
         "url": "https://www.dallascounty.org/departments/plandev/openspaces/locations/02-elm-fork.php",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08055500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08055500 monitoring location"] },
+      { ...routeSources["USGS 08055500 Water Services current values"] }
     ]
   },
   {
@@ -9012,43 +7522,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08047000",
-      "provider": "usgs",
-      "siteId": "08047000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08047000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
       "idealMin": 150,
       "idealMax": 250,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Clear Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Clear Fork route family as year-round and tied to the Benbrook USGS gauge. Treat this wooded urban tailwater conservatively after rain, below the 100 cfs floor, near the 2,000 cfs maximum caution, or when wood and access conditions are unclear.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is Class I-I+ and only about 4.8 miles, but it starts in the wooded Benbrook-to-Loop-820 corridor where TRPA flags low-water, log-jam, and fallen-tree concerns.",
@@ -9093,41 +7577,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Clear Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Fort Worth park rules",
-        "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08047000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08047000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TRPA Clear Fork Trinity River"] },
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
+      { ...routeSources["Fort Worth park rules"] },
+      { ...routeSources["USGS 08047000 monitoring location"] },
+      { ...routeSources["USGS 08047000 Water Services current values"] }
     ]
   },
   {
@@ -9161,43 +7617,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08047000",
-      "provider": "usgs",
-      "siteId": "08047000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08047000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
       "idealMin": 150,
       "idealMax": 250,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Clear Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Clear Fork route family as year-round and tied to the Benbrook USGS gauge. Treat this urban tailwater conservatively after rain, below the 100 cfs floor, near the 2,000 cfs maximum caution, or when wood and access conditions are unclear.",
       "difficulty": "easy",
       "difficultyNotes": "The Bryant Irvin-to-Rogers Road leg is about 3.4 miles and Class I-I+, but low water, wood, runoff, and limited public exits keep it from being a casual no-check float.",
@@ -9242,41 +7672,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Clear Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Fort Worth park rules",
-        "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08047000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08047000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TRPA Clear Fork Trinity River"] },
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
+      { ...routeSources["Fort Worth park rules"] },
+      { ...routeSources["USGS 08047000 monitoring location"] },
+      { ...routeSources["USGS 08047000 Water Services current values"] }
     ]
   },
   {
@@ -9312,43 +7714,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08047000",
-      "provider": "usgs",
-      "siteId": "08047000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08047000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
       "idealMin": 150,
       "idealMax": 250,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Clear Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Clear Fork route family as year-round and tied to the Benbrook USGS gauge. Treat this urban tailwater conservatively after rain, below the 100 cfs floor, near the 2,000 cfs maximum caution, or when dam and wood conditions are unclear.",
       "difficulty": "easy",
       "difficultyNotes": "The Rogers Road-to-Trinity Park leg is only about 1.5 miles and avoids the downstream chute sequence, but the short mileage does not remove urban runoff, wood, fast-rise, and dam-awareness requirements.",
@@ -9393,41 +7769,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "TRPA Clear Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Fort Worth park rules",
-        "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08047000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08047000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
+      { ...routeSources["TRPA Clear Fork Trinity River"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
+      { ...routeSources["Fort Worth park rules"] },
+      { ...routeSources["USGS 08047000 monitoring location"] },
+      { ...routeSources["USGS 08047000 Water Services current values"] }
     ]
   },
   {
@@ -9462,43 +7810,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Elm Fork as year-round and ties the corridor to USGS Carrollton, but same-day decisions should be conservative after rain, below the 100 cfs floor, near the 2,000 cfs maximum caution, or when dam and wood conditions are unclear.",
       "difficulty": "moderate",
       "difficultyNotes": "The mapped segment is Class I, but it is long enough to require a real shuttle, has urban-water and post-flood wood risk, and passes through dam-influenced Elm Fork infrastructure.",
@@ -9543,21 +7865,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition McInnish to California Crossing map",
         "url": "https://clevermuttportal.com/_tnc_media/09_mcinnishtocalicrossing.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "City of Carrollton parks",
         "url": "https://www.cityofcarrollton.com/parks",
@@ -9568,16 +7882,8 @@ export const texasRoutes: River[] = [
         "url": "https://www.dallasparks.org/Facilities/Facility/Details/California-Crossing-434",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08055500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08055500 monitoring location"] },
+      { ...routeSources["USGS 08055500 Water Services current values"] }
     ]
   },
   {
@@ -9613,43 +7919,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Elm Fork as year-round and ties the corridor to USGS Carrollton, but same-day decisions should be conservative after rain, below the 100 cfs floor, near the 2,000 cfs maximum caution, or when dam and wood conditions are unclear.",
       "difficulty": "moderate",
       "difficultyNotes": "The mapped segment is Class I and about 5.5 miles, but the route stays moderate because it is release-influenced, urban, wood-prone after floods, and ends at a dam recreation area where the take-out must not be missed.",
@@ -9694,11 +7974,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition California Crossing to Trammell Crow map",
         "url": "https://clevermuttportal.com/_tnc_media/10_calicrossingtotrammell.pdf",
@@ -9714,26 +7990,14 @@ export const texasRoutes: River[] = [
         "url": "https://www.trinitycoalition.org/frasier-dam-recreation-area",
         "provider": "local"
       },
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "Dallas park rules and ordinances",
         "url": "https://www.dallasparks.org/115/Park-Rules-Ordinances",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08055500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08055500 monitoring location"] },
+      { ...routeSources["USGS 08055500 Water Services current values"] }
     ]
   },
   {
@@ -9768,43 +8032,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Elm Fork as year-round and ties the corridor to USGS Carrollton, but same-day decisions should be conservative after rain, below the 100 cfs floor, near the 2,000 cfs maximum caution, or when dam and wood conditions are unclear.",
       "difficulty": "moderate",
       "difficultyNotes": "The mapped segment is Class I and only about five miles, but the route stays moderate because it is urban, wood-prone after floods, water-quality sensitive after runoff, and depends on current park access at both ends.",
@@ -9855,21 +8093,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "Trinity Coalition new Trinity View launch",
         "url": "https://trinitycoalition.org/articles/new-kayak-launch-at-trinity-view-park",
         "provider": "local"
       },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Irving Trinity View Park",
         "url": "https://irvingtx.gov/index.php?project=73&projectsection=13&section=park-facilities",
@@ -9885,11 +8115,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.dallasparks.org/115/Park-Rules-Ordinances",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08055500 monitoring location"] },
       {
         "label": "USGS 08055500 legacy current values",
         "url": "https://waterdata.usgs.gov/nwis/uv?cb_00060=on&cb_00065=on&format=rdb&site_no=08055500&period=P1D&legacy=1",
@@ -9929,40 +8155,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08048000",
-      "provider": "usgs",
-      "siteId": "08048000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "W Fk Trinity Rv at Ft Worth, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08048000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Fort Worth West Fork can be paddleable year-round, but same-day rain, flood-control releases, mud, wood, water quality, and access status matter more than season. Downgrade quickly below the 100 cfs floor, on a rising hydrograph, or when Trinity Trail access points are closed for events or flooding.",
       "difficulty": "easy",
       "difficultyNotes": "The selected connector is about 4.5 miles, but it remains an urban river route with muddy banks, possible log jams, runoff, mapped dam context on the broader trail, and public-access discipline between launch sites.",
@@ -10007,16 +8207,8 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
       {
         "label": "TRWD Trinity Paddle Trail",
         "url": "https://www.trwd.com/trinity-paddle-trail/",
@@ -10027,26 +8219,14 @@ export const texasRoutes: River[] = [
         "url": "https://trinitytrailsfw.com/wp-content/uploads/2021/01/Fort-Worth-Padding-Launch-Guide.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
       {
         "label": "Fort Worth park hours ordinance",
         "url": "https://codelibrary.amlegal.com/codes/ftworth/latest/ftworth_tx/0-0-0-25702",
         "provider": "local"
       },
-      {
-        "label": "USGS 08048000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08048000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08048000 monitoring location"] },
+      { ...routeSources["USGS 08048000 Water Services current values"] }
     ]
   },
   {
@@ -10081,40 +8261,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08048000",
-      "provider": "usgs",
-      "siteId": "08048000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "W Fk Trinity Rv at Ft Worth, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08048000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Fort Worth West Fork can be paddleable year-round, but same-day rain, flood-control releases, mud, wood, water quality, and access status matter more than season. The route should be downgraded quickly below the 100 cfs floor, when the hydrograph is rising, or when Trinity Trail access points are closed for events or flooding.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a long urban Class I river day, not a beginner park loop. The route covers about 13.75 miles from Panther Island through Beach Street to Handley Ederville, with muddy banks, possible log jams, urban runoff, trail-event closures, and dam awareness along the broader National Water Trail.",
@@ -10159,41 +8313,21 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition Panther to Handley map",
         "url": "https://clevermuttportal.com/_tnc_media/03_panthertohandley.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
       {
         "label": "Fort Worth park code",
         "url": "https://codelibrary.amlegal.com/codes/ftworth/latest/ftworth_tx/0-0-0-25702",
         "provider": "local"
       },
-      {
-        "label": "USGS 08048000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08048000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08048000 monitoring location"] },
+      { ...routeSources["USGS 08048000 Water Services current values"] }
     ]
   },
   {
@@ -10228,40 +8362,14 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08048000",
-      "provider": "usgs",
-      "siteId": "08048000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "W Fk Trinity Rv at Ft Worth, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08048000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Mid-Cities West Fork can be paddleable year-round, but same-day rain, urban runoff, mud, wood, water quality, and access status matter more than season. The route should be downgraded quickly below the 100 cfs floor, when the hydrograph is rising, or when River Legacy Park hours or access conditions do not support the shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a long Class I urban river day, not the shorter River Legacy out-and-back. The 13.25-mile shuttle run has limited normal exits, steep muddy banks away from the mapped launches, possible log jams, urban runoff, heat, and dam awareness along the broader National Water Trail.",
@@ -10318,21 +8426,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition Handley to River Legacy map",
         "url": "https://clevermuttportal.com/_tnc_media/04_handleytoriverlegacy.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
       {
         "label": "TPWD River Legacy Parks Paddling Trail",
         "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/river-legacy-parks/",
@@ -10343,16 +8443,8 @@ export const texasRoutes: River[] = [
         "url": "https://riverlegacy.org/visit",
         "provider": "local"
       },
-      {
-        "label": "USGS 08048000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08048000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08048000 monitoring location"] },
+      { ...routeSources["USGS 08048000 Water Services current values"] }
     ]
   },
   {
@@ -10410,20 +8502,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA lists the Dallas main-stem route as year-round and ties it to the Dallas USGS gauge, but this is an urban floodway and forest corridor. Same-day decisions should be conservative after rain, near the 100 cfs floor, near the 2,000 cfs high-water caution, or when Dallas Wave / dam-portage conditions are unclear.",
       "difficulty": "moderate",
       "difficultyNotes": "TPWD describes a channelized first half and a natural wood-lined second half. The whitewater routeType and advanced safety profile are used because TRPA lists the Dallas route family as Class I-IV and the Dallas Wave / dam feature requires a real scout or portage decision.",
@@ -10473,11 +8552,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/dallas-trinity/",
         "provider": "local"
       },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition Trammell to Loop 12 map",
         "url": "https://clevermuttportal.com/_tnc_media/07_trammeltoloop12.pdf",
@@ -10551,27 +8626,10 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The West Fork can be paddleable year-round, but this segment is long enough that same-day rain, urban runoff, mud, wood, water quality, wind, heat, and park access status matter more than season. Downgrade quickly below 100 cfs, on a rising hydrograph, or when the River Legacy or Trammell Crow access story is not current.",
       "difficulty": "hard",
       "difficultyNotes": "The water is generally Class I, but the 24.75-mile distance, urban runoff, low-water mud, wood, limited normal exits, dam awareness, heat, and shuttle logistics make this an advanced planning day rather than a casual park float.",
@@ -10622,21 +8680,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition River Legacy to Trammell Crow map",
         "url": "https://clevermuttportal.com/_tnc_media/05c06_riverlegacytotrammellcrow.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
       {
         "label": "River Legacy visit information",
         "url": "https://riverlegacy.org/visit",
@@ -10697,16 +8747,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08375300",
-      "provider": "usgs",
-      "siteId": "08375300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 200,
@@ -10720,20 +8761,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "Mariscal can be a day or overnight trip when access roads, weather, and water cooperate, but Big Bend river decisions are highly sensitive to low-water dragging, summer heat, storms, flash rises, and remote shuttle logistics. NPS says the canyon can be floated in a day above 300 cfs and open boats should use caution above 1000 cfs.",
       "difficulty": "hard",
       "difficultyNotes": "The whitewater routeType and advanced profile reflect a remote Class II-III desert canyon, rough high-clearance access roads, limited exits, permit and camping rules, low-water dragging risk, and named rapid features rather than raw mileage.",
@@ -10818,11 +8846,7 @@ export const texasRoutes: River[] = [
         "url": "https://txrivers.org/discover-texas-rivers/big-bend-trans-pecos/mariscal-canyon-talley-solis-10-miles/",
         "provider": "local"
       },
-      {
-        "label": "USGS 08375300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08375300 monitoring location"] },
       {
         "label": "USGS 08375300 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all",
@@ -10886,20 +8910,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "Santa Elena can run year-round when water and weather cooperate, but Big Bend river decisions are highly sensitive to heat, storms, upstream rises, and low-water dragging. NPS says 300-600 cfs is great for open boats, novices should reconsider above 600 cfs, and river parties should check current CFS before launching.",
       "difficulty": "hard",
       "difficultyNotes": "The route is marked whitewater because the last canyon miles include named Class II rapids and Rock Slide, which NPS classifies as Class IV at certain levels and American Whitewater rates as the central Class III hazard. The difficulty also reflects remote canyon logistics, permits, camping rules, heat, limited exits, and a committed shuttle.",
@@ -11014,16 +9025,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08375300",
-      "provider": "usgs",
-      "siteId": "08375300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -11034,20 +9036,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "NPS manages Boquillas Canyon as a year-round river trip but warns that summer heat is extreme, thunderstorms can create flash-flood conditions, and river levels must be checked before launch. The 150 cfs floor is conservative route scoring; American Whitewater notes the reach has been navigated below 100 cfs but recommends 150 cfs or higher.",
       "difficulty": "hard",
       "difficultyNotes": "The whitewater routeType and advanced risk level reflect a 33- to 35-mile remote desert canyon with Class I-II rapids, mandatory permits, limited bailouts, heat exposure, camping restrictions, and a long Heath Canyon shuttle rather than technical difficulty alone.",
@@ -11122,11 +9111,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/point-of-interest/access/106693",
         "provider": "local"
       },
-      {
-        "label": "USGS 08375300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08375300 monitoring location"] },
       {
         "label": "USGS 08375300 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all",
@@ -11166,16 +9151,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08375300",
-      "provider": "usgs",
-      "siteId": "08375300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 30,
@@ -11186,20 +9162,7 @@ export const texasRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "NPS says Hot Springs Canyon is spring-fed enough to be possible in a canoe or small kayak down to 30 cfs, but Big Bend heat, storms, flash rises, River Road condition, and low-water dragging still make same-day checks mandatory.",
       "difficulty": "moderate",
       "difficultyNotes": "The route is technically gentle at most levels, but stays moderate because access requires high-clearance River Road logistics, a river permit, heat and storm judgment, border/private-land discipline, and low-flow shallow-water handling.",
@@ -11259,11 +9222,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.nps.gov/rigr/planyourvisit/riverregs.htm",
         "provider": "local"
       },
-      {
-        "label": "USGS 08375300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08375300 monitoring location"] },
       {
         "label": "USGS 08375300 legacy current values",
         "url": "https://nwis.waterdata.usgs.gov/tx/nwis/uv?cb_00060=on&cb_00065=on&format=rdb&site_no=08375300&period=P1D&legacy=1",
@@ -11305,43 +9264,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 50,
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA describes the North Prong above Medina as a rain-dependent whitewater and fly-fishing stream, while the broader Medina can be too low in drought or flood after sustained rainfall. Use same-day gauge trend, rainfall, and visible water before committing.",
       "difficulty": "hard",
       "difficultyNotes": "The route is short enough for a half day, but the Class I-III posture, North Prong drop hazards, low-water crossings, public-road-access limitations, private banks, wood, and fast Hill Country rises make this an advanced whitewater-hidden entry rather than a casual Explore route.",
@@ -11386,11 +9319,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA 3rd Crossing map link",
         "url": "https://goo.gl/maps/BbWtmumhsmS1VB2x5",
@@ -11401,16 +9330,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/fU2Nkd5gk9XZGo9X7",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 0817887350 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 0817887350 Water Services current values"] }
     ]
   },
   {
@@ -11445,43 +9366,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 50,
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA describes the North Prong above Medina as a rain-dependent whitewater and fly-fishing stream, while the broader Medina can be too low in drought or flood after sustained rainfall. Use same-day gauge trend, rainfall, and visible water before committing.",
       "difficulty": "hard",
       "difficultyNotes": "The route is short enough for a half day, but the Class I-III posture, low-water crossings, public-road-access limitations, private banks, wood, and fast Hill Country rises make this an advanced whitewater-hidden entry rather than a casual Explore route.",
@@ -11526,11 +9421,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Freeman Crossing map link",
         "url": "https://goo.gl/maps/fU2Nkd5gk9XZGo9X7",
@@ -11541,16 +9432,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/p3BBMx6Ue4M9Bc7U7",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 0817887350 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 0817887350 Water Services current values"] }
     ]
   },
   {
@@ -11584,43 +9467,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 30,
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA frames the Medina as runnable when water is present but cautions that drought can make levels too low and floods can make the river hazardous. Use the Patterson Road gauge for this upper Medina segment and recheck storms, wood, and access before leaving a shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "The selected reach is Class I-II water in normal conditions, but it stays moderate because the route relies on public road-crossing access, mostly private banks, low-water dragging risk, wood, and fast Hill Country rises.",
@@ -11665,11 +9522,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Moffett Park map link",
         "url": "https://goo.gl/maps/p3BBMx6Ue4M9Bc7U7",
@@ -11680,16 +9533,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/wsx8FdYN8Tyeo9Vw6",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 0817887350 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 0817887350 Water Services current values"] }
     ]
   },
   {
@@ -11723,16 +9568,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-08178880",
@@ -11751,27 +9587,10 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA frames the Medina as runnable when water is present but cautions that drought can make levels too low and floods can make the river hazardous. Use the Patterson Road gauge plus the downstream Bandera gauge to sanity-check this between-gages reach before leaving a shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "The selected reach is Class I-II water in normal conditions, but it stays moderate because the route relies on public road-crossing access, mostly private banks, low-water dragging risk, wood, and fast Hill Country rises.",
@@ -11816,11 +9635,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Bandina Camp Road map link",
         "url": "https://goo.gl/maps/wsx8FdYN8Tyeo9Vw6",
@@ -11831,16 +9646,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/DmfPYhf1dufnwZ7R6",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350,08178880&parameterCd=00060,00065&siteStatus=all",
@@ -11879,16 +9686,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-08178880",
@@ -11907,27 +9705,10 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA frames the Medina as runnable when water is present but cautions that drought can make levels too low and floods can make the river hazardous. Use the Patterson Road gauge plus the downstream Bandera gauge to sanity-check this between-gages reach before leaving a shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "The selected reach is Class I-II water in normal conditions, but it stays moderate because the route relies on public road-crossing access, mostly private banks, low-water dragging risk, wood, and fast Hill Country rises.",
@@ -11972,11 +9753,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Peaceful Valley Road map link",
         "url": "https://goo.gl/maps/DmfPYhf1dufnwZ7R6",
@@ -11987,16 +9764,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/jMhjipXcZYmEC6qN7",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350,08178880&parameterCd=00060,00065&siteStatus=all",
@@ -12038,43 +9807,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08178880",
-      "provider": "usgs",
-      "siteId": "08178880",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Bandera, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08178880/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 30,
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA frames the lower Medina as runnable when water is present but cautions that drought can make levels too low and floods can make the river hazardous. Use the direct Bandera gauge and city water-quality information before committing to the Bandera City Park finish.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the Bandera reach Class I-II, but it stays moderate because the route includes low-water crossings, low bridges, mostly private banks, shallow dragging risk, wood, fast Hill Country rises, and a mandatory city-park take-out before the dam corridor.",
@@ -12139,16 +9882,8 @@ export const texasRoutes: River[] = [
         "url": "https://www.banderatx.gov/park",
         "provider": "local"
       },
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["TRPA Medina River"] },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina at Bandera current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08178880&parameterCd=00060,00065&siteStatus=all",
@@ -12189,43 +9924,17 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08178880",
-      "provider": "usgs",
-      "siteId": "08178880",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Bandera, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08178880/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 30,
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "TRPA frames the lower Medina as runnable when water is present but cautions that drought can make levels too low and floods can make the river hazardous. Use the direct Bandera gauge and city water-quality information before committing to the long downstream run to English Crossing.",
       "difficulty": "moderate",
       "difficultyNotes": "TRPA classifies the Medina as Class I-III overall; this downstream run stays moderate because it is 12.5 miles, starts below a do-not-run dam, has mostly private banks, can be shallow at current near-floor flows, and remains exposed to wood, fences, blind bends, and fast Hill Country rises.",
@@ -12270,11 +9979,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Bandera City Park Dam map link",
         "url": "https://goo.gl/maps/uF6gbjbcAdXYVKVf8",
@@ -12290,11 +9995,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.banderatx.gov/park",
         "provider": "local"
       },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina at Bandera current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08178880&parameterCd=00060,00065&siteStatus=all",
@@ -12439,20 +10140,7 @@ export const texasRoutes: River[] = [
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "windSensitivity": 0.35,
-      "seasonMonths": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
+      "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The reach is most practical when the direct gauge is above the conservative floor and weather, park access, and river conditions are stable. Low water can expose rocks and slow travel; storms can rapidly raise flow and debris.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is generally Class I-II, but the 14.9-mile commitment, steep banks, limited public exits, light rapids, private camps, and weather sensitivity make this more than a casual short float.",

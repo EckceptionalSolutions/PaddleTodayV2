@@ -1,6 +1,99 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-06892350/proxy/discharge_cfs": {
+    "id": "usgs-06892350",
+    "provider": "usgs",
+    "siteId": "06892350",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Kansas River at De Soto, KS",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
+  },
+  "usgs-06887500/proxy/discharge_cfs": {
+    "id": "usgs-06887500",
+    "provider": "usgs",
+    "siteId": "06887500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Kansas River at Wamego, KS",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
+  },
+} as const;
+
+const routeSources = {
+  "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts": {
+    "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
+    "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
+    "provider": "local"
+  },
+  "Friends of the Kaw Kansas River access map": {
+    "label": "Friends of the Kaw Kansas River access map",
+    "url": "https://kansasriver.org/river-access-map/",
+    "provider": "local"
+  },
+  "Friends of the Kaw Paddle FAQ": {
+    "label": "Friends of the Kaw Paddle FAQ",
+    "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
+    "provider": "local"
+  },
+  "Friends of the Kaw river and sandbar safety": {
+    "label": "Friends of the Kaw river and sandbar safety",
+    "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
+    "provider": "local"
+  },
+  "USACE Kansas River recreation appendix": {
+    "label": "USACE Kansas River recreation appendix",
+    "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
+    "provider": "local"
+  },
+  "USGS 06892350 Kansas River at De Soto": {
+    "label": "USGS 06892350 Kansas River at De Soto",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/",
+    "provider": "usgs"
+  },
+  "Friends of the Kaw Eudora access": {
+    "label": "Friends of the Kaw Eudora access",
+    "url": "https://kansasriver.org/river-access-map/river-mile-42-eudora-access-ramp/",
+    "provider": "local"
+  },
+  "Friends of the Kaw Junction City access": {
+    "label": "Friends of the Kaw Junction City access",
+    "url": "https://kansasriver.org/river-access-map/river-mile-173-junction-city-access-ramp/",
+    "provider": "local"
+  },
+  "Friends of the Kaw Ogden access": {
+    "label": "Friends of the Kaw Ogden access",
+    "url": "https://kansasriver.org/river-access-map/river-mile-163-5-ogden-access-ramp/",
+    "provider": "local"
+  },
+  "Friends of the Kaw Manhattan K-177 / Fairmont access": {
+    "label": "Friends of the Kaw Manhattan K-177 / Fairmont access",
+    "url": "https://kansasriver.org/river-access-map/river-mile-149-manhattan-access-ramp/",
+    "provider": "local"
+  },
+  "Friends of the Kaw camping on the Kaw": {
+    "label": "Friends of the Kaw camping on the Kaw",
+    "url": "https://kansasriver.org/paddle-and-fish/camping/",
+    "provider": "local"
+  },
+  "USGS 06887500 Kansas River at Wamego": {
+    "label": "USGS 06887500 Kansas River at Wamego",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/",
+    "provider": "usgs"
+  },
+  "Friends of the Kaw St. George / Boggs Landing access": {
+    "label": "Friends of the Kaw St. George / Boggs Landing access",
+    "url": "https://kansasriver.org/river-access-map/river-mile-137-st-george-access-ramp/",
+    "provider": "local"
+  },
+} as const;
+
 export const kansasRoutes: River[] = [
   {
     "id": "kansas-river-lecompton-lawrence-riverfront",
@@ -18,16 +111,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the downstream Kansas River at De Soto gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and slow channel finding, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 39.05057,
     "longitude": -95.38764,
-    "gaugeSource": {
-      "id": "usgs-06892350",
-      "provider": "usgs",
-      "siteId": "06892350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at De Soto, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06892350/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -49,25 +133,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.8,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. Low summer water can make the channel slow and braided, while high water removes sandbar rests and increases the consequence of missing the Lawrence Riverfront Park take-out above Bowersock Dam.",
       "difficulty": "moderate",
       "difficultyNotes": "The river miles are straightforward for prepared paddlers, but the route is not a casual drift: the gauge is a downstream proxy, winds can be strong, sandbars shift, banks are private, and paddlers must take out at Lawrence Riverfront Park before Bowersock Dam.",
@@ -130,11 +200,7 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
       {
         "label": "Friends of the Kaw Lecompton / Rising Sun access",
         "url": "https://kansasriver.org/river-access-map/river-mile-64-perry-lecompton-rising-sun/",
@@ -145,26 +211,10 @@ export const kansasRoutes: River[] = [
         "url": "https://kansasriver.org/river-access-map/river-mile-54-lawrence-riverfront-park-access-ramp/",
         "provider": "local"
       },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw river and sandbar safety",
-        "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06892350 Kansas River at De Soto",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw river and sandbar safety"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06892350 Kansas River at De Soto"] },
       {
         "label": "USGS 06891000 Kansas River at Lecompton legacy current page",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=06891000",
@@ -188,16 +238,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the Kansas River at De Soto gauge as a downstream Kaw check. The best broad window is about 1,500 to 5,000 cfs; below 1,000 cfs the channel can get narrow and sandbar picking increases, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 38.972,
     "longitude": -95.21639,
-    "gaugeSource": {
-      "id": "usgs-06892350",
-      "provider": "usgs",
-      "siteId": "06892350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at De Soto, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06892350/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -218,25 +259,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.75,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season, but the Kaw is a sand-bottom prairie river whose channel, bars, and ramp toes shift after high water. Check De Soto flow, Clinton Reservoir / Wakarusa releases, wind, storms, and ramp conditions before using the Eudora take-out.",
       "difficulty": "moderate",
       "difficultyNotes": "The reach avoids the Lawrence dams by starting below Bowersock, but this is still a big, shallow, moving river with shifting sandbars, wind exposure, wood, private banks, and a tricky upstream turn into the Wakarusa at Eudora. Treat it as a guarded moderate day unless flows are low, weather is calm, and the group already knows Kaw navigation.",
@@ -293,41 +320,17 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
       {
         "label": "Friends of the Kaw 8th Street access",
         "url": "https://kansasriver.org/river-access-map/river-mile-51-lawrence-8th-street-access-ramp/",
         "provider": "local"
       },
-      {
-        "label": "Friends of the Kaw Eudora access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-42-eudora-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw river and sandbar safety",
-        "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06892350 Kansas River at De Soto",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Friends of the Kaw Eudora access"] },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw river and sandbar safety"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06892350 Kansas River at De Soto"] }
     ]
   },
   {
@@ -376,25 +379,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.8,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. Check De Soto flow, Clinton Reservoir / Wakarusa releases for the launch paddle, wind, storms, rising water, and same-day ramp conditions before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a moderate Kaw day because the route starts with a short downstream Wakarusa paddle, then follows a big shallow sand-bottom river for about 10.7 miles. Shifting sandbars, wind exposure, private banks, wood, and the De Soto ramp sandbar caveat matter even though both endpoints are public ramps.",
@@ -451,41 +440,17 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Eudora access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-42-eudora-access-ramp/",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Eudora access"] },
       {
         "label": "Friends of the Kaw De Soto access",
         "url": "https://kansasriver.org/river-access-map/river-mile-31-de-soto-access-ramp/",
         "provider": "local"
       },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw river and sandbar safety",
-        "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06892350 Kansas River at De Soto",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw river and sandbar safety"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06892350 Kansas River at De Soto"] }
     ]
   },
   {
@@ -504,16 +469,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the Kansas River at De Soto gauge as the lower-Kaw discharge proxy. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect slow channel picking and awkward landings, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce and the WaterOne carry becomes more consequential.",
     "latitude": 38.94999,
     "longitude": -95.09963,
-    "gaugeSource": {
-      "id": "usgs-06892350",
-      "provider": "usgs",
-      "siteId": "06892350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at De Soto, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06892350/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -535,25 +491,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.9,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season, but this 32.8-mile lower-Kaw combination is a very long commitment. Same-day gauge, weather, wind, portage footing, and ramp checks matter before launching.",
       "difficulty": "hard",
       "difficultyNotes": "The route stays on a documented public-access chain, but about 32.8 river miles plus the WaterOne low-head-dam portage make it an experienced-distance route rather than a casual day float.",
@@ -604,16 +546,8 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Eudora access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-42-eudora-access-ramp/",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Eudora access"] },
       {
         "label": "Friends of the Kaw De Soto access",
         "url": "https://kansasriver.org/river-access-map/river-mile-31-de-soto-access-ramp/",
@@ -639,26 +573,10 @@ export const kansasRoutes: River[] = [
         "url": "https://kansasriver.org/paddle-and-fish/river-access/",
         "provider": "local"
       },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw river and sandbar safety",
-        "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06892350 Kansas River at De Soto",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw river and sandbar safety"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06892350 Kansas River at De Soto"] }
     ]
   },
   {
@@ -677,16 +595,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the downstream Kansas River at Wamego gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and possible shallow confluence channels, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 39.06029,
     "longitude": -96.80341,
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -706,25 +615,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.75,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. This uppermost Kaw reach starts on the Republican River just above the Smoky Hill confluence, so same-day Milford and upstream-release context, Wamego flow, wind, storms, and ramp checks matter.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is within Friends of the Kaw novice-distance guidance, but this is still a big-river route with a confluence current line, shifting sandbars, private banks, wind exposure, possible wood, and a proxy gauge. Treat it as a guarded upper-Kaw day, not a casual park float.",
@@ -781,36 +676,12 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Junction City access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-173-junction-city-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Ogden access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-163-5-ogden-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw river and sandbar safety",
-        "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Junction City access"] },
+      { ...routeSources["Friends of the Kaw Ogden access"] },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw river and sandbar safety"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
       {
         "label": "USGS Kansas River at Wamego",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/",
@@ -847,41 +718,18 @@ export const kansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.85,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. This route is naturally long enough to work better as an experienced endurance day or a conservative overnight when sandbars are exposed and weather is stable.",
       "difficulty": "hard",
       "difficultyNotes": "The combined distance is roughly 23 miles before wind, current, or low-water channel picking slow the day further. Treat it as a committed big-river route rather than a casual float.",
@@ -932,46 +780,14 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Junction City access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-173-junction-city-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Ogden access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-163-5-ogden-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Manhattan K-177 / Fairmont access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-149-manhattan-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw camping on the Kaw",
-        "url": "https://kansasriver.org/paddle-and-fish/camping/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06887500 Kansas River at Wamego",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Junction City access"] },
+      { ...routeSources["Friends of the Kaw Ogden access"] },
+      { ...routeSources["Friends of the Kaw Manhattan K-177 / Fairmont access"] },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw camping on the Kaw"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06887500 Kansas River at Wamego"] }
     ]
   },
   {
@@ -1003,41 +819,18 @@ export const kansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.9,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. This route is naturally overnight-capable, and high water can remove the sandbar rest and camping options that make the distance manageable.",
       "difficulty": "hard",
       "difficultyNotes": "The combined distance is about 35 miles before wind, current, or low-water channel picking slow the trip further. Treat it as a committed big-river route rather than a casual float.",
@@ -1088,51 +881,15 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Junction City access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-173-junction-city-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Ogden access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-163-5-ogden-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Manhattan K-177 / Fairmont access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-149-manhattan-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw St. George / Boggs Landing access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-137-st-george-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw camping on the Kaw",
-        "url": "https://kansasriver.org/paddle-and-fish/camping/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06887500 Kansas River at Wamego",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Junction City access"] },
+      { ...routeSources["Friends of the Kaw Ogden access"] },
+      { ...routeSources["Friends of the Kaw Manhattan K-177 / Fairmont access"] },
+      { ...routeSources["Friends of the Kaw St. George / Boggs Landing access"] },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw camping on the Kaw"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06887500 Kansas River at Wamego"] }
     ]
   },
   {
@@ -1151,16 +908,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the downstream Kansas River at Wamego gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and possible slow channel finding, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 39.10503,
     "longitude": -96.69633,
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1180,25 +928,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.75,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. This reach is upstream of the Big Blue confluence but still needs Wamego flow, nearby reservoir-release context, wind, storms, and ramp-condition checks before committing to a 14-mile day.",
       "difficulty": "moderate",
       "difficultyNotes": "Friends of the Kaw describes Ogden to Manhattan as a beautiful, relatively untouched section, but the 14-mile spacing is beyond its novice day-distance guidance. Treat it as a longer big-river day with shifting sandbars, wind exposure, possible wood, private banks, and limited normal exits.",
@@ -1255,36 +989,12 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Ogden access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-163-5-ogden-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Manhattan K-177 / Fairmont access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-149-manhattan-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw river and sandbar safety",
-        "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Ogden access"] },
+      { ...routeSources["Friends of the Kaw Manhattan K-177 / Fairmont access"] },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw river and sandbar safety"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
       {
         "label": "USGS Kansas River at Wamego",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/",
@@ -1321,41 +1031,18 @@ export const kansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.85,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. This 26-mile continuation is more naturally an experienced endurance day or a conservative overnight when sandbars are exposed and weather is stable.",
       "difficulty": "hard",
       "difficultyNotes": "The combined distance is about 26 miles, long enough that wind, low-water channel changes, and fatigue become core trip-planning concerns even without a dam in the route.",
@@ -1406,46 +1093,14 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Ogden access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-163-5-ogden-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Manhattan K-177 / Fairmont access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-149-manhattan-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw St. George / Boggs Landing access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-137-st-george-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw camping on the Kaw",
-        "url": "https://kansasriver.org/paddle-and-fish/camping/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06887500 Kansas River at Wamego",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Ogden access"] },
+      { ...routeSources["Friends of the Kaw Manhattan K-177 / Fairmont access"] },
+      { ...routeSources["Friends of the Kaw St. George / Boggs Landing access"] },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw camping on the Kaw"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06887500 Kansas River at Wamego"] }
     ]
   },
   {
@@ -1493,25 +1148,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.9,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. This route is naturally overnight-capable, and high water can remove the sandbar rest and camping options that make the distance manageable.",
       "difficulty": "hard",
       "difficultyNotes": "The combined distance is about 34.5 miles before wind, current, or low-water channel picking slow the trip further. Treat it as a committed big-river route rather than a casual float.",
@@ -1562,51 +1203,19 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Ogden access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-163-5-ogden-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw Manhattan K-177 / Fairmont access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-149-manhattan-access-ramp/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw St. George / Boggs Landing access",
-        "url": "https://kansasriver.org/river-access-map/river-mile-137-st-george-access-ramp/",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
+      { ...routeSources["Friends of the Kaw Ogden access"] },
+      { ...routeSources["Friends of the Kaw Manhattan K-177 / Fairmont access"] },
+      { ...routeSources["Friends of the Kaw St. George / Boggs Landing access"] },
       {
         "label": "Friends of the Kaw Wamego access",
         "url": "https://kansasriver.org/river-access-map/river-mile-128-wamego-access-ramp/",
         "provider": "local"
       },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw camping on the Kaw",
-        "url": "https://kansasriver.org/paddle-and-fish/camping/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06887500 Kansas River at Wamego",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw camping on the Kaw"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
+      { ...routeSources["USGS 06887500 Kansas River at Wamego"] }
     ]
   },
   {
@@ -1656,25 +1265,11 @@ export const kansasRoutes: River[] = [
       "idealMax": 5000,
       "tooLow": 1000,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.8,
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. This reach starts just downstream of the Topeka Water Plant low-head dam, passes old railroad bridge debris, and ends just upstream of the Tecumseh low-head-dam reach, so same-day gauge, weather, wind, sandbar, ramp, and hazard checks matter.",
       "difficulty": "moderate",
       "difficultyNotes": "Friends of the Kaw says this trip is not recommended for novice paddlers because of in-river hazards. The route has a direct gauge and public ramps, but paddlers must avoid the Topeka dam by launching below it, pass the old bridge remains on the correct side, watch active sand dredging near Seward, and stop before the Tecumseh low-head dam downstream.",
@@ -1737,11 +1332,7 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Friends of the Kaw Kansas River access map",
-        "url": "https://kansasriver.org/river-access-map/",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Kansas River access map"] },
       {
         "label": "Friends of the Kaw Topeka Water Plant access",
         "url": "https://kansasriver.org/river-access-map/river-mile-87-topeka-coffer-dam/",
@@ -1757,21 +1348,9 @@ export const kansasRoutes: River[] = [
         "url": "https://kansasriver.org/paddle-and-fish/river-access/",
         "provider": "local"
       },
-      {
-        "label": "Friends of the Kaw Paddle FAQ",
-        "url": "https://kansasriver.org/paddle-and-fish/paddle-faq/",
-        "provider": "local"
-      },
-      {
-        "label": "Friends of the Kaw river and sandbar safety",
-        "url": "https://kansasriver.org/wp-content/uploads/2026/01/FOK-River-and-Sandbar-Safety-2025.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Kansas River recreation appendix",
-        "url": "https://www.nwk.usace.army.mil/Portals/29/docs/KRRFSS_Draft%20Appendix%20F_Recreation_2023-11-06.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Friends of the Kaw Paddle FAQ"] },
+      { ...routeSources["Friends of the Kaw river and sandbar safety"] },
+      { ...routeSources["USACE Kansas River recreation appendix"] },
       {
         "label": "USGS 06888990 Kansas River above Topeka Weir",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06888990/",

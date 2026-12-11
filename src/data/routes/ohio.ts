@@ -1,6 +1,64 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-04199500/direct/gage_height_ft": {
+    "id": "usgs-04199500",
+    "provider": "usgs",
+    "siteId": "04199500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Vermilion River near Vermilion, OH",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04199500/"
+  },
+  "usgs-03109500/direct/discharge_cfs": {
+    "id": "usgs-03109500",
+    "provider": "usgs",
+    "siteId": "03109500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Little Beaver Creek near East Liverpool, OH",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
+  },
+} as const;
+
+const routeSources = {
+  "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance": {
+    "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
+    "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
+    "provider": "local"
+  },
+  "Ohio River Water Trail map with Little Beaver Creek guide": {
+    "label": "Ohio River Water Trail map with Little Beaver Creek guide",
+    "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
+    "provider": "local"
+  },
+  "USGS 03109500 monitoring location": {
+    "label": "USGS 03109500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
+    "provider": "usgs"
+  },
+  "USGS 03109500 Water Services current values": {
+    "label": "USGS 03109500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Ohio DNR Beaver Creek State Park": {
+    "label": "Ohio DNR Beaver Creek State Park",
+    "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
+    "provider": "local"
+  },
+  "Wikimedia Commons Little Beaver corridor image": {
+    "label": "Wikimedia Commons Little Beaver corridor image",
+    "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
+    "provider": "local"
+  },
+} as const;
+
 export const ohioRoutes: River[] = [
   {
     "id": "vermilion-river-schoepfle-mill-hollow",
@@ -13,16 +71,7 @@ export const ohioRoutes: River[] = [
     "statusText": "Use the Vermilion near Vermilion stage gauge. Treat about 3.5 to 4.25 ft as the best novice-friendly window, 2.55 ft as the bare runnable floor, and 6 ft as high runnable rather than a broad recreational recommendation.",
     "latitude": 41.326667,
     "longitude": -82.357333,
-    "gaugeSource": {
-      "id": "usgs-04199500",
-      "provider": "usgs",
-      "siteId": "04199500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Vermilion River near Vermilion, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04199500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04199500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -157,16 +206,7 @@ export const ohioRoutes: River[] = [
     "statusText": "Use the Vermilion near Vermilion stage gauge. Treat about 3.0 to 4.25 ft as the best easy-run window, 2.6 ft as the bare runnable floor, and 6 ft as high runnable rather than a broad flatwater recommendation.",
     "latitude": 41.38278,
     "longitude": -82.315,
-    "gaugeSource": {
-      "id": "usgs-04199500",
-      "provider": "usgs",
-      "siteId": "04199500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Vermilion River near Vermilion, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04199500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04199500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -462,17 +502,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the normal local training window when the Hamilton gauge is in range. Avoid recent high-water debris, fast rises, and any uncertainty about strainers at Denny's Run or the Dravo take-out maze.",
       "difficulty": "hard",
       "difficultyNotes": "AW rates the reach Class I-II, but route reports and feature notes make it unsuitable for casual recreational kayakers: expect wave trains, eddyline practice, shallow ledges, rescues/strainer history at Denny's Run, and wood at the take-out.",
@@ -594,35 +624,14 @@ export const ohioRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03109500",
-      "provider": "usgs",
-      "siteId": "03109500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Beaver Creek near East Liverpool, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03109500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Warm-season trips are most practical, but same-day rain matters more than the calendar because Little Beaver is flashy and can move wood quickly after storms.",
       "difficulty": "moderate",
       "difficultyNotes": "The guide calls the upper section Class I-II and suitable for beginner/intermediate paddlers, but it still includes real rapids, current-reading decisions, and changing wood.",
@@ -667,36 +676,16 @@ export const ohioRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Ohio River Water Trail map with Little Beaver Creek guide",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03109500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03109500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Ohio DNR Beaver Creek State Park",
-        "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
-        "provider": "local"
-      },
+      { ...routeSources["Ohio River Water Trail map with Little Beaver Creek guide"] },
+      { ...routeSources["USGS 03109500 monitoring location"] },
+      { ...routeSources["USGS 03109500 Water Services current values"] },
+      { ...routeSources["Ohio DNR Beaver Creek State Park"] },
       {
         "label": "Ohio DNR Beaver Creek State Park Campground",
         "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park-campground",
         "provider": "local"
       },
-      {
-        "label": "Wikimedia Commons Little Beaver corridor image",
-        "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
-        "provider": "local"
-      }
+      { ...routeSources["Wikimedia Commons Little Beaver corridor image"] }
     ]
   },
   {
@@ -727,35 +716,14 @@ export const ohioRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03109500",
-      "provider": "usgs",
-      "siteId": "03109500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Beaver Creek near East Liverpool, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03109500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Warm-weather runs are most practical, but the main decision is same-day flow and weather. Little Beaver is flashy, and the lower section gets less forgiving after rain.",
       "difficulty": "hard",
       "difficultyNotes": "The official guide explicitly upgrades the lower section to intermediate/advanced because Eagle Rapid becomes a stronger Class II to near-Class III feature at higher levels.",
@@ -800,31 +768,11 @@ export const ohioRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Ohio River Water Trail map with Little Beaver Creek guide",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03109500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03109500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Ohio DNR Beaver Creek State Park",
-        "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "Wikimedia Commons Little Beaver corridor image",
-        "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
-        "provider": "local"
-      }
+      { ...routeSources["Ohio River Water Trail map with Little Beaver Creek guide"] },
+      { ...routeSources["USGS 03109500 monitoring location"] },
+      { ...routeSources["USGS 03109500 Water Services current values"] },
+      { ...routeSources["Ohio DNR Beaver Creek State Park"] },
+      { ...routeSources["Wikimedia Commons Little Beaver corridor image"] }
     ]
   },
   {
@@ -855,35 +803,14 @@ export const ohioRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03109500",
-      "provider": "usgs",
-      "siteId": "03109500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Beaver Creek near East Liverpool, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03109500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This is a committed warm-season whitewater day when same-day rain, wood, and the long shuttle matter more than any generic seasonal assumption.",
       "difficulty": "hard",
       "difficultyNotes": "The full route combines the upper Class I-II training section with the lower intermediate/advanced run and is too consequential to treat as a casual scenic float.",
@@ -928,36 +855,16 @@ export const ohioRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Ohio River Water Trail map with Little Beaver Creek guide",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03109500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03109500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Ohio DNR Beaver Creek State Park",
-        "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
-        "provider": "local"
-      },
+      { ...routeSources["Ohio River Water Trail map with Little Beaver Creek guide"] },
+      { ...routeSources["USGS 03109500 monitoring location"] },
+      { ...routeSources["USGS 03109500 Water Services current values"] },
+      { ...routeSources["Ohio DNR Beaver Creek State Park"] },
       {
         "label": "Ohio DNR Beaver Creek State Park Campground",
         "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park-campground",
         "provider": "local"
       },
-      {
-        "label": "Wikimedia Commons Little Beaver corridor image",
-        "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
-        "provider": "local"
-      }
+      { ...routeSources["Wikimedia Commons Little Beaver corridor image"] }
     ]
   },
   {
@@ -1006,15 +913,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "April through October is the normal recreational window. Spring and post-rain water can be pushy or muddy, while late-summer flows may get shallow enough for dragging; check the live gauge and recent rain before committing.",
       "difficulty": "easy",
       "difficultyNotes": "Short Class I scenic-river day with riffles and current but no shipped whitewater/play framing. It still needs basic moving-water judgment around wood, bridges, shallow bars, and fast post-storm water.",
@@ -1139,17 +1038,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring and rain-refreshed periods are best for the AW play levels. Summer recreational floating may still occur below the app target, but this route score is calibrated to the Kelley-to-Milford Class I-II feature guidance rather than livery-style low-water floating.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the reach Class I-II overall. PaddleToday's separate advanced risk label reflects Boathouse Rapid and old low-head-dam remnants, small holes and ledges, and pushier water above the preferred range.",
@@ -1283,17 +1172,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring and rain-refreshed shoulder-season windows are the safest bet. Low summer water can get thin, while post-rain spikes quickly make the current pushier and can carry more wood.",
       "difficulty": "moderate",
       "difficultyNotes": "AW rates the route Class I-II with islands, rapids, and strainers. This is approachable for paddlers with current-reading basics, but it is not a lazy stillwater lap.",
@@ -1405,17 +1284,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall can work when Old Portage is in range. Treat recent rain, snowmelt, and fast rises as reasons to scout rather than trusting the gauge alone.",
       "difficulty": "moderate",
       "difficultyNotes": "AW rates the reach Class I and describes only a few rapids between flatwater stretches, but strainers, long-boat handling, training attainments, poor water quality, and changing post-storm wood keep this from being a simple beginner float.",
@@ -1547,17 +1416,7 @@ export const ohioRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "This is a short, flexible shoulder-season and summer route when the Jaite gauge is in range, but recent rain, snowmelt, or cold weather should push you toward more scouting and more conservative group choices.",
       "difficulty": "moderate",
       "difficultyNotes": "AW rates the run Class I-II and calls it a good novice/open-canoe section, but the first half-mile still has enough current, wave trains, and wood potential to require basic moving-water skills.",

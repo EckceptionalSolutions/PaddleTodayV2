@@ -1,6 +1,239 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-01447800/direct/discharge_cfs": {
+    "id": "usgs-01447800",
+    "provider": "usgs",
+    "siteId": "01447800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
+  },
+  "usgs-01531500/direct/gage_height_ft": {
+    "id": "usgs-01531500",
+    "provider": "usgs",
+    "siteId": "01531500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Susquehanna River at Towanda, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
+  },
+  "usgs-01538700/direct/gage_height_ft": {
+    "id": "usgs-01538700",
+    "provider": "usgs",
+    "siteId": "01538700",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Susquehanna River at Bloomsburg, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
+  },
+  "usgs-01540500/direct/gage_height_ft": {
+    "id": "usgs-01540500",
+    "provider": "usgs",
+    "siteId": "01540500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Susquehanna River at Danville, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
+  },
+  "usgs-01540500/proxy/gage_height_ft": {
+    "id": "usgs-01540500",
+    "provider": "usgs",
+    "siteId": "01540500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Susquehanna River at Danville, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
+  },
+  "usgs-01567000/direct/gage_height_ft": {
+    "id": "usgs-01567000",
+    "provider": "usgs",
+    "siteId": "01567000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Juniata River at Newport, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01567000/"
+  },
+  "usgs-01570000/direct/gage_height_ft": {
+    "id": "usgs-01570000",
+    "provider": "usgs",
+    "siteId": "01570000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Conodoguinet Creek near Hogestown, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
+  },
+  "usgs-01571500/proxy/gage_height_ft": {
+    "id": "usgs-01571500",
+    "provider": "usgs",
+    "siteId": "01571500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Yellow Breeches Creek near Camp Hill, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
+  },
+} as const;
+
+const routeSources = {
+  "PFBC registration vs launch permit": {
+    "label": "PFBC registration vs launch permit",
+    "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
+    "provider": "local"
+  },
+  "PA DCNR Lehigh Gorge State Park flow rates": {
+    "label": "PA DCNR Lehigh Gorge State Park flow rates",
+    "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
+    "provider": "local"
+  },
+  "PA DCNR Lehigh Gorge whitewater boating": {
+    "label": "PA DCNR Lehigh Gorge whitewater boating",
+    "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
+    "provider": "local"
+  },
+  "PA DCNR Lehigh Gorge State Park access directions": {
+    "label": "PA DCNR Lehigh Gorge State Park access directions",
+    "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
+    "provider": "local"
+  },
+  "USGS 01447800 monitoring location": {
+    "label": "USGS 01447800 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
+    "provider": "usgs"
+  },
+  "USACE Lehigh Basin data summary": {
+    "label": "USACE Lehigh Basin data summary",
+    "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
+    "provider": "local"
+  },
+  "PFBC North Branch Susquehanna Section 1 Towanda stage guidance": {
+    "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
+    "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
+    "provider": "local"
+  },
+  "PFBC North Branch Susquehanna Section 1": {
+    "label": "PFBC North Branch Susquehanna Section 1",
+    "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
+    "provider": "local"
+  },
+  "USGS 01531500 monitoring location": {
+    "label": "USGS 01531500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
+    "provider": "usgs"
+  },
+  "PFBC launch permit vs boat registration": {
+    "label": "PFBC launch permit vs boat registration",
+    "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
+    "provider": "local"
+  },
+  "2021 North Branch Susquehanna guide": {
+    "label": "2021 North Branch Susquehanna guide",
+    "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
+    "provider": "local"
+  },
+  "USGS 01538700 monitoring location": {
+    "label": "USGS 01538700 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
+    "provider": "usgs"
+  },
+  "PFBC North Branch Susquehanna Section 4": {
+    "label": "PFBC North Branch Susquehanna Section 4",
+    "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
+    "provider": "local"
+  },
+  "USGS 01540500 monitoring location": {
+    "label": "USGS 01540500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
+    "provider": "usgs"
+  },
+  "2021 North Branch Susquehanna guide Danville stage guidance": {
+    "label": "2021 North Branch Susquehanna guide Danville stage guidance",
+    "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
+    "provider": "local"
+  },
+  "North Branch Susquehanna River Water Trail": {
+    "label": "North Branch Susquehanna River Water Trail",
+    "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
+    "provider": "local"
+  },
+  "PFBC lower Juniata guide": {
+    "label": "PFBC lower Juniata guide",
+    "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
+    "provider": "local"
+  },
+  "USGS 01567000 monitoring location": {
+    "label": "USGS 01567000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
+    "provider": "usgs"
+  },
+  "Cumberland County Water Trails Hogestown gauge guidance": {
+    "label": "Cumberland County Water Trails Hogestown gauge guidance",
+    "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
+    "provider": "local"
+  },
+  "Cumberland County Water Trails": {
+    "label": "Cumberland County Water Trails",
+    "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
+    "provider": "local"
+  },
+  "Conodoguinet Creek access table update": {
+    "label": "Conodoguinet Creek access table update",
+    "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
+    "provider": "local"
+  },
+  "USGS 01570000 monitoring location": {
+    "label": "USGS 01570000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
+    "provider": "usgs"
+  },
+  "USGS 01570000 Water Services current values": {
+    "label": "USGS 01570000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Cumberland County Yellow Breeches Camp Hill gauge guidance": {
+    "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
+    "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
+    "provider": "local"
+  },
+  "Yellow Breeches story map": {
+    "label": "Yellow Breeches story map",
+    "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
+    "provider": "local"
+  },
+  "PFBC Water Trail Guides and Maps": {
+    "label": "PFBC Water Trail Guides and Maps",
+    "url": "https://pfbc.pa.gov/WaterTrail.htm",
+    "provider": "local"
+  },
+  "USGS 01571500 monitoring location": {
+    "label": "USGS 01571500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
+    "provider": "usgs"
+  },
+  "USGS 01571500 Water Services current values": {
+    "label": "USGS 01571500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "French Creek Conservancy Paddling Guide water-level guidance": {
+    "label": "French Creek Conservancy Paddling Guide water-level guidance",
+    "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
+    "provider": "local"
+  },
+} as const;
+
 export const pennsylvaniaRoutes: River[] = [
   {
     "id": "two-lick-creek-waterworks-saylor-park",
@@ -341,15 +574,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "DCNR manages launch tickets between the second weekend in April and Columbus Day, and dam releases make this a dependable warm-season whitewater run. Cold water, high water, storms, and release changes can still make the gorge more consequential.",
       "difficulty": "hard",
       "difficultyNotes": "DCNR describes the Lower Yough as a Class III-IV route for experienced whitewater boaters, and American Whitewater lists the reach as Class III with higher-stage Class III-IV consequences. This is not a casual recreational float.",
@@ -419,11 +644,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03081500/",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -443,16 +664,7 @@ export const pennsylvaniaRoutes: River[] = [
     "latitude": 41.05527,
     "longitude": -75.771581,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-01447800",
-      "provider": "usgs",
-      "siteId": "01447800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01447800/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -473,22 +685,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 250,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "PA DCNR Lehigh Gorge State Park flow rates",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PA DCNR Lehigh Gorge State Park flow rates"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "USACE Francis E. Walter Dam releases for fishing and recreational whitewater occur spring through fall, and DCNR says release days can change parking and traffic patterns at White Haven, Rockport, and Glen Onoko. Tributary rain, cold spring and fall water, and release timing still require same-day judgment.",
       "difficulty": "hard",
       "difficultyNotes": "DCNR describes this Lehigh Gorge section as Class II-III whitewater through a steep-walled gorge. Inexperienced boaters should use qualified guides, and all private groups need whitewater craft, PFDs, helmets for canoe/kayak paddlers, and conservative release-day planning.",
@@ -533,31 +733,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PA DCNR Lehigh Gorge whitewater boating",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
-      {
-        "label": "PA DCNR Lehigh Gorge State Park access directions",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01447800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USACE Lehigh Basin data summary",
-        "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PA DCNR Lehigh Gorge whitewater boating"] },
+      { ...routeSources["PA DCNR Lehigh Gorge State Park access directions"] },
+      { ...routeSources["USGS 01447800 monitoring location"] },
+      { ...routeSources["USACE Lehigh Basin data summary"] },
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -577,16 +757,7 @@ export const pennsylvaniaRoutes: River[] = [
     "latitude": 40.966616,
     "longitude": -75.755074,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-01447800",
-      "provider": "usgs",
-      "siteId": "01447800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01447800/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -607,22 +778,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 250,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "PA DCNR Lehigh Gorge State Park flow rates",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PA DCNR Lehigh Gorge State Park flow rates"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "USACE Francis E. Walter Dam releases for fishing and recreational whitewater occur spring through fall, and DCNR says release days can change parking and traffic patterns at White Haven, Rockport, and Glen Onoko. Tributary rain, cold spring and fall water, and release timing still require same-day judgment.",
       "difficulty": "hard",
       "difficultyNotes": "DCNR describes this Lehigh Gorge section as Class II-III whitewater through a steep-walled gorge. Inexperienced boaters should use qualified guides, and all private groups need whitewater craft, PFDs, helmets for canoe/kayak paddlers, and conservative release-day planning.",
@@ -661,31 +820,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PA DCNR Lehigh Gorge whitewater boating",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
-      {
-        "label": "PA DCNR Lehigh Gorge State Park access directions",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01447800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USACE Lehigh Basin data summary",
-        "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PA DCNR Lehigh Gorge whitewater boating"] },
+      { ...routeSources["PA DCNR Lehigh Gorge State Park access directions"] },
+      { ...routeSources["USGS 01447800 monitoring location"] },
+      { ...routeSources["USACE Lehigh Basin data summary"] },
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -705,16 +844,7 @@ export const pennsylvaniaRoutes: River[] = [
     "latitude": 41.05527,
     "longitude": -75.771581,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-01447800",
-      "provider": "usgs",
-      "siteId": "01447800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01447800/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -735,22 +865,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 250,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "PA DCNR Lehigh Gorge State Park flow rates",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PA DCNR Lehigh Gorge State Park flow rates"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "USACE Francis E. Walter Dam releases for fishing and recreational whitewater occur spring through fall, and DCNR says release days can change parking and traffic patterns at White Haven, Rockport, and Glen Onoko. Tributary rain, cold spring and fall water, and release timing still require same-day judgment.",
       "difficulty": "hard",
       "difficultyNotes": "DCNR describes this full Lehigh Gorge run as Class II-III whitewater through a steep-walled gorge. The full-corridor length, release traffic, and cold-water consequence make it a major day even for qualified private groups.",
@@ -789,31 +907,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PA DCNR Lehigh Gorge whitewater boating",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
-      {
-        "label": "PA DCNR Lehigh Gorge State Park access directions",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01447800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USACE Lehigh Basin data summary",
-        "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PA DCNR Lehigh Gorge whitewater boating"] },
+      { ...routeSources["PA DCNR Lehigh Gorge State Park access directions"] },
+      { ...routeSources["USGS 01447800 monitoring location"] },
+      { ...routeSources["USACE Lehigh Basin data summary"] },
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -832,16 +930,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft there as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.995932,
     "longitude": -76.473493,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -860,22 +949,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The North Branch usually has runnable windows from spring through fall, but thunderstorms, headwind, cold water, and floating wood can change a broad-river day quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Short planner-selected sections are approachable in the conservative band, while the full Sayre-to-Towanda corridor can become a long exposed big-river day.",
@@ -902,21 +979,9 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -935,16 +1000,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.879583,
     "longitude": -76.504722,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -964,22 +1020,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says the North Branch often stays paddleable through summer low water, but broad-river wind, thunderstorms, and flooded treelines still change the feel quickly on a long day like this.",
       "difficulty": "easy",
       "difficultyNotes": "This is still broad-audience flatwater in the conservative band, but the 23-mile length, exposed wind, and repeated quick-water zones make it a serious long-day commitment rather than a casual float.",
@@ -1018,26 +1062,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1056,16 +1084,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.80682166422598,
     "longitude": -76.48648638158845,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1085,22 +1104,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says this North Branch corridor often stays paddleable through lower summer water, but storm wood, wind, and bridge current still matter before you commit.",
       "difficulty": "easy",
       "difficultyNotes": "This is a broad-audience day in the conservative band, but the Towanda bridge corridor and the quick-water sequence keep it above a casual drift.",
@@ -1139,26 +1146,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1177,16 +1168,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.849146,
     "longitude": -76.497242,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1206,22 +1188,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says this upper North Branch corridor often stays paddleable through summer low-water periods, but bridge current, storms, and broad-river wind still change the same-day feel quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is a broad-audience big-river day in the conservative band, but the Towanda bridge approach and the riffle / strainer sequence keep it above a casual flatwater float.",
@@ -1260,26 +1230,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1298,16 +1252,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft at Towanda is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.811667,
     "longitude": -76.4475,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1327,22 +1272,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says the North Branch in this corridor often stays paddleable in lower summer water, but the wide channel still reacts quickly to thunderstorms, wood, and headwind.",
       "difficulty": "easy",
       "difficultyNotes": "This remains broad-audience river mileage in the conservative band, but the bridge-current line near Towanda, the strainer-prone riffle zone, and the 11.3-mile length keep it above a casual float.",
@@ -1381,26 +1314,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1419,16 +1336,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.783334,
     "longitude": -76.389445,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1448,22 +1356,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says the North Branch often stays paddleable through summer low water, but broad-river wind, thunderstorms, and flooded treelines still change the feel quickly on a long day like this.",
       "difficulty": "easy",
       "difficultyNotes": "This is still broad-audience flatwater in the conservative band, but the 25-mile length, exposed wind, and repeated quick-water zones make it a serious long-day commitment rather than a casual float.",
@@ -1502,26 +1398,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1540,16 +1420,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.80682166422598,
     "longitude": -76.48648638158845,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1569,22 +1440,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says the North Branch often stays paddleable through summer low water, but broad-river wind, thunderstorms, and flooded treelines still change the feel quickly on a long day like this.",
       "difficulty": "easy",
       "difficultyNotes": "This is still broad-audience flatwater in the conservative band, but the 21.5-mile length, exposed wind, and repeated quick-water zones make it a serious long-day commitment rather than a casual float.",
@@ -1623,26 +1482,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1661,16 +1504,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.741389,
     "longitude": -76.360139,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1689,22 +1523,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says the North Branch in this corridor often remains paddleable in summer low-water periods, but the channel speeds up after rain and wide-open wind can dominate the day.",
       "difficulty": "easy",
       "difficultyNotes": "The route stays in the broad-audience day-trip bucket when Towanda is in the conservative band, but the 16-mile length, quick riffle miles, and changing wind/current are still real trip-planning factors.",
@@ -1743,21 +1565,9 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1776,16 +1586,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.7677028,
     "longitude": -76.39760080000001,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1804,22 +1605,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says the North Branch in this section can stay paddleable through warmer low-water periods, but open-river wind and post-rain current still change the trip quickly.",
       "difficulty": "easy",
       "difficultyNotes": "The route stays in the broad-audience day-trip bucket when Towanda is in the conservative band, but the 13.6-mile length, fast-riffle miles, and wide-channel weather exposure still require real same-day judgment.",
@@ -1858,26 +1647,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1896,16 +1669,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.80682166422598,
     "longitude": -76.48648638158845,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1925,22 +1689,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says this upper North Branch corridor usually stays paddleable through warm-season low water, but wide-channel wind, thunderstorms, and floating wood still change the same-day feel quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is a shorter big-river day in the conservative band, but the strainer-prone riffle zone and the Towanda bridge/current finish still require active same-day judgment.",
@@ -1979,26 +1731,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2017,16 +1753,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft there as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.768611,
     "longitude": -76.438611,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2045,22 +1772,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The North Branch usually has runnable windows from spring through fall, but thunderstorms, headwind, cold water, and floating wood can change a broad-river day quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Short planner-selected sections are approachable in the conservative band, while the full Towanda-to-Laceyville corridor can become a long exposed big-river day.",
@@ -2087,21 +1802,9 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2155,15 +1858,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "derived",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The North Branch usually has runnable windows from spring through fall, but thunderstorms, headwind, cold water, and floating wood can change a broad-river day quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Short planner-selected sections are approachable in the conservative band, while the full corridor can become a long exposed big-river day.",
@@ -2200,16 +1895,8 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/01533400/",
         "provider": "usgs"
       },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
 
@@ -2264,15 +1951,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The North Branch usually has runnable windows from spring through fall, but thunderstorms, headwind, cold water, and floating wood can change a broad-river day quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Short planner-selected sections are approachable in the conservative band, while the full corridor can become a long exposed big-river day.",
@@ -2309,16 +1988,8 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/01536500/",
         "provider": "usgs"
       },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2337,16 +2008,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg stage gauge. The official section guide says the river can be paddled as low as 1 ft, about 1 to 4 ft is the calmer planning window, 4 to 5 ft moves faster, and novice paddlers should stay off if Bloomsburg rises above 6 ft.",
     "latitude": 41.04,
     "longitude": -76.261111,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2372,15 +2034,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The North Branch usually has runnable windows from spring through fall, but thunderstorms, headwind, cold water, and floating wood can change a broad-river day quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Short planner-selected sections are approachable in the conservative band, while the full corridor can become a long exposed big-river day.",
@@ -2407,26 +2061,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2456,38 +2094,17 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2,
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Danville corridor usually stays paddleable through much of the warm season, but big-river headwind, thunderstorms, and faster post-rain current still change the day quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short and comparatively forgiving Susquehanna link with straightforward named accesses, but it is still a mainstem river with wind, current, and private-bank judgment rather than flatwater certainty.",
@@ -2526,26 +2143,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2564,16 +2165,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge as the published same-section proxy for this lower corridor. The current guide lists 2 ft as the lower limit, about 4 ft as the better planning level, and about 7 ft as the novice ceiling.",
     "latitude": 40.918275,
     "longitude": -76.728474,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2592,22 +2184,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This lower Sunbury corridor is broad and usually accessible through much of the warm season, but pooled Lake Augusta wind, thunderstorms, and faster high water still change the route character quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This remains an easier big-river route with named campground and state-park endpoints, but the lower-lake feel, boat traffic, and Fabridam take-out discipline make it less casual than the mileage alone suggests.",
@@ -2646,26 +2226,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2684,16 +2248,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge. The current guide lists 2 ft as the lower limit, around 4 ft as the better paddling level, and about 7 ft as the novice ceiling for this corridor.",
     "latitude": 40.94349,
     "longitude": -76.598507,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2712,22 +2267,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The North Branch usually has runnable windows from spring through fall, but thunderstorms, headwind, cold water, and floating wood can change a broad-river day quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Short planner-selected sections are approachable in the conservative band, while the full corridor can become a long exposed big-river day.",
@@ -2754,26 +2297,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2792,16 +2319,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg gauge. PFBC says the river can be paddled as low as about 1 ft there, the calmer planning band is about 2 to 4 ft, and novice paddlers should stay off when Bloomsburg is above about 5 to 6 ft.",
     "latitude": 41.09095819224127,
     "longitude": -76.1309336974967,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2827,15 +2345,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says this lower corridor can stay paddleable through warmer months, but broad-river wind and post-rain current shifts still matter on the longer Section 3 to 4 continuation.",
       "difficulty": "easy",
       "difficultyNotes": "This is still broad-audience Susquehanna water in the conservative band, but the 17-mile length, primitive upstream launch, and low-water ledge warning push it well beyond a casual park float.",
@@ -2879,21 +2389,9 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec3.pdf",
         "provider": "local"
       },
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2912,16 +2410,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg stage gauge. Susquehanna Greenway says this route works between about 1 and 6 ft at Bloomsburg and about 2 to 7 ft at Danville, while the official Section 4 guide keeps the calmer planning window around 1 to 4 ft with novice no-go water above about 6 ft.",
     "latitude": 40.977921,
     "longitude": -76.526211,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2947,15 +2436,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Susquehanna Greenway and PFBC both frame this lower corridor as broadly runnable through much of the warm season, but broad-river wind, thunderstorms, and flooded treelines still change the same-day feel quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is an easier mainstem Susquehanna route in the conservative band, but the 12.5-mile length, private-island context, and open-water exposure make it more committed than a short park float.",
@@ -2999,26 +2480,10 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://susquehannagreenway.org/water-trails/pfbc-bloomsburg-to-danville-montgomery-park/",
         "provider": "local"
       },
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3037,16 +2502,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg stage gauge. The official section guide says the river can be paddled as low as 1 ft, about 1 to 4 ft is the calmer planning window, 4 to 5 ft moves faster, and novice paddlers should stay off if Bloomsburg rises above 6 ft.",
     "latitude": 41.0075,
     "longitude": -76.365278,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3072,15 +2528,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says this broad North Branch corridor often stays paddleable through lower-water periods, but headwind, thunderstorms, and floating wood still change the same-day feel quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is an easier mainstem Susquehanna route when Bloomsburg sits in the conservative band, but the 12-mile length, low-water ledge, and campground-finish discipline make it more than a casual short float.",
@@ -3119,26 +2567,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
       {
         "label": "USGS 01538700 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01538700&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      },
+      { ...routeSources["PFBC launch permit vs boat registration"] },
       {
         "label": "Indian Head Campground access context",
         "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
@@ -3162,16 +2598,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge as the official Section 14 planning reference. The current guide lists about 2 ft as the lower limit, around 4 ft as the better paddling level, and about 7 ft as the novice ceiling.",
     "latitude": 40.91986,
     "longitude": -76.704663,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3190,22 +2617,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The lower Danville-to-Sunbury corridor usually stays accessible through much of the warm season, but Lake Augusta wind, thunderstorms, and faster post-rain current still change the route character quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This remains a broad-audience mainstem Susquehanna route in the conservative band, but the 11-mile distance, pooled lower miles, and precise take-out discipline make it more serious than a casual float.",
@@ -3244,26 +2659,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
       {
         "label": "USGS 01540500 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01540500&parameterCd=00060,00065&siteStatus=all",
@@ -3274,11 +2673,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://www.dcnr.pa.gov/StateParks/FindAPark/ShikellamyStatePark/Pages/default.aspx",
         "provider": "local"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3297,16 +2692,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge as the route page recommends. Susquehanna Greenway says this trip should read between about 2 and 7 ft there, with the main low-water issues coming from island banks and stones in the lower miles.",
     "latitude": 40.921474,
     "longitude": -76.711564,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3329,15 +2715,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "This lower route is broad and often paddleable through much of the warm season, but low water exposes ledges and stones while Lake Augusta wind and motorized traffic make the finish feel bigger than the map suggests.",
       "difficulty": "moderate",
       "difficultyNotes": "Susquehanna Greenway marks this route moderate. The mileage is reasonable, but the island-and-stone decisions in low water, the pooled lower miles, and the busy state-park finish keep it above the easy bucket.",
@@ -3375,16 +2753,8 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://susquehannagreenway.org/water-trails/riverside-to-shikellamy-state-park/",
         "provider": "local"
       },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
       {
         "label": "USGS 01540500 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01540500&parameterCd=00060,00065&siteStatus=all",
@@ -3395,11 +2765,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://www.dcnr.pa.gov/StateParks/FindAPark/ShikellamyStatePark/Pages/default.aspx",
         "provider": "local"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3417,16 +2783,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Juniata River at Newport gauge. The official PFBC lower Juniata guide lists Newport among the useful gauges for this lower-section corridor and recommends at least 3.5 ft there.",
     "latitude": 40.530278,
     "longitude": -77.141944,
-    "gaugeSource": {
-      "id": "usgs-01567000",
-      "provider": "usgs",
-      "siteId": "01567000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Juniata River at Newport, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01567000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01567000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3450,15 +2807,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says low summer conditions can leave broad bars and shallow lines, while a recent rain usually improves this lower corridor without requiring a full high-water call.",
       "difficulty": "easy",
       "difficultyNotes": "Planner-selected sections are approachable in the official minimum band, but the lower river remains broad enough for wind, low-water bars, and fresh wood to matter.",
@@ -3479,26 +2828,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
       {
         "label": "USGS 01567000 current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=01567000",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01567000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] },
+      { ...routeSources["USGS 01567000 monitoring location"] }
     ]
   },
   {
@@ -3517,16 +2854,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Juniata River at Newport gauge. The official PFBC lower Juniata guide lists Newport among the useful lower-section gauges and recommends at least 3.5 ft there.",
     "latitude": 40.54,
     "longitude": -77.149722,
-    "gaugeSource": {
-      "id": "usgs-01567000",
-      "provider": "usgs",
-      "siteId": "01567000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Juniata River at Newport, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01567000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01567000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3550,15 +2878,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says low summer conditions can leave broad bars and scratchy lower lines, while recent rain often improves this corridor without needing a full high-water recommendation.",
       "difficulty": "easy",
       "difficultyNotes": "This is an easy lower-river route in the product sense, but the ledge zones near miles 10.5, 5.5, and 5 plus the full-corridor length keep it from being a casual float.",
@@ -3603,26 +2923,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01567000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
+      { ...routeSources["USGS 01567000 monitoring location"] },
       {
         "label": "USGS 01567000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01567000&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3674,15 +2982,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says low summer conditions can leave broad bars and scratchy lower lines, while recent rain often improves this longer corridor without needing a full high-water recommendation.",
       "difficulty": "easy",
       "difficultyNotes": "This is an easy lower-river route in the product sense, but its length plus the mile-33 current feature and the mile-10.5 ledge keep it from being a casual float.",
@@ -3727,26 +3027,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01567000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
+      { ...routeSources["USGS 01567000 monitoring location"] },
       {
         "label": "USGS 01567000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01567000&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3798,15 +3086,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "PFBC says the lower Juniata often feels best after recent rain, while dry summer periods expose wide cobble bars and slower channels.",
       "difficulty": "easy",
       "difficultyNotes": "This is an easy public-access day when the corridor has enough depth, but the mile-33 rapid-current zone and the proxy-gauge posture justify a conservative read.",
@@ -3845,11 +3125,7 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
       {
         "label": "USGS 01564895 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/01564895/",
@@ -3860,11 +3136,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01564895&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3883,16 +3155,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Conodoguinet Creek near Hogestown gauge. Cumberland County says boating should be above 1.7 ft there. Below that level, expect dragging and shallow bridge lines rather than a routine green-light day; compare the live gauge and trend before launch.",
     "latitude": 40.2578,
     "longitude": -77.0426,
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3909,23 +3172,10 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "The county treats this as a warm-season creek route that needs enough depth at Hogestown to avoid scraping. Rain can quickly raise current, debris, and bridge-clearance consequences even when the baseline route is otherwise approachable.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short moving-water creek link with improved public launches, but it still needs a same-day check for wood, dragging, and stronger post-rain current.",
@@ -3970,26 +3220,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] }
     ]
   },
   {
@@ -4019,36 +3253,14 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "This upper-middle Conodoguinet corridor works best in the warm season when the creek stays above the county floor. Thunderstorms can quickly raise current, move wood, and make bridge approaches more consequential on the same day.",
       "difficulty": "moderate",
       "difficultyNotes": "This is still broad-audience moving water, but the 9.6-mile length, shallow-floor posture, and mixed launch character make it more committed than the shorter Conodoguinet split routes.",
@@ -4093,31 +3305,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -4136,16 +3328,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Conodoguinet Creek near Hogestown gauge. Cumberland County says boating should be above 1.7 ft there. Below that level, expect dragging and shallow bridge approaches rather than a routine easy day; compare the live gauge and trend before launch.",
     "latitude": 40.2561,
     "longitude": -77.0192,
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4162,23 +3345,10 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "This middle Conodoguinet corridor can work through much of the warm season when the creek is above the county low-water floor, but rain raises current and floating wood quickly on the same day.",
       "difficulty": "easy",
       "difficultyNotes": "The route stays in the easier creek-day bucket when Hogestown is above the county floor, but it still needs a real same-day check for wood, shallow bridge approaches, and the PFBC launch conditions at Good Hope.",
@@ -4217,31 +3387,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -4271,36 +3421,14 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "This longer middle-to-lower corridor depends on enough depth at Hogestown to avoid repeated dragging. Rain can quickly add current, muddy banks, and bridge-area consequences on the same day.",
       "difficulty": "moderate",
       "difficultyNotes": "The route stays in the easier moving-water category when conditions are right, but the 13-mile length and shallow-floor posture make it a committed day rather than a casual park float.",
@@ -4339,26 +3467,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] }
     ]
   },
   {
@@ -4377,16 +3489,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Conodoguinet Creek near Hogestown gauge. Cumberland County says boating should be above 1.7 ft there. Below that level, expect scraping, slower travel, and a more conditional lower-creek day; compare the live gauge and trend before launch.",
     "latitude": 40.25889805739634,
     "longitude": -76.97639236255715,
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4403,23 +3506,10 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "The lower-central creek stays usable in the warm season when depth clears the county floor, but rain raises current and bridge-area consequences quickly while broad urban-edge banks stay muddy after floods.",
       "difficulty": "easy",
       "difficultyNotes": "This is a straightforward creek day when Hogestown is above the minimum, but the 7.8-mile length, mixed launch quality, and bridge/wood scouting still make it more committed than a park pond outing.",
@@ -4458,31 +3548,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -4512,36 +3582,14 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "The central creek can work in the warm season when the county floor is met, but this longer route amplifies same-day consequences from thunderstorms, bridge current, and debris shifts.",
       "difficulty": "moderate",
       "difficultyNotes": "This remains broad-audience moving water, but the 17.4-mile length, scrape-prone floor, and longer shuttle make it a serious full-day creek plan rather than a casual outing.",
@@ -4586,26 +3634,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] }
     ]
   },
   {
@@ -4624,16 +3656,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect scraping and slower lines rather than a clean beginner green-light; compare the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4654,22 +3677,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is the clearest fit, but summer thunderstorms can raise this small creek quickly and low summer water can turn even a short route into a scrape-and-drag day.",
       "difficulty": "easy",
       "difficultyNotes": "This is easy moving water in ordinary conditions, but the route still needs same-day judgment when the proxy gauge is low, wood has shifted, or storms have pushed current above the usual township-float feel.",
@@ -4708,31 +3719,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -4751,16 +3742,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect scrape-prone shallows and slower pool-to-riffle progress; check the live stage before launch.",
     "latitude": 40.165436,
     "longitude": -76.95508,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4781,22 +3763,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Warm-season windows are the easiest fit, but the creek is quick to rise after thunderstorms and quick to get scratchy when the Camp Hill proxy falls below the county floor.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and approachable at normal summer levels, but low water, fresh wood, or a sloppy Liberty Forge finish can make it feel less casual than the mileage suggests.",
@@ -4835,31 +3805,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -4878,16 +3828,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect a scrape-prone low-water connector rather than a broad green-light; compare the live stage and trend before launch.",
     "latitude": 40.172373,
     "longitude": -76.913787,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4908,22 +3849,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Short warm-season floats are the natural fit, but this creek can rise fast after storms and still get annoyingly shallow when the Camp Hill proxy slips below the county recommendation.",
       "difficulty": "easy",
       "difficultyNotes": "The route is very short and normally easy, but low water, fresh wood, and the bridge-side public finish can still make it feel less casual than the mileage suggests.",
@@ -4962,31 +3891,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5005,16 +3914,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, treat this as a scrape-prone low-water route, not a broad green-light; check the live stage and trend before launch.",
     "latitude": 40.172373,
     "longitude": -76.913787,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5035,22 +3935,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Short warm-season floats are the natural fit, but this creek can rise fast after storms and still get annoyingly shallow when the Camp Hill proxy slips below the county recommendation.",
       "difficulty": "easy",
       "difficultyNotes": "The route is short and normally easy, but the low-water scrape potential and the need to finish before the posted downstream blockage keep it from being a mindless drift.",
@@ -5089,31 +3977,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5132,16 +4000,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect frequent scraping and slower pool-to-riffle progress rather than a smooth beginner green-light; compare the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5162,22 +4021,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is the clearest fit, but summer thunderstorms can raise this small creek quickly and low summer water can turn even a moderate day into a scrape-and-drag outing.",
       "difficulty": "easy",
       "difficultyNotes": "This is easy moving water in ordinary conditions, but the longer distance, shallow low-water bends, bridge-side finish, and limited legal bailout options make it more serious than the shortest township segments.",
@@ -5216,31 +4063,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5259,16 +4086,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, treat this as a scrape-prone low-water outing rather than a broad green-light; check the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5289,22 +4107,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is the clearest fit, but summer thunderstorms can raise this small creek quickly and low summer water can turn a longer route into a scratchy, slower day.",
       "difficulty": "easy",
       "difficultyNotes": "This is easy moving water in ordinary conditions, but seven-plus miles, low-water scrape potential, wood movement after storms, and the need to stop before the posted downstream hazard make it a real day plan rather than a casual drift.",
@@ -5343,31 +4149,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5386,16 +4172,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect scrape-prone shallows and slower-than-normal travel; compare the live stage and trend before launch.",
     "latitude": 40.165436,
     "longitude": -76.95508,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5416,22 +4193,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Warm-season windows are the easiest fit, but the creek is quick to rise after thunderstorms and quick to get scratchy when the Camp Hill proxy falls below the county floor.",
       "difficulty": "easy",
       "difficultyNotes": "The route is approachable at normal summer levels, but six miles of moving water, low-water scraping, fresh wood, and the need to finish before the posted downstream hazard keep it from being a mindless drift.",
@@ -5470,31 +4235,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5513,16 +4258,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect a scrape-prone short outing rather than an automatic beginner green-light; compare the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5543,22 +4279,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Warm-season windows are the easiest fit, but the route is still sensitive to summer scrape levels and quick thunderstorm rises.",
       "difficulty": "easy",
       "difficultyNotes": "This is an easy short creek run at ordinary levels, but a low proxy reading can turn even 1.1 miles into repeated scraping and awkward eddy-hopping.",
@@ -5591,31 +4315,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5634,16 +4338,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect shallow scraping and slower lines rather than a normal summer sweet spot; check the live stage and trend before launch.",
     "latitude": 40.165436,
     "longitude": -76.95508,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5664,22 +4359,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through early fall is the clearest fit, but the creek is quick to rise after thunderstorms and quick to get bony when the proxy gauge falls under the county floor.",
       "difficulty": "easy",
       "difficultyNotes": "This is easy moving water at ordinary levels, but low water, fresh wood, and a muddy campground-backed finish can make it feel less trivial than the short mileage suggests.",
@@ -5718,31 +4401,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5761,16 +4424,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, treat this as a scrape-prone short float instead of a broad green-light; compare the live stage and trend before launch.",
     "latitude": 40.177495,
     "longitude": -76.924172,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5791,22 +4445,10 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Short warm-season paddles are the natural fit, but the creek can rise quickly after storms and still run annoyingly shallow below the county floor.",
       "difficulty": "easy",
       "difficultyNotes": "This is normally easy short moving water, but low-water scraping, a bridge-side put-in, and the need to finish before the posted downstream blockage keep the route from being a thoughtless drift.",
@@ -5845,31 +4487,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5980,16 +4602,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(4, 11),
       "seasonNotes": "The water trail is usable across much of the warm season, but cold water, reservoir releases, rainfall, and late-season weather require same-day judgment. Camping and services are available along the broader Great Allegheny Passage corridor, subject to current site rules.",
       "difficulty": "easy",
       "difficultyNotes": "American Whitewater rates the 5.4-mile reach Class I-II. Small rapids and current remain present, and the route should not be treated as risk-free for children or inexperienced paddlers without appropriate supervision.",
@@ -6428,17 +5041,7 @@ export const pennsylvaniaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "The reach is most likely to have runnable water during spring and rainfall events. Cold water, high flows, debris, and rapidly changing mine-influenced tributary conditions require same-day assessment.",
       "difficulty": "hard",
       "difficultyNotes": "Class II-III(IV) whitewater with a steep technical section, short pools, wood/strainer exposure, and a documented III+ feature at Auld's Run. Suitable only for experienced paddlers with appropriate craft and rescue skills.",
@@ -6571,11 +5174,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "French Creek Conservancy Paddling Guide water-level guidance",
-        "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["French Creek Conservancy Paddling Guide water-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -6635,11 +5234,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "French Creek Conservancy Paddling Guide water-level guidance",
-        "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["French Creek Conservancy Paddling Guide water-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -6700,11 +5295,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "French Creek Conservancy Paddling Guide water-level guidance",
-        "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["French Creek Conservancy Paddling Guide water-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],

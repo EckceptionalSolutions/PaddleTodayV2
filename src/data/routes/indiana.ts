@@ -1,6 +1,58 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-03347000/proxy/gage_height_ft": {
+    "id": "usgs-03347000",
+    "provider": "usgs",
+    "siteId": "03347000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "White River at Muncie, IN",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/"
+  },
+} as const;
+
+const routeSources = {
+  "Wells County Trails Wabash River kayaking stage guidance": {
+    "label": "Wells County Trails Wabash River kayaking stage guidance",
+    "url": "https://www.wellscountytrails.org/kayaking"
+  },
+  "Wells County Trails kayaking": {
+    "label": "Wells County Trails kayaking",
+    "url": "https://www.wellscountytrails.org/kayaking"
+  },
+  "Northeast Indiana Water Trails map": {
+    "label": "Northeast Indiana Water Trails map",
+    "url": "https://neiwatertrails.com/map"
+  },
+  "Indiana DNR Water Trails Guide": {
+    "label": "Indiana DNR Water Trails Guide",
+    "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
+  },
+  "USGS 03323000 monitoring location": {
+    "label": "USGS 03323000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
+  },
+  "USGS 03323000 Water Services current values": {
+    "label": "USGS 03323000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
+  },
+  "Canoe Country White River level guidance": {
+    "label": "Canoe Country White River level guidance",
+    "url": "https://canoeindiana.com/contact-2/",
+    "provider": "local"
+  },
+  "USGS 03347000 monitoring location": {
+    "label": "USGS 03347000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
+    "provider": "usgs"
+  },
+} as const;
+
 export const indianaRoutes: River[] = [
   {
     "id": "west-fork-white-river-henderson-ford-paragon",
@@ -410,17 +462,7 @@ export const indianaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11
-      ],
+      "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical window, but Big Pine is highly rain-sensitive. The lower Harrison-to-Twin-Bridges section can stay runnable after the upper Rocky Ford reach drops out, while thunderstorms and fresh runoff can quickly turn the creek pushy and debris-heavy.",
       "difficulty": "moderate",
       "difficultyNotes": "Guarded novice-whitewater / swiftwater route. Lower-section reports describe class I rapids and ledges with easy surfing potential, but low-water rock contact, fast rises, private-bank limits, and simple bridge-access landings keep it out of casual-float territory.",
@@ -627,15 +669,7 @@ export const indianaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. Sugar Creek is one of Indiana's most popular scenic paddles, but the corridor gets crowded in warm weather and can rise quickly after rain.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly gentle current and a well-known shuttle, but the 14-mile length, limited long-term parking at the landings, slippery banks, and fast-rise behavior mean this is still a real river day rather than a lazy pond float.",
@@ -770,15 +804,7 @@ export const indianaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Wildcat Creek calls this one of the better canoeing sections in the valley with reliable water, but low water, fresh wood, and higher or rising flow can still change the feel of the riffles and Pyrmont bypass quickly.",
       "difficulty": "easy",
       "difficultyNotes": "Mostly a gentle scenic canoe route with short riffles and better-than-average depth for the corridor, but the old Pyrmont Dam bypass, 9-plus-mile length, simple carry-down accesses, and private-bank limits still require prepared same-day judgment.",
@@ -911,22 +937,10 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can turn this longer rural run into a debris-heavy commitment.",
       "difficulty": "easy",
       "difficultyNotes": "The current is generally mellow, but 9.5 miles of river with limited legal exits make this more of a real day plan than the shorter Wells County links.",
@@ -965,26 +979,11 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
-      {
-        "label": "Indiana DNR Water Trails Guide",
-        "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
-      },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
-      {
-        "label": "USGS 03323000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
-      }
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
+      { ...routeSources["Indiana DNR Water Trails Guide"] },
+      { ...routeSources["USGS 03323000 monitoring location"] },
+      { ...routeSources["USGS 03323000 Water Services current values"] }
     ]
   },
   {
@@ -1028,22 +1027,10 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can push this slow rural-to-town river into stronger current, debris, and flood-stage hazards.",
       "difficulty": "easy",
       "difficultyNotes": "The reach remains a straightforward flatwater day, but it is longer than the White Bridge segment and finishes in town where footing, current, and take-out traffic need attention.",
@@ -1082,14 +1069,8 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
       {
         "label": "Northeast Indiana Water Trails Wabash River Challenge",
         "url": "https://neiwatertrails.com/get-involved/event-calendar/wabash-river-challenge"
@@ -1098,14 +1079,8 @@ export const indianaRoutes: River[] = [
         "label": "Bluffton Kehoe Park",
         "url": "https://blufftonindiana.net/380/Kehoe-Park"
       },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
-      {
-        "label": "USGS 03323000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
-      }
+      { ...routeSources["USGS 03323000 monitoring location"] },
+      { ...routeSources["USGS 03323000 Water Services current values"] }
     ]
   },
   {
@@ -1153,22 +1128,10 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can tighten the current, increase debris, and make the simple Hale finish more awkward.",
       "difficulty": "easy",
       "difficultyNotes": "The current is usually mellow, but the route still needs attention for wood, private banks, and the simpler earthen Hale finish once you enter the Bluffton corridor.",
@@ -1207,26 +1170,11 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
-      {
-        "label": "Indiana DNR Water Trails Guide",
-        "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
-      },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
-      {
-        "label": "USGS 03323000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
-      },
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
+      { ...routeSources["Indiana DNR Water Trails Guide"] },
+      { ...routeSources["USGS 03323000 monitoring location"] },
+      { ...routeSources["USGS 03323000 Water Services current values"] },
       {
         "label": "OpenStreetMap West Hale Street geometry",
         "url": "https://api.openstreetmap.org/api/0.6/way/17590121/full.json"
@@ -1273,22 +1221,10 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(3, 10),
       "seasonNotes": "Spring through fall can work when the Bluffton stage is inside the local kayaking band. Heavy rain can push this rural-to-town river into stronger current, debris, and flood-stage hazards.",
       "difficulty": "easy",
       "difficultyNotes": "The current stays relatively mellow, but nearly 12 miles of river, sparse legal exits, and the simple Hale Street finish make this a more serious day-planning route than the shorter Wells County slugs.",
@@ -1327,22 +1263,10 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
-      {
-        "label": "Indiana DNR Water Trails Guide",
-        "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
-      },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
+      { ...routeSources["Indiana DNR Water Trails Guide"] },
+      { ...routeSources["USGS 03323000 monitoring location"] },
       {
         "label": "OpenStreetMap West Hale Street geometry",
         "url": "https://api.openstreetmap.org/api/0.6/way/17590121/full.json"
@@ -1395,22 +1319,10 @@ export const indianaRoutes: River[] = [
       "idealMax": 5.04,
       "tooLow": 4,
       "tooHigh": 5.5,
-      "thresholdSource": {
-        "label": "Canoe Country White River level guidance",
-        "url": "https://canoeindiana.com/contact-2/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical window. Prairie Creek Reservoir regulation and municipal diversions affect flow, so check the live Muncie stage even during otherwise dry weather and reassess after thunderstorms.",
       "difficulty": "easy",
       "difficultyNotes": "The short mileage and gentle city reach suit newer paddlers at ordinary levels, but it is still moving water with bridges, possible wood, variable shallow riffles, and an urban take-out that must not be missed.",
@@ -1469,11 +1381,7 @@ export const indianaRoutes: River[] = [
         "url": "https://canoeindiana.com/contact-2/",
         "provider": "local"
       },
-      {
-        "label": "USGS 03347000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03347000 monitoring location"] },
       {
         "label": "Community Enhancement Projects Muncie dam removals",
         "url": "https://www.cepmuncie.org/portfolio/mccullough-park-dam-removal-indiana-steel-wire-kitselman-gateway-dam-removal/",
@@ -1496,16 +1404,7 @@ export const indianaRoutes: River[] = [
     "statusText": "Use the White River at Muncie gauge as an upstream same-river proxy. Canoe Country rates 4.00 to 5.04 ft fair through excellent and closes at 5.50 ft or higher; verify that the private Canoe Country take-out is available before launching.",
     "latitude": 40.178559,
     "longitude": -85.49512,
-    "gaugeSource": {
-      "id": "usgs-03347000",
-      "provider": "usgs",
-      "siteId": "03347000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "White River at Muncie, IN",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03347000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1526,22 +1425,10 @@ export const indianaRoutes: River[] = [
       "idealMax": 5.04,
       "tooLow": 4,
       "tooHigh": 5.5,
-      "thresholdSource": {
-        "label": "Canoe Country White River level guidance",
-        "url": "https://canoeindiana.com/contact-2/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Canoe Country operates seasonally with reduced spring and post-Labor-Day hours. Confirm the landing and shuttle plan directly, and remember that the upstream Muncie gauge may lag or understate a fresh local thunderstorm downstream.",
       "difficulty": "easy",
       "difficultyNotes": "The outfitter presents this as a scenic three-hour trip, but moving current, shallow riffles, wood, private banks, and the private take-out require more planning than the easy label alone suggests.",
@@ -1589,11 +1476,7 @@ export const indianaRoutes: River[] = [
         "url": "https://www.yorktownindiana.org/parks",
         "provider": "local"
       },
-      {
-        "label": "USGS 03347000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03347000 monitoring location"] }
     ]
   },
   {
@@ -1611,16 +1494,7 @@ export const indianaRoutes: River[] = [
     "statusText": "Use the White River at Muncie gauge as an upstream same-river proxy. Canoe Country rates 4.00 to 5.04 ft fair through excellent and closes at 5.50 ft or higher; confirm launch arrangements at Canoe Country before the trip.",
     "latitude": 40.132438,
     "longitude": -85.55517,
-    "gaugeSource": {
-      "id": "usgs-03347000",
-      "provider": "usgs",
-      "siteId": "03347000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "White River at Muncie, IN",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03347000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1641,22 +1515,10 @@ export const indianaRoutes: River[] = [
       "idealMax": 5.04,
       "tooLow": 4,
       "tooHigh": 5.5,
-      "thresholdSource": {
-        "label": "Canoe Country White River level guidance",
-        "url": "https://canoeindiana.com/contact-2/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the normal operating season. Confirm the private launch and shuttle, check the Muncie stage and trend, and make a local weather call because storms between Muncie and Anderson can change this downstream reach before the proxy gauge reflects it.",
       "difficulty": "moderate",
       "difficultyNotes": "Canoe Country calls out many small rapids. The 11-mile commitment, moving-water features, possible wood, limited confirmed exits, and upstream proxy gauge make this a moderate river day even though it is a standard livery trip at ordinary levels.",
@@ -1709,11 +1571,7 @@ export const indianaRoutes: River[] = [
         "url": "https://www.waterqualitydata.us/provider/STORET/INSTOR_WQX/INSTOR_WQX-2398/",
         "provider": "local"
       },
-      {
-        "label": "USGS 03347000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03347000 monitoring location"] }
     ]
   },
   {

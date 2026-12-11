@@ -39,6 +39,25 @@ async function move(page: Page, zoom: number, bounds = [[-101, 44], [-99, 46]]) 
   await page.waitForTimeout(300);
 }
 
+test('Explore chooses the best route per river independently of Home preferences', async ({ page }) => {
+  const payload = fixture();
+  payload.rivers = payload.rivers.slice(0, 6);
+  payload.riverCount = payload.rivers.length;
+  payload.rivers[1].score = 95;
+  // The second pair ties. The top-scoring route in the third pair has no coordinates.
+  payload.rivers[4].score = 99;
+  payload.rivers[4].river.latitude = NaN;
+  await page.addInitScript(() => localStorage.setItem('paddletoday:home-difficulty-filter', '["moderate"]'));
+  await installMapLibreHarness(page);
+  await page.route(/\/api\/rivers\/(?:summary|explore)\.json(?:\?|$)/, route =>
+    route.fulfill({ json: payload }));
+  await page.goto('/explore/');
+  const links = page.locator('[data-explore-grid] [data-field="card-title-link"]');
+  await expect(links).toHaveCount(3);
+  const slugs = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-analytics-route')));
+  expect(slugs.sort()).toEqual(['performance-route-0-1', 'performance-route-1-0', 'performance-route-2-1']);
+});
+
 test('Explore retries a failed overview on later filtering and restores river anchors', async ({ page }) => {
   const payload = fixture();
   payload.rivers = payload.rivers.slice(0, 1);

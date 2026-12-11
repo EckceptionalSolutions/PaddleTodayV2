@@ -1,6 +1,49 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-05058000/proxy/discharge_cfs": {
+    "id": "usgs-05058000",
+    "provider": "usgs",
+    "siteId": "05058000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Sheyenne River below Baldhill Dam, ND",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
+  },
+} as const;
+
+const routeSources = {
+  "USFS Sheyenne River Water Trail river conditions": {
+    "label": "USFS Sheyenne River Water Trail river conditions",
+    "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
+    "provider": "local"
+  },
+  "USFS Sheyenne River Water Trail": {
+    "label": "USFS Sheyenne River Water Trail",
+    "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
+    "provider": "local"
+  },
+  "USGS 05058000 monitoring location": {
+    "label": "USGS 05058000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
+    "provider": "usgs"
+  },
+  "USFS Water Activities": {
+    "label": "USFS Water Activities",
+    "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
+    "provider": "local"
+  },
+  "USFS Sheyenne River Water Trail brochure map": {
+    "label": "USFS Sheyenne River Water Trail brochure map",
+    "url": "https://www.fs.usda.gov/media/62034",
+    "provider": "local"
+  },
+} as const;
+
 export const northDakotaRoutes: River[] = [
   {
     "id": "sheyenne-river-fish-hatchery-chautauqua",
@@ -49,20 +92,10 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. The river can freeze in winter, and rain or dam operations can change current, debris, and access conditions.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short Valley City day segment with accessible launches and gentle-water character at ordinary flows, but paddlers still need to account for exposed sand or gravel at low water, faster current and edge wood at high water, bridge areas, and the Chautauqua Park take-out.",
@@ -101,11 +134,7 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
       {
         "label": "Valley City Tourism Sheyenne River Water Trail",
         "url": "https://www.valleycitytourism.com/sheyenneriverwatertrail",
@@ -116,11 +145,7 @@ export const northDakotaRoutes: River[] = [
         "url": "https://www.valleycitytourism.com/_files/ugd/8df86a_3798bed6a825463590430c1e2bd674b5.pdf",
         "provider": "local"
       },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05058000 monitoring location"] },
       {
         "label": "Valley City National Fish Hatchery coordinate source",
         "url": "https://www.outdooractive.fi/fi/poi/barnes-county/valley-city-national-fish-hatchery/810790638/",
@@ -149,16 +174,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.52099384,
     "longitude": -97.31298815,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -178,20 +194,10 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is a short, gentle grassland float at ordinary levels, but the semi-primitive hand launches, exposed bars at low water, shoreline wood at higher water, and limited mid-route services still require a prepared same-day check.",
@@ -236,26 +242,10 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] },
       {
         "label": "North Dakota Game and Fish WMA listing",
         "url": "https://gf.nd.gov/wma-listing",
@@ -279,16 +269,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.51170838,
     "longitude": -97.3282952,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -308,20 +289,10 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "easy",
       "difficultyNotes": "This is one of the shortest Sheyenne National Grassland options at ordinary levels, but the semi-primitive hand launches, exposed bars at low water, and shoreline wood at higher water still require a prepared same-day check.",
@@ -366,26 +337,10 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] }
     ]
   },
   {
@@ -404,16 +359,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.53755783,
     "longitude": -97.27415339,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -433,20 +379,10 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "easy",
       "difficultyNotes": "The river remains gentle at ordinary levels, but this downstream leg is materially longer than the Brome split and uses semi-primitive hand launches, so the day can stretch if low water, wood, or wind slow progress.",
@@ -491,31 +427,15 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
       {
         "label": "USFS Fishing / water-access context",
         "url": "https://www.fs.usda.gov/r01/dpg/safety-ethics/fishing",
         "provider": "local"
       },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] },
       {
         "label": "North Dakota Game and Fish WMA listing",
         "url": "https://gf.nd.gov/wma-listing",
@@ -539,16 +459,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.52099384,
     "longitude": -97.31298815,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -568,20 +479,10 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
+      "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "USFS says the Sheyenne River Water Trail is primarily designed for summer use, with the practical paddling season generally May through September. Rain, dam operations, and storm debris can still change current, wood, and bank conditions quickly.",
       "difficulty": "moderate",
       "difficultyNotes": "The river itself stays gentle at ordinary levels, but roughly 13 miles of semi-primitive Sheyenne corridor with limited bailout certainty, wood, and sandbar decisions create a longer day that deserves more than casual flatwater expectations.",
@@ -626,31 +527,15 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
       {
         "label": "USFS Fishing / water-access context",
         "url": "https://www.fs.usda.gov/r01/dpg/safety-ethics/fishing",
         "provider": "local"
       },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] }
     ]
   },
   {
@@ -709,12 +594,7 @@ export const northDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8
-      ],
+      "seasonMonths": monthsInRange(5, 8),
       "seasonNotes": "ND Parks and North Dakota Tourism frame Pembina Gorge paddling as condition-dependent and most common around May and June, while local outfitter-style use can continue into summer when water remains adequate. Check the gauge, recent rain, state-park notices, and local access status before committing to the shuttle.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater lists the reach as Class I but describes boulder-garden rapids, small ledges and drops, strainers, quicksand-like mud or sand, steep banks, and exposed rocks at low water. Paddle it as a filtered whitewater/swiftwater route, not as a casual flatwater float.",
@@ -826,11 +706,7 @@ export const northDakotaRoutes: River[] = [
       },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6
-      ],
+      "seasonMonths": monthsInRange(4, 6),
       "seasonNotes": "NPS says Little Missouri river ice usually breaks up by early April, May and June are usually best, and some years the river is not deep enough for float trips or sections may dry up. Thunderstorms can raise the river rapidly and create debris hazards.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short three-mile reach, but it is still a remote Badlands river decision with shallow dragging below the NPS floor, fast-changing thunderstorms, cold spring water, fences, debris, mud, limited services, and no drinking water except at nearby developed locations.",

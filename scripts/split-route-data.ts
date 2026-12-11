@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { compactStateRouteModule } from './lib/compact-route-data';
 import { rivers } from '../src/data/rivers';
 import { riverTripDetails } from '../src/data/river-trip-details';
 import type { River } from '../src/lib/types';
@@ -58,8 +59,8 @@ async function main() {
 
     await writeFile(
       path.join(routeDir, `${slug}.ts`),
-      `${moduleHeader()}import type { River } from '../../lib/types';\n\n`
-        + `export const ${routeIdentifier}: River[] = ${JSON.stringify(routesByState.get(state), null, 2)};\n`,
+      compactStateRouteModule(`${moduleHeader()}import type { River } from '../../lib/types';\n\n`
+        + `export const ${routeIdentifier}: River[] = ${JSON.stringify(routesByState.get(state), null, 2)};\n`),
       'utf8',
     );
     await writeFile(

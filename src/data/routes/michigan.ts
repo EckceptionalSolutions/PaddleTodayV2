@@ -1,6 +1,44 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { monthsInRange } from '../route-season';
+
+const routeGauges = {
+  "usgs-04125460/direct/discharge_cfs": {
+    "id": "usgs-04125460",
+    "provider": "usgs",
+    "siteId": "04125460",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Pine River at High School Bridge near Hoxeyville, MI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04125460/"
+  },
+} as const;
+
+const routeSources = {
+  "RiverScout Kalamazoo River optimal estimate": {
+    "label": "RiverScout Kalamazoo River optimal estimate",
+    "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
+    "provider": "local"
+  },
+  "Clinton River Watershed Council Sterling Heights gauge warnings": {
+    "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
+    "url": "https://www.crwc.org/recreation/paddling",
+    "provider": "local"
+  },
+  "CRWC paddling and gauge warnings": {
+    "label": "CRWC paddling and gauge warnings",
+    "url": "https://www.crwc.org/recreation/paddling",
+    "provider": "local"
+  },
+  "Michigan Water Trails Clinton River Water Trail": {
+    "label": "Michigan Water Trails Clinton River Water Trail",
+    "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
+    "provider": "local"
+  },
+} as const;
+
 export const michiganRoutes: River[] = [
   {
     "id": "looking-glass-riverfront-riverside-dewitt",
@@ -110,11 +148,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -247,11 +281,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -316,11 +346,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -385,11 +411,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -637,16 +659,7 @@ export const michiganRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04125460",
-      "provider": "usgs",
-      "siteId": "04125460",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River at High School Bridge near Hoxeyville, MI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04125460/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04125460/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 170,
@@ -657,15 +670,7 @@ export const michiganRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the main practical window. This upper Pine section is less permit-crowded than the Scenic River corridor downstream, but rain can quickly make the fast wooded turns, sweepers, and logjams more consequential.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates Edgetts to Lincoln Bridge Class I-II and describes shallow fast current, tight turns, occasional low Class II spots, and logs or stumps piled into bends. It is a skilled moving-water route, not a casual tube float.",
@@ -780,16 +785,7 @@ export const michiganRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04125460",
-      "provider": "usgs",
-      "siteId": "04125460",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River at High School Bridge near Hoxeyville, MI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04125460/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04125460/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 170,
@@ -800,15 +796,7 @@ export const michiganRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "The Pine is commonly paddleable spring through fall, but it responds to rain and recent storm damage. Check the Forest Service river permit page, same-day gauge, and recent logjam reports before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "The Forest Service describes the Pine as swift with challenging rapids, sharp turns, and narrow passages. Treat Peterson to Low Bridge as a skilled moving-water trip, especially for canoes, loaded boats, cold water, or groups unfamiliar with quick wood-choked turns.",
@@ -924,14 +912,7 @@ export const michiganRoutes: River[] = [
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
-      "seasonMonths": [
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(5, 10),
       "seasonNotes": "The city livery season generally runs spring through fall. Summer weekends can be crowded, and rain or dam operations can change the Argo Cascades and downstream current quickly enough that paddlers should still make a visual check before committing.",
       "difficulty": "moderate",
       "difficultyNotes": "This is a short urban river trip, but the Argo Cascades are a manmade series of drops, rock chutes, and pools. HRWC calls the Cascades a moderate rapid run, and American Whitewater treats the Ann Arbor feature as Class I(II), so the route is hidden from casual Explore discovery.",
@@ -1040,22 +1021,10 @@ export const michiganRoutes: River[] = [
       "idealMax": 10,
       "tooLow": 8,
       "tooHigh": 10,
-      "thresholdSource": {
-        "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical paddling season. This urban section can rise quickly after rain, and CRWC warns that high water can carry woody debris, create blocked passages, and raise water-quality concerns from sewage overflows.",
       "difficulty": "moderate",
       "difficultyNotes": "This urban corridor remains moderate because CRWC warns that wood, swift current, bridges, and stormwater can change conditions quickly.",
@@ -1076,11 +1045,7 @@ export const michiganRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CRWC paddling and gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      { ...routeSources["CRWC paddling and gauge warnings"] },
       {
         "label": "2024 Clinton River Water Trail map PDF",
         "url": "https://static1.squarespace.com/static/64525a62c1226a7b4e5e5281/t/6645fc9f9ba06909adb2c097/1729861989526/2024%2BClinton%2BRiver%2BWatertrail%2BMap.pdf",
@@ -1091,11 +1056,7 @@ export const michiganRoutes: River[] = [
         "url": "https://www.michiganwatertrails.org/location.asp?aid=1893&ait=av",
         "provider": "local"
       },
-      {
-        "label": "Michigan Water Trails Clinton River Water Trail",
-        "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
-        "provider": "local"
-      },
+      { ...routeSources["Michigan Water Trails Clinton River Water Trail"] },
       {
         "label": "City of Sterling Heights canoe and kayak page",
         "url": "https://www.sterlingheights.gov/1434/Come-Explore-the-Clinton-River",
@@ -1164,22 +1125,10 @@ export const michiganRoutes: River[] = [
       "idealMax": 10,
       "tooLow": 8,
       "tooHigh": 10,
-      "thresholdSource": {
-        "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical paddling season. This lowest Clinton reach is slower than upstream swiftwater, but rain can still push wood and stormwater through the river while Lake St. Clair conditions can add wind, waves, and motorboat exposure near the finish.",
       "difficulty": "moderate",
       "difficultyNotes": "The river mileage is straightforward, but this is not the same beginner call as the protected Budd-to-Mount-Clemens reach. Treat the final approach to Harley Ensign as exposed lower-river paddling where motorboat traffic, wind, waves, open-water proximity, and urban water quality matter.",
@@ -1230,21 +1179,13 @@ export const michiganRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CRWC paddling and gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      { ...routeSources["CRWC paddling and gauge warnings"] },
       {
         "label": "2024 Clinton River Water Trail map PDF",
         "url": "https://static1.squarespace.com/static/64525a62c1226a7b4e5e5281/t/6645fc9f9ba06909adb2c097/1729861989526/2024%2BClinton%2BRiver%2BWatertrail%2BMap.pdf",
         "provider": "local"
       },
-      {
-        "label": "Michigan Water Trails Clinton River Water Trail",
-        "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
-        "provider": "local"
-      },
+      { ...routeSources["Michigan Water Trails Clinton River Water Trail"] },
       {
         "label": "Macomb County Clinton River overview",
         "url": "https://www.macombgov.org/make-macomb-your-home/outdoor-activities/water/clinton-river",
@@ -1303,22 +1244,10 @@ export const michiganRoutes: River[] = [
       "idealMax": 10,
       "tooLow": 8,
       "tooHigh": 10,
-      "thresholdSource": {
-        "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
-      "seasonMonths": [
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ],
+      "seasonMonths": monthsInRange(4, 10),
       "seasonNotes": "Spring through fall is the practical season. This short city reach is still sensitive to rain spikes, floating wood, and water-quality issues despite its modest mileage.",
       "difficulty": "easy",
       "difficultyNotes": "Mileage is short and the corridor is slower than the open-water mouth section, but the Mount Clemens finish still demands attention to signage, obstructions, and any posted dam or weir warnings.",
@@ -1351,11 +1280,7 @@ export const michiganRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CRWC paddling and gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      { ...routeSources["CRWC paddling and gauge warnings"] },
       {
         "label": "2024 Clinton River Water Trail map PDF",
         "url": "https://pufferfish-dolphin-5bdb.squarespace.com/s/2024-Clinton-River-Watertrail-Map.pdf",
@@ -1376,11 +1301,7 @@ export const michiganRoutes: River[] = [
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=04161820&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "Michigan Water Trails Clinton River Water Trail",
-        "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
-        "provider": "local"
-      }
+      { ...routeSources["Michigan Water Trails Clinton River Water Trail"] }
     ],
     "aliases": [
       "Clinton River - Shadyside Park to MacArthur Park",

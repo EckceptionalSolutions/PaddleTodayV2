@@ -369,12 +369,6 @@
   border-top: 1px solid rgba(16, 35, 45, 0.08);
 }
 
-.recommendation-card--weekend .river-card__kind {
-  border-color: rgba(16, 35, 45, 0.1);
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--muted);
-}
-
 @media (max-width: 760px) {
   .weekend-page__section {
     margin-top: 0.7rem;
@@ -1167,12 +1161,6 @@ html body.page-weekend .weekend-hero__featured .hero-call__reason {
 
   html body.page-weekend .recommendation-grid.weekend-page__grid {
     gap: 0.56rem !important;
-  }
-
-  html body.page-weekend .recommendation-card {
-    gap: 0.62rem !important;
-    padding: 0.82rem !important;
-    min-height: 0 !important;
   }
 
   html body.page-weekend .weekend-hero__featured {

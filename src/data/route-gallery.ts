@@ -1042,6 +1042,286 @@ const maineExpansionPhotosBySlug: Record<string, RouteGalleryPhoto[]> = Object.f
   maineExpansionRouteIds.map((slug) => [slug, mainePhotosForSlug(slug)]),
 );
 
+const allagashRiverDacfContextMetadata = {
+  alt: 'The Allagash River winds through a forested wilderness corridor in Maine.',
+  caption: 'Allagash River; Maine DACF same-river context',
+  credit: 'Maine Department of Agriculture, Conservation and Forestry',
+  takenLabel: 'Official Maine state image; exact reach not claimed',
+};
+
+const sacoRiverMaineContextMetadata = {
+  alt: 'A forested river corridor in Maine.',
+  caption: 'Maine DACF river corridor regional context; not the Saco reach',
+  credit: 'Maine Department of Agriculture, Conservation and Forestry',
+  takenLabel: 'Official Maine state image; exact reach not claimed',
+};
+
+const androscogginRiverUsgsFallMetadata = {
+  alt: 'The Androscoggin River in Maine winding through a forested corridor in autumn.',
+  caption: 'Androscoggin River; same-river context',
+  credit: 'U.S. Geological Survey',
+  takenLabel: 'Official USGS image; exact reach not claimed',
+};
+
+const christinaRiverWilmingtonCommonsMetadata = {
+  alt: 'The Christina River in Wilmington, Delaware.',
+  caption: 'Christina River in Wilmington; same-river urban context',
+  credit: 'Tim Kiser via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+};
+
+const skunkRiverIowaCommonsMetadata = {
+  alt: 'The Skunk River flows between wooded banks with exposed roots and late-season leaves along the water.',
+  caption: 'Skunk River corridor in Iowa',
+  credit: 'Ken Lund via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+};
+
+const middleRiverIowaUpstreamCommonsMetadata = {
+  alt: 'The Middle River runs between wooded banks with a low gravel bar and overhanging trees.',
+  caption: 'Middle River in Iowa',
+  credit: 'Tim Kiser via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+};
+
+const upperIowaRiverNewAlbinCommonsMetadata = {
+  alt: 'An aerial view looks down at the Upper Iowa River winding between wooded bluffs and farm fields.',
+  caption: 'Upper Iowa River bluff-country corridor',
+  credit: 'Wikideas1 via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC0',
+};
+
+const elkaderKeystoneBridgeLocMetadata = {
+  alt: 'Elkader Keystone Bridge crosses the Turkey River with stone arches, town buildings, and riverbank trees in view.',
+  caption: 'Turkey River at Elkader Keystone Bridge',
+  credit: 'HAER via Library of Congress',
+  takenLabel: 'Library of Congress: no known restrictions',
+};
+
+const booneRiverIowaCommonsMetadata = {
+  alt: 'The Boone River bends below a wooded bank near Albright canoe access in Hamilton County, Iowa.',
+  caption: 'Boone River near Albright canoe access',
+  credit: 'Tim Kiser via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+};
+
+const bigForkBoatLaunchSameRiverCommonsMetadata = {
+  alt: 'A grassy Big Fork River boat launch slopes down toward a narrow river channel under a bright summer sky.',
+  caption: 'Big Fork River boat-launch context farther south in Bigfork',
+  credit: 'Tony Webster via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+};
+
+const littleForkRiverCookRapidsDplaMetadata = {
+  alt: 'The Little Fork River tumbles through a rocky rapid below tree-lined banks near Cook, Minnesota.',
+  caption: 'Little Fork River below the rapids near Cook',
+  credit: 'Minnesota State University Moorhead via DPLA/Wikimedia Commons',
+  takenLabel: 'Public domain',
+};
+
+const littleBeaverCreekOhioRiverWaterTrailCommonsMetadata = {
+  alt: 'Kayakers paddle the Little Beaver Creek corridor near Ohioville with wooded banks and gentle current under a bright sky.',
+  caption: 'Little Beaver Creek corridor near Ohioville',
+  credit: 'Dr. Vincent Troia via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+};
+
+const redLakeRiverRedLakeFallsKiddleMetadata = {
+  alt: 'The Red Lake River reflects a railroad bridge, green banks, and cloudy sky in calm water.',
+  caption: 'Red Lake River at Red Lake Falls',
+  credit: 'Chitrapa / Peter Rimar via Kiddle',
+  takenLabel: 'Kiddle image: CC BY-SA 4.0',
+};
+
+const saukRiverSartellCommonsMetadata = {
+  alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
+  caption: 'Sauk River near Sartell',
+  credit: 'Tony Webster via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+};
+
+const minnesotaRiverValleyRefugeMetadata = {
+  alt: 'Brown marsh grasses and calm water fill a broad river-edge wetland below a wooded bluff.',
+  caption: 'Lower Minnesota River valley wetland scene',
+  credit: 'Debbie Koenigs/USFWS',
+  takenLabel: 'USFWS asset: public domain',
+};
+
+const medervilleBridgeVolgaRiverLocMetadata = {
+  alt: 'The Mederville Bridge spans the Volga River from a river-edge view, with wooded banks around the crossing.',
+  caption: 'Volga River at Mederville Bridge',
+  credit: 'Bruce A. Harms / HAER via Library of Congress',
+  takenLabel: 'Library of Congress: no known restrictions',
+};
+
+const shiawasseeRiverPaddleCommonsMetadata = {
+  alt: 'A paddler moves through a snowy Shiawassee River corridor near Holly, Michigan.',
+  caption: 'Shiawassee River paddle near Holly',
+  credit: 'Willi H2O via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: public domain',
+};
+
+const kansasRiverLawrenceCommonsMetadata = {
+  alt: 'An aerial view shows the Kansas River curving past Lawrence with broad sandbars, wooded banks, and city bridges in the distance.',
+  caption: 'Kansas River at Lawrence',
+  credit: 'Dicklyon via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+};
+
+const kansasRiverKansasCityCommonsMetadata = {
+  alt: 'The Kansas River flows through Kansas City with exposed sand and a low bridge crossing the wide channel.',
+  caption: 'Kansas River near Kansas City',
+  credit: 'James St. John via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY 2.0',
+};
+
+const jacksForkUpperCommonsMetadata = {
+  alt: 'The Jacks Fork River winds below wooded Ozark hills with a gravel bar along the clear channel.',
+  caption: 'Jacks Fork River corridor',
+  credit: 'Chris M Morris via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY 2.0',
+};
+
+const ozarkRiverwaysCanoeingNpsMetadata = {
+  alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
+  caption: 'Canoeing in Ozark National Scenic Riverways',
+  credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
+  takenLabel: 'NPS asset: public domain',
+};
+
+const elevenPointRiverMissouriCommonsMetadata = {
+  alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
+  caption: 'Eleven Point River in Missouri',
+  credit: 'Charlie Llewellin via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+};
+
+const meramecRiverOnondagaCommonsMetadata = {
+  alt: 'The Meramec River runs past Onondaga Cave State Park with wooded banks and low gravel edges.',
+  caption: 'Meramec River near Onondaga Cave State Park',
+  credit: 'Kbh3rd via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+};
+
+const bigPineyRiverMo17CommonsMetadata = {
+  alt: 'The Big Piney River flows through a green Missouri corridor with wooded banks and a shallow gravel edge.',
+  caption: 'Big Piney River in Missouri',
+  credit: 'Inklein via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+};
+
+const upperNorthForkBridgeCommonsMetadata = {
+  alt: 'A county road bridge crosses the narrow upper North Fork River between wooded banks.',
+  caption: 'Upper North Fork River bridge',
+  credit: 'Vsmith via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+};
+
+const meramecValleyParkCommonsMetadata = {
+  alt: 'The Meramec River bends below a wooded bank in Missouri under a broad summer sky.',
+  caption: 'Meramec River in Missouri',
+  credit: 'JDMcGreg via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+};
+
+const jamesRiverSpringfieldCommonsMetadata = {
+  alt: 'The James River flows past a wooded bank in southwest Missouri with shallow water near the shore.',
+  caption: 'James River in southwest Missouri',
+  credit: 'Cold417 via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+};
+
+const clintonRiverMacombCountyCommonsMetadata = {
+  alt: 'The Clinton River flows past wooded banks in Macomb County, Michigan.',
+  caption: 'Clinton River in Macomb County',
+  credit: 'Local hero via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: public domain',
+};
+
+const gasconadeRiverUsgsMetadata = {
+  alt: 'The Gasconade River runs high near Hazelgreen, Missouri, beside a bridge and wooded riverbank.',
+  caption: 'Gasconade River near Hazelgreen',
+  credit: 'Larry D. Buschmann/USGS',
+  takenLabel: 'USGS asset: public domain',
+};
+
+const floydsForkApril2024CommonsMetadata = {
+  alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
+  caption: 'Floyds Fork in Kentucky',
+  credit: 'Bpluke01 via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+};
+
+const southForkKentuckyRiverBronnerBendCommonsMetadata = {
+  alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
+  caption: 'South Fork Kentucky River near Bronner Bend Shoals',
+  credit: 'Ernest Danglade via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: public domain',
+};
+
+const levisaForkPikevilleCommonsMetadata = {
+  alt: 'The Levisa Fork flows past Pikeville, Kentucky, with a broad river channel and wooded slopes nearby.',
+  caption: 'Levisa Fork in Pikeville',
+  credit: 'FatCat96 via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC0',
+};
+
+const bigSouthForkLeatherwoodFordCommonsMetadata = {
+  alt: 'The Big South Fork flows through a wooded gorge corridor with clear green water and rocky banks.',
+  caption: 'Big South Fork corridor',
+  credit: 'Brian Stansberry via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY 3.0',
+};
+
+const tradewaterRiverCommonsMetadata = {
+  alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
+  caption: 'Tradewater River near Dawson Springs',
+  credit: 'Jomegat via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+};
+
+const pigeonRiverHartfordCommonsMetadata = {
+  alt: 'The Pigeon River runs through Hartford, Tennessee, with forested banks and whitewater current below the road.',
+  caption: 'Pigeon River at Hartford',
+  credit: 'Brian Stansberry via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY 3.0',
+};
+
+const phelpsMillOtterTailRiverCommonsMetadata = {
+  alt: 'The Otter Tail River flows past the historic Phelps Mill under fall trees.',
+  caption: 'Otter Tail River at Phelps Mill',
+  credit: 'Tony Webster via Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+};
+
+const schroonRiverSchroonLakeUsgsContextMetadata = {
+  alt: 'Schroon River at Riverbank in Warren County, New York.',
+  caption: 'Schroon River downstream context',
+  credit: 'U.S. Geological Survey',
+  takenLabel: 'USGS same-river proxy station context photo',
+};
+
+const catawbaRiverLandsfordCanalCommonsMetadata = {
+  alt: 'Catawba River at Landsford Canal State Park in South Carolina, with shallow rocky shoals and wooded banks.',
+  caption: 'Catawba River at Landsford Canal State Park; same-river corridor context',
+  credit: 'Wikimedia Commons',
+  takenLabel: 'Wikimedia Commons; license and attribution retained on source page',
+};
+
+const sanJuanRiverFarmingtonAccessCommonsMetadata = {
+  alt: 'The San Juan River below Navajo Dam in New Mexico, about 40 river miles upstream of the Farmington access chain.',
+  caption: 'San Juan River near Navajo Dam; same-river context well upstream of this Farmington section, not an endpoint or current-conditions photo',
+  credit: 'Phil Slattery via Wikimedia Commons',
+  takenLabel: 'CC BY-SA 4.0; source page and license linked in image sourcing records',
+};
+
+const animasRiverCedarHillCommonsMetadata = {
+  alt: 'Aerial view of the Animas River near Cedar Hill, New Mexico.',
+  caption: 'Animas River corridor near Cedar Hill, upstream of this trip’s launch; not a current-conditions photo.',
+  credit: 'Dicklyon via Wikimedia Commons',
+  takenLabel: 'CC BY-SA 4.0; local source copy',
+};
+
 const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
   'west-canada-creek-partridge-hill-route-28-overlook': [
     {
@@ -1057,58 +1337,37 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
   'allagash-river-churchill-dam-umsaskis': [{
     id: 'allagash-river-dacf-context',
     src: 'https://www.maine.gov/dacf/parks/publications_maps/AWWBroc/Images/1.jpg',
-    alt: 'The Allagash River winds through a forested wilderness corridor in Maine.',
-    caption: 'Allagash River; Maine DACF same-river context',
-    credit: 'Maine Department of Agriculture, Conservation and Forestry',
-    takenLabel: 'Official Maine state image; exact reach not claimed',
+    ...allagashRiverDacfContextMetadata,
   }],
   'allagash-river-michaud-farm-allagash-falls': [{
     id: 'allagash-river-dacf-context-lower',
     src: 'https://www.maine.gov/dacf/parks/publications_maps/AWWBroc/Images/1.jpg',
-    alt: 'The Allagash River winds through a forested wilderness corridor in Maine.',
-    caption: 'Allagash River; Maine DACF same-river context',
-    credit: 'Maine Department of Agriculture, Conservation and Forestry',
-    takenLabel: 'Official Maine state image; exact reach not claimed',
+    ...allagashRiverDacfContextMetadata,
   }],
   'allagash-river-allagash-falls-twin-brook': [{
     id: 'allagash-river-dacf-context-village',
     src: 'https://www.maine.gov/dacf/parks/publications_maps/AWWBroc/Images/1.jpg',
-    alt: 'The Allagash River winds through a forested wilderness corridor in Maine.',
-    caption: 'Allagash River; Maine DACF same-river context',
-    credit: 'Maine Department of Agriculture, Conservation and Forestry',
-    takenLabel: 'Official Maine state image; exact reach not claimed',
+    ...allagashRiverDacfContextMetadata,
   }],
   'saco-river-fryeburg-route-302-route-160': [{
     id: 'saco-river-maine-context',
     src: 'https://www.maine.gov/dacf/parks/publications_maps/AWWBroc/Images/1.jpg',
-    alt: 'A forested river corridor in Maine.',
-    caption: 'Maine DACF river corridor regional context; not the Saco reach',
-    credit: 'Maine Department of Agriculture, Conservation and Forestry',
-    takenLabel: 'Official Maine state image; exact reach not claimed',
+    ...sacoRiverMaineContextMetadata,
   }],
   'saco-river-route-160-brownfield': [{
     id: 'saco-river-maine-context-lower',
     src: 'https://www.maine.gov/dacf/parks/publications_maps/AWWBroc/Images/1.jpg',
-    alt: 'A forested river corridor in Maine.',
-    caption: 'Maine DACF river corridor regional context; not the Saco reach',
-    credit: 'Maine Department of Agriculture, Conservation and Forestry',
-    takenLabel: 'Official Maine state image; exact reach not claimed',
+    ...sacoRiverMaineContextMetadata,
   }],
   'androscoggin-river-hanover-bethel': [{
     id: 'androscoggin-river-usgs-fall',
     src: 'https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/styles/full_width/public/thumbnails/image/RiverPHOTO_web.jpg?itok=rBBzFvFf',
-    alt: 'The Androscoggin River in Maine winding through a forested corridor in autumn.',
-    caption: 'Androscoggin River; same-river context',
-    credit: 'U.S. Geological Survey',
-    takenLabel: 'Official USGS image; exact reach not claimed',
+    ...androscogginRiverUsgsFallMetadata,
   }],
   'androscoggin-river-mexico-rumford': [{
     id: 'androscoggin-river-usgs-fall-rumford',
     src: 'https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/styles/full_width/public/thumbnails/image/RiverPHOTO_web.jpg?itok=rBBzFvFf',
-    alt: 'The Androscoggin River in Maine winding through a forested corridor in autumn.',
-    caption: 'Androscoggin River; same-river context',
-    credit: 'U.S. Geological Survey',
-    takenLabel: 'Official USGS image; exact reach not claimed',
+    ...androscogginRiverUsgsFallMetadata,
   }],
   'kennebec-river-skowhegan-norridgewock': [{
     id: 'kennebec-river-maine-context',
@@ -1449,10 +1708,7 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
   'christina-river-newport-7th-street': [{
     id: 'christina-river-wilmington-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Christina_River_Wilmington.jpg?width=1600',
-    alt: 'The Christina River in Wilmington, Delaware.',
-    caption: 'Christina River in Wilmington; same-river urban context',
-    credit: 'Tim Kiser via Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+    ...christinaRiverWilmingtonCommonsMetadata,
   }],
   'broad-creek-fisher-phillips': [{
     id: 'broad-creek-nanticoke-vienna-commons',
@@ -1473,10 +1729,7 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
   'christina-river-churchmans-newport': [{
     id: 'christina-river-wilmington-churchmans-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Christina_River_Wilmington.jpg?width=1600',
-    alt: 'The Christina River in Wilmington, Delaware.',
-    caption: 'Christina River in Wilmington; same-river urban context',
-    credit: 'Tim Kiser via Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+    ...christinaRiverWilmingtonCommonsMetadata,
   }],
   'broadkill-river-milton-mccabe': [{
     id: 'broadkill-river-milton-commons',
@@ -2155,90 +2408,63 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'skunk-river-iowa-commons',
       src: '/gallery/south-skunk-river-lekwa-sopers-mill/skunk-river-iowa.jpg',
-      alt: 'The Skunk River flows between wooded banks with exposed roots and late-season leaves along the water.',
-      caption: 'Skunk River corridor in Iowa',
-      credit: 'Ken Lund via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...skunkRiverIowaCommonsMetadata,
     },
   ],
   'south-skunk-river-sleepy-hollow-river-valley': [
     {
       id: 'skunk-river-iowa-commons',
       src: '/gallery/south-skunk-river-sleepy-hollow-river-valley/skunk-river-iowa.jpg',
-      alt: 'The Skunk River flows between wooded banks with exposed roots and late-season leaves along the water.',
-      caption: 'Skunk River corridor in Iowa',
-      credit: 'Ken Lund via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...skunkRiverIowaCommonsMetadata,
     },
   ],
   'south-skunk-river-sopers-mill-peterson-park': [
     {
       id: 'skunk-river-iowa-commons',
       src: '/gallery/south-skunk-river-sopers-mill-peterson-park/skunk-river-iowa.jpg',
-      alt: 'The Skunk River flows between wooded banks with exposed roots and late-season leaves along the water.',
-      caption: 'Skunk River corridor in Iowa',
-      credit: 'Ken Lund via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...skunkRiverIowaCommonsMetadata,
     },
   ],
   'south-skunk-river-ames-13th-street': [
     {
       id: 'skunk-river-iowa-commons',
       src: '/gallery/south-skunk-river-ames-13th-street/skunk-river-iowa.jpg',
-      alt: 'The Skunk River flows between wooded banks with exposed roots and late-season leaves along the water.',
-      caption: 'Skunk River corridor in Iowa',
-      credit: 'Ken Lund via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...skunkRiverIowaCommonsMetadata,
     },
   ],
   'middle-river-forest-park-schildberg': [
     {
       id: 'middle-river-iowa-upstream-commons',
       src: '/gallery/middle-river-forest-park-schildberg/middle-river-iowa-upstream.jpg',
-      alt: 'The Middle River runs between wooded banks with a low gravel bar and overhanging trees.',
-      caption: 'Middle River in Iowa',
-      credit: 'Tim Kiser via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+      ...middleRiverIowaUpstreamCommonsMetadata,
     },
   ],
   'middle-river-schildberg-roseman': [
     {
       id: 'middle-river-iowa-upstream-commons',
       src: '/gallery/middle-river-schildberg-roseman/middle-river-iowa-upstream.jpg',
-      alt: 'The Middle River runs between wooded banks with a low gravel bar and overhanging trees.',
-      caption: 'Middle River in Iowa',
-      credit: 'Tim Kiser via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+      ...middleRiverIowaUpstreamCommonsMetadata,
     },
   ],
   'upper-iowa-river-kendallville-bluffton': [
     {
       id: 'upper-iowa-river-new-albin-commons',
       src: '/gallery/upper-iowa-river-kendallville-bluffton/upper-iowa-river-new-albin.jpg',
-      alt: 'An aerial view looks down at the Upper Iowa River winding between wooded bluffs and farm fields.',
-      caption: 'Upper Iowa River bluff-country corridor',
-      credit: 'Wikideas1 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...upperIowaRiverNewAlbinCommonsMetadata,
     },
   ],
   'upper-iowa-river-chimney-rock-malanaphy': [
     {
       id: 'upper-iowa-river-new-albin-commons',
       src: '/gallery/upper-iowa-river-chimney-rock-malanaphy/upper-iowa-river-new-albin.jpg',
-      alt: 'An aerial view looks down at the Upper Iowa River winding between wooded bluffs and farm fields.',
-      caption: 'Upper Iowa River bluff-country corridor',
-      credit: 'Wikideas1 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...upperIowaRiverNewAlbinCommonsMetadata,
     },
   ],
   'upper-iowa-river-malanaphy-trout-run': [
     {
       id: 'upper-iowa-river-new-albin-commons',
       src: '/gallery/upper-iowa-river-malanaphy-trout-run/upper-iowa-river-new-albin.jpg',
-      alt: 'An aerial view looks down at the Upper Iowa River winding between wooded bluffs and farm fields.',
-      caption: 'Upper Iowa River bluff-country corridor',
-      credit: 'Wikideas1 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...upperIowaRiverNewAlbinCommonsMetadata,
     },
   ],
   'maquoketa-river-mon-maq-pictured-rocks': [
@@ -2265,50 +2491,35 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'elkader-keystone-bridge-loc',
       src: '/gallery/turkey-river-big-spring-elkader/elkader-keystone-bridge.jpg',
-      alt: 'Elkader Keystone Bridge crosses the Turkey River with stone arches, town buildings, and riverbank trees in view.',
-      caption: 'Turkey River at Elkader Keystone Bridge',
-      credit: 'HAER via Library of Congress',
-      takenLabel: 'Library of Congress: no known restrictions',
+      ...elkaderKeystoneBridgeLocMetadata,
     },
   ],
   'boone-river-riverside-albright': [
     {
       id: 'boone-river-iowa-commons',
       src: '/gallery/boone-river-riverside-albright/boone-river-iowa.jpg',
-      alt: 'The Boone River bends below a wooded bank near Albright canoe access in Hamilton County, Iowa.',
-      caption: 'Boone River near Albright canoe access',
-      credit: 'Tim Kiser via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+      ...booneRiverIowaCommonsMetadata,
     },
   ],
   'boone-river-albright-tunnel-mill': [
     {
       id: 'boone-river-iowa-commons',
       src: '/gallery/boone-river-riverside-albright/boone-river-iowa.jpg',
-      alt: 'The Boone River bends below a wooded bank near Albright canoe access in Hamilton County, Iowa.',
-      caption: 'Boone River near Albright canoe access',
-      credit: 'Tim Kiser via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+      ...booneRiverIowaCommonsMetadata,
     },
   ],
   'boone-river-tunnel-mill-bells-mill': [
     {
       id: 'boone-river-iowa-commons',
       src: '/gallery/boone-river-riverside-albright/boone-river-iowa.jpg',
-      alt: 'The Boone River bends below a wooded bank near Albright canoe access in Hamilton County, Iowa.',
-      caption: 'Boone River near Albright canoe access',
-      credit: 'Tim Kiser via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+      ...booneRiverIowaCommonsMetadata,
     },
   ],
   'boone-river-bells-mill-boone-forks': [
     {
       id: 'boone-river-iowa-commons',
       src: '/gallery/boone-river-riverside-albright/boone-river-iowa.jpg',
-      alt: 'The Boone River bends below a wooded bank near Albright canoe access in Hamilton County, Iowa.',
-      caption: 'Boone River near Albright canoe access',
-      credit: 'Tim Kiser via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.5',
+      ...booneRiverIowaCommonsMetadata,
     },
   ],
   'big-fork-river-highway-6-south-north': [
@@ -2325,20 +2536,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'big-fork-boat-launch-same-river-commons',
       src: '/gallery/big-fork-river-highway-6-south-north/big-fork-boat-launch.jpg',
-      alt: 'A grassy Big Fork River boat launch slopes down toward a narrow river channel under a bright summer sky.',
-      caption: 'Big Fork River boat-launch context farther south in Bigfork',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...bigForkBoatLaunchSameRiverCommonsMetadata,
     },
   ],
   'big-fork-river-highway-6-north-big-falls-east': [
     {
       id: 'big-fork-boat-launch-same-river-commons',
       src: '/gallery/big-fork-river-highway-6-south-north/big-fork-boat-launch.jpg',
-      alt: 'A grassy Big Fork River boat launch slopes down toward a narrow river channel under a bright summer sky.',
-      caption: 'Big Fork River boat-launch context farther south in Bigfork',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...bigForkBoatLaunchSameRiverCommonsMetadata,
     },
   ],
   'big-fork-river-dora-lake-big-fork': [
@@ -2355,70 +2560,49 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'little-fork-river-cook-rapids-dpla',
       src: '/gallery/little-fork-river-dentaybow-fiedler/little-fork-river-cook-rapids.webp',
-      alt: 'The Little Fork River tumbles through a rocky rapid below tree-lined banks near Cook, Minnesota.',
-      caption: 'Little Fork River below the rapids near Cook',
-      credit: 'Minnesota State University Moorhead via DPLA/Wikimedia Commons',
-      takenLabel: 'Public domain',
+      ...littleForkRiverCookRapidsDplaMetadata,
     },
   ],
   'little-fork-river-dentaybow-devereaux': [
     {
       id: 'little-fork-river-cook-rapids-dpla',
       src: '/gallery/little-fork-river-dentaybow-fiedler/little-fork-river-cook-rapids.webp',
-      alt: 'The Little Fork River tumbles through a rocky rapid below tree-lined banks near Cook, Minnesota.',
-      caption: 'Little Fork River below the rapids near Cook',
-      credit: 'Minnesota State University Moorhead via DPLA/Wikimedia Commons',
-      takenLabel: 'Public domain',
+      ...littleForkRiverCookRapidsDplaMetadata,
     },
   ],
   'little-fork-river-highway-73-samuelson': [
     {
       id: 'little-fork-river-cook-rapids-dpla',
       src: '/gallery/little-fork-river-dentaybow-fiedler/little-fork-river-cook-rapids.webp',
-      alt: 'The Little Fork River tumbles through a rocky rapid below tree-lined banks near Cook, Minnesota.',
-      caption: 'Little Fork River below the rapids near Cook',
-      credit: 'Minnesota State University Moorhead via DPLA/Wikimedia Commons',
-      takenLabel: 'Public domain',
+      ...littleForkRiverCookRapidsDplaMetadata,
     },
   ],
   'little-fork-river-highway-73-silverdale': [
     {
       id: 'little-fork-river-cook-rapids-dpla',
       src: '/gallery/little-fork-river-dentaybow-fiedler/little-fork-river-cook-rapids.webp',
-      alt: 'The Little Fork River tumbles through a rocky rapid below tree-lined banks near Cook, Minnesota.',
-      caption: 'Little Fork River below the rapids near Cook',
-      credit: 'Minnesota State University Moorhead via DPLA/Wikimedia Commons',
-      takenLabel: 'Public domain',
+      ...littleForkRiverCookRapidsDplaMetadata,
     },
   ],
   'little-beaver-creek-pioneer-village-sprucevale': [
     {
       id: 'little-beaver-creek-ohio-river-water-trail-commons',
       src: '/gallery/little-beaver-creek-pioneer-village-sprucevale/little-beaver-creek-ohio-river-water-trail.webp',
-      alt: 'Kayakers paddle the Little Beaver Creek corridor near Ohioville with wooded banks and gentle current under a bright sky.',
-      caption: 'Little Beaver Creek corridor near Ohioville',
-      credit: 'Dr. Vincent Troia via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...littleBeaverCreekOhioRiverWaterTrailCommonsMetadata,
     },
   ],
   'little-beaver-creek-sprucevale-lock-57-park': [
     {
       id: 'little-beaver-creek-ohio-river-water-trail-commons',
       src: '/gallery/little-beaver-creek-pioneer-village-sprucevale/little-beaver-creek-ohio-river-water-trail.webp',
-      alt: 'Kayakers paddle the Little Beaver Creek corridor near Ohioville with wooded banks and gentle current under a bright sky.',
-      caption: 'Little Beaver Creek corridor near Ohioville',
-      credit: 'Dr. Vincent Troia via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...littleBeaverCreekOhioRiverWaterTrailCommonsMetadata,
     },
   ],
   'little-beaver-creek-pioneer-village-lock-57-park': [
     {
       id: 'little-beaver-creek-ohio-river-water-trail-commons',
       src: '/gallery/little-beaver-creek-pioneer-village-sprucevale/little-beaver-creek-ohio-river-water-trail.webp',
-      alt: 'Kayakers paddle the Little Beaver Creek corridor near Ohioville with wooded banks and gentle current under a bright sky.',
-      caption: 'Little Beaver Creek corridor near Ohioville',
-      credit: 'Dr. Vincent Troia via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...littleBeaverCreekOhioRiverWaterTrailCommonsMetadata,
     },
   ],
   'little-miami-river-rogers-ballpark-carl-rahe': [
@@ -2435,20 +2619,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'red-lake-river-red-lake-falls-kiddle',
       src: '/gallery/red-lake-river-smiley-bridge-centennial-park/red-lake-river-red-lake-falls.jpg',
-      alt: 'The Red Lake River reflects a railroad bridge, green banks, and cloudy sky in calm water.',
-      caption: 'Red Lake River at Red Lake Falls',
-      credit: 'Chitrapa / Peter Rimar via Kiddle',
-      takenLabel: 'Kiddle image: CC BY-SA 4.0',
+      ...redLakeRiverRedLakeFallsKiddleMetadata,
     },
   ],
   'red-lake-river-sportsmans-huot': [
     {
       id: 'red-lake-river-red-lake-falls-kiddle',
       src: '/gallery/red-lake-river-sportsmans-huot/red-lake-river-red-lake-falls.jpg',
-      alt: 'The Red Lake River reflects a railroad bridge, green banks, and cloudy sky in calm water.',
-      caption: 'Red Lake River at Red Lake Falls',
-      credit: 'Chitrapa / Peter Rimar via Kiddle',
-      takenLabel: 'Kiddle image: CC BY-SA 4.0',
+      ...redLakeRiverRedLakeFallsKiddleMetadata,
     },
   ],
   'red-lake-river-huot-highway-75-bypass': [
@@ -2495,190 +2673,133 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-spring-hill-frogtown': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-frogtown-heims-mill': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-st-martin-frogtown': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-st-martin-rockville': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-frogtown-rockville': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-frogtown-eagle-park': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-frogtown-miller-landing': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-frogtown-knights-of-columbus': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-rockville-miller-landing': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-rockville-knights-of-columbus': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-rockville-heims-mill': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-pineview-heims-mill': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-st-martin-eagle-park': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-eagle-knights-of-columbus': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-eagle-heims-mill': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-miller-landing-knights-of-columbus': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-miller-landing-heims-mill': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'sauk-river-knights-of-columbus-heims-mill': [
     {
       id: 'sauk-river-sartell-commons',
       src: '/gallery/sauk-river-spring-hill-st-martin/sauk-river-sartell.jpg',
-      alt: 'The Sauk River winds through a wooded winter corridor with ice along the banks and bright clouds overhead.',
-      caption: 'Sauk River near Sartell',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...saukRiverSartellCommonsMetadata,
     },
   ],
   'cottonwood-river-juenemann-springfield': [
@@ -2887,50 +3008,35 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'minnesota-river-valley-refuge',
       src: '/gallery/minnesota-river-henderson-belle-plaine/minnesota-valley-refuge.jpg',
-      alt: 'Brown marsh grasses and calm water fill a broad river-edge wetland below a wooded bluff.',
-      caption: 'Lower Minnesota River valley wetland scene',
-      credit: 'Debbie Koenigs/USFWS',
-      takenLabel: 'USFWS asset: public domain',
+      ...minnesotaRiverValleyRefugeMetadata,
     },
   ],
   'minnesota-river-le-sueur-henderson': [
     {
       id: 'minnesota-river-valley-refuge',
       src: '/gallery/minnesota-river-henderson-belle-plaine/minnesota-valley-refuge.jpg',
-      alt: 'Brown marsh grasses and calm water fill a broad river-edge wetland below a wooded bluff.',
-      caption: 'Lower Minnesota River valley wetland scene',
-      credit: 'Debbie Koenigs/USFWS',
-      takenLabel: 'USFWS asset: public domain',
+      ...minnesotaRiverValleyRefugeMetadata,
     },
   ],
   'minnesota-river-henderson-station-thompson-ferry': [
     {
       id: 'minnesota-river-valley-refuge',
       src: '/gallery/minnesota-river-henderson-belle-plaine/minnesota-valley-refuge.jpg',
-      alt: 'Brown marsh grasses and calm water fill a broad river-edge wetland below a wooded bluff.',
-      caption: 'Lower Minnesota River valley wetland scene',
-      credit: 'Debbie Koenigs/USFWS',
-      takenLabel: 'USFWS asset: public domain',
+      ...minnesotaRiverValleyRefugeMetadata,
     },
   ],
   'minnesota-river-belle-plaine-thompson-ferry': [
     {
       id: 'minnesota-river-valley-refuge',
       src: '/gallery/minnesota-river-henderson-belle-plaine/minnesota-valley-refuge.jpg',
-      alt: 'Brown marsh grasses and calm water fill a broad river-edge wetland below a wooded bluff.',
-      caption: 'Lower Minnesota River valley wetland scene',
-      credit: 'Debbie Koenigs/USFWS',
-      takenLabel: 'USFWS asset: public domain',
+      ...minnesotaRiverValleyRefugeMetadata,
     },
   ],
   'minnesota-river-belle-plaine-carver': [
     {
       id: 'minnesota-river-valley-refuge',
       src: '/gallery/minnesota-river-henderson-belle-plaine/minnesota-valley-refuge.jpg',
-      alt: 'Brown marsh grasses and calm water fill a broad river-edge wetland below a wooded bluff.',
-      caption: 'Lower Minnesota River valley wetland scene',
-      credit: 'Debbie Koenigs/USFWS',
-      takenLabel: 'USFWS asset: public domain',
+      ...minnesotaRiverValleyRefugeMetadata,
     },
   ],
   'kickapoo-river-ontario-rockton': [
@@ -2957,40 +3063,28 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'upper-iowa-river-new-albin-commons',
       src: '/gallery/upper-iowa-river-cattle-creek-bluffton/upper-iowa-river-new-albin.jpg',
-      alt: 'An aerial view looks down at the Upper Iowa River winding between wooded bluffs and farm fields.',
-      caption: 'Upper Iowa River bluff-country corridor',
-      credit: 'Wikideas1 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...upperIowaRiverNewAlbinCommonsMetadata,
     },
   ],
   'volga-river-osborne-mederville': [
     {
       id: 'mederville-bridge-volga-river-loc',
       src: '/gallery/volga-river-osborne-mederville/mederville-bridge-volga-river.jpg',
-      alt: 'The Mederville Bridge spans the Volga River from a river-edge view, with wooded banks around the crossing.',
-      caption: 'Volga River at Mederville Bridge',
-      credit: 'Bruce A. Harms / HAER via Library of Congress',
-      takenLabel: 'Library of Congress: no known restrictions',
+      ...medervilleBridgeVolgaRiverLocMetadata,
     },
   ],
   'volga-river-mederville-littleport': [
     {
       id: 'mederville-bridge-volga-river-loc',
       src: '/gallery/volga-river-mederville-littleport/mederville-bridge-volga-river.jpg',
-      alt: 'The Mederville Bridge spans the Volga River from a river-edge view, with wooded banks around the crossing.',
-      caption: 'Volga River at Mederville Bridge',
-      credit: 'Bruce A. Harms / HAER via Library of Congress',
-      takenLabel: 'Library of Congress: no known restrictions',
+      ...medervilleBridgeVolgaRiverLocMetadata,
     },
   ],
   'turkey-river-elkader-motor-mill': [
     {
       id: 'elkader-keystone-bridge-loc',
       src: '/gallery/turkey-river-elkader-motor-mill/elkader-keystone-bridge.jpg',
-      alt: 'Elkader Keystone Bridge crosses the Turkey River with stone arches, town buildings, and riverbank trees in view.',
-      caption: 'Turkey River at Elkader Keystone Bridge',
-      credit: 'HAER via Library of Congress',
-      takenLabel: 'Library of Congress: no known restrictions',
+      ...elkaderKeystoneBridgeLocMetadata,
     },
   ],
   'yellow-river-volney-sixteen-bridge': [
@@ -3017,20 +3111,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'shiawassee-river-paddle-commons',
       src: '/gallery/shiawassee-river-byron-walnut-hills/shiawassee-river-paddle.jpg',
-      alt: 'A paddler moves through a snowy Shiawassee River corridor near Holly, Michigan.',
-      caption: 'Shiawassee River paddle near Holly',
-      credit: 'Willi H2O via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...shiawasseeRiverPaddleCommonsMetadata,
     },
   ],
   'shiawassee-river-mccurdy-cole-park': [
     {
       id: 'shiawassee-river-paddle-commons',
       src: '/gallery/shiawassee-river-mccurdy-harmon-patridge/shiawassee-river-paddle.jpg',
-      alt: 'A paddler moves through a snowy Shiawassee River corridor near Holly, Michigan.',
-      caption: 'Shiawassee River paddle near Holly',
-      credit: 'Willi H2O via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...shiawasseeRiverPaddleCommonsMetadata,
     },
   ],
   'milwaukee-river-newburg-fredonia': [
@@ -3127,20 +3215,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'kansas-river-lawrence-commons',
       src: '/gallery/kansas-river-lecompton-lawrence-riverfront/kansas-river-lawrence.jpg',
-      alt: 'An aerial view shows the Kansas River curving past Lawrence with broad sandbars, wooded banks, and city bridges in the distance.',
-      caption: 'Kansas River at Lawrence',
-      credit: 'Dicklyon via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...kansasRiverLawrenceCommonsMetadata,
     },
   ],
   'kansas-river-lawrence-8th-eudora': [
     {
       id: 'kansas-river-lawrence-commons',
       src: '/gallery/kansas-river-lawrence-8th-eudora/kansas-river-lawrence.jpg',
-      alt: 'An aerial view shows the Kansas River curving past Lawrence with broad sandbars, wooded banks, and city bridges in the distance.',
-      caption: 'Kansas River at Lawrence',
-      credit: 'Dicklyon via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...kansasRiverLawrenceCommonsMetadata,
     },
   ],
   'kansas-river-eudora-de-soto': [
@@ -3157,20 +3239,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'kansas-river-kansas-city-commons',
       src: '/gallery/kansas-river-de-soto-edwardsville/kansas-river-kansas-city.jpg',
-      alt: 'The Kansas River flows through Kansas City with exposed sand and a low bridge crossing the wide channel.',
-      caption: 'Kansas River near Kansas City',
-      credit: 'James St. John via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...kansasRiverKansasCityCommonsMetadata,
     },
   ],
   'kansas-river-eudora-turner-bridge': [
     {
       id: 'kansas-river-kansas-city-commons',
       src: '/gallery/kansas-river-de-soto-edwardsville/kansas-river-kansas-city.jpg',
-      alt: 'The Kansas River flows through Kansas City with exposed sand and a low bridge crossing the wide channel.',
-      caption: 'Kansas River near Kansas City',
-      credit: 'James St. John via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...kansasRiverKansasCityCommonsMetadata,
     },
   ],
   'kansas-river-junction-city-ogden': [
@@ -3337,10 +3413,7 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'jacks-fork-upper-commons',
       src: '/gallery/jacks-fork-river-alley-spring-chilton/jacks-fork-upper.jpg',
-      alt: 'The Jacks Fork River winds below wooded Ozark hills with a gravel bar along the clear channel.',
-      caption: 'Jacks Fork River corridor',
-      credit: 'Chris M Morris via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...jacksForkUpperCommonsMetadata,
     },
   ],
   'jacks-fork-river-highway-17-blue-spring': [
@@ -3427,210 +3500,147 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'jacks-fork-upper-commons',
       src: '/gallery/jacks-fork-river-bay-creek-alley-spring/jacks-fork-upper.jpg',
-      alt: 'The Jacks Fork River winds below wooded Ozark hills with a gravel bar along the clear channel.',
-      caption: 'Jacks Fork River corridor',
-      credit: 'Chris M Morris via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...jacksForkUpperCommonsMetadata,
     },
   ],
   'jacks-fork-river-bay-creek-chilton': [
     {
       id: 'jacks-fork-upper-commons',
       src: '/gallery/jacks-fork-river-bay-creek-chilton/jacks-fork-upper.jpg',
-      alt: 'The Jacks Fork River winds below wooded Ozark hills with a gravel bar along the clear channel.',
-      caption: 'Jacks Fork River corridor',
-      credit: 'Chris M Morris via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...jacksForkUpperCommonsMetadata,
     },
   ],
   'jacks-fork-river-highway-17-chilton': [
     {
       id: 'jacks-fork-upper-commons',
       src: '/gallery/jacks-fork-river-highway-17-chilton/jacks-fork-upper.jpg',
-      alt: 'The Jacks Fork River winds below wooded Ozark hills with a gravel bar along the clear channel.',
-      caption: 'Jacks Fork River corridor',
-      credit: 'Chris M Morris via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...jacksForkUpperCommonsMetadata,
     },
   ],
   'jacks-fork-river-blue-spring-chilton': [
     {
       id: 'jacks-fork-upper-commons',
       src: '/gallery/jacks-fork-river-blue-spring-chilton/jacks-fork-upper.jpg',
-      alt: 'The Jacks Fork River winds below wooded Ozark hills with a gravel bar along the clear channel.',
-      caption: 'Jacks Fork River corridor',
-      credit: 'Chris M Morris via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...jacksForkUpperCommonsMetadata,
     },
   ],
   'jacks-fork-river-rymers-chilton': [
     {
       id: 'jacks-fork-upper-commons',
       src: '/gallery/jacks-fork-river-rymers-chilton/jacks-fork-upper.jpg',
-      alt: 'The Jacks Fork River winds below wooded Ozark hills with a gravel bar along the clear channel.',
-      caption: 'Jacks Fork River corridor',
-      credit: 'Chris M Morris via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 2.0',
+      ...jacksForkUpperCommonsMetadata,
     },
   ],
   'current-river-waymeyer-van-buren': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-waymeyer-van-buren/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-van-buren-big-spring': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-van-buren-big-spring/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-big-spring-cataract': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-big-spring-gooseneck/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-van-buren-cataract': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-van-buren-big-spring/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-big-spring-gooseneck': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-big-spring-gooseneck/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-cataract-gooseneck': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-big-spring-gooseneck/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-waymeyer-big-spring': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-waymeyer-van-buren/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-waymeyer-cataract': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-waymeyer-van-buren/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-van-buren-gooseneck': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-van-buren-big-spring/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'current-river-waymeyer-gooseneck': [
     {
       id: 'ozark-riverways-canoeing-nps',
       src: '/gallery/current-river-big-spring-gooseneck/ozark-riverways-canoeing.jpg',
-      alt: 'Visitors paddle canoes through a wooded Ozark National Scenic Riverways corridor.',
-      caption: 'Canoeing in Ozark National Scenic Riverways',
-      credit: 'Cecil W. Stoughton/NPS History Collection via Wikimedia Commons',
-      takenLabel: 'NPS asset: public domain',
+      ...ozarkRiverwaysCanoeingNpsMetadata,
     },
   ],
   'eleven-point-river-greer-crossing-turner-mill': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-greer-crossing-turner-mill/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-greer-crossing-turner-mill-south': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-greer-crossing-turner-mill-south/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-greer-crossing-whitten': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-greer-crossing-whitten/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-greer-crossing-riverton': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-greer-crossing-riverton/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-greer-crossing-narrows': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-greer-crossing-narrows/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-turner-mill-south-whitten': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-turner-mill-south-whitten/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'meramec-river-onondaga-campbell-bridge': [
@@ -3647,60 +3657,42 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'meramec-river-onondaga-commons',
       src: '/gallery/meramec-river-scotts-ford-riverview/meramec-river-onondaga.jpg',
-      alt: 'The Meramec River runs past Onondaga Cave State Park with wooded banks and low gravel edges.',
-      caption: 'Meramec River near Onondaga Cave State Park',
-      credit: 'Kbh3rd via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...meramecRiverOnondagaCommonsMetadata,
     },
   ],
   'meramec-river-campbell-bridge-sappington-bridge': [
     {
       id: 'meramec-river-onondaga-commons',
       src: '/gallery/meramec-river-campbell-bridge-sappington-bridge/meramec-river-onondaga.jpg',
-      alt: 'The Meramec River runs past Onondaga Cave State Park with wooded banks and low gravel edges.',
-      caption: 'Meramec River near Onondaga Cave State Park',
-      credit: 'Kbh3rd via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...meramecRiverOnondagaCommonsMetadata,
     },
   ],
   'big-piney-river-east-gate-bookers-bend': [
     {
       id: 'big-piney-river-mo-17-commons',
       src: '/gallery/big-piney-river-east-gate-bookers-bend/big-piney-river-mo-17.jpg',
-      alt: 'The Big Piney River flows through a green Missouri corridor with wooded banks and a shallow gravel edge.',
-      caption: 'Big Piney River in Missouri',
-      credit: 'Inklein via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...bigPineyRiverMo17CommonsMetadata,
     },
   ],
   'big-piney-river-sandy-shoals-boiling-spring': [
     {
       id: 'big-piney-river-mo-17-commons',
       src: '/gallery/big-piney-river-sandy-shoals-boiling-spring/big-piney-river-mo-17.jpg',
-      alt: 'The Big Piney River flows through a green Missouri corridor with wooded banks and a shallow gravel edge.',
-      caption: 'Big Piney River in Missouri',
-      credit: 'Inklein via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...bigPineyRiverMo17CommonsMetadata,
     },
   ],
   'big-piney-river-mason-bridge-slabtown': [
     {
       id: 'big-piney-river-mo-17-commons',
       src: '/gallery/big-piney-river-mason-bridge-slabtown/big-piney-river-mo-17.jpg',
-      alt: 'The Big Piney River flows through a green Missouri corridor with wooded banks and a shallow gravel edge.',
-      caption: 'Big Piney River in Missouri',
-      credit: 'Inklein via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...bigPineyRiverMo17CommonsMetadata,
     },
   ],
   'big-piney-river-slabtown-ross': [
     {
       id: 'big-piney-river-mo-17-commons',
       src: '/gallery/big-piney-river-slabtown-ross/big-piney-river-mo-17.jpg',
-      alt: 'The Big Piney River flows through a green Missouri corridor with wooded banks and a shallow gravel edge.',
-      caption: 'Big Piney River in Missouri',
-      credit: 'Inklein via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...bigPineyRiverMo17CommonsMetadata,
     },
   ],
   'shoal-creek-tipton-ford-wildcat': [
@@ -3727,90 +3719,63 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-whitten-riverton/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-riverton-narrows': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-riverton-narrows/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-turner-mill-south-riverton': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-turner-mill-south-riverton/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-turner-mill-south-narrows': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-turner-mill-south-narrows/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-whitten-narrows': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-whitten-narrows/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'north-fork-white-river-north-fork-blair': [
     {
       id: 'upper-north-fork-bridge-commons',
       src: '/gallery/north-fork-white-river-north-fork-blair/upper-north-fork-bridge.jpg',
-      alt: 'A county road bridge crosses the narrow upper North Fork River between wooded banks.',
-      caption: 'Upper North Fork River bridge',
-      credit: 'Vsmith via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...upperNorthForkBridgeCommonsMetadata,
     },
   ],
   'north-fork-white-river-blair-dawt': [
     {
       id: 'upper-north-fork-bridge-commons',
       src: '/gallery/north-fork-white-river-blair-dawt/upper-north-fork-bridge.jpg',
-      alt: 'A county road bridge crosses the narrow upper North Fork River between wooded banks.',
-      caption: 'Upper North Fork River bridge',
-      credit: 'Vsmith via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...upperNorthForkBridgeCommonsMetadata,
     },
   ],
   'meramec-river-sappington-bridge-meramec-state-park': [
     {
       id: 'meramec-valley-park-commons',
       src: '/gallery/meramec-river-sappington-bridge-meramec-state-park/meramec-valley-park.jpg',
-      alt: 'The Meramec River bends below a wooded bank in Missouri under a broad summer sky.',
-      caption: 'Meramec River in Missouri',
-      credit: 'JDMcGreg via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...meramecValleyParkCommonsMetadata,
     },
   ],
   'meramec-river-state-park-sand-ford': [
     {
       id: 'meramec-valley-park-commons',
       src: '/gallery/meramec-river-state-park-sand-ford/meramec-valley-park.jpg',
-      alt: 'The Meramec River bends below a wooded bank in Missouri under a broad summer sky.',
-      caption: 'Meramec River in Missouri',
-      credit: 'JDMcGreg via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...meramecValleyParkCommonsMetadata,
     },
   ],
   'bryant-creek-sycamore-warren-bridge': [
@@ -3827,20 +3792,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'james-river-springfield-commons',
       src: '/gallery/james-river-delaware-town-shelvin-rock/james-river-springfield.jpg',
-      alt: 'The James River flows past a wooded bank in southwest Missouri with shallow water near the shore.',
-      caption: 'James River in southwest Missouri',
-      credit: 'Cold417 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...jamesRiverSpringfieldCommonsMetadata,
     },
   ],
   'james-river-shelvin-rock-hooten-town': [
     {
       id: 'james-river-springfield-commons',
       src: '/gallery/james-river-shelvin-rock-hooten-town/james-river-springfield.jpg',
-      alt: 'The James River flows past a wooded bank in southwest Missouri with shallow water near the shore.',
-      caption: 'James River in southwest Missouri',
-      credit: 'Cold417 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...jamesRiverSpringfieldCommonsMetadata,
     },
   ],
   'skunk-creek-legacy-park-farm-field': [
@@ -3907,50 +3866,35 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'clinton-river-macomb-county-commons',
       src: '/gallery/clinton-river-budd-shadyside/clinton-river-macomb-county.jpg',
-      alt: 'The Clinton River flows past wooded banks in Macomb County, Michigan.',
-      caption: 'Clinton River in Macomb County',
-      credit: 'Local hero via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...clintonRiverMacombCountyCommonsMetadata,
     },
   ],
   'clinton-river-rotary-budd': [
     {
       id: 'clinton-river-macomb-county-commons',
       src: '/gallery/clinton-river-rotary-budd/clinton-river-macomb-county.jpg',
-      alt: 'The Clinton River flows past wooded banks in Macomb County, Michigan.',
-      caption: 'Clinton River in Macomb County',
-      credit: 'Local hero via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...clintonRiverMacombCountyCommonsMetadata,
     },
   ],
   'clinton-river-budd-shadyside': [
     {
       id: 'clinton-river-macomb-county-commons',
       src: '/gallery/clinton-river-budd-shadyside/clinton-river-macomb-county.jpg',
-      alt: 'The Clinton River flows past wooded banks in Macomb County, Michigan.',
-      caption: 'Clinton River in Macomb County',
-      credit: 'Local hero via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...clintonRiverMacombCountyCommonsMetadata,
     },
   ],
   'clinton-river-shadyside-macarthur': [
     {
       id: 'clinton-river-macomb-county-commons',
       src: '/gallery/clinton-river-shadyside-macarthur/clinton-river-macomb-county.jpg',
-      alt: 'The Clinton River flows past wooded banks in Macomb County, Michigan.',
-      caption: 'Clinton River in Macomb County',
-      credit: 'Local hero via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...clintonRiverMacombCountyCommonsMetadata,
     },
   ],
   'clinton-river-macarthur-harley-ensign': [
     {
       id: 'clinton-river-macomb-county-commons',
       src: '/gallery/clinton-river-macarthur-harley-ensign/clinton-river-macomb-county.jpg',
-      alt: 'The Clinton River flows past wooded banks in Macomb County, Michigan.',
-      caption: 'Clinton River in Macomb County',
-      credit: 'Local hero via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...clintonRiverMacombCountyCommonsMetadata,
     },
   ],
   'flambeau-river-highway-w-hervas': [
@@ -4237,20 +4181,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'gasconade-river-usgs',
       src: '/gallery/gasconade-river-rollins-ferry-pointers-creek/gasconade-river-usgs.jpg',
-      alt: 'The Gasconade River runs high near Hazelgreen, Missouri, beside a bridge and wooded riverbank.',
-      caption: 'Gasconade River near Hazelgreen',
-      credit: 'Larry D. Buschmann/USGS',
-      takenLabel: 'USGS asset: public domain',
+      ...gasconadeRiverUsgsMetadata,
     },
   ],
   'gasconade-river-pointers-creek-cooper-hill': [
     {
       id: 'gasconade-river-usgs',
       src: '/gallery/gasconade-river-pointers-creek-cooper-hill/gasconade-river-usgs.jpg',
-      alt: 'The Gasconade River runs high near Hazelgreen, Missouri, beside a bridge and wooded riverbank.',
-      caption: 'Gasconade River near Hazelgreen',
-      credit: 'Larry D. Buschmann/USGS',
-      takenLabel: 'USGS asset: public domain',
+      ...gasconadeRiverUsgsMetadata,
     },
   ],
   'big-piney-river-boiling-spring-mason-bridge': [
@@ -4287,230 +4225,161 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-north-beckley-creekside': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-creekside-fisherville': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-cane-run-seaton-valley': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-creekside-seaton-valley': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-north-beckley-cane-run': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-north-beckley-seaton-valley': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-seaton-valley-broad-run-valley': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-seaton-valley-cliffside': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-broad-run-valley-cliffside': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-north-beckley-fisherville': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-north-beckley-broad-run-valley': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-fisherville-broad-run-valley': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-fisherville-cliffside': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-cane-run-cliffside': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
   'floyds-fork-north-beckley-cliffside': [
     {
       id: 'floyds-fork-april-2024-commons',
       src: '/gallery/floyds-fork-fisherville-cane-run/floyds-fork-april-2024.jpg',
-      alt: 'Floyds Fork flows through a spring-green Kentucky creek corridor with wooded banks and shallow current.',
-      caption: 'Floyds Fork in Kentucky',
-      credit: 'Bpluke01 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 4.0',
+      ...floydsForkApril2024CommonsMetadata,
     },
   ],
 'south-fork-kentucky-river-oneida-fish-creek': [
     {
       id: 'south-fork-kentucky-river-bronner-bend-commons',
       src: '/gallery/south-fork-kentucky-river-rocky-branch-cedar-valley/south-fork-kentucky-river-bronner-bend.jpg',
-      alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
-      caption: 'South Fork Kentucky River near Bronner Bend Shoals',
-      credit: 'Ernest Danglade via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...southForkKentuckyRiverBronnerBendCommonsMetadata,
     },
   ],
 'south-fork-kentucky-river-rocky-branch-bishop-bend': [
     {
       id: 'south-fork-kentucky-river-bronner-bend-commons',
       src: '/gallery/south-fork-kentucky-river-rocky-branch-cedar-valley/south-fork-kentucky-river-bronner-bend.jpg',
-      alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
-      caption: 'South Fork Kentucky River near Bronner Bend Shoals',
-      credit: 'Ernest Danglade via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...southForkKentuckyRiverBronnerBendCommonsMetadata,
     },
   ],
   'south-fork-kentucky-river-bishop-bend-hacker-branch': [
     {
       id: 'south-fork-kentucky-river-bronner-bend-commons',
       src: '/gallery/south-fork-kentucky-river-rocky-branch-cedar-valley/south-fork-kentucky-river-bronner-bend.jpg',
-      alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
-      caption: 'South Fork Kentucky River near Bronner Bend Shoals',
-      credit: 'Ernest Danglade via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...southForkKentuckyRiverBronnerBendCommonsMetadata,
     },
   ],
 'south-fork-kentucky-river-cedar-valley-bishop-bend': [
     {
       id: 'south-fork-kentucky-river-bronner-bend-commons',
       src: '/gallery/south-fork-kentucky-river-rocky-branch-cedar-valley/south-fork-kentucky-river-bronner-bend.jpg',
-      alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
-      caption: 'South Fork Kentucky River near Bronner Bend Shoals',
-      credit: 'Ernest Danglade via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...southForkKentuckyRiverBronnerBendCommonsMetadata,
     },
   ],
   'south-fork-kentucky-river-hacker-branch-upper-wolf-creek': [
     {
       id: 'south-fork-kentucky-river-bronner-bend-commons',
       src: '/gallery/south-fork-kentucky-river-rocky-branch-cedar-valley/south-fork-kentucky-river-bronner-bend.jpg',
-      alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
-      caption: 'South Fork Kentucky River near Bronner Bend Shoals',
-      credit: 'Ernest Danglade via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...southForkKentuckyRiverBronnerBendCommonsMetadata,
     },
   ],
   'south-fork-kentucky-river-hacker-branch-kay-wood': [
     {
       id: 'south-fork-kentucky-river-bronner-bend-commons',
       src: '/gallery/south-fork-kentucky-river-rocky-branch-cedar-valley/south-fork-kentucky-river-bronner-bend.jpg',
-      alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
-      caption: 'South Fork Kentucky River near Bronner Bend Shoals',
-      credit: 'Ernest Danglade via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...southForkKentuckyRiverBronnerBendCommonsMetadata,
     },
   ],
   'south-fork-kentucky-river-upper-wolf-creek-kay-wood': [
     {
       id: 'south-fork-kentucky-river-bronner-bend-commons',
       src: '/gallery/south-fork-kentucky-river-rocky-branch-cedar-valley/south-fork-kentucky-river-bronner-bend.jpg',
-      alt: 'A historical view shows the South Fork Kentucky River running past rocky shoals and wooded banks near Bronner Bend.',
-      caption: 'South Fork Kentucky River near Bronner Bend Shoals',
-      credit: 'Ernest Danglade via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: public domain',
+      ...southForkKentuckyRiverBronnerBendCommonsMetadata,
     },
   ],
 'slate-creek-lions-club-old-slate-furnace': [
@@ -4527,60 +4396,42 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'levisa-fork-pikeville-commons',
       src: '/gallery/levisa-fork-cedar-creek-thompson-road/levisa-fork-pikeville.jpg',
-      alt: 'The Levisa Fork flows past Pikeville, Kentucky, with a broad river channel and wooded slopes nearby.',
-      caption: 'Levisa Fork in Pikeville',
-      credit: 'FatCat96 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...levisaForkPikevilleCommonsMetadata,
     },
   ],
   'levisa-fork-cedar-creek-thompson-road': [
     {
       id: 'levisa-fork-pikeville-commons',
       src: '/gallery/levisa-fork-cedar-creek-thompson-road/levisa-fork-pikeville.jpg',
-      alt: 'The Levisa Fork flows past Pikeville, Kentucky, with a broad river channel and wooded slopes nearby.',
-      caption: 'Levisa Fork in Pikeville',
-      credit: 'FatCat96 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...levisaForkPikevilleCommonsMetadata,
     },
   ],
   'levisa-fork-jubilee-thompson-road': [
     {
       id: 'levisa-fork-pikeville-commons',
       src: '/gallery/levisa-fork-cedar-creek-thompson-road/levisa-fork-pikeville.jpg',
-      alt: 'The Levisa Fork flows past Pikeville, Kentucky, with a broad river channel and wooded slopes nearby.',
-      caption: 'Levisa Fork in Pikeville',
-      credit: 'FatCat96 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...levisaForkPikevilleCommonsMetadata,
     },
   ],
   'levisa-fork-prestonsburg-airport': [
     {
       id: 'levisa-fork-pikeville-commons',
       src: '/gallery/levisa-fork-cedar-creek-thompson-road/levisa-fork-pikeville.jpg',
-      alt: 'The Levisa Fork flows past Pikeville, Kentucky, with a broad river channel and wooded slopes nearby.',
-      caption: 'Levisa Fork in Pikeville',
-      credit: 'FatCat96 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...levisaForkPikevilleCommonsMetadata,
     },
   ],
   'levisa-fork-airport-boat-ramp': [
     {
       id: 'levisa-fork-pikeville-commons',
       src: '/gallery/levisa-fork-cedar-creek-thompson-road/levisa-fork-pikeville.jpg',
-      alt: 'The Levisa Fork flows past Pikeville, Kentucky, with a broad river channel and wooded slopes nearby.',
-      caption: 'Levisa Fork in Pikeville',
-      credit: 'FatCat96 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...levisaForkPikevilleCommonsMetadata,
     },
   ],
   'levisa-fork-prestonsburg-boat-ramp': [
     {
       id: 'levisa-fork-pikeville-commons',
       src: '/gallery/levisa-fork-cedar-creek-thompson-road/levisa-fork-pikeville.jpg',
-      alt: 'The Levisa Fork flows past Pikeville, Kentucky, with a broad river channel and wooded slopes nearby.',
-      caption: 'Levisa Fork in Pikeville',
-      credit: 'FatCat96 via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC0',
+      ...levisaForkPikevilleCommonsMetadata,
     },
   ],
   'elkhorn-creek-vpa-3-aw-access': [
@@ -4607,130 +4458,91 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'big-south-fork-leatherwood-ford-commons',
       src: '/gallery/big-south-fork-blue-heron-yamacraw/big-south-fork-leatherwood-ford.webp',
-      alt: 'The Big South Fork flows through a wooded gorge corridor with clear green water and rocky banks.',
-      caption: 'Big South Fork corridor',
-      credit: 'Brian Stansberry via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 3.0',
+      ...bigSouthForkLeatherwoodFordCommonsMetadata,
     },
   ],
   'big-south-fork-blue-heron-worley': [
     {
       id: 'big-south-fork-leatherwood-ford-commons',
       src: '/gallery/big-south-fork-blue-heron-yamacraw/big-south-fork-leatherwood-ford.webp',
-      alt: 'The Big South Fork flows through a wooded gorge corridor with clear green water and rocky banks.',
-      caption: 'Big South Fork corridor',
-      credit: 'Brian Stansberry via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 3.0',
+      ...bigSouthForkLeatherwoodFordCommonsMetadata,
     },
   ],
   'big-south-fork-yamacraw-alum-ford': [
     {
       id: 'big-south-fork-leatherwood-ford-commons',
       src: '/gallery/big-south-fork-blue-heron-yamacraw/big-south-fork-leatherwood-ford.webp',
-      alt: 'The Big South Fork flows through a wooded gorge corridor with clear green water and rocky banks.',
-      caption: 'Big South Fork corridor',
-      credit: 'Brian Stansberry via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 3.0',
+      ...bigSouthForkLeatherwoodFordCommonsMetadata,
     },
   ],
   'big-south-fork-blue-heron-alum-ford': [
     {
       id: 'big-south-fork-leatherwood-ford-commons',
       src: '/gallery/big-south-fork-blue-heron-yamacraw/big-south-fork-leatherwood-ford.webp',
-      alt: 'The Big South Fork flows through a wooded gorge corridor with clear green water and rocky banks.',
-      caption: 'Big South Fork corridor',
-      credit: 'Brian Stansberry via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 3.0',
+      ...bigSouthForkLeatherwoodFordCommonsMetadata,
     },
   ],
   'tradewater-river-bellville-montezuma': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-bellville-fishtrap': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-bellville-vfw-bridge': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-montezuma-fishtrap': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-fishtrap-vfw-bridge': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-vfw-bridge-granger-landing': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-montezuma-vfw-bridge': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-fishtrap-granger-landing': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'tradewater-river-montezuma-granger-landing': [
     {
       id: 'tradewater-river-commons',
       src: '/gallery/tradewater-river-bellville-montezuma/tradewater-river.webp',
-      alt: 'The Tradewater River flows through a broad wooded Kentucky river corridor under summer light.',
-      caption: 'Tradewater River near Dawson Springs',
-      credit: 'Jomegat via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 3.0',
+      ...tradewaterRiverCommonsMetadata,
     },
   ],
   'south-chickamauga-creek-shallowford-sterchi': [
@@ -4747,20 +4559,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'pigeon-river-hartford-commons',
       src: '/gallery/pigeon-river-waterville-hartford/pigeon-river-hartford.jpg',
-      alt: 'The Pigeon River runs through Hartford, Tennessee, with forested banks and whitewater current below the road.',
-      caption: 'Pigeon River at Hartford',
-      credit: 'Brian Stansberry via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 3.0',
+      ...pigeonRiverHartfordCommonsMetadata,
     },
   ],
   'pigeon-river-hartford-denton': [
     {
       id: 'pigeon-river-hartford-commons',
       src: '/gallery/pigeon-river-hartford-denton/pigeon-river-hartford.jpg',
-      alt: 'The Pigeon River runs through Hartford, Tennessee, with forested banks and whitewater current below the road.',
-      caption: 'Pigeon River at Hartford',
-      credit: 'Brian Stansberry via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY 3.0',
+      ...pigeonRiverHartfordCommonsMetadata,
     },
   ],
   'youghiogheny-river-lower-yough-ohiopyle-bruner-run': [
@@ -4805,90 +4611,63 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-cane-bluff-greer-crossing/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-cane-bluff-turner-mill': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-cane-bluff-turner-mill/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-cane-bluff-whitten': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-cane-bluff-whitten/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-cane-bluff-riverton': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-cane-bluff-riverton/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-cane-bluff-narrows': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-cane-bluff-narrows/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-thomasville-cane-bluff': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-thomasville-cane-bluff/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-thomasville-greer-crossing': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-thomasville-greer-crossing/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-thomasville-turner-mill-south': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-thomasville-turner-mill-south/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'eleven-point-river-thomasville-whitten': [
     {
       id: 'eleven-point-river-missouri-commons',
       src: '/gallery/eleven-point-river-thomasville-whitten/eleven-point-river-missouri.jpg',
-      alt: 'A canoe rests beside the clear Eleven Point River with wooded Ozark banks rising behind the channel.',
-      caption: 'Eleven Point River in Missouri',
-      credit: 'Charlie Llewellin via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...elevenPointRiverMissouriCommonsMetadata,
     },
   ],
   'village-creek-fm418-sh327': [
@@ -4915,10 +4694,7 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'phelps-mill-otter-tail-river-commons',
       src: '/gallery/otter-tail-river-phelps-mill-west-red-river-lake/phelps-mill-otter-tail-river.jpg',
-      alt: 'The Otter Tail River flows past the historic Phelps Mill under fall trees.',
-      caption: 'Otter Tail River at Phelps Mill',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...phelpsMillOtterTailRiverCommonsMetadata,
     },
   ],
   'otter-tail-river-friberg-hwy-210': [
@@ -4975,10 +4751,7 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'phelps-mill-otter-tail-river-commons',
       src: '/gallery/otter-tail-river-phelps-mill-west-red-river-lake/phelps-mill-otter-tail-river.jpg',
-      alt: 'The Otter Tail River flows past the historic Phelps Mill under fall trees.',
-      caption: 'Otter Tail River at Phelps Mill',
-      credit: 'Tony Webster via Wikimedia Commons',
-      takenLabel: 'Wikimedia Commons: CC BY-SA 2.0',
+      ...phelpsMillOtterTailRiverCommonsMetadata,
     },
   ],
   'wv-new-cunard-fayette-station': [newRiverCunardPhoto],
@@ -5275,20 +5048,14 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'schroon-river-schroon-lake-usgs-context',
       src: 'https://ny.water.usgs.gov/images/StationPictures/01317000.jpg',
-      alt: 'Schroon River at Riverbank in Warren County, New York.',
-      caption: 'Schroon River downstream context',
-      credit: 'U.S. Geological Survey',
-      takenLabel: 'USGS same-river proxy station context photo',
+      ...schroonRiverSchroonLakeUsgsContextMetadata,
     },
   ],
   'schroon-river-south-horicon-starbuckville': [
     {
       id: 'schroon-river-south-horicon-usgs-context',
       src: 'https://ny.water.usgs.gov/images/StationPictures/01317000.jpg',
-      alt: 'Schroon River at Riverbank in Warren County, New York.',
-      caption: 'Schroon River downstream context',
-      credit: 'U.S. Geological Survey',
-      takenLabel: 'USGS same-river proxy station context photo',
+      ...schroonRiverSchroonLakeUsgsContextMetadata,
     },
   ],
   'buffalo-river-harlem-ohio-street': [
@@ -7294,66 +7061,42 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
   'catawba-river-fort-mill-rock-hill': [{
     id: 'catawba-river-landsford-canal-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:FilePath/IMGP4146%20(5776045073).jpg',
-    alt: 'Catawba River at Landsford Canal State Park in South Carolina, with shallow rocky shoals and wooded banks.',
-    caption: 'Catawba River at Landsford Canal State Park; same-river corridor context',
-    credit: 'Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons; license and attribution retained on source page',
+    ...catawbaRiverLandsfordCanalCommonsMetadata,
   }],
   'catawba-river-rock-hill-landsford': [{
     id: 'catawba-river-landsford-canal-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:FilePath/IMGP4146%20(5776045073).jpg',
-    alt: 'Catawba River at Landsford Canal State Park in South Carolina, with shallow rocky shoals and wooded banks.',
-    caption: 'Catawba River at Landsford Canal State Park; same-river corridor context',
-    credit: 'Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons; license and attribution retained on source page',
+    ...catawbaRiverLandsfordCanalCommonsMetadata,
   }],
   'catawba-river-landsford-sc9': [{
     id: 'catawba-river-landsford-canal-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:FilePath/IMGP4146%20(5776045073).jpg',
-    alt: 'Catawba River at Landsford Canal State Park in South Carolina, with shallow rocky shoals and wooded banks.',
-    caption: 'Catawba River at Landsford Canal State Park; same-river corridor context',
-    credit: 'Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons; license and attribution retained on source page',
+    ...catawbaRiverLandsfordCanalCommonsMetadata,
   }],
   'catawba-river-fort-mill-landsford': [{
     id: 'catawba-river-landsford-canal-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:FilePath/IMGP4146%20(5776045073).jpg',
-    alt: 'Catawba River at Landsford Canal State Park in South Carolina, with shallow rocky shoals and wooded banks.',
-    caption: 'Catawba River at Landsford Canal State Park; same-river corridor context',
-    credit: 'Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons; license and attribution retained on source page',
+    ...catawbaRiverLandsfordCanalCommonsMetadata,
   }],
   'catawba-river-rock-hill-sc9': [{
     id: 'catawba-river-landsford-canal-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:FilePath/IMGP4146%20(5776045073).jpg',
-    alt: 'Catawba River at Landsford Canal State Park in South Carolina, with shallow rocky shoals and wooded banks.',
-    caption: 'Catawba River at Landsford Canal State Park; same-river corridor context',
-    credit: 'Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons; license and attribution retained on source page',
+    ...catawbaRiverLandsfordCanalCommonsMetadata,
   }],
   'catawba-river-fort-mill-sc9': [{
     id: 'catawba-river-landsford-canal-commons',
     src: 'https://commons.wikimedia.org/wiki/Special:FilePath/IMGP4146%20(5776045073).jpg',
-    alt: 'Catawba River at Landsford Canal State Park in South Carolina, with shallow rocky shoals and wooded banks.',
-    caption: 'Catawba River at Landsford Canal State Park; same-river corridor context',
-    credit: 'Wikimedia Commons',
-    takenLabel: 'Wikimedia Commons; license and attribution retained on source page',
+    ...catawbaRiverLandsfordCanalCommonsMetadata,
   }],
   'san-juan-river-among-waters-westland-park': [{
     id: 'san-juan-river-farmington-access-commons',
     src: '/gallery/san-juan-river-farmington-access/san-juan-river-navajo-dam.jpg',
-    alt: 'The San Juan River below Navajo Dam in New Mexico, about 40 river miles upstream of the Farmington access chain.',
-    caption: 'San Juan River near Navajo Dam; same-river context well upstream of this Farmington section, not an endpoint or current-conditions photo',
-    credit: 'Phil Slattery via Wikimedia Commons',
-    takenLabel: 'CC BY-SA 4.0; source page and license linked in image sourcing records',
+    ...sanJuanRiverFarmingtonAccessCommonsMetadata,
   }],
   'san-juan-river-westland-lions-park': [{
     id: 'san-juan-river-farmington-access-commons',
     src: '/gallery/san-juan-river-farmington-access/san-juan-river-navajo-dam.jpg',
-    alt: 'The San Juan River below Navajo Dam in New Mexico, about 40 river miles upstream of the Farmington access chain.',
-    caption: 'San Juan River near Navajo Dam; same-river context well upstream of this Farmington section, not an endpoint or current-conditions photo',
-    credit: 'Phil Slattery via Wikimedia Commons',
-    takenLabel: 'CC BY-SA 4.0; source page and license linked in image sourcing records',
+    ...sanJuanRiverFarmingtonAccessCommonsMetadata,
   }],
   'san-juan-river-among-waters-lions-park': [{
     id: 'san-juan-river-farmington-access-commons',
@@ -7398,26 +7141,17 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
   'animas-river-cedar-hill-penny-lane': [{
     id: 'animas-river-cedar-hill-commons',
     src: '/gallery/animas-cedar-hill-corridor/animas-river-cedar-hill.jpg',
-    alt: 'Aerial view of the Animas River near Cedar Hill, New Mexico.',
-    caption: 'Animas River corridor near Cedar Hill, upstream of this trip’s launch; not a current-conditions photo.',
-    credit: 'Dicklyon via Wikimedia Commons',
-    takenLabel: 'CC BY-SA 4.0; local source copy',
+    ...animasRiverCedarHillCommonsMetadata,
   }],
   'animas-river-cedar-hill-animas-park': [{
     id: 'animas-river-cedar-hill-commons',
     src: '/gallery/animas-cedar-hill-corridor/animas-river-cedar-hill.jpg',
-    alt: 'Aerial view of the Animas River near Cedar Hill, New Mexico.',
-    caption: 'Animas River corridor near Cedar Hill, upstream of this trip’s launch; not a current-conditions photo.',
-    credit: 'Dicklyon via Wikimedia Commons',
-    takenLabel: 'CC BY-SA 4.0; local source copy',
+    ...animasRiverCedarHillCommonsMetadata,
   }],
   'animas-river-cedar-hill-boyd-park': [{
     id: 'animas-river-cedar-hill-commons',
     src: '/gallery/animas-cedar-hill-corridor/animas-river-cedar-hill.jpg',
-    alt: 'Aerial view of the Animas River near Cedar Hill, New Mexico.',
-    caption: 'Animas River corridor near Cedar Hill, upstream of this trip’s launch; not a current-conditions photo.',
-    credit: 'Dicklyon via Wikimedia Commons',
-    takenLabel: 'CC BY-SA 4.0; local source copy',
+    ...animasRiverCedarHillCommonsMetadata,
   }],
 };
 
