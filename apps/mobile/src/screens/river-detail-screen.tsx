@@ -1,3 +1,4 @@
+import { accessCoordinate, isGeoPoint } from '@paddletoday/geo';
 import { compactPaddleTime } from '../lib/route-facts';
 import { refreshDeviceConnectivity, useOnlineStatus } from '../hooks/use-online-status';
 import { AlertSetupSheet } from '../components/alert-setup-sheet';
@@ -2312,7 +2313,7 @@ function buildDetailRoutePoints(
   const points: RoutePlotPoint[] = [];
   const selectedSpan = selectedSegmentSpanCoordinates(putIn, takeOut);
 
-  if (hasCoordinates(putIn)) {
+  if (isGeoPoint(putIn)) {
     points.push({
       id: 'put-in',
       label: putIn.name,
@@ -2325,7 +2326,7 @@ function buildDetailRoutePoints(
     });
   }
 
-  if (hasCoordinates(takeOut)) {
+  if (isGeoPoint(takeOut)) {
     points.push({
       id: 'take-out',
       label: takeOut.name,
@@ -2376,21 +2377,6 @@ function selectedSegmentSpanCoordinates(
   }
 
   return [putInCoordinate, takeOutCoordinate];
-}
-
-function hasCoordinates(point: RiverAccessPoint | undefined): point is RiverAccessPoint & { latitude: number; longitude: number } {
-  return Boolean(point && Number.isFinite(point.latitude) && Number.isFinite(point.longitude));
-}
-
-function accessCoordinate(point: { latitude?: number; longitude?: number } | null | undefined): RouteSpanCoordinate | null {
-  if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) {
-    return null;
-  }
-
-  return {
-    latitude: point.latitude as number,
-    longitude: point.longitude as number,
-  };
 }
 
 function isRouteSpanCoordinate(coordinate: RouteSpanCoordinate | null): coordinate is RouteSpanCoordinate {

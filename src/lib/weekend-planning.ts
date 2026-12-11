@@ -1,3 +1,4 @@
+import { accessCoordinate } from '@paddletoday/geo';
 import {
   DEFAULT_WEEKEND_DISTANCE_LIMIT,
   isCampingWeekendRoute,
@@ -186,7 +187,7 @@ export function weekendRouteMapPoints(
 
 export function weekendRouteSpan(river: WeekendSummaryApiItem) {
   const accessPoints = river.river.accessPoints
-    ?.map((point) => ({ point, coordinate: weekendAccessCoordinate(point) }))
+    ?.map((point) => ({ point, coordinate: accessCoordinate(point) }))
     .filter(
       (
         entry,
@@ -197,9 +198,9 @@ export function weekendRouteSpan(river: WeekendSummaryApiItem) {
     )
     .sort((left, right) => left.point.mileFromStart - right.point.mileFromStart);
   const chain = [
-    weekendAccessCoordinate(river.river.putIn),
+    accessCoordinate(river.river.putIn),
     ...(accessPoints?.map((entry) => entry.coordinate) ?? []),
-    weekendAccessCoordinate(river.river.takeOut),
+    accessCoordinate(river.river.takeOut),
   ].filter(
     (coordinate): coordinate is { latitude: number; longitude: number } => coordinate !== null,
   );
@@ -211,19 +212,6 @@ export function weekendRouteSpan(river: WeekendSummaryApiItem) {
       || coordinate.longitude !== chain[index - 1].longitude
     ),
   );
-}
-
-function weekendAccessCoordinate(
-  point: { latitude?: number; longitude?: number } | null | undefined,
-) {
-  if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) {
-    return null;
-  }
-
-  return {
-    latitude: point.latitude as number,
-    longitude: point.longitude as number,
-  };
 }
 
 function slugSet(rivers: WeekendSummaryApiItem[]) {
