@@ -51,7 +51,8 @@ import {
   selectHomeRanking,
   type BoardMode,
   eligibleTodayPick,
-  selectNearbyPicks,
+  nearbyBoardRoutes,
+  selectSkipExample,
   type NearbyRiverPick,
 } from '../lib/ranking';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
@@ -118,7 +119,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
   const routeCounts = useMemo(() => summaryQuery.data?.groupCounts
     ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts]);
   const nearbyPicks = useMemo(
-    () => (location ? selectNearbyPicks(rivers, location, rivers.length) : []),
+    () => (location ? nearbyBoardRoutes(rivers, location) : []),
     [rivers, location]
   );
   const snapshotRoutes = location ? nearbyPicks : rivers;
@@ -918,7 +919,7 @@ function sectionSubtitleForMode(mode: BoardMode) {
 
 function emptyBoardHeadline(snapshot: ReturnType<typeof buildBoardSnapshot>, routes: BoardItem[]) {
   if (snapshot.skip && !snapshot.watch && !snapshot.paddleable) {
-    const example = routes.find(row => row.liveData.overall === 'live' && routeDecisionPresentation(row).call === 'skip');
+    const example = selectSkipExample(routes);
     const reason = example && (example.winter?.reason || example.readiness?.reason || example.summary.shortExplanation);
     if (example && reason) return { title: 'Skip paddling nearby today', reason: `${example.river.name}: ${normalizeApiText(reason)}` };
   }

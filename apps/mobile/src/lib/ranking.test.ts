@@ -1,6 +1,6 @@
-import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { compareTodayCertainty, compareTodayScore, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { describe, expect, it } from 'vitest';
-import { eligibleTodayPick, HOME_NEARBY_DISTANCE_MILES, selectBestNowPicks, selectNearbyPicks, selectHomeRanking, selectWatchForConditions } from './ranking';
+import { nearbyBoardRoutes, selectSkipExample, eligibleTodayPick, HOME_NEARBY_DISTANCE_MILES, selectBestNowPicks, selectNearbyPicks, selectHomeRanking, selectWatchForConditions } from './ranking';
 
 function route(slug: string, longitude: number): RiverSummaryApiItem {
   return {
@@ -111,4 +111,26 @@ describe('selected Home ranking', () => {
     expect(selectHomeRanking([], [watch], 'score')).toEqual({ picks: [], headline: watch });
     expect(selectHomeRanking([], [], 'best')).toEqual({ picks: [], headline: null });
   });
+});
+
+it('preserves ties at the 24-route boundary, all four modes and the Skip explanation', () => {
+  const location = { latitude: 0, longitude: 0, label: 'fixture', source: 'search' as const };
+  const rows = Array.from({ length: 100 }, (_, i) => ({
+    ...route(String(i), ((i * 17) % 80) / 100), score: 72 + (i % 3),
+    rating: (i % 7 ? 'Good' : 'No-go') as RiverSummaryApiItem['rating'],
+  }));
+  const old = selectNearbyPicks(rows, location, rows.length);
+  const unsorted = nearbyBoardRoutes(rows, location);
+  const eligible = old.filter(row => eligibleTodayPick(row));
+  const input = unsorted.filter(row => eligibleTodayPick(row));
+  const best = selectBestNowPicks(eligible, undefined, 24);
+  const expected = {
+    best, score: [...eligible].sort(compareTodayScore).slice(0, 24),
+    certain: [...eligible].sort(compareTodayCertainty).slice(0, 24),
+    closest: [...eligible].sort((a, b) => a.travelMinutes - b.travelMinutes).slice(0, 24),
+  };
+  for (const mode of ['best', 'score', 'certain', 'closest'] as const) {
+    expect(selectHomeRanking(input, unsorted, mode)).toEqual({ picks: expected[mode], headline: best[0] });
+  }
+  expect(selectSkipExample(unsorted)).toEqual(old.find(row => row.rating === 'No-go'));
 });
