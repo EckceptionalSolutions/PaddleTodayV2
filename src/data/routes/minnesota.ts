@@ -4,6 +4,474 @@ import { minnesotaAccessPoints } from '../access-points/minnesota';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "mn-dnr-281/direct/gage_height_ft": {
+    "id": "mn-dnr-281",
+    "provider": "mn_dnr",
+    "siteId": "281",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Big Fork River nr Craigsville, MN6",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77107001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77107001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-5/direct/gage_height_ft": {
+    "id": "mn-dnr-5",
+    "provider": "mn_dnr",
+    "siteId": "5",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Big Fork River at Big Falls, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-294/direct/discharge_cfs": {
+    "id": "mn-dnr-294",
+    "provider": "mn_dnr",
+    "siteId": "294",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Little Fork River nr Little Fork, MN65",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76099001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76099001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-295/direct/discharge_cfs": {
+    "id": "mn-dnr-295",
+    "provider": "mn_dnr",
+    "siteId": "295",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Little Fork River nr Silverdale, MN65",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-180/direct/gage_height_ft": {
+    "id": "mn-dnr-180",
+    "provider": "mn_dnr",
+    "siteId": "180",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Red Lake River nr Red Lake Falls, CR13",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63025001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63025001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-20/direct/discharge_cfs": {
+    "id": "mn-dnr-20",
+    "provider": "mn_dnr",
+    "siteId": "20",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Chippewa River (TW) nr Watson, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=22079001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=22079001&var1=262&width=700&height=320"
+  },
+  "usgs-05384000/direct/discharge_cfs": {
+    "id": "usgs-05384000",
+    "provider": "usgs",
+    "siteId": "05384000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Root River near Lanesboro, MN"
+  },
+  "mn-dnr-211/direct/discharge_cfs": {
+    "id": "mn-dnr-211",
+    "provider": "mn_dnr",
+    "siteId": "211",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Rum River near St. Francis, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-328/direct/gage_height_ft": {
+    "id": "mn-dnr-328",
+    "provider": "mn_dnr",
+    "siteId": "328",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Sauk River nr St. Martin, CR12",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-229/direct/gage_height_ft": {
+    "id": "mn-dnr-229",
+    "provider": "mn_dnr",
+    "siteId": "229",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Snake River near Pine City, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-316/direct/discharge_cfs": {
+    "id": "mn-dnr-316",
+    "provider": "mn_dnr",
+    "siteId": "316",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Pine River nr Jenkins, CSAH15",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-316/proxy/discharge_cfs": {
+    "id": "mn-dnr-316",
+    "provider": "mn_dnr",
+    "siteId": "316",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Pine River nr Jenkins, CSAH15",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-112/proxy/gage_height_ft": {
+    "id": "mn-dnr-112",
+    "provider": "mn_dnr",
+    "siteId": "112",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Minnesota River near Jordan, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-310/direct/discharge_cfs": {
+    "id": "mn-dnr-310",
+    "provider": "mn_dnr",
+    "siteId": "310",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Fork Crow River nr Rockford, Farmington Ave",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=18088001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=18088001&var1=262&width=700&height=320"
+  },
+  "usgs-05374000/direct/gage_height_ft": {
+    "id": "usgs-05374000",
+    "provider": "usgs",
+    "siteId": "05374000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Zumbro River at Zumbro Falls, MN"
+  },
+  "mn-dnr-55/proxy/discharge_cfs": {
+    "id": "mn-dnr-55",
+    "provider": "mn_dnr",
+    "siteId": "55",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Crow Wing River at Nimrod, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-55/direct/discharge_cfs": {
+    "id": "mn-dnr-55",
+    "provider": "mn_dnr",
+    "siteId": "55",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Crow Wing River at Nimrod, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-89/direct/discharge_cfs": {
+    "id": "mn-dnr-89",
+    "provider": "mn_dnr",
+    "siteId": "89",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Long Prairie River at Long Prairie, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=14051001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-58/proxy/discharge_cfs": {
+    "id": "mn-dnr-58",
+    "provider": "mn_dnr",
+    "siteId": "58",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Crow Wing River near Pillager, Sylvan Dam",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12039001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12039001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-39/proxy/discharge_cfs": {
+    "id": "mn-dnr-39",
+    "provider": "mn_dnr",
+    "siteId": "39",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Cottonwood River nr New Ulm, MN68",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-149/direct/discharge_cfs": {
+    "id": "mn-dnr-149",
+    "provider": "mn_dnr",
+    "siteId": "149",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Mississippi River nr Royalton, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
+  },
+  "mn-dnr-342/proxy/discharge_cfs": {
+    "id": "mn-dnr-342",
+    "provider": "mn_dnr",
+    "siteId": "342",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Vermilion River at Buyck, CSAH 24",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-129/proxy/discharge_cfs": {
+    "id": "mn-dnr-129",
+    "provider": "mn_dnr",
+    "siteId": "129",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Mississippi River at St. Cloud, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-68/direct/discharge_cfs": {
+    "id": "mn-dnr-68",
+    "provider": "mn_dnr",
+    "siteId": "68",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Kettle River nr Sandstone, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=35065001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=35065001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-244/proxy/gage_height_ft": {
+    "id": "mn-dnr-244",
+    "provider": "mn_dnr",
+    "siteId": "244",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "proxy",
+    "siteName": "St. Louis River nr Forbes, US53",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-244/direct/gage_height_ft": {
+    "id": "mn-dnr-244",
+    "provider": "mn_dnr",
+    "siteId": "244",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "St. Louis River nr Forbes, US53",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-338/direct/gage_height_ft": {
+    "id": "mn-dnr-338",
+    "provider": "mn_dnr",
+    "siteId": "338",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "St. Louis River at Floodwood, CSAH8",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03034001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03034001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-116/direct/gage_height_ft": {
+    "id": "mn-dnr-116",
+    "provider": "mn_dnr",
+    "siteId": "116",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-124/proxy/discharge_cfs": {
+    "id": "mn-dnr-124",
+    "provider": "mn_dnr",
+    "siteId": "124",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Mississippi River at Grand Rapids, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-159/proxy/discharge_cfs": {
+    "id": "mn-dnr-159",
+    "provider": "mn_dnr",
+    "siteId": "159",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Otter Tail River nr Elizabeth, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=56050001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=56050001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-96/proxy/discharge_cfs": {
+    "id": "mn-dnr-96",
+    "provider": "mn_dnr",
+    "siteId": "96",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Minnesota River at Mankato, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=28042001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=28042001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-120/direct/discharge_cfs": {
+    "id": "mn-dnr-120",
+    "provider": "mn_dnr",
+    "siteId": "120",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Mississippi River at Aitkin, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-120/proxy/discharge_cfs": {
+    "id": "mn-dnr-120",
+    "provider": "mn_dnr",
+    "siteId": "120",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "proxy",
+    "siteName": "Mississippi River at Aitkin, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-267/direct/gage_height_ft": {
+    "id": "mn-dnr-267",
+    "provider": "mn_dnr",
+    "siteId": "267",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Zumbro River at Zumbro Falls, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=41031002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=41031002&var1=232&width=700&height=320"
+  },
+  "mn-dnr-175/direct/discharge_cfs": {
+    "id": "mn-dnr-175",
+    "provider": "mn_dnr",
+    "siteId": "175",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Red Lake River at Fisher, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63078001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63078001&var1=262&width=700&height=320"
+  },
+  "mn-dnr-121/direct/discharge_cfs": {
+    "id": "mn-dnr-121",
+    "provider": "mn_dnr",
+    "siteId": "121",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "metricLabel": "Discharge",
+    "kind": "direct",
+    "siteName": "Mississippi River at Brainerd, MN",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10082002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10082002&var1=262&width=700&height=320"
+  },
+  "mn-dnr-341/direct/gage_height_ft": {
+    "id": "mn-dnr-341",
+    "provider": "mn_dnr",
+    "siteId": "341",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "direct",
+    "siteName": "Stump Lake near Bemidji, CSAH12",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07115001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07115001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-207/proxy/gage_height_ft": {
+    "id": "mn-dnr-207",
+    "provider": "mn_dnr",
+    "siteId": "207",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge height",
+    "kind": "proxy",
+    "siteName": "Rum River at Onamia, CR25",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21018002",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21018002&var1=232&width=700&height=320"
+  },
+  "mn-dnr-289/proxy/gage_height_ft": {
+    "id": "mn-dnr-289",
+    "provider": "mn_dnr",
+    "siteId": "289",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Cottonwood River nr Leavenworth, CR8",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29022001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29022001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-265/direct/gage_height_ft": {
+    "id": "mn-dnr-265",
+    "provider": "mn_dnr",
+    "siteId": "265",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "metricLabel": "Gauge elevation",
+    "kind": "direct",
+    "siteName": "Whitewater River nr Beaver, CSAH30",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=40016001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=40016001&var1=232&width=700&height=320"
+  },
+  "mn-dnr-01022001/proxy/discharge_cfs": {
+    "id": "mn-dnr-01022001",
+    "provider": "mn_dnr",
+    "siteId": "01022001",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Brule River nr Hovland, MN61",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
+  },
+} as const;
+
 const routeSources = {
   "MN DNR river-level interpretation bands for Little Fork River at Littlefork": {
     "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
@@ -284,17 +752,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-281",
-      "provider": "mn_dnr",
-      "siteId": "281",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River nr Craigsville, MN6",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77107001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77107001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-281/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.5,
@@ -879,17 +1337,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
@@ -1100,17 +1548,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
@@ -1208,17 +1646,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
@@ -1326,17 +1754,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-5",
-      "provider": "mn_dnr",
-      "siteId": "5",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River at Big Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77069001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-5/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
@@ -1522,17 +1940,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The MN 65 gauge near Dentaybow is best from 700 to 2,732.9 cfs. Below 350 cfs this stretch gets scrapy fast, and above 3,777.3 cfs the current becomes too pushy for a general recommendation.",
     "latitude": 48.2140198,
     "longitude": -93.4818504,
-    "gaugeSource": {
-      "id": "mn-dnr-294",
-      "provider": "mn_dnr",
-      "siteId": "294",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Little Fork, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76099001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76099001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-294/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1619,17 +2027,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The MN 65 gauge near Dentaybow is best from 700 to 2,732.9 cfs. Below 350 cfs this stretch gets scrapy fast, and above 3,777.3 cfs the current becomes too pushy for a general recommendation.",
     "latitude": 48.2140198,
     "longitude": -93.4818504,
-    "gaugeSource": {
-      "id": "mn-dnr-294",
-      "provider": "mn_dnr",
-      "siteId": "294",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Little Fork, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76099001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76099001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-294/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1716,17 +2114,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Silverdale / MN 65 gauge is best from 500 to 1,300.5 cfs. Below 400 cfs, expect scraping; above 2,835 cfs, the current becomes too pushy for a general recommendation.",
     "latitude": 47.858288,
     "longitude": -92.870024,
-    "gaugeSource": {
-      "id": "mn-dnr-295",
-      "provider": "mn_dnr",
-      "siteId": "295",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Silverdale, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-295/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1810,17 +2198,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Silverdale / MN 65 gauge is best from 500 to 1,300.5 cfs. Below 400 cfs, expect scraping; above 2,835 cfs, the current becomes too pushy for a general recommendation.",
     "latitude": 47.858288,
     "longitude": -92.870024,
-    "gaugeSource": {
-      "id": "mn-dnr-295",
-      "provider": "mn_dnr",
-      "siteId": "295",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Silverdale, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-295/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1904,17 +2282,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Silverdale / MN 65 gauge is best from 500 to 1,300.5 cfs. Below 400 cfs, expect scraping; above 2,835 cfs, the current becomes too pushy for a general recommendation.",
     "latitude": 47.9485284,
     "longitude": -93.0992707,
-    "gaugeSource": {
-      "id": "mn-dnr-295",
-      "provider": "mn_dnr",
-      "siteId": "295",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Fork River nr Silverdale, MN65",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=76090001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-295/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2099,18 +2467,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The CR 13 gauge near Red Lake Falls is best from 8 to 11 ft. Below 5 ft expect scraping through bouldery shallows, and above 15 ft this run is too high for a general recommendation.",
     "latitude": 47.8939989,
     "longitude": -96.2820976,
-    "gaugeSource": {
-      "id": "mn-dnr-180",
-      "provider": "mn_dnr",
-      "siteId": "180",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Red Lake River nr Red Lake Falls, CR13",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63025001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63025001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-180/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2199,17 +2556,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water"],"safetyNotes":["Below about 200 cfs, expect dragging, bony riffles, and slower progress rather than a relaxed family run.","Bridge-pier current shifts and scattered boulders still require active boat control even on this mostly flatwater route.","Open prairie bends are wind-exposed; check the weather and do not overcommit to the full day if conditions deteriorate."],"reviewStatus":"reviewed"},
     "latitude": 45.107814,
     "longitude": -95.7987081,
-    "gaugeSource": {
-      "id": "mn-dnr-20",
-      "provider": "mn_dnr",
-      "siteId": "20",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River (TW) nr Watson, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=22079001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=22079001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-20/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -2628,15 +2975,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Shallow riffles become scrape-prone near the low end of the gauge range; reassess before launch.","Fresh wood or strainers can appear on blind bends after rain, so an older clear-channel report is not a guarantee.","Use the named public endpoints and plan for cold water outside midsummer."],"reviewStatus":"reviewed"},
     "latitude": 43.7368,
     "longitude": -91.9468,
-    "gaugeSource": {
-      "id": "usgs-05384000",
-      "provider": "usgs",
-      "siteId": "05384000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Root River near Lanesboro, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05384000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 325,
@@ -3081,15 +3420,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05384000",
-      "provider": "usgs",
-      "siteId": "05384000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Root River near Lanesboro, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05384000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -3600,17 +3931,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-211",
-      "provider": "mn_dnr",
-      "siteId": "211",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rum River near St. Francis, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-211/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05286000",
@@ -3709,17 +4030,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-211",
-      "provider": "mn_dnr",
-      "siteId": "211",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rum River near St. Francis, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-211/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05286000",
@@ -3841,17 +4152,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-211",
-      "provider": "mn_dnr",
-      "siteId": "211",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rum River near St. Francis, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21095001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21095001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-211/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05286000",
@@ -4242,17 +4543,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4358,17 +4649,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4460,17 +4741,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Treat 15 to 17 ft at St. Martin as the sweet spot. Below 14 ft gets shallow and weedy, while flood-style caution matters above 20 ft.",
     "latitude": 45.45775,
     "longitude": -94.421,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4602,17 +4873,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4725,17 +4986,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4846,17 +5097,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -4969,17 +5210,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5096,17 +5327,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5219,17 +5440,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5329,17 +5540,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5446,17 +5647,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5571,17 +5762,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5683,17 +5864,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Below 14 ft, shallow riffles and vegetation can turn this long route into a slow, drag-prone commitment.","Fresh wood and strainers remain possible across the long reach; keep the Rockville bailout/campsite plan realistic.","Use the named county-park accesses and designated campsite only, and plan for cold water and weather exposure."],"reviewStatus":"reviewed"},
     "latitude": 45.529866726150793,
     "longitude": -94.775652824582878,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5810,17 +5981,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -5923,17 +6084,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Below 14 ft, expect shallow riffles, vegetation, and extra drag across this long central-Sauk commitment.","Check the channel for fresh wood and strainers before launch and at intermediate access points.","Use the named St. Martin and Frogtown accesses plus the designated Rockville campsite; do not substitute private shoreline."],"reviewStatus":"reviewed"},
     "latitude": 45.520241,
     "longitude": -94.67885,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6036,17 +6187,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["Low St. Martin readings can make shallow riffles and vegetation materially slower over the long route.","Inspect for fresh wood and strainers rather than relying on the route's easy general character.","Rockville is the planned legal campsite/finish; confirm current park rules and keep private-bank camping off the plan."],"reviewStatus":"reviewed"},
     "latitude": 45.520241,
     "longitude": -94.67885,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6148,17 +6289,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","strainers","cold_water"],"safetyNotes":["This is a long commitment; below 14 ft, shallow riffles and vegetation can make progress unexpectedly slow.","Check for fresh wood and strainers throughout the reach and keep a realistic daylight plan.","Use the named St. Martin and Eagle Park accesses plus designated Rockville camping only; do not improvise private-bank stops."],"reviewStatus":"reviewed"},
     "latitude": 45.520241,
     "longitude": -94.67885,
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6271,17 +6402,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6392,17 +6513,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6516,17 +6627,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-328",
-      "provider": "mn_dnr",
-      "siteId": "328",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Sauk River nr St. Martin, CR12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=16051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=16051001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-328/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270500",
@@ -6637,17 +6738,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-229",
-      "provider": "mn_dnr",
-      "siteId": "229",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Snake River near Pine City, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-229/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05338500",
@@ -6759,17 +6850,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Around 2.3 ft at Pine City is the low-water marker. The route usually improves with more water, but the official guidance is clearer about the low end than about a full ideal range.",
     "latitude": 45.8395826,
     "longitude": -92.9363969,
-    "gaugeSource": {
-      "id": "mn-dnr-229",
-      "provider": "mn_dnr",
-      "siteId": "229",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Snake River near Pine City, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-229/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05338500",
@@ -7026,17 +7107,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Jenkins gauge is best from 50 to 200 cfs. Below 35 cfs, expect scraping; above 500 cfs, this wooded lower Pine route is too high for a general recommendation.",
     "latitude": 46.635762,
     "longitude": -94.092075,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7129,17 +7200,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Jenkins DNR gauge as a downstream Pine River proxy: 50 to 200 cfs is the medium band, below 35 cfs is scrapable, and above 500 cfs is very high. Below-scrapable readings should keep this short upper segment off the go list.",
     "latitude": 46.7306513,
     "longitude": -94.4090503,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7236,17 +7297,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Jenkins DNR gauge is on this water-trail corridor: 50 to 200 cfs is the medium band, below 35 cfs is scrapable, and above 500 cfs is very high. Add a same-day lake-wind and Cross Lake outflow check.",
     "latitude": 46.723177,
     "longitude": -94.400548,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7343,17 +7394,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Jenkins DNR gauge as the official upstream water-trail proxy: 50 to 200 cfs is the medium band, below 35 cfs is scrapable, and above 500 cfs is very high.",
     "latitude": 46.668515,
     "longitude": -94.112831,
-    "gaugeSource": {
-      "id": "mn-dnr-316",
-      "provider": "mn_dnr",
-      "siteId": "316",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Pine River nr Jenkins, CSAH15",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=11015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=11015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-316/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7825,17 +7866,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["Below 4 ft, expect a slower, draggy day with shallow channels and difficult muddy landings.","Wind, flood debris, and changing sandbars can matter as much as the Jordan proxy; verify weather and trend before committing.","Use only the named public accesses and do not treat private shoreland as a bailout or campsite."],"reviewStatus":"reviewed"},
     "latitude": 44.5244176,
     "longitude": -93.8862799,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -7928,17 +7959,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["This nearly 28-mile commitment becomes slower and more exposed below 4 ft at Jordan.","Broad bends can build wind and flood debris; check river trend, weather, and daylight before launch.","Use the named Henderson and Thompson Ferry accesses and plan no unscheduled private-bank exits."],"reviewStatus":"reviewed"},
     "latitude": 44.5244176,
     "longitude": -93.8862799,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -8041,17 +8062,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["Below 4 ft at Jordan, expect slower current, shallow stretches, and muddy access conditions.","Open bends and changing sandbars require weather, trend, and wind checks even on this shorter segment.","Use only the named Belle Plaine and Thompson Ferry public accesses and keep private shoreland off the route plan."],"reviewStatus":"reviewed"},
     "latitude": 44.6340972,
     "longitude": -93.7653127,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -8144,17 +8155,7 @@ export const minnesotaRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","private_banks"],"safetyNotes":["Below 4 ft at Jordan, shallow channels and muddy landings can turn the broad river into a slow day.","Flood debris and changing sandbars require a current visual check after high water, not just a favorable gauge number.","Use the named Belle Plaine and Carver accesses and do not use private shoreland for breaks or camping."],"reviewStatus":"reviewed"},
     "latitude": 44.6340972,
     "longitude": -93.7653127,
-    "gaugeSource": {
-      "id": "mn-dnr-112",
-      "provider": "mn_dnr",
-      "siteId": "112",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Minnesota River near Jordan, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=33145001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=33145001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-112/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05330000",
@@ -8850,17 +8851,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-229",
-      "provider": "mn_dnr",
-      "siteId": "229",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Snake River near Pine City, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=36076001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=36076001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-229/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05338500",
@@ -9416,17 +9407,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "The Rockford gauge is best from 500 to 1,500 cfs. Below 345 cfs gets too shallow and slow, and above 1,750 cfs is too high for a general day-trip recommendation.",
     "latitude": 45.0927624,
     "longitude": -93.7294189,
-    "gaugeSource": {
-      "id": "mn-dnr-310",
-      "provider": "mn_dnr",
-      "siteId": "310",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Crow River nr Rockford, Farmington Ave",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=18088001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=18088001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-310/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05280400",
@@ -9566,17 +9547,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-310",
-      "provider": "mn_dnr",
-      "siteId": "310",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Crow River nr Rockford, Farmington Ave",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=18088001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=18088001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-310/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05280400",
@@ -10115,15 +10086,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05374000",
-      "provider": "usgs",
-      "siteId": "05374000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05374000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -10556,17 +10519,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Nimrod DNR gauge as a downstream same-water-trail proxy: 400–800 cfs is medium, below 300 cfs is scrapable, and above 1,100 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 46.77839539490564,
     "longitude": -94.89298138194548,
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -10732,17 +10685,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -10864,17 +10807,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -10994,17 +10927,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11124,17 +11047,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11256,17 +11169,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11377,17 +11280,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -11607,15 +11500,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05374000",
-      "provider": "usgs",
-      "siteId": "05374000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05374000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -11725,15 +11610,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05374000",
-      "provider": "usgs",
-      "siteId": "05374000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05374000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -12012,17 +11889,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Long Prairie DNR gauge: 200 to 500 cfs is the official medium band. Below 53 cfs is scrapable, and above 650 cfs is very high.",
     "latitude": 45.99163640813891,
     "longitude": -94.94490209063423,
-    "gaugeSource": {
-      "id": "mn-dnr-89",
-      "provider": "mn_dnr",
-      "siteId": "89",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Long Prairie River at Long Prairie, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=14051001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-89/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -12144,17 +12011,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Treat the official DNR medium band as the cleanest window. Below 53 cfs is too scrapy, and above 650 cfs is a very high-water call for this narrow section.",
     "latitude": 45.975537,
     "longitude": -94.865877,
-    "gaugeSource": {
-      "id": "mn-dnr-89",
-      "provider": "mn_dnr",
-      "siteId": "89",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Long Prairie River at Long Prairie, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=14051001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-89/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12242,17 +12099,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 47.84043782419257,
     "longitude": -93.50349149920625,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-281",
-      "provider": "mn_dnr",
-      "siteId": "281",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Big Fork River nr Craigsville, MN6",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77107001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=77107001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-281/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -12610,17 +12457,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Watson DNR gauge directly on this lower reach. The official medium band is 400 to 600 cfs; below 200 cfs is scrapable, and above 800 cfs is very high.",
     "latitude": 45.0234918,
     "longitude": -95.7902702,
-    "gaugeSource": {
-      "id": "mn-dnr-20",
-      "provider": "mn_dnr",
-      "siteId": "20",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River (TW) nr Watson, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=22079001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=22079001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-20/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -13740,17 +13577,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05244000",
@@ -13853,17 +13680,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-55",
-      "provider": "mn_dnr",
-      "siteId": "55",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River at Nimrod, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12085001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12085001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-55/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -13929,17 +13746,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Sylvan Dam gauge as the lower-Crow-Wing corridor check: 800 to 3,000 cfs is the official medium band. Below 400 cfs is scrapable; above 5,000 cfs is very high.",
     "latitude": 46.42190905939157,
     "longitude": -94.82559695181752,
-    "gaugeSource": {
-      "id": "mn-dnr-58",
-      "provider": "mn_dnr",
-      "siteId": "58",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River near Pillager, Sylvan Dam",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12039001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12039001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-58/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14069,17 +13876,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Sylvan Dam gauge as the lower-Crow-Wing corridor check: 800 to 3,000 cfs is the official medium band. Below 400 cfs is scrapable; above 5,000 cfs is very high.",
     "latitude": 46.35203578493438,
     "longitude": -94.71513976221165,
-    "gaugeSource": {
-      "id": "mn-dnr-58",
-      "provider": "mn_dnr",
-      "siteId": "58",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Crow Wing River near Pillager, Sylvan Dam",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=12039001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=12039001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-58/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14216,17 +14013,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the New Ulm gauge as a near-put-in check. The official medium band is 250 to 870 cfs; below 150 cfs is scrapable, and above 2,190 cfs is very high.",
     "latitude": 44.2826599,
     "longitude": -94.4360667,
-    "gaugeSource": {
-      "id": "mn-dnr-39",
-      "provider": "mn_dnr",
-      "siteId": "39",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr New Ulm, MN68",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-39/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -14467,18 +14254,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the direct Royalton DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.9527854,
     "longitude": -94.3914773,
-    "gaugeSource": {
-      "id": "mn-dnr-149",
-      "provider": "mn_dnr",
-      "siteId": "149",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River nr Royalton, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-149/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05267000",
@@ -14649,18 +14425,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -14775,18 +14540,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Buyck DNR gauge conservatively: 200 to 1300 cfs is the official medium band. Below 70 cfs is scrapable, and above 1600 cfs is very high.",
     "latitude": 47.9885552,
     "longitude": -92.4675615,
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -14899,18 +14653,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Buyck DNR gauge conservatively: 200 to 1,300 cfs is the official medium band. Below 70 cfs is scrapable, and above 1,600 cfs is very high.",
     "latitude": 47.9698841,
     "longitude": -92.4661064,
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -15014,18 +14757,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Buyck DNR gauge: 200 to 1,300 cfs is the official medium band. Below 70 cfs is scrapable, and above 1,600 cfs is very high.",
     "latitude": 48.0546146,
     "longitude": -92.4809237,
-    "gaugeSource": {
-      "id": "mn-dnr-342",
-      "provider": "mn_dnr",
-      "siteId": "342",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Vermilion River at Buyck, CSAH 24",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73017001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73017001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-342/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -15123,18 +14855,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream St. Cloud DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.3837473,
     "longitude": -93.9148507,
-    "gaugeSource": {
-      "id": "mn-dnr-129",
-      "provider": "mn_dnr",
-      "siteId": "129",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at St. Cloud, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-129/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270700",
@@ -15244,18 +14965,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream St. Cloud DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.3259685,
     "longitude": -93.8236798,
-    "gaugeSource": {
-      "id": "mn-dnr-129",
-      "provider": "mn_dnr",
-      "siteId": "129",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at St. Cloud, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-129/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270700",
@@ -15637,17 +15347,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Sandstone DNR gauge conservatively: 1,000 to 1,500 cfs is the official medium band. Below 800 cfs is scrapable, and above 2,000 cfs is very high.",
     "latitude": 46.1079205,
     "longitude": -92.863723,
-    "gaugeSource": {
-      "id": "mn-dnr-68",
-      "provider": "mn_dnr",
-      "siteId": "68",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Kettle River nr Sandstone, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=35065001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=35065001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-68/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1000,
@@ -15774,18 +15474,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 47.429,
     "longitude": -92.255,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -15914,18 +15603,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 47.4009308,
     "longitude": -92.3775989,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -16156,18 +15834,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -16379,18 +16046,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-338",
-      "provider": "mn_dnr",
-      "siteId": "338",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River at Floodwood, CSAH8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03034001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03034001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-338/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 28,
@@ -16483,18 +16139,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-338",
-      "provider": "mn_dnr",
-      "siteId": "338",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River at Floodwood, CSAH8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03034001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03034001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-338/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 28,
@@ -16679,18 +16324,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Days High Landing DNR gauge: 1,273.8 to 1,274.5 ft is the official medium band. Below 1,272.9 ft is scrapable, and above 1,275 ft is very high.",
     "latitude": 47.225074,
     "longitude": -93.8021304,
-    "gaugeSource": {
-      "id": "mn-dnr-116",
-      "provider": "mn_dnr",
-      "siteId": "116",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-116/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1273.8,
@@ -16801,18 +16435,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Days High Landing DNR gauge: 1,273.8–1,274.5 ft is the official medium band. Below 1,272.9 ft is scrapable, and above 1,275 ft is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 47.225074,
     "longitude": -93.8021304,
-    "gaugeSource": {
-      "id": "mn-dnr-116",
-      "provider": "mn_dnr",
-      "siteId": "116",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-116/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1273.8,
@@ -17263,18 +16886,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Days High Landing DNR gauge conservatively: 1273.8 to 1274.5 ft is the official medium band. Below 1272.9 ft is scrapable, and above 1275.0 ft is very high.",
     "latitude": 47.3020891,
     "longitude": -93.9033943,
-    "gaugeSource": {
-      "id": "mn-dnr-116",
-      "provider": "mn_dnr",
-      "siteId": "116",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Mississippi River at Days High Landing nr Deer River, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07008001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07008001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-116/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1273.8,
@@ -17391,18 +17003,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream Grand Rapids DNR gauge: 44 to 1410 cfs is the official medium band. Below 30 cfs is scrapable, and above 1910 cfs is very high.",
     "latitude": 47.1736507,
     "longitude": -93.4186453,
-    "gaugeSource": {
-      "id": "mn-dnr-124",
-      "provider": "mn_dnr",
-      "siteId": "124",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Grand Rapids, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-124/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05211000",
@@ -17514,18 +17115,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream Grand Rapids DNR gauge: 44 to 1410 cfs is the official medium band. Below 30 cfs is scrapable, and above 1910 cfs is very high.",
     "latitude": 47.1084087,
     "longitude": -93.3903507,
-    "gaugeSource": {
-      "id": "mn-dnr-124",
-      "provider": "mn_dnr",
-      "siteId": "124",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Grand Rapids, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-124/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05211000",
@@ -17654,18 +17244,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream Grand Rapids DNR gauge: 44 to 1410 cfs is the official medium band. Below 30 cfs is scrapable, and above 1910 cfs is very high.",
     "latitude": 47.0343553,
     "longitude": -93.3229605,
-    "gaugeSource": {
-      "id": "mn-dnr-124",
-      "provider": "mn_dnr",
-      "siteId": "124",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Grand Rapids, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=09064001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=09064001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-124/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05211000",
@@ -17815,18 +17394,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Elizabeth DNR gauge conservatively: 300 to 700 cfs is the official medium band, below 100 cfs is scrapable, and above 1200 cfs is very high.",
     "latitude": 46.3821667,
     "longitude": -95.8210176,
-    "gaugeSource": {
-      "id": "mn-dnr-159",
-      "provider": "mn_dnr",
-      "siteId": "159",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Otter Tail River nr Elizabeth, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=56050001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=56050001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-159/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -18281,17 +17849,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Mankato DNR gauge as the downstream lower-Minnesota proxy: 4,550 to 17,900 cfs is the official medium band. Below 566.9 cfs is scrapable, and above 22,500 cfs is very high.",
     "latitude": 44.3862362,
     "longitude": -94.5992038,
-    "gaugeSource": {
-      "id": "mn-dnr-96",
-      "provider": "mn_dnr",
-      "siteId": "96",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Minnesota River at Mankato, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=28042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=28042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-96/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4550,
@@ -18625,18 +18183,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge at the put-in: 1,500–6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 46.5423989,
     "longitude": -93.713071,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -18735,18 +18282,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as the downstream same-map check: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high.",
     "latitude": 46.709611,
     "longitude": -93.485152,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -18847,18 +18383,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as the downstream same-map check: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high.",
     "latitude": 46.651684,
     "longitude": -93.61233,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -18959,18 +18484,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge near the take-out: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high.",
     "latitude": 46.57967,
     "longitude": -93.660697,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -19300,18 +18814,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the direct Royalton DNR gauge: 3,000–9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 45.8297201,
     "longitude": -94.3506845,
-    "gaugeSource": {
-      "id": "mn-dnr-149",
-      "provider": "mn_dnr",
-      "siteId": "149",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River nr Royalton, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-149/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05267000",
@@ -19557,18 +19060,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the direct Royalton DNR gauge: 3,000–9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 45.8297201,
     "longitude": -94.3506845,
-    "gaugeSource": {
-      "id": "mn-dnr-149",
-      "provider": "mn_dnr",
-      "siteId": "149",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River nr Royalton, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=15001002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=15001002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-149/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05267000",
@@ -19693,18 +19185,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Zumbro Falls DNR gauge: 7.0–9.0 ft is the official medium band. Below 5.2 ft is scrapable, and above 10.5 ft is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 44.2212366,
     "longitude": -92.3690609,
-    "gaugeSource": {
-      "id": "mn-dnr-267",
-      "provider": "mn_dnr",
-      "siteId": "267",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=41031002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=41031002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-267/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -19804,18 +19285,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Red Lake Falls CR 13 DNR gauge near the take-out: 8 to 11 ft is the official medium band. Below 5 ft is scrapable, and above 15 ft is very high.",
     "latitude": 48.0092108,
     "longitude": -96.2088527,
-    "gaugeSource": {
-      "id": "mn-dnr-180",
-      "provider": "mn_dnr",
-      "siteId": "180",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Red Lake River nr Red Lake Falls, CR13",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63025001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63025001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-180/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 8,
@@ -20140,18 +19610,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Fisher DNR gauge at the take-out: 237 to 1,960 cfs is the official medium band. Below 195 cfs is scrapable, and above 2,850 cfs is very high.",
     "latitude": 47.7783856,
     "longitude": -96.6308629,
-    "gaugeSource": {
-      "id": "mn-dnr-175",
-      "provider": "mn_dnr",
-      "siteId": "175",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Red Lake River at Fisher, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63078001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63078001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-175/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 237,
@@ -20257,18 +19716,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Elizabeth DNR gauge downstream of the route: 300 to 700 cfs is the official medium band, below 100 cfs is scrapable, and above 1,200 cfs is very high.",
     "latitude": 46.3821667,
     "longitude": -95.8210176,
-    "gaugeSource": {
-      "id": "mn-dnr-159",
-      "provider": "mn_dnr",
-      "siteId": "159",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Otter Tail River nr Elizabeth, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=56050001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=56050001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-159/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -20500,18 +19948,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Brainerd DNR gauge near Lum Park: 1,800 to 7,000 cfs is the official medium band. Below 908 cfs is scrapable, and above 10,000 cfs is very high.",
     "latitude": 46.5149237,
     "longitude": -94.0696772,
-    "gaugeSource": {
-      "id": "mn-dnr-121",
-      "provider": "mn_dnr",
-      "siteId": "121",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Brainerd, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10082002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10082002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-121/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1800,
@@ -20609,18 +20046,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Brainerd DNR gauge at the Potlatch Dam corridor. The official medium band is 1,800 to 7,000 cfs; below 908 cfs is scrapable, and above 10,000 cfs is very high.",
     "latitude": 46.370838,
     "longitude": -94.1659805,
-    "gaugeSource": {
-      "id": "mn-dnr-121",
-      "provider": "mn_dnr",
-      "siteId": "121",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Mississippi River at Brainerd, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10082002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10082002&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-121/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1800,
@@ -21575,18 +21001,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Zumbro Falls DNR gauge: 7.0–9.0 ft is the official medium band. Below 5.2 ft is scrapable, and above 10.5 ft is very high. Check the live reading and trend against these limits before launch.",
     "latitude": 44.27977688739134,
     "longitude": -92.42343276302006,
-    "gaugeSource": {
-      "id": "mn-dnr-267",
-      "provider": "mn_dnr",
-      "siteId": "267",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Zumbro River at Zumbro Falls, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=41031002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=41031002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-267/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7,
@@ -21826,18 +21241,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as a downstream same-map proxy: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high. Compare the live reading and trend with these bands before launch.",
     "latitude": 46.78631874695744,
     "longitude": -93.32156252290518,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -22207,18 +21611,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Stump Lake / County Road 12 DNR gauge: 2.8 to 3.6 ft is the official medium band. Below 1.8 ft is scrapable, and above 5 ft is very high.",
     "latitude": 47.48371925901912,
     "longitude": -94.72834186733037,
-    "gaugeSource": {
-      "id": "mn-dnr-341",
-      "provider": "mn_dnr",
-      "siteId": "341",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Stump Lake near Bemidji, CSAH12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-341/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.8,
@@ -22505,18 +21898,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Stump Lake / County Road 12 DNR gauge for the finish: 2.8 to 3.6 ft is the official medium band. Also check Wilton upstream before committing to the full 22.9-mile corridor.",
     "latitude": 47.43547995293871,
     "longitude": -94.99941150842695,
-    "gaugeSource": {
-      "id": "mn-dnr-341",
-      "provider": "mn_dnr",
-      "siteId": "341",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "Stump Lake near Bemidji, CSAH12",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=07115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=07115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-341/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "mn-dnr-155",
@@ -22657,17 +22039,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 46.180297166482895,
     "longitude": -92.83211495888368,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-68",
-      "provider": "mn_dnr",
-      "siteId": "68",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Kettle River nr Sandstone, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=35065001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=35065001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-68/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1000,
@@ -23751,18 +23123,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-244",
-      "provider": "mn_dnr",
-      "siteId": "244",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "direct",
-      "siteName": "St. Louis River nr Forbes, US53",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=03115001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=03115001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-244/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.7,
@@ -24364,18 +23725,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-207",
-      "provider": "mn_dnr",
-      "siteId": "207",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "Rum River at Onamia, CR25",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21018002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21018002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-207/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 10.5,
@@ -24461,18 +23811,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Onamia / CR25 DNR gauge as the official upstream same-corridor check: 10.5 to 11.5 ft is medium, below 10 ft is scrapable, and above 12.5 ft is very high.",
     "latitude": 45.74400774,
     "longitude": -93.64874214,
-    "gaugeSource": {
-      "id": "mn-dnr-207",
-      "provider": "mn_dnr",
-      "siteId": "207",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge height",
-      "kind": "proxy",
-      "siteName": "Rum River at Onamia, CR25",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=21018002",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=21018002&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-207/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 10.5,
@@ -25402,17 +24741,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-289",
-      "provider": "mn_dnr",
-      "siteId": "289",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr Leavenworth, CR8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29022001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-289/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 967,
@@ -25523,17 +24852,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-289",
-      "provider": "mn_dnr",
-      "siteId": "289",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr Leavenworth, CR8",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29022001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-289/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 967,
@@ -25644,17 +24963,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-39",
-      "provider": "mn_dnr",
-      "siteId": "39",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr New Ulm, MN68",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-39/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -25765,17 +25074,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-39",
-      "provider": "mn_dnr",
-      "siteId": "39",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cottonwood River nr New Ulm, MN68",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=29001001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=29001001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-39/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -26683,18 +25982,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 44.09223907243242,
     "longitude": -92.01339865057027,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-265",
-      "provider": "mn_dnr",
-      "siteId": "265",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge elevation",
-      "kind": "direct",
-      "siteName": "Whitewater River nr Beaver, CSAH30",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=40016001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=40016001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-265/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05377500",
@@ -26841,18 +26129,7 @@ export const minnesotaRoutes: River[] = [
     "latitude": 44.1496762,
     "longitude": -92.005621,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-265",
-      "provider": "mn_dnr",
-      "siteId": "265",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "metricLabel": "Gauge elevation",
-      "kind": "direct",
-      "siteName": "Whitewater River nr Beaver, CSAH30",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=40016001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=40016001&var1=232&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-265/direct/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05377500",
@@ -26969,18 +26246,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the upstream St. Cloud DNR gauge: 3,000 to 9,000 cfs is the official medium band. Below 2,000 cfs is scrapable, and above 12,000 cfs is very high.",
     "latitude": 45.4194636,
     "longitude": -94.0423392,
-    "gaugeSource": {
-      "id": "mn-dnr-129",
-      "provider": "mn_dnr",
-      "siteId": "129",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at St. Cloud, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=73006001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=73006001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-129/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05270700",
@@ -28440,17 +27706,7 @@ export const minnesotaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "mn-dnr-96",
-      "provider": "mn_dnr",
-      "siteId": "96",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Minnesota River at Mankato, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=28042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=28042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-96/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4550,
@@ -28564,18 +27820,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Aitkin DNR gauge as a downstream same-map proxy: 1,500 to 6,000 cfs is the official medium band. Below 712 cfs is scrapable, and above 8,000 cfs is very high; this run found the gauge below scrapable.",
     "latitude": 46.74673080617531,
     "longitude": -93.39734256533568,
-    "gaugeSource": {
-      "id": "mn-dnr-120",
-      "provider": "mn_dnr",
-      "siteId": "120",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "proxy",
-      "siteName": "Mississippi River at Aitkin, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=10015001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=10015001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-120/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -29204,18 +28449,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Fisher DNR gauge at the put-in: 237 to 1,960 cfs is the official medium band. Below 195 cfs is scrapable, and above 2,850 cfs is very high.",
     "latitude": 47.8007512,
     "longitude": -96.8090097,
-    "gaugeSource": {
-      "id": "mn-dnr-175",
-      "provider": "mn_dnr",
-      "siteId": "175",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "metricLabel": "Discharge",
-      "kind": "direct",
-      "siteName": "Red Lake River at Fisher, MN",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=63078001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=63078001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-175/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 237,
@@ -29498,17 +28732,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the Brule River near Hovland DNR gauge as a downstream same-river proxy. American Whitewater recommends more than 500 cfs for the upper river; no published upper cutoff exists, so rising or pushy water still requires a local visual check.",
     "latitude": 48.0077,
     "longitude": -90.4169,
-    "gaugeSource": {
-      "id": "mn-dnr-01022001",
-      "provider": "mn_dnr",
-      "siteId": "01022001",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Brule River nr Hovland, MN61",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-01022001/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 500,
@@ -29572,17 +28796,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "Use the downstream Brule River near Hovland DNR gauge and require at least 500 cfs. Because the source publishes no upper cutoff and this section contains steeper gradient, rising water or unfamiliar conditions are a no-go without experienced local judgment.",
     "latitude": 47.9879264831543,
     "longitude": -90.34851837158203,
-    "gaugeSource": {
-      "id": "mn-dnr-01022001",
-      "provider": "mn_dnr",
-      "siteId": "01022001",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Brule River nr Hovland, MN61",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-01022001/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 500,
@@ -29647,17 +28861,7 @@ export const minnesotaRoutes: River[] = [
     "statusText": "American Whitewater recommends more than 500 cfs on the downstream Brule River near Hovland DNR gauge. This is minimum-only guidance with no published high-water ceiling; cancel on a sharp rise or if either road access or the middle gradient cannot be inspected safely.",
     "latitude": 48.0077,
     "longitude": -90.4169,
-    "gaugeSource": {
-      "id": "mn-dnr-01022001",
-      "provider": "mn_dnr",
-      "siteId": "01022001",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Brule River nr Hovland, MN61",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=01022001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=01022001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-01022001/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 500,

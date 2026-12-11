@@ -3,6 +3,199 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-03309000/direct/gage_height_ft": {
+    "id": "usgs-03309000",
+    "provider": "usgs",
+    "siteId": "03309000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Green River at Mammoth Cave, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
+  },
+  "usgs-03307000/direct/discharge_cfs": {
+    "id": "usgs-03307000",
+    "provider": "usgs",
+    "siteId": "03307000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Russell Creek near Columbia, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
+  },
+  "usgs-03298000/direct/discharge_cfs": {
+    "id": "usgs-03298000",
+    "provider": "usgs",
+    "siteId": "03298000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Floyds Fork at Fisherville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
+  },
+  "usgs-03209500/direct/discharge_cfs": {
+    "id": "usgs-03209500",
+    "provider": "usgs",
+    "siteId": "03209500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Levisa Fork at Pikeville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
+  },
+  "usgs-03209800/direct/discharge_cfs": {
+    "id": "usgs-03209800",
+    "provider": "usgs",
+    "siteId": "03209800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Levisa Fork at Prestonsburg, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
+  },
+  "usgs-03410500/direct/discharge_cfs": {
+    "id": "usgs-03410500",
+    "provider": "usgs",
+    "siteId": "03410500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "South Fork Cumberland River near Stearns, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
+  },
+  "usgs-03277500/direct/gage_height_ft": {
+    "id": "usgs-03277500",
+    "provider": "usgs",
+    "siteId": "03277500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "North Fork Kentucky River at Hazard, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
+  },
+  "usgs-03280000/direct/discharge_cfs": {
+    "id": "usgs-03280000",
+    "provider": "usgs",
+    "siteId": "03280000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Fork Kentucky River at Jackson, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03280000/"
+  },
+  "usgs-03384100/proxy/discharge_cfs": {
+    "id": "usgs-03384100",
+    "provider": "usgs",
+    "siteId": "03384100",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Tradewater River near Providence, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
+  },
+  "usgs-03313000/direct/gage_height_ft": {
+    "id": "usgs-03313000",
+    "provider": "usgs",
+    "siteId": "03313000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Barren River near Finney, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
+  },
+  "usgs-03407500/direct/discharge_cfs": {
+    "id": "usgs-03407500",
+    "provider": "usgs",
+    "siteId": "03407500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buck Creek near Shopville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
+  },
+  "usgs-03295400/direct/discharge_cfs": {
+    "id": "usgs-03295400",
+    "provider": "usgs",
+    "siteId": "03295400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Salt River at Glensboro, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03295400/"
+  },
+  "usgs-03281100/direct/discharge_cfs": {
+    "id": "usgs-03281100",
+    "provider": "usgs",
+    "siteId": "03281100",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Goose Creek at Manchester, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
+  },
+  "usgs-03281500/direct/discharge_cfs": {
+    "id": "usgs-03281500",
+    "provider": "usgs",
+    "siteId": "03281500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "South Fork Kentucky River at Booneville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281500/"
+  },
+  "usgs-03306500/direct/gage_height_ft": {
+    "id": "usgs-03306500",
+    "provider": "usgs",
+    "siteId": "03306500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Green River at Greensburg, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
+  },
+  "usgs-03308500/direct/discharge_cfs": {
+    "id": "usgs-03308500",
+    "provider": "usgs",
+    "siteId": "03308500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Green River at Munfordville, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
+  },
+  "usgs-03404000/direct/discharge_cfs": {
+    "id": "usgs-03404000",
+    "provider": "usgs",
+    "siteId": "03404000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Cumberland River at Williamsburg, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
+  },
+  "usgs-03217000/proxy/gage_height_ft": {
+    "id": "usgs-03217000",
+    "provider": "usgs",
+    "siteId": "03217000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Tygarts Creek near Greenup, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
+  },
+  "usgs-03314500/direct/discharge_cfs": {
+    "id": "usgs-03314500",
+    "provider": "usgs",
+    "siteId": "03314500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Barren River at Bowling Green, KY",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
+  },
+} as const;
+
 const routeSources = {
   "Mammoth Cave NPS Green River skill-level stage guidance": {
     "label": "Mammoth Cave NPS Green River skill-level stage guidance",
@@ -692,16 +885,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
@@ -814,16 +998,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
@@ -921,16 +1096,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
@@ -1029,16 +1195,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -1123,16 +1280,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -1217,16 +1365,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -1310,16 +1449,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03307000",
-      "provider": "usgs",
-      "siteId": "03307000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Russell Creek near Columbia, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03307000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -1533,16 +1663,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -1662,16 +1783,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -1772,16 +1884,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -1877,16 +1980,7 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -1982,16 +2076,7 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2091,16 +2176,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2200,16 +2276,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2310,16 +2377,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2419,16 +2477,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2530,16 +2579,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2644,16 +2684,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2754,16 +2785,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2857,16 +2879,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -2967,16 +2980,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3071,16 +3075,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3181,16 +3176,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3291,16 +3277,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3401,16 +3378,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3511,16 +3479,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3621,16 +3580,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3732,16 +3682,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03298000",
-      "provider": "usgs",
-      "siteId": "03298000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Floyds Fork at Fisherville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03298000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 50,
@@ -3972,16 +3913,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
@@ -4085,16 +4017,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
@@ -4192,16 +4115,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
@@ -4288,16 +4202,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Pikeville gauge. KDFWR rates 800 to 1,400 cfs, or 7.4 to 8.5 ft, as good for boating and fishing. Below that is low and slower with more exposed shoals; above that is high and faster around wood, bridges, and urban banks.",
     "latitude": 37.4445,
     "longitude": -82.5057,
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4391,16 +4296,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Pikeville gauge. KDFWR rates 800 to 1,400 cfs, or 7.4 to 8.5 ft, as good for boating and fishing. Below that expect slower shoals and more dragging; above that expect faster current around wood, bridges, and busy urban banks.",
     "latitude": 37.4646,
     "longitude": -82.5284,
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4499,16 +4395,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Pikeville gauge. KDFWR rates 800 to 1,400 cfs, or 7.4 to 8.5 ft, as good for boating and fishing. Below that expect a slower, shoalier all-day float; above that swift current, wood, and the longer mileage become much less forgiving.",
     "latitude": 37.4445,
     "longitude": -82.5057,
-    "gaugeSource": {
-      "id": "usgs-03209500",
-      "provider": "usgs",
-      "siteId": "03209500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Pikeville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4608,16 +4495,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Levisa Fork at Prestonsburg gauge. KDFWR rates 800 to 1,500 cfs, or 3.5 to 5.0 ft, as good for boating and fishing. Below that is low and slower over shoals; above that is high and the larger mainstem current gets pushier around wood, bridge piers, and outside bends.",
     "latitude": 37.6663,
     "longitude": -82.7759,
-    "gaugeSource": {
-      "id": "usgs-03209800",
-      "provider": "usgs",
-      "siteId": "03209800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Prestonsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
@@ -4726,16 +4604,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209800",
-      "provider": "usgs",
-      "siteId": "03209800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Prestonsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
@@ -4830,16 +4699,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03209800",
-      "provider": "usgs",
-      "siteId": "03209800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Levisa Fork at Prestonsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03209800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 800,
@@ -5204,16 +5064,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -5315,16 +5166,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -5425,16 +5267,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -5540,16 +5373,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03410500",
-      "provider": "usgs",
-      "siteId": "03410500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Cumberland River near Stearns, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03410500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -5651,16 +5475,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03277500",
-      "provider": "usgs",
-      "siteId": "03277500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Hazard, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03277500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.25,
@@ -5760,16 +5575,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03277500",
-      "provider": "usgs",
-      "siteId": "03277500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Hazard, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03277500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.25,
@@ -5874,16 +5680,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03280000",
-      "provider": "usgs",
-      "siteId": "03280000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Jackson, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03280000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03280000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6001,16 +5798,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03280000",
-      "provider": "usgs",
-      "siteId": "03280000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Jackson, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03280000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03280000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6123,16 +5911,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03277500",
-      "provider": "usgs",
-      "siteId": "03277500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Fork Kentucky River at Hazard, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03277500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.25,
@@ -6780,16 +6559,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03384100",
-      "provider": "usgs",
-      "siteId": "03384100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Tradewater River near Providence, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03384100/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -6882,16 +6652,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03384100",
-      "provider": "usgs",
-      "siteId": "03384100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Tradewater River near Providence, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03384100/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -7085,16 +6846,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03384100",
-      "provider": "usgs",
-      "siteId": "03384100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Tradewater River near Providence, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03384100/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -7273,16 +7025,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Mammoth Cave gauge. NPS treats roughly 9 to 15 ft as the broad beginner-friendly park window, 15 to 20 ft as more consequential experienced water, and prohibits launching in the park at or above 20 ft.",
     "latitude": 37.2174,
     "longitude": -86.0493,
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7400,16 +7143,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River near Finney gauge. KDFWR rates 78.0 to 78.5 ft as good for boating and fishing. Below that is low and can slow the day over shoals; above that is high and deserves extra current and landing caution.",
     "latitude": 36.9333,
     "longitude": -86.2043,
-    "gaugeSource": {
-      "id": "usgs-03313000",
-      "provider": "usgs",
-      "siteId": "03313000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Barren River near Finney, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03313000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7509,16 +7243,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River near Finney gauge. KDFWR rates 78.0 to 78.5 ft as good for boating and fishing. Below that expect a slower scrape-prone day; above that open bends, shoals, and the park take-out deserve more caution.",
     "latitude": 36.9333,
     "longitude": -86.2043,
-    "gaugeSource": {
-      "id": "usgs-03313000",
-      "provider": "usgs",
-      "siteId": "03313000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Barren River near Finney, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03313000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7622,16 +7347,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a fun float. Below that expect dragging; higher water pushes faster through the bluff-lined bends.",
     "latitude": 37.1792,
     "longitude": -84.4564,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7722,16 +7438,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a worthwhile trip. Below that expect dragging; higher water pushes harder against bluffs and makes the Bent Road carry-out less forgiving.",
     "latitude": 37.1516,
     "longitude": -84.4392,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7822,16 +7529,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a worthwhile trip. Below that expect more walking through shallow drops; higher water makes the small waterfalls and island lines much less forgiving.",
     "latitude": 37.1038,
     "longitude": -84.435,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7922,16 +7620,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a fun float. Below that expect dragging; higher water pushes harder through the bluff turns and makes the Bent Road carry-out less forgiving.",
     "latitude": 37.1792,
     "longitude": -84.4564,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8022,16 +7711,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a worthwhile trip. Below that expect dragging; higher water makes the Bent walls, lower drops, and Poplarville finish more consequential.",
     "latitude": 37.1516,
     "longitude": -84.4392,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8122,16 +7802,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Buck Creek near Shopville gauge. Same-gauge local Buck Creek paddling guidance says about 100 cfs and 2.0 ft or better is the minimum for a fun float. Below that expect a long scrape-prone day; higher water makes the Bent walls, lower drops, and full-route commitment much less forgiving.",
     "latitude": 37.1792,
     "longitude": -84.4564,
-    "gaugeSource": {
-      "id": "usgs-03407500",
-      "provider": "usgs",
-      "siteId": "03407500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buck Creek near Shopville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03407500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8222,16 +7893,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Salt River at Glensboro gauge. KDFWR rates 130 to 400 cfs or 3.7 to 4.5 ft as good. Below that expect scrape-prone riffles; above that the narrow channel and the mandatory take-out at Ramp 3 deserve more caution.",
     "latitude": 37.7348,
     "longitude": -84.8637,
-    "gaugeSource": {
-      "id": "usgs-03295400",
-      "provider": "usgs",
-      "siteId": "03295400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Salt River at Glensboro, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03295400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03295400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8349,16 +8011,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Salt River at Glensboro gauge. KDFWR rates 130 to 400 cfs or 3.7 to 4.5 ft as good. Below that expect more scraping and slower riffles; above that the narrow bends, wood, and simple carry-down accesses deserve more respect.",
     "latitude": 37.9904,
     "longitude": -84.9194,
-    "gaugeSource": {
-      "id": "usgs-03295400",
-      "provider": "usgs",
-      "siteId": "03295400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Salt River at Glensboro, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03295400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03295400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8475,16 +8128,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River near Finney gauge. KDFWR rates 78.0 to 78.5 ft as good for boating and fishing. Below that expect a longer scrape-prone day; above that open bends, release changes, and the broad downstream finish deserve more caution.",
     "latitude": 36.8947,
     "longitude": -86.1348,
-    "gaugeSource": {
-      "id": "usgs-03313000",
-      "provider": "usgs",
-      "siteId": "03313000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Barren River near Finney, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03313000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8599,16 +8243,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
@@ -8701,16 +8336,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
@@ -8802,16 +8428,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
@@ -8903,16 +8520,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
@@ -9009,16 +8617,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03281100",
-      "provider": "usgs",
-      "siteId": "03281100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Goose Creek at Manchester, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03281100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 175,
@@ -9112,16 +8711,7 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03281500",
-      "provider": "usgs",
-      "siteId": "03281500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Kentucky River at Booneville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281500/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03281500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 350,
@@ -9238,16 +8828,7 @@ const kentuckyRouteRecords: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-03281500",
-      "provider": "usgs",
-      "siteId": "03281500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "South Fork Kentucky River at Booneville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03281500/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-03281500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 350,
@@ -9354,16 +8935,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect slower shoals, more scraping, and a muddier ford finish; above that the broad current and bends deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9459,16 +9031,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a long scrape-prone day; above that the broader current, islands, and the park-ramp finish deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9562,16 +9125,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a longer scrape-prone day; above that the broader current, islands, and easy-to-miss Russell landing deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9669,16 +9223,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect slower shoals, more dragging, and muddier landings; above that the islands and chutes get pushier and deserve more caution.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9779,16 +9324,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0–1.75 ft as good for boating and fishing. Below 1.0 ft, expect scraping around shoals and islands; above 1.75 ft, chutes, bends, and the park landing deserve more caution. Compare the live stage and trend with KDFWR's band before launch.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9885,16 +9421,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more scraping around shoals and muddier edges; above that the broad current through town deserves more caution at bends and landings.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10033,16 +9560,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0–1.75 ft as good for boating and fishing. Below 1.0 ft, expect exposed shoals and muddier landings; above 1.75 ft, the current and park approach deserve more caution. Compare the live stage and trend with KDFWR's band before launch.",
     "latitude": 37.2738,
     "longitude": -85.4784,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10138,16 +9656,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more scraping around shoals and muddier edges; above that the broad current through town deserves more caution at bends and landings.",
     "latitude": 37.2738,
     "longitude": -85.4784,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10289,16 +9798,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
@@ -10394,16 +9894,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a lower, scrape-prone day; above that the broader current and private-bank Glenview finish deserve more caution.",
     "latitude": 37.2581,
     "longitude": -85.5057,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10533,16 +10024,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more scraping around shoals and muddier edges; above that the broad current through town deserves more caution at bends and landings.",
     "latitude": 37.2441,
     "longitude": -85.4795,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
@@ -10625,16 +10107,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0–1.75 ft as good for boating and fishing. Below 1.0 ft, expect a slower all-day grind; above 1.75 ft, broad current, private banks, and the steep Lynn Camp finish deserve more caution. Compare the live stage and trend with KDFWR's band before launch.",
     "latitude": 37.2581,
     "longitude": -85.5057,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -10745,16 +10218,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
@@ -10838,16 +10302,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a scrape-prone all-day commitment; above that the broader current, private-bank corridor, and steep Lynn Camp finish deserve more caution.",
     "latitude": 37.2441,
     "longitude": -85.4795,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -10951,16 +10406,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect more shoal dragging and a long day; above that the broader current, private banks, and no-amenity Glenview finish deserve more caution.",
     "latitude": 37.2353,
     "longitude": -85.4241,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -11059,16 +10505,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Greensburg gauge. KDFWR rates 1.0 to 1.75 ft as good for boating and fishing. Below that expect a long scrape-prone day; above that the broader current, islands, and city-ramp finish deserve more caution.",
     "latitude": 37.2416,
     "longitude": -85.3441,
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -11180,16 +10617,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03306500",
-      "provider": "usgs",
-      "siteId": "03306500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Greensburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03306500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
@@ -11281,16 +10709,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.2979,
     "longitude": -85.8506,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -11391,16 +10810,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -11497,16 +10907,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3183,
     "longitude": -85.7692,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -11604,16 +11005,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3183,
     "longitude": -85.7692,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -11714,16 +11106,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3183,
     "longitude": -85.7692,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -11817,16 +11200,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3533,
     "longitude": -85.7098,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -11931,16 +11305,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.2979,
     "longitude": -85.8506,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -12041,16 +11406,7 @@ const kentuckyRouteRecords: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03309000",
-      "provider": "usgs",
-      "siteId": "03309000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Green River at Mammoth Cave, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03309000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 9,
@@ -12158,16 +11514,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.2663,
     "longitude": -85.8892,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -12248,16 +11595,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Green River at Munfordville gauge. KDFWR rates 300–600 cfs as good for boating and fishing. Above 600 cfs, expect faster current and a more consequential broad-river day, especially at the park carry-down finish. Compare the live discharge and trend with KDFWR's band before launch.",
     "latitude": 37.2663,
     "longitude": -85.8892,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -12367,16 +11705,7 @@ const kentuckyRouteRecords: River[] = [
     },
     "latitude": 37.3533,
     "longitude": -85.7098,
-    "gaugeSource": {
-      "id": "usgs-03308500",
-      "provider": "usgs",
-      "siteId": "03308500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River at Munfordville, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03308500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 300,
@@ -12460,16 +11789,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only.",
     "latitude": 36.7621,
     "longitude": -84.2216,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12564,16 +11884,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and higher water up to 2,000 cfs is challenging for skilled paddlers only. Missing the take-out is not acceptable because the falls are immediately downstream.",
     "latitude": 36.8077,
     "longitude": -84.3546,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -12669,16 +11980,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Scout the Long Bottom road and carry before committing because the take-out is rougher than the main Redbird and Thunderstruck ramps.",
     "latitude": 36.7621,
     "longitude": -84.2216,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12773,16 +12075,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Long Bottom is a rough carry-down and Thunderstruck is easy to miss if you drift past the left-bank access.",
     "latitude": 36.7772,
     "longitude": -84.3455,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -12877,16 +12170,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Missing the right-bank take-out above Cumberland Falls is not acceptable.",
     "latitude": 36.7772,
     "longitude": -84.3455,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -12982,16 +12266,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Missing the right-bank take-out above Cumberland Falls is not acceptable.",
     "latitude": 36.7621,
     "longitude": -84.2216,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -13092,16 +12367,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5105,
     "longitude": -83.3274,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -13194,16 +12460,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5105,
     "longitude": -83.3274,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -13296,16 +12553,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5746,
     "longitude": -83.1896,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -13397,16 +12645,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5882,
     "longitude": -83.1919,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -13498,16 +12737,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5746,
     "longitude": -83.1896,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -13600,16 +12830,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Tygarts Creek near Greenup gauge as the official Kinniconick proxy. KDFWR rates Kinniconick low below 2.5 ft or 50 cfs, good from 2.5 to 3.5 ft or 50 to 130 cfs, and high above that.",
     "latitude": 38.5105,
     "longitude": -83.3274,
-    "gaugeSource": {
-      "id": "usgs-03217000",
-      "provider": "usgs",
-      "siteId": "03217000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Tygarts Creek near Greenup, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03217000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03217000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -13702,16 +12923,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7447,
     "longitude": -83.6103,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -13805,16 +13017,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.793,
     "longitude": -83.7534,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -13906,16 +13109,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7447,
     "longitude": -83.6103,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -14008,16 +13202,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7447,
     "longitude": -83.6103,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -14110,16 +13295,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.824,
     "longitude": -83.844,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14211,16 +13387,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.793,
     "longitude": -83.7534,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14312,16 +13479,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR rates the corridor low below 300 cfs or 3.0 ft, good from 300 to 700 cfs or 3.0 to 3.8 ft, and high above that.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14414,16 +13572,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best for the upstream gorge, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14519,16 +13668,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best for the upstream gorge, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14624,16 +13764,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Cumberland River at Williamsburg gauge. KDFWR says 500 to 1,100 cfs is best for the upstream gorge, lower water can mean dragging, and flows up to 2,000 cfs are challenging for skilled paddlers only. Missing the right-bank take-out above Cumberland Falls is not acceptable.",
     "latitude": 36.7452,
     "longitude": -84.158,
-    "gaugeSource": {
-      "id": "usgs-03404000",
-      "provider": "usgs",
-      "siteId": "03404000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cumberland River at Williamsburg, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03404000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -14729,16 +13860,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 36.9134,
     "longitude": -86.2293,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14833,16 +13955,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0017,
     "longitude": -86.4296,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -14933,16 +14046,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0192,
     "longitude": -86.3933,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15033,16 +14137,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0192,
     "longitude": -86.3933,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15133,16 +14228,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0017,
     "longitude": -86.4296,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15233,16 +14319,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0161,
     "longitude": -86.4449,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -15333,16 +14410,7 @@ const kentuckyRouteRecords: River[] = [
     "statusText": "Use the Barren River at Bowling Green gauge. KDFWR rates 350 to 700 cfs as good, below that as low, and above that as high for boating and fishing on this downstream lower-Barren corridor.",
     "latitude": 37.0017,
     "longitude": -86.4296,
-    "gaugeSource": {
-      "id": "usgs-03314500",
-      "provider": "usgs",
-      "siteId": "03314500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Barren River at Bowling Green, KY",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/03314500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03314500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [

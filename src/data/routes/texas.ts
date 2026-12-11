@@ -3,6 +3,209 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-08175800/direct/discharge_cfs": {
+    "id": "usgs-08175800",
+    "provider": "usgs",
+    "siteId": "08175800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Guadalupe Rv at Cuero, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
+  },
+  "usgs-08167500/direct/discharge_cfs": {
+    "id": "usgs-08167500",
+    "provider": "usgs",
+    "siteId": "08167500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Guadalupe Rv nr Spring Branch, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
+  },
+  "usgs-08181800/direct/discharge_cfs": {
+    "id": "usgs-08181800",
+    "provider": "usgs",
+    "siteId": "08181800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "San Antonio Rv nr Elmendorf, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/"
+  },
+  "usgs-08151500/direct/discharge_cfs": {
+    "id": "usgs-08151500",
+    "provider": "usgs",
+    "siteId": "08151500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Llano Rv at Llano, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08151500/"
+  },
+  "usgs-08172000/direct/discharge_cfs": {
+    "id": "usgs-08172000",
+    "provider": "usgs",
+    "siteId": "08172000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "San Marcos Rv at Luling, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/"
+  },
+  "usgs-08158000/direct/discharge_cfs": {
+    "id": "usgs-08158000",
+    "provider": "usgs",
+    "siteId": "08158000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Colorado Rv at Austin, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
+  },
+  "usgs-08159200/direct/discharge_cfs": {
+    "id": "usgs-08159200",
+    "provider": "usgs",
+    "siteId": "08159200",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Colorado Rv at Bastrop, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
+  },
+  "usgs-08160400/direct/discharge_cfs": {
+    "id": "usgs-08160400",
+    "provider": "usgs",
+    "siteId": "08160400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Colorado Rv abv La Grange, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08160400/"
+  },
+  "usgs-08093100/direct/discharge_cfs": {
+    "id": "usgs-08093100",
+    "provider": "usgs",
+    "siteId": "08093100",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Brazos Rv nr Aquilla, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/"
+  },
+  "usgs-08090800/direct/discharge_cfs": {
+    "id": "usgs-08090800",
+    "provider": "usgs",
+    "siteId": "08090800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Brazos Rv nr Dennis, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/"
+  },
+  "usgs-08116850/direct/discharge_cfs": {
+    "id": "usgs-08116850",
+    "provider": "usgs",
+    "siteId": "08116850",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Brazos Rv nr West Columbia, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/"
+  },
+  "usgs-08041500/direct/discharge_cfs": {
+    "id": "usgs-08041500",
+    "provider": "usgs",
+    "siteId": "08041500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Village Ck nr Kountze, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
+  },
+  "usgs-08149900/direct/discharge_cfs": {
+    "id": "usgs-08149900",
+    "provider": "usgs",
+    "siteId": "08149900",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
+  },
+  "usgs-08074000/direct/discharge_cfs": {
+    "id": "usgs-08074000",
+    "provider": "usgs",
+    "siteId": "08074000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo Bayou at Houston, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/"
+  },
+  "usgs-08055500/direct/discharge_cfs": {
+    "id": "usgs-08055500",
+    "provider": "usgs",
+    "siteId": "08055500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
+  },
+  "usgs-08047000/direct/discharge_cfs": {
+    "id": "usgs-08047000",
+    "provider": "usgs",
+    "siteId": "08047000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
+  },
+  "usgs-08048000/direct/discharge_cfs": {
+    "id": "usgs-08048000",
+    "provider": "usgs",
+    "siteId": "08048000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "W Fk Trinity Rv at Ft Worth, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
+  },
+  "usgs-08375300/direct/discharge_cfs": {
+    "id": "usgs-08375300",
+    "provider": "usgs",
+    "siteId": "08375300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
+  },
+  "usgs-0817887350/direct/discharge_cfs": {
+    "id": "usgs-0817887350",
+    "provider": "usgs",
+    "siteId": "0817887350",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Medina Rv at Patterson Rd at Medina, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
+  },
+  "usgs-08178880/direct/discharge_cfs": {
+    "id": "usgs-08178880",
+    "provider": "usgs",
+    "siteId": "08178880",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Medina Rv at Bandera, TX",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/"
+  },
+} as const;
+
 const routeSources = {
   "Brazos River Authority On The River": {
     "label": "Brazos River Authority On The River",
@@ -905,16 +1108,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08175800",
-      "provider": "usgs",
-      "siteId": "08175800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv at Cuero, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08175800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -996,16 +1190,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08175800",
-      "provider": "usgs",
-      "siteId": "08175800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv at Cuero, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08175800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -1089,16 +1274,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08175800",
-      "provider": "usgs",
-      "siteId": "08175800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv at Cuero, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08175800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -1167,16 +1343,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge as the Upper Guadalupe flow check. TRPA lists 100 cfs as the minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; scout the county-park river access, low-water crossings, private-bank limits, and Bergheim landing before committing.",
     "latitude": 29.8998365,
     "longitude": -98.6420277,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1293,16 +1460,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge. TRPA lists 100 cfs as the Upper Guadalupe minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; scout FM 3351, Edge Falls Road, and the state-park landing before committing.",
     "latitude": 29.8922,
     "longitude": -98.559,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1418,16 +1576,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge as the Upper Guadalupe flow check. TRPA lists 100 cfs as the Upper Guadalupe minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; this state-park run still needs visual scouting at the low-water crossing and after rain.",
     "latitude": 29.872,
     "longitude": -98.49,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1533,16 +1682,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the Guadalupe River near Spring Branch gauge. TRPA lists 100 cfs as the Upper Guadalupe minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; Paddle Today treats this as a whitewater route that still needs same-day scouting.",
     "latitude": 29.8794,
     "longitude": -98.4483,
-    "gaugeSource": {
-      "id": "usgs-08167500",
-      "provider": "usgs",
-      "siteId": "08167500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Guadalupe Rv nr Spring Branch, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -1930,16 +2070,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08181800",
-      "provider": "usgs",
-      "siteId": "08181800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Antonio Rv nr Elmendorf, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08181800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -2055,16 +2186,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08181800",
-      "provider": "usgs",
-      "siteId": "08181800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Antonio Rv nr Elmendorf, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08181800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -2466,16 +2588,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08151500",
-      "provider": "usgs",
-      "siteId": "08151500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Llano Rv at Llano, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08151500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08151500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 65,
@@ -2586,16 +2699,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08151500",
-      "provider": "usgs",
-      "siteId": "08151500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Llano Rv at Llano, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08151500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08151500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 65,
@@ -2973,16 +3077,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08172000",
-      "provider": "usgs",
-      "siteId": "08172000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Marcos Rv at Luling, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08172000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3117,16 +3212,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08172000",
-      "provider": "usgs",
-      "siteId": "08172000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "San Marcos Rv at Luling, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08172000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3229,16 +3315,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3336,16 +3413,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3449,16 +3517,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3552,16 +3611,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3660,16 +3710,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08158000",
-      "provider": "usgs",
-      "siteId": "08158000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Austin, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08158000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3772,16 +3813,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3880,16 +3912,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3986,16 +4009,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 800,
@@ -4095,16 +4109,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08159200",
-      "provider": "usgs",
-      "siteId": "08159200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv at Bastrop, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -4455,16 +4460,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08160400",
-      "provider": "usgs",
-      "siteId": "08160400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv abv La Grange, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08160400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08160400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -4590,16 +4586,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08160400",
-      "provider": "usgs",
-      "siteId": "08160400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Colorado Rv abv La Grange, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08160400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08160400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -4710,16 +4697,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08093100",
-      "provider": "usgs",
-      "siteId": "08093100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Aquilla, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08093100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -4843,16 +4821,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08093100",
-      "provider": "usgs",
-      "siteId": "08093100",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Aquilla, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08093100/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -4977,16 +4946,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08090800",
-      "provider": "usgs",
-      "siteId": "08090800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Dennis, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08090800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5094,16 +5054,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08090800",
-      "provider": "usgs",
-      "siteId": "08090800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr Dennis, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08090800/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5341,16 +5292,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08116850",
-      "provider": "usgs",
-      "siteId": "08116850",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr West Columbia, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08116850/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5457,16 +5399,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08116850",
-      "provider": "usgs",
-      "siteId": "08116850",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Brazos Rv nr West Columbia, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08116850/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 501,
@@ -5568,16 +5501,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -5672,16 +5596,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -5766,16 +5681,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -5860,16 +5766,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -5954,16 +5851,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -6048,16 +5936,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -6142,16 +6021,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -6237,16 +6107,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08041500",
-      "provider": "usgs",
-      "siteId": "08041500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Village Ck nr Kountze, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08041500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -6317,16 +6178,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative community floor, and expect a better glide above roughly 100 cfs. TPWD says the South Llano averages around 75 cfs and paddles best when it is on a slight rise.",
     "latitude": 30.393543,
     "longitude": -99.886693,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -6442,16 +6294,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor and expect a cleaner ride above roughly 100 cfs. At low water, the biggest issue is scraping through riffles and weaving around woody edges.",
     "latitude": 30.4498,
     "longitude": -99.8128,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -6541,16 +6384,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor, with a cleaner glide above roughly 100 cfs. This one-hour segment is still a moving river, so wood and post-rain current matter more than the mileage suggests.",
     "latitude": 30.4789,
     "longitude": -99.7778,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -6638,16 +6472,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor and expect a cleaner ride above roughly 100 cfs. This route is the full TPWD state-park-to-town trail and includes the required bridge portage at the start.",
     "latitude": 30.4498,
     "longitude": -99.8128,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -6737,16 +6562,7 @@ export const texasRoutes: River[] = [
     "statusText": "Use the South Llano gauge at Flat Rock Lane near Junction. Treat 65 cfs as the conservative floor and expect a better glide above roughly 100 cfs. This is the longest South Llano day route in the app and it includes the required bridge portage in the state park.",
     "latitude": 30.393543,
     "longitude": -99.886693,
-    "gaugeSource": {
-      "id": "usgs-08149900",
-      "provider": "usgs",
-      "siteId": "08149900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "S Llano Rv at Flat Rock Ln at Junction, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/08149900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08149900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7116,16 +6932,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08074000",
-      "provider": "usgs",
-      "siteId": "08074000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo Bayou at Houston, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08074000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -7229,16 +7036,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08074000",
-      "provider": "usgs",
-      "siteId": "08074000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo Bayou at Houston, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08074000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -7617,16 +7415,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
@@ -7733,16 +7522,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08047000",
-      "provider": "usgs",
-      "siteId": "08047000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08047000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
@@ -7837,16 +7617,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08047000",
-      "provider": "usgs",
-      "siteId": "08047000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08047000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
@@ -7943,16 +7714,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08047000",
-      "provider": "usgs",
-      "siteId": "08047000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Clear Fk Trinity Rv nr Benbrook, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08047000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
@@ -8048,16 +7810,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
@@ -8166,16 +7919,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
@@ -8288,16 +8032,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08055500",
-      "provider": "usgs",
-      "siteId": "08055500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Elm Fk Trinity Rv nr Carrollton, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08055500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 100,
@@ -8420,16 +8155,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08048000",
-      "provider": "usgs",
-      "siteId": "08048000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "W Fk Trinity Rv at Ft Worth, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08048000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -8535,16 +8261,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08048000",
-      "provider": "usgs",
-      "siteId": "08048000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "W Fk Trinity Rv at Ft Worth, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08048000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -8645,16 +8362,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08048000",
-      "provider": "usgs",
-      "siteId": "08048000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "W Fk Trinity Rv at Ft Worth, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08048000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -9039,16 +8747,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08375300",
-      "provider": "usgs",
-      "siteId": "08375300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 200,
@@ -9326,16 +9025,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08375300",
-      "provider": "usgs",
-      "siteId": "08375300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -9461,16 +9151,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08375300",
-      "provider": "usgs",
-      "siteId": "08375300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Rio Grande at Rio Grande Village, Big Bnd NP, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 30,
@@ -9583,16 +9264,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 50,
@@ -9694,16 +9366,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 50,
@@ -9804,16 +9467,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 30,
@@ -9914,16 +9568,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-08178880",
@@ -10041,16 +9686,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-0817887350",
-      "provider": "usgs",
-      "siteId": "0817887350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Patterson Rd at Medina, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-0817887350/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-08178880",
@@ -10171,16 +9807,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08178880",
-      "provider": "usgs",
-      "siteId": "08178880",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Bandera, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08178880/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 30,
@@ -10297,16 +9924,7 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-08178880",
-      "provider": "usgs",
-      "siteId": "08178880",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Medina Rv at Bandera, TX",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-08178880/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "tooLow": 30,

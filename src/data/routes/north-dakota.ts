@@ -3,6 +3,19 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-05058000/proxy/discharge_cfs": {
+    "id": "usgs-05058000",
+    "provider": "usgs",
+    "siteId": "05058000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Sheyenne River below Baldhill Dam, ND",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
+  },
+} as const;
+
 const routeSources = {
   "USFS Sheyenne River Water Trail river conditions": {
     "label": "USFS Sheyenne River Water Trail river conditions",
@@ -161,16 +174,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.52099384,
     "longitude": -97.31298815,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -265,16 +269,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.51170838,
     "longitude": -97.3282952,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -364,16 +359,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.53755783,
     "longitude": -97.27415339,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -473,16 +459,7 @@ export const northDakotaRoutes: River[] = [
     "statusText": "Use the Sheyenne River below Baldhill Dam gauge as a corridor-wide proxy. The official water-trail guidance calls 300 to 1,000 cfs optimal, 100 to 300 cfs navigable with exposed obstacles, 1,000 to 2,000 cfs caution water, and over 2,000 cfs avoid.",
     "latitude": 46.52099384,
     "longitude": -97.31298815,
-    "gaugeSource": {
-      "id": "usgs-05058000",
-      "provider": "usgs",
-      "siteId": "05058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sheyenne River below Baldhill Dam, ND",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05058000/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [

@@ -3,6 +3,29 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-04199500/direct/gage_height_ft": {
+    "id": "usgs-04199500",
+    "provider": "usgs",
+    "siteId": "04199500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Vermilion River near Vermilion, OH",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04199500/"
+  },
+  "usgs-03109500/direct/discharge_cfs": {
+    "id": "usgs-03109500",
+    "provider": "usgs",
+    "siteId": "03109500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Little Beaver Creek near East Liverpool, OH",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
+  },
+} as const;
+
 const routeSources = {
   "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance": {
     "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
@@ -48,16 +71,7 @@ export const ohioRoutes: River[] = [
     "statusText": "Use the Vermilion near Vermilion stage gauge. Treat about 3.5 to 4.25 ft as the best novice-friendly window, 2.55 ft as the bare runnable floor, and 6 ft as high runnable rather than a broad recreational recommendation.",
     "latitude": 41.326667,
     "longitude": -82.357333,
-    "gaugeSource": {
-      "id": "usgs-04199500",
-      "provider": "usgs",
-      "siteId": "04199500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Vermilion River near Vermilion, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04199500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04199500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -192,16 +206,7 @@ export const ohioRoutes: River[] = [
     "statusText": "Use the Vermilion near Vermilion stage gauge. Treat about 3.0 to 4.25 ft as the best easy-run window, 2.6 ft as the bare runnable floor, and 6 ft as high runnable rather than a broad flatwater recommendation.",
     "latitude": 41.38278,
     "longitude": -82.315,
-    "gaugeSource": {
-      "id": "usgs-04199500",
-      "provider": "usgs",
-      "siteId": "04199500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Vermilion River near Vermilion, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04199500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04199500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -619,16 +624,7 @@ export const ohioRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03109500",
-      "provider": "usgs",
-      "siteId": "03109500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Beaver Creek near East Liverpool, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03109500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -720,16 +716,7 @@ export const ohioRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03109500",
-      "provider": "usgs",
-      "siteId": "03109500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Beaver Creek near East Liverpool, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03109500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -816,16 +803,7 @@ export const ohioRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-03109500",
-      "provider": "usgs",
-      "siteId": "03109500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Little Beaver Creek near East Liverpool, OH",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03109500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,

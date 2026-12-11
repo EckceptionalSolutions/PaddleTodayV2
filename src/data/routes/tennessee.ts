@@ -3,6 +3,19 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-03460795/direct/discharge_cfs": {
+    "id": "usgs-03460795",
+    "provider": "usgs",
+    "siteId": "03460795",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Pigeon River below Power Plant near Waterville, NC",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03460795/"
+  },
+} as const;
+
 export const tennesseeRoutes: River[] = [
   {
     "id": "big-south-fork-burnt-mill-leatherwood",
@@ -185,16 +198,7 @@ export const tennesseeRoutes: River[] = [
     "statusText": "Use the Pigeon River below Power Plant near Waterville gauge. American Whitewater marks about 300 to 4,500 cfs as the runnable range; current release timing, post-Helene channel changes, construction access, and group skill matter as much as the number.",
     "latitude": 35.775461,
     "longitude": -83.099988,
-    "gaugeSource": {
-      "id": "usgs-03460795",
-      "provider": "usgs",
-      "siteId": "03460795",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pigeon River below Power Plant near Waterville, NC",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03460795/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03460795/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -309,16 +313,7 @@ export const tennesseeRoutes: River[] = [
     "statusText": "Use the Pigeon River below Power Plant near Waterville gauge and allow release water to travel downstream. American Whitewater marks about 1,200 to 2,500 cfs as runnable for the lower run; above that, holes and ledges get stronger, especially around Maytag.",
     "latitude": 35.817671,
     "longitude": -83.144967,
-    "gaugeSource": {
-      "id": "usgs-03460795",
-      "provider": "usgs",
-      "siteId": "03460795",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pigeon River below Power Plant near Waterville, NC",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03460795/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03460795/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [

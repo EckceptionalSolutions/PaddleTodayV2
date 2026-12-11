@@ -3,6 +3,19 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-09234500/direct/discharge_cfs": {
+    "id": "usgs-09234500",
+    "provider": "usgs",
+    "siteId": "09234500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Green River near Greendale, UT",
+    "detailUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=09234500"
+  },
+} as const;
+
 export const utahRoutes: River[] = [
   {
     "id": "ogden-river-lorin-farr-crystal-wave",
@@ -383,16 +396,7 @@ export const utahRoutes: River[] = [
     "statusText": "Use the Green River near Greendale gauge as the direct tailwater check. American Whitewater showed this reach runnable around 1,000 cfs; Paddle Today treats 1,000 cfs as a conservative minimum and does not claim an ideal or high-water band.",
     "latitude": 40.90885,
     "longitude": -109.422256,
-    "gaugeSource": {
-      "id": "usgs-09234500",
-      "provider": "usgs",
-      "siteId": "09234500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River near Greendale, UT",
-      "detailUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=09234500"
-    },
+    "gaugeSource": { ...routeGauges["usgs-09234500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -534,16 +538,7 @@ export const utahRoutes: River[] = [
     "statusText": "Use the Green River near Greendale gauge as the direct tailwater check. American Whitewater ties the broader Flaming Gorge-to-Lodore reach to the Greendale gauge and shows a 200-5,000 cfs range; Paddle Today treats 1,000 cfs as a conservative Section B minimum because Red Creek and daily dam-release swings make a full ideal band inappropriate.",
     "latitude": 40.910719,
     "longitude": -109.315144,
-    "gaugeSource": {
-      "id": "usgs-09234500",
-      "provider": "usgs",
-      "siteId": "09234500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Green River near Greendale, UT",
-      "detailUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=09234500"
-    },
+    "gaugeSource": { ...routeGauges["usgs-09234500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [

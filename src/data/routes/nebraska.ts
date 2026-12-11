@@ -3,6 +3,29 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-06805500/direct/discharge_cfs": {
+    "id": "usgs-06805500",
+    "provider": "usgs",
+    "siteId": "06805500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Platte River at Louisville, Nebr.",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/"
+  },
+  "usgs-06793000/direct/discharge_cfs": {
+    "id": "usgs-06793000",
+    "provider": "usgs",
+    "siteId": "06793000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Loup River near Genoa, Nebr.",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/"
+  },
+} as const;
+
 const routeSources = {
   "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance": {
     "label": "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance",
@@ -333,16 +356,7 @@ export const nebraskaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06805500",
-      "provider": "usgs",
-      "siteId": "06805500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Platte River at Louisville, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06805500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7000,
@@ -443,16 +457,7 @@ export const nebraskaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06805500",
-      "provider": "usgs",
-      "siteId": "06805500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Platte River at Louisville, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06805500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7000,
@@ -548,16 +553,7 @@ export const nebraskaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06805500",
-      "provider": "usgs",
-      "siteId": "06805500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Platte River at Louisville, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06805500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 7000,
@@ -639,16 +635,7 @@ export const nebraskaRoutes: River[] = [
     "statusText": "Use the Loup River near Genoa gauge. Around 350 cfs is the conservative low-water marker from Nebraska Game and Parks / Nebraskaland route testing; below that expect shallow channel hunting and dragging. No ideal range or high cutoff is claimed.",
     "latitude": 41.42442894,
     "longitude": -97.6963078,
-    "gaugeSource": {
-      "id": "usgs-06793000",
-      "provider": "usgs",
-      "siteId": "06793000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Loup River near Genoa, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06793000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -739,16 +726,7 @@ export const nebraskaRoutes: River[] = [
     "statusText": "Use the Loup River near Genoa gauge. Around 350 cfs is the conservative low-water marker from Nebraska Game and Parks / Nebraskaland route testing; below that expect shallow channel hunting and dragging. No ideal range or high cutoff is claimed.",
     "latitude": 41.46117475580161,
     "longitude": -97.59934674467611,
-    "gaugeSource": {
-      "id": "usgs-06793000",
-      "provider": "usgs",
-      "siteId": "06793000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Loup River near Genoa, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06793000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -829,16 +807,7 @@ export const nebraskaRoutes: River[] = [
     "statusText": "Use the Loup River near Genoa gauge. Around 350 cfs is the conservative low-water marker from Nebraska Game and Parks / Nebraskaland route testing; below that expect shallow channel hunting and dragging. No ideal range or high cutoff is claimed.",
     "latitude": 41.42442894,
     "longitude": -97.6963078,
-    "gaugeSource": {
-      "id": "usgs-06793000",
-      "provider": "usgs",
-      "siteId": "06793000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Loup River near Genoa, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06793000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -919,16 +888,7 @@ export const nebraskaRoutes: River[] = [
     "statusText": "Use the Loup River near Genoa gauge. Around 350 cfs is the conservative low-water marker from Nebraska Game and Parks / Nebraskaland route testing; below that expect shallow channel hunting and dragging. No ideal range or high cutoff is claimed.",
     "latitude": 41.46117475580161,
     "longitude": -97.59934674467611,
-    "gaugeSource": {
-      "id": "usgs-06793000",
-      "provider": "usgs",
-      "siteId": "06793000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Loup River near Genoa, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06793000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1010,16 +970,7 @@ export const nebraskaRoutes: River[] = [
     "statusText": "Use the Loup River near Genoa gauge. Around 350 cfs is the conservative low-water marker from Nebraska Game and Parks / Nebraskaland route testing; below that expect shallow channel hunting and dragging. No ideal range or high cutoff is claimed.",
     "latitude": 41.418113,
     "longitude": -97.367618,
-    "gaugeSource": {
-      "id": "usgs-06793000",
-      "provider": "usgs",
-      "siteId": "06793000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Loup River near Genoa, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06793000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1100,16 +1051,7 @@ export const nebraskaRoutes: River[] = [
     "statusText": "Use the Loup River near Genoa gauge. Around 350 cfs is the conservative low-water marker from Nebraska Game and Parks / Nebraskaland route testing; below that expect shallow channel hunting and dragging. No ideal range or high cutoff is claimed.",
     "latitude": 41.42442894,
     "longitude": -97.6963078,
-    "gaugeSource": {
-      "id": "usgs-06793000",
-      "provider": "usgs",
-      "siteId": "06793000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Loup River near Genoa, Nebr.",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06793000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [

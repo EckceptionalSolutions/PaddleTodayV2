@@ -3,6 +3,29 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-06482020/direct/discharge_cfs": {
+    "id": "usgs-06482020",
+    "provider": "usgs",
+    "siteId": "06482020",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
+  },
+  "usgs-06485500/direct/discharge_cfs": {
+    "id": "usgs-06485500",
+    "provider": "usgs",
+    "siteId": "06485500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Big Sioux River at Akron, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
+  },
+} as const;
+
 const routeSources = {
   "South Dakota GFP paddling": {
     "label": "South Dakota GFP paddling",
@@ -330,16 +353,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at North Cliff Avenue gauge as the direct same-river corridor check. Around 300 cfs is the community low-water marker for the Cliff Avenue south-of-Sioux-Falls Big Sioux corridor; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.573140888085128,
     "longitude": -96.600475153291086,
-    "gaugeSource": {
-      "id": "usgs-06482020",
-      "provider": "usgs",
-      "siteId": "06482020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06482020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -448,16 +462,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at North Cliff Avenue gauge as the same-river corridor check. Around 300 cfs is the local low-water marker for the Cliff Avenue south-of-Sioux-Falls Big Sioux corridor; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.524737736047783,
     "longitude": -96.600618160195765,
-    "gaugeSource": {
-      "id": "usgs-06482020",
-      "provider": "usgs",
-      "siteId": "06482020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06482020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -571,16 +576,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at North Cliff Avenue gauge as the same-river corridor check. Around 300 cfs is the local low-water marker for the south-of-Sioux-Falls Big Sioux corridor; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.4484919862431,
     "longitude": -96.6024966707481,
-    "gaugeSource": {
-      "id": "usgs-06482020",
-      "provider": "usgs",
-      "siteId": "06482020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at North Cliff Avenue at Sioux Falls, SD",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06482020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -679,16 +675,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge as the lower-corridor check. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.1706166664578,
     "longitude": -96.4694000002021,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -800,16 +787,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge as the lower-corridor check. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, slow current, and scraping.",
     "latitude": 43.0618556830408,
     "longitude": -96.4709710186444,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -921,16 +899,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge as the lower-corridor check. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, slow current, long dragging sections, and a harder 19-mile day.",
     "latitude": 43.0108833331488,
     "longitude": -96.4913666666382,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1043,16 +1012,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge, which sits inside this short reach. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, scraping, slow current, and muddy landings.",
     "latitude": 42.85107412010523,
     "longitude": -96.54369171079088,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1165,16 +1125,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge near the put-in. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, scraping, slow current, and muddy landings.",
     "latitude": 42.829938010040166,
     "longitude": -96.56098008136513,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1286,16 +1237,7 @@ export const southDakotaRoutes: River[] = [
     "statusText": "Use the Big Sioux River at Akron gauge just upstream of this segment. Around 400 cfs is the local Akron low-water marker; below that, expect shallow bars, scraping, slow current, and muddy landings.",
     "latitude": 42.793412144267485,
     "longitude": -96.59396920107712,
-    "gaugeSource": {
-      "id": "usgs-06485500",
-      "provider": "usgs",
-      "siteId": "06485500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Sioux River at Akron, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06485500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [

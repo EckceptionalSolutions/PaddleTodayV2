@@ -71,7 +71,7 @@ function stringField(node: ts.ObjectLiteralExpression, name: string) {
   if (field && ts.isPropertyAssignment(field) && ts.isStringLiteral(field.initializer)) return field.initializer.text;
 }
 
-export function compactRouteSources(source: string) {
+function compactRouteSources(source: string) {
   return shareRouteReferences(source, 'routeSources', 3, node => {
     const parent = node.parent;
     if (propertyName(parent) === 'thresholdSource' ||
@@ -81,7 +81,7 @@ export function compactRouteSources(source: string) {
   });
 }
 
-export function compactSeasonMonths(source: string) {
+function compactSeasonMonths(source: string) {
   const tree = ts.createSourceFile('routes.ts', source, ts.ScriptTarget.Latest, true);
   const edits: { start: number; end: number; text: string }[] = [];
   function visit(node: ts.Node) {
@@ -105,6 +105,16 @@ export function compactSeasonMonths(source: string) {
   return applyEdits(source, edits);
 }
 
+function compactRouteGauges(source: string) {
+  return shareRouteReferences(source, 'routeGauges', 2, node => {
+    if (propertyName(node.parent) !== 'gaugeSource') return;
+    const id = stringField(node, 'id');
+    const kind = stringField(node, 'kind');
+    const metric = stringField(node, 'metric');
+    if (id && kind && metric) return [id, kind, metric].join('/');
+  });
+}
+
 export function compactStateRouteModule(source: string) {
-  return compactSeasonMonths(compactRouteSources(source));
+  return compactRouteGauges(compactSeasonMonths(compactRouteSources(source)));
 }

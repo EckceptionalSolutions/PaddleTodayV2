@@ -3,6 +3,29 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-06892350/proxy/discharge_cfs": {
+    "id": "usgs-06892350",
+    "provider": "usgs",
+    "siteId": "06892350",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Kansas River at De Soto, KS",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
+  },
+  "usgs-06887500/proxy/discharge_cfs": {
+    "id": "usgs-06887500",
+    "provider": "usgs",
+    "siteId": "06887500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Kansas River at Wamego, KS",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
+  },
+} as const;
+
 const routeSources = {
   "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts": {
     "label": "Friends of the Kaw safety bands and USACE Kansas River recreation flow impacts",
@@ -88,16 +111,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the downstream Kansas River at De Soto gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and slow channel finding, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 39.05057,
     "longitude": -95.38764,
-    "gaugeSource": {
-      "id": "usgs-06892350",
-      "provider": "usgs",
-      "siteId": "06892350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at De Soto, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06892350/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -224,16 +238,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the Kansas River at De Soto gauge as a downstream Kaw check. The best broad window is about 1,500 to 5,000 cfs; below 1,000 cfs the channel can get narrow and sandbar picking increases, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 38.972,
     "longitude": -95.21639,
-    "gaugeSource": {
-      "id": "usgs-06892350",
-      "provider": "usgs",
-      "siteId": "06892350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at De Soto, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06892350/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -464,16 +469,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the Kansas River at De Soto gauge as the lower-Kaw discharge proxy. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect slow channel picking and awkward landings, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce and the WaterOne carry becomes more consequential.",
     "latitude": 38.94999,
     "longitude": -95.09963,
-    "gaugeSource": {
-      "id": "usgs-06892350",
-      "provider": "usgs",
-      "siteId": "06892350",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at De Soto, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06892350/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06892350/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -599,16 +595,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the downstream Kansas River at Wamego gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and possible shallow confluence channels, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 39.06029,
     "longitude": -96.80341,
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -731,16 +718,7 @@ export const kansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -841,16 +819,7 @@ export const kansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,
@@ -939,16 +908,7 @@ export const kansasRoutes: River[] = [
     "statusText": "Use the downstream Kansas River at Wamego gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and possible slow channel finding, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 39.10503,
     "longitude": -96.69633,
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1071,16 +1031,7 @@ export const kansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06887500",
-      "provider": "usgs",
-      "siteId": "06887500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Kansas River at Wamego, KS",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06887500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06887500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1500,

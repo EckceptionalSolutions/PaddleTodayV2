@@ -3,6 +3,19 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-04125460/direct/discharge_cfs": {
+    "id": "usgs-04125460",
+    "provider": "usgs",
+    "siteId": "04125460",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Pine River at High School Bridge near Hoxeyville, MI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04125460/"
+  },
+} as const;
+
 const routeSources = {
   "RiverScout Kalamazoo River optimal estimate": {
     "label": "RiverScout Kalamazoo River optimal estimate",
@@ -646,16 +659,7 @@ export const michiganRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04125460",
-      "provider": "usgs",
-      "siteId": "04125460",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River at High School Bridge near Hoxeyville, MI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04125460/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04125460/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 170,
@@ -781,16 +785,7 @@ export const michiganRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04125460",
-      "provider": "usgs",
-      "siteId": "04125460",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Pine River at High School Bridge near Hoxeyville, MI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04125460/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04125460/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 170,

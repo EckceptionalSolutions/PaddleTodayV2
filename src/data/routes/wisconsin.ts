@@ -4,6 +4,303 @@ import { wisconsinAccessPoints } from '../access-points/wisconsin';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-04074950/direct/discharge_cfs": {
+    "id": "usgs-04074950",
+    "provider": "usgs",
+    "siteId": "04074950",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Wolf River at Langlade, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
+  },
+  "usgs-05356500/direct/discharge_cfs": {
+    "id": "usgs-05356500",
+    "provider": "usgs",
+    "siteId": "05356500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Chippewa River Near Bruce, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
+  },
+  "mn-dnr-212/proxy/discharge_cfs": {
+    "id": "mn-dnr-212",
+    "provider": "mn_dnr",
+    "siteId": "212",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "St. Croix River nr Danbury, WI",
+    "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=34042001",
+    "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=34042001&var1=262&width=700&height=320"
+  },
+  "usgs-04073365/direct/discharge_cfs": {
+    "id": "usgs-04073365",
+    "provider": "usgs",
+    "siteId": "04073365",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Fox River at Princeton, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
+    "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=04073365"
+  },
+  "usgs-05405000/direct/discharge_cfs": {
+    "id": "usgs-05405000",
+    "provider": "usgs",
+    "siteId": "05405000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Baraboo River Near Baraboo, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/"
+  },
+  "usgs-05435950/proxy/discharge_cfs": {
+    "id": "usgs-05435950",
+    "provider": "usgs",
+    "siteId": "05435950",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Sugar River near Verona, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
+  },
+  "usgs-05430150/direct/discharge_cfs": {
+    "id": "usgs-05430150",
+    "provider": "usgs",
+    "siteId": "05430150",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Badfish Creek Near Cooksville, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05430150/"
+  },
+  "usgs-05425912/direct/discharge_cfs": {
+    "id": "usgs-05425912",
+    "provider": "usgs",
+    "siteId": "05425912",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Beaverdam River at Beaver Dam, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05425912/"
+  },
+  "usgs-04067958/direct/gage_height_ft": {
+    "id": "usgs-04067958",
+    "provider": "usgs",
+    "siteId": "04067958",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Peshtigo River Near Wabeno, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
+  },
+  "usgs-04025500/direct/discharge_cfs": {
+    "id": "usgs-04025500",
+    "provider": "usgs",
+    "siteId": "04025500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Bois Brule River at Brule, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
+  },
+  "usgs-05407000/direct/discharge_cfs": {
+    "id": "usgs-05407000",
+    "provider": "usgs",
+    "siteId": "05407000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Wisconsin River at Muscoda, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
+  },
+  "usgs-05383075/direct/discharge_cfs": {
+    "id": "usgs-05383075",
+    "provider": "usgs",
+    "siteId": "05383075",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "La Crosse River Near La Crosse, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05383075/"
+  },
+  "usgs-053813595/direct/discharge_cfs": {
+    "id": "usgs-053813595",
+    "provider": "usgs",
+    "siteId": "053813595",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
+  },
+  "usgs-04066500/direct/gage_height_ft": {
+    "id": "usgs-04066500",
+    "provider": "usgs",
+    "siteId": "04066500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Pike River at Amberg, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04066500/"
+  },
+  "usgs-04063700/direct/discharge_cfs": {
+    "id": "usgs-04063700",
+    "provider": "usgs",
+    "siteId": "04063700",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Popple River Near Fence, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/"
+  },
+  "usgs-04064500/direct/gage_height_ft": {
+    "id": "usgs-04064500",
+    "provider": "usgs",
+    "siteId": "04064500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
+  },
+  "usgs-05362000/direct/discharge_cfs": {
+    "id": "usgs-05362000",
+    "provider": "usgs",
+    "siteId": "05362000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Jump River at Sheldon, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
+  },
+  "usgs-05431486/direct/discharge_cfs": {
+    "id": "usgs-05431486",
+    "provider": "usgs",
+    "siteId": "05431486",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
+  },
+  "usgs-05360500/proxy/discharge_cfs": {
+    "id": "usgs-05360500",
+    "provider": "usgs",
+    "siteId": "05360500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Flambeau River Near Bruce, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05360500/"
+  },
+  "usgs-05396000/direct/discharge_cfs": {
+    "id": "usgs-05396000",
+    "provider": "usgs",
+    "siteId": "05396000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Big Rib River at Rib Falls, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
+    "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
+  },
+  "usgs-05370000/direct/discharge_cfs": {
+    "id": "usgs-05370000",
+    "provider": "usgs",
+    "siteId": "05370000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Eau Galle River at Spring Valley, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05370000/",
+    "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05370000"
+  },
+  "usgs-04073240-discharge/proxy/discharge_cfs": {
+    "id": "usgs-04073240-discharge",
+    "provider": "usgs",
+    "siteId": "04073240",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Chaffee Creek at I-39 near Coloma, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
+  },
+  "usgs-04073240-stage/proxy/gage_height_ft": {
+    "id": "usgs-04073240-stage",
+    "provider": "usgs",
+    "siteId": "04073240",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Chaffee Creek at I-39 near Coloma, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
+  },
+  "usgs-05331833/direct/discharge_cfs": {
+    "id": "usgs-05331833",
+    "provider": "usgs",
+    "siteId": "05331833",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Namekagon River at Leonards, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
+  },
+  "usgs-05426000/direct/discharge_cfs": {
+    "id": "usgs-05426000",
+    "provider": "usgs",
+    "siteId": "05426000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Crawfish River at Milford, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
+  },
+  "usgs-054041665/direct/discharge_cfs": {
+    "id": "usgs-054041665",
+    "provider": "usgs",
+    "siteId": "054041665",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Baraboo River at Main Street at Reedsburg, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-054041665/"
+  },
+  "usgs-05433000/direct/discharge_cfs": {
+    "id": "usgs-05433000",
+    "provider": "usgs",
+    "siteId": "05433000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "East Branch Pecatonica River near Blanchardville, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
+  },
+  "usgs-04085427/direct/discharge_cfs": {
+    "id": "usgs-04085427",
+    "provider": "usgs",
+    "siteId": "04085427",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Manitowoc River at Manitowoc, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
+  },
+  "usgs-05397500/direct/gage_height_ft": {
+    "id": "usgs-05397500",
+    "provider": "usgs",
+    "siteId": "05397500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Eau Claire River at Kelly, WI",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
+  },
+} as const;
+
 const routeSources = {
   "USGS 05356500 Chippewa River Near Bruce": {
     "label": "USGS 05356500 Chippewa River Near Bruce",
@@ -785,16 +1082,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.30768,
     "longitude": -88.85806,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -901,16 +1189,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.248,
     "longitude": -88.8062,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1026,16 +1305,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.18977,
     "longitude": -88.73369,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1172,16 +1442,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04074950",
-      "provider": "usgs",
-      "siteId": "04074950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wolf River at Langlade, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04074950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04074950/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -1278,16 +1539,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum; below that expect shallow riffles and boulder gardens, while high or rising water requires extra caution around islands, wood, and bridge approaches.",
     "latitude": 45.552358,
     "longitude": -91.228388,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1392,16 +1644,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum; below that expect scrapier riffles and exposed rocks, while high or rising water makes the named rapids, island chutes, and wood hazards less forgiving.",
     "latitude": 45.671121,
     "longitude": -91.18108,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1507,16 +1750,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum for the full run; below that the upper riffles get scrapier, while high or rising water increases hazard through the rapids, island chutes, and woodier middle miles.",
     "latitude": 45.671121,
     "longitude": -91.18108,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1622,16 +1856,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Chippewa River near Bruce gauge. Treat 400 cfs / 1.5 ft as the practical minimum; below that expect slower island picking and more scraping, while high or rising water hides wood and speeds up the long final miles toward the Flambeau confluence.",
     "latitude": 45.452909,
     "longitude": -91.256361,
-    "gaugeSource": {
-      "id": "usgs-05356500",
-      "provider": "usgs",
-      "siteId": "05356500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Chippewa River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05356500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2334,17 +2559,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Danbury DNR gauge as the corridor check. The official medium band is 1,500 to 2,200 cfs; below 1,250 cfs is scrapable, and above 6,000 cfs is very high.",
     "latitude": 46.0123699903488,
     "longitude": -92.4438199996948,
-    "gaugeSource": {
-      "id": "mn-dnr-212",
-      "provider": "mn_dnr",
-      "siteId": "212",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "St. Croix River nr Danbury, WI",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=34042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=34042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-212/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2495,17 +2710,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.9240200519562,
     "longitude": -92.6399600505829,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "mn-dnr-212",
-      "provider": "mn_dnr",
-      "siteId": "212",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "St. Croix River nr Danbury, WI",
-      "detailUrl": "https://www.dnr.state.mn.us/waters/csg/site.html?id=34042001",
-      "hydrographUrl": "https://maps.dnr.state.mn.us/cgi-bin/csg/hydrograph_cgi.py?site=34042001&var1=262&width=700&height=320"
-    },
+    "gaugeSource": { ...routeGauges["mn-dnr-212/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2760,17 +2965,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Fox River at Princeton gauge. WRT ran this at 820 cfs and calls it relatively low, but suggests skipping the reach at 1000 cfs and up; Paddle Today uses 350 cfs as a conservative low-water floor and withholds an ideal range.",
     "latitude": 43.82682,
     "longitude": -89.15854,
-    "gaugeSource": {
-      "id": "usgs-04073365",
-      "provider": "usgs",
-      "siteId": "04073365",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Fox River at Princeton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=04073365"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073365/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2889,17 +3084,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Fox River at Princeton gauge. WRT calls 550 cfs average for this route, says the river rarely drops below 400 cfs, and describes 800 to 1000 cfs as higher water; Paddle Today uses a conservative 400 cfs minimum-only floor.",
     "latitude": 43.85238,
     "longitude": -89.133973,
-    "gaugeSource": {
-      "id": "usgs-04073365",
-      "provider": "usgs",
-      "siteId": "04073365",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Fox River at Princeton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=04073365"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073365/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3165,16 +3350,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Baraboo River near Baraboo gauge. Treat about 350 cfs as the practical minimum for the Haskins-to-Glenville riffles; around 470 to 600 cfs has strong same-route community support, while higher water reduces eddy detail and makes strainers and Class I-II ledges more consequential.",
     "latitude": 43.4681941,
     "longitude": -89.8106387,
-    "gaugeSource": {
-      "id": "usgs-05405000",
-      "provider": "usgs",
-      "siteId": "05405000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River Near Baraboo, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05405000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3713,16 +3889,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Sugar River near Verona gauge as a low-water floor. Miles Paddled recommends at least 60 cfs; below that, expect shallow, frustrating water and more dragging.",
     "latitude": 42.77021,
     "longitude": -89.47913,
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3820,16 +3987,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Badfish Creek near Cooksville gauge. Treat 51 to 150 cfs as the best broad-audience window, 151 to 200 cfs as normal-to-high but still reasonable, 201 to 300 cfs as pushy and experienced-only, and 301+ cfs as not recommended for a casual trip.",
     "latitude": 42.8532553,
     "longitude": -89.2566016,
-    "gaugeSource": {
-      "id": "usgs-05430150",
-      "provider": "usgs",
-      "siteId": "05430150",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Badfish Creek Near Cooksville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05430150/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05430150/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3938,16 +4096,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 43.45456,
     "longitude": -88.84298,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05425912",
-      "provider": "usgs",
-      "siteId": "05425912",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Beaverdam River at Beaver Dam, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05425912/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05425912/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -5105,16 +5254,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.61092,
     "longitude": -88.59312,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04067958",
-      "provider": "usgs",
-      "siteId": "04067958",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Peshtigo River Near Wabeno, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04067958/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5390,16 +5530,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04067958",
-      "provider": "usgs",
-      "siteId": "04067958",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Peshtigo River Near Wabeno, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04067958/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -5498,16 +5629,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.41351,
     "longitude": -88.34615,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04067958",
-      "provider": "usgs",
-      "siteId": "04067958",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Peshtigo River Near Wabeno, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04067958/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -5631,16 +5753,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5741,16 +5854,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 46.5133,
     "longitude": -91.6022,
     "routeType": "recreational",
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5878,16 +5982,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5984,16 +6079,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 46.61545,
     "longitude": -91.58264,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6110,16 +6196,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Bois Brule at Brule gauge as a lower-river screen. Below 125 cfs is not recommended; 200 to 350 cfs is the best novice-friendly band; above 600 cfs novice paddlers should avoid this lower segment.",
     "latitude": 46.67795948,
     "longitude": -91.59535953,
-    "gaugeSource": {
-      "id": "usgs-04025500",
-      "provider": "usgs",
-      "siteId": "04025500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bois Brule River at Brule, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -6529,16 +6606,7 @@ export const wisconsinRoutes: River[] = [
     },
     "latitude": 43.1962605,
     "longitude": -90.4357156,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -6625,16 +6693,7 @@ export const wisconsinRoutes: River[] = [
     },
     "latitude": 43.20100666,
     "longitude": -90.57145464,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -6714,16 +6773,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Low water can make side channels and sandbar approaches shallow; high water covers sandbars and increases main-channel consequences.","The Lower Wisconsin can rise quickly after upstream rain or dam operations; check trend, weather, and daylight before committing.","Use the named public landings and do not camp on private sandbars or banks without current permission."],"reviewStatus":"reviewed"},
     "latitude": 43.20903,
     "longitude": -90.30424,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -6995,16 +7045,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Use the Muscoda trend with weather and upstream-rain awareness; the river can rise while local conditions look calm.","Low flow exposes shallow side channels and high flow covers sandbars, increases current, and reduces easy exits.","Stay with named Lower Wisconsin public landings and do not treat islands or sandbars as legal camping by default."],"reviewStatus":"reviewed"},
     "latitude": 43.2566,
     "longitude": -89.742,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7083,16 +7124,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Changing sandbars, islands, and side channels make low water a navigation and grounding problem rather than a simple score change.","Watch upstream weather and rapid rises; broad water, wind, and hidden current can overwhelm a calm-looking reach.","Use the named Arena and Spring Green public accesses and maintain a conservative take-out plan."],"reviewStatus":"reviewed"},
     "latitude": 43.1867782,
     "longitude": -89.9016376,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7158,16 +7190,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Muscoda gauge for the Lower Wisconsin level ladder. Treat 4,000 to 10,000 cfs as the normal sandbar-friendly window, below about 2,500 cfs as too shallow for an app recommendation, 17,000 cfs and up as high-water day-trip only, and above 20,000 cfs as not recommended.",
     "latitude": 43.1462917,
     "longitude": -90.0602028,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7254,16 +7277,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["Low flow can make the main route shallow and high flow covers sandbars while increasing current and wind exposure.","Check upstream rain, river trend, and daylight before the long Muscoda-to-Woodman commitment.","Use only the named public landings and do not assume legal overnight use on islands, sandbars, or private banks."],"reviewStatus":"reviewed"},
     "latitude": 43.198,
     "longitude": -90.44576,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7348,16 +7362,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["fast_rise","low_water","cold_water","private_banks"],"safetyNotes":["This 23-mile route has fewer bailout options; confirm water trend, weather, and daylight before launch.","Low water limits channel depth while high water reduces sandbars and increases current, wind, and strainer consequences.","Use the named Boscobel and Bridgeport landings and confirm any overnight plan with current Lower Wisconsin rules."],"reviewStatus":"reviewed"},
     "latitude": 43.1492722,
     "longitude": -90.715253,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4000,
@@ -7436,16 +7441,7 @@ export const wisconsinRoutes: River[] = [
     },
     "latitude": 43.03505,
     "longitude": -90.96091,
-    "gaugeSource": {
-      "id": "usgs-05407000",
-      "provider": "usgs",
-      "siteId": "05407000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Wisconsin River at Muscoda, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05407000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3001,
@@ -7740,16 +7736,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 43.91421,
     "longitude": -91.07612,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05383075",
-      "provider": "usgs",
-      "siteId": "05383075",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "La Crosse River Near La Crosse, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05383075/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05383075/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7958,16 +7945,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["strainers","fast_rise","cold_water","urban_water_quality","private_banks"],"safetyNotes":["Fast bends and strainers require active boat control; verify current wood because older reports may not reflect present conditions.","Higher water can make the otherwise easy current pushy, especially around bridges and covered sandbars.","Use the named Veterans and Holiday Heights accesses, keep the campground/park logistics current, and plan for cold shoulder-season water."],"reviewStatus":"reviewed"},
     "latitude": 43.891232,
     "longitude": -91.116408,
-    "gaugeSource": {
-      "id": "usgs-05383075",
-      "provider": "usgs",
-      "siteId": "05383075",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "La Crosse River Near La Crosse, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05383075/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05383075/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 301,
@@ -8079,16 +8057,7 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {"riskLevel":"caution","hazards":["low_water","fast_rise","strainers","cold_water","private_banks"],"safetyNotes":["Very low water can require walking and exposes shallow obstacles; high water covers sandbars and increases current.","Watch for strainers and changing banks after storms, and do not assume a prior clearance report remains current.","Use the named Melrose and North Bend landings and treat broad river weather, wind, and cold water seriously."],"reviewStatus":"reviewed"},
     "latitude": 44.10863794,
     "longitude": -90.99645709,
-    "gaugeSource": {
-      "id": "usgs-053813595",
-      "provider": "usgs",
-      "siteId": "053813595",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-053813595/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -8416,16 +8385,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.49576,
     "longitude": -87.98712,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04066500",
-      "provider": "usgs",
-      "siteId": "04066500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pike River at Amberg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04066500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04066500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8547,16 +8507,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.47494,
     "longitude": -87.87593,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04066500",
-      "provider": "usgs",
-      "siteId": "04066500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pike River at Amberg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04066500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04066500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8673,16 +8624,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.7663,
     "longitude": -88.60577,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-04063700",
-      "provider": "usgs",
-      "siteId": "04063700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Popple River Near Fence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04063700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8810,16 +8752,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04063700",
-      "provider": "usgs",
-      "siteId": "04063700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Popple River Near Fence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04063700/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 250,
@@ -9069,16 +9002,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.75,
@@ -9198,16 +9122,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.3,
@@ -9313,16 +9228,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2,
@@ -9424,16 +9330,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04064500",
-      "provider": "usgs",
-      "siteId": "04064500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Pine River Below Pine River Powerplant near Florence, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04064500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2,
@@ -9664,16 +9561,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05362000",
-      "provider": "usgs",
-      "siteId": "05362000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jump River at Sheldon, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05362000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -9771,16 +9659,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.3787,
     "longitude": -90.5338,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05362000",
-      "provider": "usgs",
-      "siteId": "05362000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jump River at Sheldon, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05362000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9897,16 +9776,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.400001525879,
     "longitude": -90.602996826172,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05362000",
-      "provider": "usgs",
-      "siteId": "05362000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jump River at Sheldon, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05362000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -10297,16 +10167,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Turtle Creek at Carvers Rock Road gauge. Treat about 101 to 250 cfs as the best broad window, 0 to 100 cfs as low but often paddleable, 251 to 350 cfs as high but navigable, and 501+ cfs as too high for enjoyable paddling.",
     "latitude": 42.6113321,
     "longitude": -88.7804249,
-    "gaugeSource": {
-      "id": "usgs-05431486",
-      "provider": "usgs",
-      "siteId": "05431486",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05431486/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10422,16 +10283,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.76812,
     "longitude": -90.76075,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05360500",
-      "provider": "usgs",
-      "siteId": "05360500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Flambeau River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05360500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05360500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10565,16 +10417,7 @@ export const wisconsinRoutes: River[] = [
     "latitude": 45.64051,
     "longitude": -90.83491,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05360500",
-      "provider": "usgs",
-      "siteId": "05360500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Flambeau River Near Bruce, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05360500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05360500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10692,16 +10535,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Badfish Creek near Cooksville. WRT treats 51 to 100 cfs as very good, 101 to 150 cfs as OK, 201 to 300 cfs as very high and experienced-only, and 301+ cfs as not enjoyable.",
     "latitude": 42.89336,
     "longitude": -89.29837,
-    "gaugeSource": {
-      "id": "usgs-05430150",
-      "provider": "usgs",
-      "siteId": "05430150",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Badfish Creek Near Cooksville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05430150/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05430150/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -10967,16 +10801,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Turtle Creek at Carvers Rock Road gauge. Wisconsin River Trips treats 81 to 150 cfs as a good clear-water level, 151 to 250 cfs as still usable, and 351+ cfs as high for an enjoyable paddle; low late-season readings can bring weed congestion.",
     "latitude": 42.6829232,
     "longitude": -88.6877302,
-    "gaugeSource": {
-      "id": "usgs-05431486",
-      "provider": "usgs",
-      "siteId": "05431486",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05431486/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 81,
@@ -11109,16 +10934,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Turtle Creek at Carvers Rock Road near Clinton. WRT treats 81 to 200 cfs as the useful/enjoyable range, 80 cfs and below as bumpy/low, 201 to 300 cfs as high but runnable with strainer caution, and 401+ cfs as maybe too high.",
     "latitude": 42.5507585,
     "longitude": -88.9925722,
-    "gaugeSource": {
-      "id": "usgs-05431486",
-      "provider": "usgs",
-      "siteId": "05431486",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turtle Creek at Carvers Rock Road Near Clinton, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05431486/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05431486/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 81,
@@ -14289,17 +14105,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Big Rib River at Rib Falls gauge. Wisconsin River Trips calls 101 to 200 cfs a common average, 201 to 325 cfs above normal but plenty doable, 326 to 500 cfs high but still navigable, and 501+ cfs very high and not recommended for casual paddlers.",
     "latitude": 45.1845475,
     "longitude": -90.0854874,
-    "gaugeSource": {
-      "id": "usgs-05396000",
-      "provider": "usgs",
-      "siteId": "05396000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Rib River at Rib Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05396000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -14533,17 +14339,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Big Rib River at Rib Falls gauge. Wisconsin River Trips calls 201 to 300 cfs a common average and good target range, 101 to 200 cfs doable but bumpy, 401 to 500 cfs pretty high, and 501+ cfs very high and not recommended for casual paddlers.",
     "latitude": 45.090007,
     "longitude": -89.9943084,
-    "gaugeSource": {
-      "id": "usgs-05396000",
-      "provider": "usgs",
-      "siteId": "05396000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Rib River at Rib Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05396000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 201,
@@ -14655,17 +14451,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Big Rib River at Rib Falls gauge. Miles Paddled treated 298 cfs as very good but near the practical minimum for this section, while Wisconsin River Trips calls 201 to 300 cfs a good target and 501+ cfs very high and not recommended for casual paddlers.",
     "latitude": 45.04691,
     "longitude": -89.95474,
-    "gaugeSource": {
-      "id": "usgs-05396000",
-      "provider": "usgs",
-      "siteId": "05396000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Rib River at Rib Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05396000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05396000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 298,
@@ -15497,17 +15283,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05370000",
-      "provider": "usgs",
-      "siteId": "05370000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eau Galle River at Spring Valley, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05370000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05370000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05370000/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05370000-stage",
@@ -15618,17 +15394,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05370000",
-      "provider": "usgs",
-      "siteId": "05370000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eau Galle River at Spring Valley, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05370000/",
-      "hydrographUrl": "https://waterdata.usgs.gov/nwis/uv?site_no=05370000"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05370000/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05370000-stage",
@@ -16703,16 +16469,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough proxy only. WRT says 11 to 20 cfs is a fine paddling depth for Mecan Springs; below that may still be navigable but shallow, and 21+ cfs is high but likely viable.",
     "latitude": 44.0556796,
     "longitude": -89.4703342,
-    "gaugeSource": {
-      "id": "usgs-04073240-discharge",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-discharge/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-stage",
@@ -16835,16 +16592,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough proxy only. WRT estimates 3.56 to 3.60 ft as good average fall depth, 3.61 to 3.65 ft as higher but navigable, and 3.71+ ft as very high.",
     "latitude": 44.0222228,
     "longitude": -89.4266698,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -16955,16 +16703,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough proxy only. Recent same-route comments called 12.3 to 14.5 cfs / 3.7 ft excellent or good; keep the app conservative and make a visual check at 11th Road.",
     "latitude": 44.00744,
     "longitude": -89.391529,
-    "gaugeSource": {
-      "id": "usgs-04073240-discharge",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-discharge/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-stage",
@@ -17078,16 +16817,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough Mecan proxy only. WRT treats 3.61 to 3.63 ft as average/good, 3.64 to 3.68 ft as above average, and 3.73+ ft as high/not ideal.",
     "latitude": 43.9886026,
     "longitude": -89.3584275,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -17199,16 +16929,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough Mecan proxy only. WRT treats 3.61 to 3.63 ft as average/good, 3.64 to 3.68 ft as above average, and 3.73+ ft as high/not ideal.",
     "latitude": 43.9521817,
     "longitude": -89.3258795,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -17320,16 +17041,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use Chaffee Creek at I-39 near Coloma as a rough Mecan proxy only. WRT treats 3.61 to 3.63 ft as average/good, 3.64 to 3.68 ft as above average, and 3.73+ ft as high/not ideal.",
     "latitude": 43.9161263,
     "longitude": -89.3126352,
-    "gaugeSource": {
-      "id": "usgs-04073240-stage",
-      "provider": "usgs",
-      "siteId": "04073240",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Chaffee Creek at I-39 near Coloma, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04073240-stage/proxy/gage_height_ft"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-04073240-discharge",
@@ -17453,16 +17165,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Leonards gauge as a corridor check. WRT paddled this upper reach at 170 cfs / 2.08 ft; below that, expect shallow riffles, rocky Class I-II ledges, beaver dams, and possible walking.",
     "latitude": 46.22438,
     "longitude": -91.14934,
-    "gaugeSource": {
-      "id": "usgs-05331833",
-      "provider": "usgs",
-      "siteId": "05331833",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Namekagon River at Leonards, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05331833/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05331833-stage",
@@ -17610,16 +17313,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Leonards gauge as a same-corridor check. WRT found roughly 50 cfs workable for light craft and 250 cfs normal; this card uses only a conservative 50 cfs minimum floor, not an ideal range.",
     "latitude": 46.0035,
     "longitude": -91.48906,
-    "gaugeSource": {
-      "id": "usgs-05331833",
-      "provider": "usgs",
-      "siteId": "05331833",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Namekagon River at Leonards, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05331833/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05331833-stage",
@@ -17757,16 +17451,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Planning only: the Leonards gauge provides river context, but no verified recreational flow threshold or same-day score is supplied for this trip. A May 25, 2024 outing recorded 155 cfs / 1.99 ft; that observation does not establish a minimum. NPS says the reach is generally floatable, with occasional scraping possible after particularly low rainfall.",
     "latitude": 45.95324,
     "longitude": -91.89136,
-    "gaugeSource": {
-      "id": "usgs-05331833",
-      "provider": "usgs",
-      "siteId": "05331833",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Namekagon River at Leonards, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05331833/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05331833/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05331833-stage",
@@ -18302,16 +17987,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-053813595",
-      "provider": "usgs",
-      "siteId": "053813595",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-053813595/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -18412,16 +18088,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-053813595",
-      "provider": "usgs",
-      "siteId": "053813595",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black River DS ST Hwy 54 at Black River Falls, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-053813595/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-053813595/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -19056,16 +18723,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05426000",
-      "provider": "usgs",
-      "siteId": "05426000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crawfish River at Milford, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05426000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -19181,16 +18839,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05426000",
-      "provider": "usgs",
-      "siteId": "05426000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crawfish River at Milford, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05426000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 60,
@@ -19305,16 +18954,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05426000",
-      "provider": "usgs",
-      "siteId": "05426000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Crawfish River at Milford, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05426000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 121,
@@ -19435,16 +19075,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-054041665",
-      "provider": "usgs",
-      "siteId": "054041665",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River at Main Street at Reedsburg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-054041665/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-054041665/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 151,
@@ -19548,16 +19179,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-054041665",
-      "provider": "usgs",
-      "siteId": "054041665",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River at Main Street at Reedsburg, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-054041665/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-054041665/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 151,
@@ -19661,16 +19283,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05405000",
-      "provider": "usgs",
-      "siteId": "05405000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Baraboo River Near Baraboo, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05405000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 250,
@@ -19764,16 +19377,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05433000",
-      "provider": "usgs",
-      "siteId": "05433000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "East Branch Pecatonica River near Blanchardville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05433000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 90,
@@ -19865,16 +19469,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05433000",
-      "provider": "usgs",
-      "siteId": "05433000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "East Branch Pecatonica River near Blanchardville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05433000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 90,
@@ -19964,16 +19559,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05433000",
-      "provider": "usgs",
-      "siteId": "05433000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "East Branch Pecatonica River near Blanchardville, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05433000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 150,
@@ -20361,16 +19947,7 @@ export const wisconsinRoutes: River[] = [
     "statusText": "Use the Beaverdam River at Beaver Dam gauge. Treat 30 to 140 cfs as the guarded useful window, below 30 cfs as too low, and 211+ cfs as too high for broad app recommendations.",
     "latitude": 43.40072,
     "longitude": -88.8661,
-    "gaugeSource": {
-      "id": "usgs-05425912",
-      "provider": "usgs",
-      "siteId": "05425912",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Beaverdam River at Beaver Dam, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05425912/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05425912/direct/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05425912-stage",
@@ -20537,16 +20114,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04085427",
-      "provider": "usgs",
-      "siteId": "04085427",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Manitowoc River at Manitowoc, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04085427/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -20637,16 +20205,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04085427",
-      "provider": "usgs",
-      "siteId": "04085427",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Manitowoc River at Manitowoc, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04085427/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 101,
@@ -20727,16 +20286,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-04085427",
-      "provider": "usgs",
-      "siteId": "04085427",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Manitowoc River at Manitowoc, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-04085427/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 250,
@@ -20822,16 +20372,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 31,
@@ -21256,16 +20797,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 41,
@@ -21363,16 +20895,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 41,
@@ -21485,16 +21008,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05397500",
-      "provider": "usgs",
-      "siteId": "05397500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Eau Claire River at Kelly, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05397500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
@@ -21583,16 +21097,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05397500",
-      "provider": "usgs",
-      "siteId": "05397500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Eau Claire River at Kelly, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05397500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
@@ -21681,16 +21186,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05397500",
-      "provider": "usgs",
-      "siteId": "05397500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Eau Claire River at Kelly, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05397500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05397500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 1,
@@ -22007,16 +21503,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05435950",
-      "provider": "usgs",
-      "siteId": "05435950",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Sugar River near Verona, WI",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05435950/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05435950/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05436500",

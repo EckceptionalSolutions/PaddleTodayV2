@@ -3,6 +3,89 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-01447800/direct/discharge_cfs": {
+    "id": "usgs-01447800",
+    "provider": "usgs",
+    "siteId": "01447800",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
+  },
+  "usgs-01531500/direct/gage_height_ft": {
+    "id": "usgs-01531500",
+    "provider": "usgs",
+    "siteId": "01531500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Susquehanna River at Towanda, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
+  },
+  "usgs-01538700/direct/gage_height_ft": {
+    "id": "usgs-01538700",
+    "provider": "usgs",
+    "siteId": "01538700",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Susquehanna River at Bloomsburg, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
+  },
+  "usgs-01540500/direct/gage_height_ft": {
+    "id": "usgs-01540500",
+    "provider": "usgs",
+    "siteId": "01540500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Susquehanna River at Danville, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
+  },
+  "usgs-01540500/proxy/gage_height_ft": {
+    "id": "usgs-01540500",
+    "provider": "usgs",
+    "siteId": "01540500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Susquehanna River at Danville, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
+  },
+  "usgs-01567000/direct/gage_height_ft": {
+    "id": "usgs-01567000",
+    "provider": "usgs",
+    "siteId": "01567000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Juniata River at Newport, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01567000/"
+  },
+  "usgs-01570000/direct/gage_height_ft": {
+    "id": "usgs-01570000",
+    "provider": "usgs",
+    "siteId": "01570000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Conodoguinet Creek near Hogestown, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
+  },
+  "usgs-01571500/proxy/gage_height_ft": {
+    "id": "usgs-01571500",
+    "provider": "usgs",
+    "siteId": "01571500",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "Yellow Breeches Creek near Camp Hill, PA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
+  },
+} as const;
+
 const routeSources = {
   "PFBC registration vs launch permit": {
     "label": "PFBC registration vs launch permit",
@@ -581,16 +664,7 @@ export const pennsylvaniaRoutes: River[] = [
     "latitude": 41.05527,
     "longitude": -75.771581,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-01447800",
-      "provider": "usgs",
-      "siteId": "01447800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01447800/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -683,16 +757,7 @@ export const pennsylvaniaRoutes: River[] = [
     "latitude": 40.966616,
     "longitude": -75.755074,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-01447800",
-      "provider": "usgs",
-      "siteId": "01447800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01447800/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -779,16 +844,7 @@ export const pennsylvaniaRoutes: River[] = [
     "latitude": 41.05527,
     "longitude": -75.771581,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-01447800",
-      "provider": "usgs",
-      "siteId": "01447800",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Lehigh River below Francis E. Walter Reservoir near White Haven, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01447800/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -874,16 +930,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft there as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.995932,
     "longitude": -76.473493,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -953,16 +1000,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.879583,
     "longitude": -76.504722,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1046,16 +1084,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.80682166422598,
     "longitude": -76.48648638158845,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1139,16 +1168,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.849146,
     "longitude": -76.497242,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1232,16 +1252,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft at Towanda is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.811667,
     "longitude": -76.4475,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1325,16 +1336,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.783334,
     "longitude": -76.389445,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1418,16 +1420,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.80682166422598,
     "longitude": -76.48648638158845,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1511,16 +1504,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.741389,
     "longitude": -76.360139,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1602,16 +1586,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.7677028,
     "longitude": -76.39760080000001,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1694,16 +1669,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC says about 2 ft there is the safe-base planning level, the river can still be paddled as low as about -0.5 ft, and novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.80682166422598,
     "longitude": -76.48648638158845,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1787,16 +1753,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Towanda gauge. PFBC uses about 2 ft there as the safe-base planning level, says the river can still be paddled as low as about -0.5 ft, and says novice paddlers should stay off when Towanda is over about 5 ft.",
     "latitude": 41.768611,
     "longitude": -76.438611,
-    "gaugeSource": {
-      "id": "usgs-01531500",
-      "provider": "usgs",
-      "siteId": "01531500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Towanda, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01531500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01531500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2051,16 +2008,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg stage gauge. The official section guide says the river can be paddled as low as 1 ft, about 1 to 4 ft is the calmer planning window, 4 to 5 ft moves faster, and novice paddlers should stay off if Bloomsburg rises above 6 ft.",
     "latitude": 41.04,
     "longitude": -76.261111,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2146,16 +2094,7 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2,
@@ -2226,16 +2165,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge as the published same-section proxy for this lower corridor. The current guide lists 2 ft as the lower limit, about 4 ft as the better planning level, and about 7 ft as the novice ceiling.",
     "latitude": 40.918275,
     "longitude": -76.728474,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2318,16 +2248,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge. The current guide lists 2 ft as the lower limit, around 4 ft as the better paddling level, and about 7 ft as the novice ceiling for this corridor.",
     "latitude": 40.94349,
     "longitude": -76.598507,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2398,16 +2319,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg gauge. PFBC says the river can be paddled as low as about 1 ft there, the calmer planning band is about 2 to 4 ft, and novice paddlers should stay off when Bloomsburg is above about 5 to 6 ft.",
     "latitude": 41.09095819224127,
     "longitude": -76.1309336974967,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2498,16 +2410,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg stage gauge. Susquehanna Greenway says this route works between about 1 and 6 ft at Bloomsburg and about 2 to 7 ft at Danville, while the official Section 4 guide keeps the calmer planning window around 1 to 4 ft with novice no-go water above about 6 ft.",
     "latitude": 40.977921,
     "longitude": -76.526211,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2599,16 +2502,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Bloomsburg stage gauge. The official section guide says the river can be paddled as low as 1 ft, about 1 to 4 ft is the calmer planning window, 4 to 5 ft moves faster, and novice paddlers should stay off if Bloomsburg rises above 6 ft.",
     "latitude": 41.0075,
     "longitude": -76.365278,
-    "gaugeSource": {
-      "id": "usgs-01538700",
-      "provider": "usgs",
-      "siteId": "01538700",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Susquehanna River at Bloomsburg, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01538700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01538700/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2704,16 +2598,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge as the official Section 14 planning reference. The current guide lists about 2 ft as the lower limit, around 4 ft as the better paddling level, and about 7 ft as the novice ceiling.",
     "latitude": 40.91986,
     "longitude": -76.704663,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2807,16 +2692,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Susquehanna River at Danville gauge as the route page recommends. Susquehanna Greenway says this trip should read between about 2 and 7 ft there, with the main low-water issues coming from island banks and stones in the lower miles.",
     "latitude": 40.921474,
     "longitude": -76.711564,
-    "gaugeSource": {
-      "id": "usgs-01540500",
-      "provider": "usgs",
-      "siteId": "01540500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Susquehanna River at Danville, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01540500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01540500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2907,16 +2783,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Juniata River at Newport gauge. The official PFBC lower Juniata guide lists Newport among the useful gauges for this lower-section corridor and recommends at least 3.5 ft there.",
     "latitude": 40.530278,
     "longitude": -77.141944,
-    "gaugeSource": {
-      "id": "usgs-01567000",
-      "provider": "usgs",
-      "siteId": "01567000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Juniata River at Newport, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01567000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01567000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2987,16 +2854,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Juniata River at Newport gauge. The official PFBC lower Juniata guide lists Newport among the useful lower-section gauges and recommends at least 3.5 ft there.",
     "latitude": 40.54,
     "longitude": -77.149722,
-    "gaugeSource": {
-      "id": "usgs-01567000",
-      "provider": "usgs",
-      "siteId": "01567000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Juniata River at Newport, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/01567000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01567000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3297,16 +3155,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Conodoguinet Creek near Hogestown gauge. Cumberland County says boating should be above 1.7 ft there. Below that level, expect dragging and shallow bridge lines rather than a routine green-light day; compare the live gauge and trend before launch.",
     "latitude": 40.2578,
     "longitude": -77.0426,
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3404,16 +3253,7 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
@@ -3488,16 +3328,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Conodoguinet Creek near Hogestown gauge. Cumberland County says boating should be above 1.7 ft there. Below that level, expect dragging and shallow bridge approaches rather than a routine easy day; compare the live gauge and trend before launch.",
     "latitude": 40.2561,
     "longitude": -77.0192,
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3590,16 +3421,7 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
@@ -3667,16 +3489,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Conodoguinet Creek near Hogestown gauge. Cumberland County says boating should be above 1.7 ft there. Below that level, expect scraping, slower travel, and a more conditional lower-creek day; compare the live gauge and trend before launch.",
     "latitude": 40.25889805739634,
     "longitude": -76.97639236255715,
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3769,16 +3582,7 @@ export const pennsylvaniaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-01570000",
-      "provider": "usgs",
-      "siteId": "01570000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Conodoguinet Creek near Hogestown, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01570000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
@@ -3852,16 +3656,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect scraping and slower lines rather than a clean beginner green-light; compare the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3947,16 +3742,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect scrape-prone shallows and slower pool-to-riffle progress; check the live stage before launch.",
     "latitude": 40.165436,
     "longitude": -76.95508,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4042,16 +3828,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect a scrape-prone low-water connector rather than a broad green-light; compare the live stage and trend before launch.",
     "latitude": 40.172373,
     "longitude": -76.913787,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4137,16 +3914,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, treat this as a scrape-prone low-water route, not a broad green-light; check the live stage and trend before launch.",
     "latitude": 40.172373,
     "longitude": -76.913787,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4232,16 +4000,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect frequent scraping and slower pool-to-riffle progress rather than a smooth beginner green-light; compare the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4327,16 +4086,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, treat this as a scrape-prone low-water outing rather than a broad green-light; check the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4422,16 +4172,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect scrape-prone shallows and slower-than-normal travel; compare the live stage and trend before launch.",
     "latitude": 40.165436,
     "longitude": -76.95508,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4517,16 +4258,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect a scrape-prone short outing rather than an automatic beginner green-light; compare the live stage and trend before launch.",
     "latitude": 40.164151,
     "longitude": -76.976192,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4606,16 +4338,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, expect shallow scraping and slower lines rather than a normal summer sweet spot; check the live stage and trend before launch.",
     "latitude": 40.165436,
     "longitude": -76.95508,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4701,16 +4424,7 @@ export const pennsylvaniaRoutes: River[] = [
     "statusText": "Use the Yellow Breeches Creek near Camp Hill gauge as an official same-creek proxy. Cumberland County recommends boating at about 1.4 to 2.0 ft there. Below 1.4 ft, treat this as a scrape-prone short float instead of a broad green-light; compare the live stage and trend before launch.",
     "latitude": 40.177495,
     "longitude": -76.924172,
-    "gaugeSource": {
-      "id": "usgs-01571500",
-      "provider": "usgs",
-      "siteId": "01571500",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "Yellow Breeches Creek near Camp Hill, PA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-01571500/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [

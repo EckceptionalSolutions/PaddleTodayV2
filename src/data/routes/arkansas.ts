@@ -3,6 +3,89 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-07077730/direct/gage_height_ft": {
+    "id": "usgs-07077730",
+    "provider": "usgs",
+    "siteId": "07077730",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Bayou Deview near Brinkley, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
+  },
+  "usgs-07055660/direct/discharge_cfs": {
+    "id": "usgs-07055660",
+    "provider": "usgs",
+    "siteId": "07055660",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo River at Ponca, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
+  },
+  "usgs-07055680/direct/discharge_cfs": {
+    "id": "usgs-07055680",
+    "provider": "usgs",
+    "siteId": "07055680",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo River at Pruitt, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
+  },
+  "usgs-07055680/proxy/discharge_cfs": {
+    "id": "usgs-07055680",
+    "provider": "usgs",
+    "siteId": "07055680",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Buffalo River at Pruitt, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
+  },
+  "usgs-07056000/direct/discharge_cfs": {
+    "id": "usgs-07056000",
+    "provider": "usgs",
+    "siteId": "07056000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Buffalo River near St. Joe, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07056000/"
+  },
+  "usgs-07363000/direct/gage_height_ft": {
+    "id": "usgs-07363000",
+    "provider": "usgs",
+    "siteId": "07363000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Saline River at Benton, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
+  },
+  "usgs-07195400/direct/discharge_cfs": {
+    "id": "usgs-07195400",
+    "provider": "usgs",
+    "siteId": "07195400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
+  },
+  "usgs-07055607/direct/gage_height_ft": {
+    "id": "usgs-07055607",
+    "provider": "usgs",
+    "siteId": "07055607",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
+  },
+} as const;
+
 const routeSources = {
   "Arkansas Game and Fish Bayou DeView gauge guidance": {
     "label": "Arkansas Game and Fish Bayou DeView gauge guidance",
@@ -238,16 +321,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -346,16 +420,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -448,16 +513,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -550,16 +606,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -652,16 +699,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -754,16 +792,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -856,16 +885,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -958,16 +978,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -1060,16 +1071,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07077730",
-      "provider": "usgs",
-      "siteId": "07077730",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Bayou Deview near Brinkley, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07077730/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07077730/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 14,
@@ -1164,16 +1166,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055660",
-      "provider": "usgs",
-      "siteId": "07055660",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Ponca, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 130,
@@ -1283,16 +1276,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Ponca gauge. Around 130 cfs is the conservative low-water floor for this route; below that, expect scraping, dragging, and missed lines. NPS says levels above 1,600 cfs at Ponca are unsafe.",
     "latitude": 36.0225,
     "longitude": -93.354722,
-    "gaugeSource": {
-      "id": "usgs-07055660",
-      "provider": "usgs",
-      "siteId": "07055660",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Ponca, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 130,
@@ -1514,16 +1498,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055660",
-      "provider": "usgs",
-      "siteId": "07055660",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Ponca, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055660/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 130,
@@ -1633,16 +1608,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1756,16 +1722,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1873,16 +1830,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1979,16 +1927,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.055756,
     "longitude": -93.2813,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2094,16 +2033,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.055756,
     "longitude": -93.2813,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2203,16 +2133,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.070784,
     "longitude": -93.211779,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2313,16 +2234,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.062132,
     "longitude": -93.159724,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2557,16 +2469,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.055756,
     "longitude": -93.2813,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2688,16 +2591,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as a downstream corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -2784,16 +2678,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.070784,
     "longitude": -93.211779,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -2911,16 +2796,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the nearest downstream corridor check. The NPS-linked Float Guide still marks Pruitt very low below 100 cfs and the park still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe, so this route keeps a conservative minimum-only low-water floor and high-water caveat.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3031,16 +2907,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3150,16 +3017,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3274,16 +3132,7 @@ export const arkansasRoutes: River[] = [
     "statusText": "Use the Buffalo River at Pruitt gauge as the direct same-corridor check. Around 100 cfs is the conservative low-water floor; below that, the Buffalo float guide marks Pruitt as very low. NPS says levels above 2,000 cfs at Pruitt are unsafe.",
     "latitude": 36.039309,
     "longitude": -93.336228,
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3389,16 +3238,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3503,16 +3343,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3616,16 +3447,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055680",
-      "provider": "usgs",
-      "siteId": "07055680",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River at Pruitt, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055680/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -3722,16 +3544,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07056000",
-      "provider": "usgs",
-      "siteId": "07056000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River near St. Joe, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07056000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07056000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 120,
@@ -3875,16 +3688,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07056000",
-      "provider": "usgs",
-      "siteId": "07056000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Buffalo River near St. Joe, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07056000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07056000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 120,
@@ -4468,16 +4272,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
@@ -4567,16 +4362,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07195400",
-      "provider": "usgs",
-      "siteId": "07195400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07195400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -4668,16 +4454,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07195400",
-      "provider": "usgs",
-      "siteId": "07195400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07195400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -4880,16 +4657,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
@@ -4981,16 +4749,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
@@ -5082,16 +4841,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
@@ -5183,16 +4933,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07363000",
-      "provider": "usgs",
-      "siteId": "07363000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Saline River at Benton, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07363000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07363000/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3.6,
@@ -5283,16 +5024,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07195400",
-      "provider": "usgs",
-      "siteId": "07195400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Illinois River at Hwy. 16 near Siloam Springs, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07195400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07195400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5383,16 +5115,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
@@ -5480,16 +5203,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
@@ -5577,16 +5291,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
@@ -5674,16 +5379,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
@@ -5771,16 +5467,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,
@@ -5868,16 +5555,7 @@ export const arkansasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07055607",
-      "provider": "usgs",
-      "siteId": "07055607",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Crooked Creek at Kelly Crossing at Yellville, AR",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07055607/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07055607/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 12,

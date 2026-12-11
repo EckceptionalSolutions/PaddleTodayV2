@@ -3,6 +3,139 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-07064533/direct/discharge_cfs": {
+    "id": "usgs-07064533",
+    "provider": "usgs",
+    "siteId": "07064533",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Current River above Akers, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
+  },
+  "usgs-07064533/proxy/discharge_cfs": {
+    "id": "usgs-07064533",
+    "provider": "usgs",
+    "siteId": "07064533",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Current River above Akers, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
+  },
+  "usgs-07065200/direct/discharge_cfs": {
+    "id": "usgs-07065200",
+    "provider": "usgs",
+    "siteId": "07065200",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Jacks Fork near Mountain View, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/"
+  },
+  "usgs-07065495/direct/discharge_cfs": {
+    "id": "usgs-07065495",
+    "provider": "usgs",
+    "siteId": "07065495",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Jacks Fork at Alley Spring, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/"
+  },
+  "usgs-07066000/direct/discharge_cfs": {
+    "id": "usgs-07066000",
+    "provider": "usgs",
+    "siteId": "07066000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Jacks Fork at Eminence, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/"
+  },
+  "usgs-07067000/direct/discharge_cfs": {
+    "id": "usgs-07067000",
+    "provider": "usgs",
+    "siteId": "07067000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Current River at Van Buren, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
+  },
+  "usgs-07071500/direct/discharge_cfs": {
+    "id": "usgs-07071500",
+    "provider": "usgs",
+    "siteId": "07071500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Eleven Point River near Bardley, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
+  },
+  "usgs-07057500/proxy/discharge_cfs": {
+    "id": "usgs-07057500",
+    "provider": "usgs",
+    "siteId": "07057500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "North Fork River near Tecumseh, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07057500/"
+  },
+  "usgs-07014500/direct/discharge_cfs": {
+    "id": "usgs-07014500",
+    "provider": "usgs",
+    "siteId": "07014500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Meramec River near Sullivan, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/"
+  },
+  "usgs-07058000/direct/discharge_cfs": {
+    "id": "usgs-07058000",
+    "provider": "usgs",
+    "siteId": "07058000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Bryant Creek near Tecumseh, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07058000/"
+  },
+  "usgs-06930000/direct/discharge_cfs": {
+    "id": "usgs-06930000",
+    "provider": "usgs",
+    "siteId": "06930000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Big Piney River near Big Piney, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/"
+  },
+  "usgs-07052500/direct/discharge_cfs": {
+    "id": "usgs-07052500",
+    "provider": "usgs",
+    "siteId": "07052500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "James River at Galena, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07052500/"
+  },
+  "usgs-06934000/direct/discharge_cfs": {
+    "id": "usgs-06934000",
+    "provider": "usgs",
+    "siteId": "06934000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Gasconade River near Rich Fountain, MO",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06934000/"
+  },
+} as const;
+
 const routeSources = {
   "NPS park brochure": {
     "label": "NPS park brochure",
@@ -332,16 +465,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07064533",
-      "provider": "usgs",
-      "siteId": "07064533",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River above Akers, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07064533/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 230,
@@ -489,16 +613,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07064533",
-      "provider": "usgs",
-      "siteId": "07064533",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Current River above Akers, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07064533/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -665,16 +780,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07064533",
-      "provider": "usgs",
-      "siteId": "07064533",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Current River above Akers, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07064533/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -822,16 +928,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07064533",
-      "provider": "usgs",
-      "siteId": "07064533",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River above Akers, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07064533/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 230,
@@ -961,16 +1058,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07064533",
-      "provider": "usgs",
-      "siteId": "07064533",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River above Akers, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07064533/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 230,
@@ -1113,16 +1201,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07064533",
-      "provider": "usgs",
-      "siteId": "07064533",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Current River above Akers, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07064533/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -1255,16 +1334,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065200",
-      "provider": "usgs",
-      "siteId": "07065200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork near Mountain View, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1387,16 +1457,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065200",
-      "provider": "usgs",
-      "siteId": "07065200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork near Mountain View, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1505,16 +1566,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065200",
-      "provider": "usgs",
-      "siteId": "07065200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork near Mountain View, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1614,16 +1666,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065200",
-      "provider": "usgs",
-      "siteId": "07065200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork near Mountain View, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1730,16 +1773,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065200",
-      "provider": "usgs",
-      "siteId": "07065200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork near Mountain View, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1839,16 +1873,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065200",
-      "provider": "usgs",
-      "siteId": "07065200",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork near Mountain View, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065200/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -1951,16 +1976,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065495",
-      "provider": "usgs",
-      "siteId": "07065495",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Alley Spring, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065495/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -2064,16 +2080,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065495",
-      "provider": "usgs",
-      "siteId": "07065495",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Alley Spring, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065495/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -2179,16 +2186,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065495",
-      "provider": "usgs",
-      "siteId": "07065495",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Alley Spring, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065495/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -2289,16 +2287,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07065495",
-      "provider": "usgs",
-      "siteId": "07065495",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Alley Spring, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07065495/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
@@ -2427,16 +2416,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07066000",
-      "provider": "usgs",
-      "siteId": "07066000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Eminence, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07066000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -2543,16 +2523,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07066000",
-      "provider": "usgs",
-      "siteId": "07066000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Eminence, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07066000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -2659,16 +2630,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07066000",
-      "provider": "usgs",
-      "siteId": "07066000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Eminence, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07066000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -2769,16 +2731,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07066000",
-      "provider": "usgs",
-      "siteId": "07066000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Eminence, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07066000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -2880,16 +2833,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07066000",
-      "provider": "usgs",
-      "siteId": "07066000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Jacks Fork at Eminence, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07066000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -3013,16 +2957,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -3148,16 +3083,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -3280,16 +3206,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -3420,16 +3337,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -3530,16 +3438,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and a very long day. No ideal range or high cutoff is claimed.",
     "latitude": 36.9475519,
     "longitude": -90.9901267,
-    "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3694,16 +3593,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -3845,16 +3735,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -3954,16 +3835,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -4064,16 +3936,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -4175,16 +4038,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -4281,16 +4135,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -4393,16 +4238,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -4509,16 +4345,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -4631,16 +4458,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-07067000",
-      "provider": "usgs",
-      "siteId": "07067000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Current River at Van Buren, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
@@ -4734,16 +4552,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water estimate. Around 300 cfs is the floor; below that, expect shallow riffles, regular dragging, and possible short portages on the upper river above Greer Spring. There is not enough exact-route support to name an ideal range or high-water cutoff.",
     "latitude": 36.796246,
     "longitude": -91.405675,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4842,16 +4651,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water check. Around 300 cfs remains the floor; below that, expect more scraping and occasional short portages above Greer Spring even if the Turner half still has better spring support. No exact high-water cutoff is claimed.",
     "latitude": 36.796246,
     "longitude": -91.405675,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4951,16 +4751,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water check. Around 300 cfs remains the floor; below that, expect scraping and occasional short portages above Greer Spring even if the Whitten half still looks floatable. No exact high-water cutoff is claimed.",
     "latitude": 36.796246,
     "longitude": -91.405675,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5057,16 +4848,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water check. Around 300 cfs remains the floor; below that, expect scraping and occasional short portages above Greer Spring, plus a slower full-day push even if the lower miles still look floatable.",
     "latitude": 36.796246,
     "longitude": -91.405675,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5163,16 +4945,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water check. Around 300 cfs remains the floor; below that, expect scraping above Greer Spring and a much longer trip to the last scenic-river access. No exact high-water cutoff is claimed.",
     "latitude": 36.796246,
     "longitude": -91.405675,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5286,16 +5059,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -5405,16 +5169,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -5521,16 +5276,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -5631,16 +5377,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -5748,16 +5485,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -5858,16 +5586,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -5946,16 +5665,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water check. Around 300 cfs remains the floor; below that, expect shoals, slower travel, and more dragging on the long middle miles. No exact high-water cutoff is claimed.",
     "latitude": 36.76456,
     "longitude": -91.26653037,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -6052,16 +5762,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water check. Around 300 cfs remains the floor; below that, expect slower travel in shoals and a longer day to the last scenic-river access. No exact high-water cutoff is claimed.",
     "latitude": 36.76456,
     "longitude": -91.26653037,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -6171,16 +5872,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -6268,16 +5960,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the Eleven Point near Bardley gauge as a conservative low-water check. Around 300 cfs remains the floor; below that, expect shallow shoals, slower travel, and a longer day to the last scenic-river access. No exact high-water cutoff is claimed.",
     "latitude": 36.732356,
     "longitude": -91.214837,
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -6390,16 +6073,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07071500",
-      "provider": "usgs",
-      "siteId": "07071500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Eleven Point River near Bardley, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07071500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -6503,16 +6177,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07057500",
-      "provider": "usgs",
-      "siteId": "07057500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "North Fork River near Tecumseh, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07057500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07057500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -6871,16 +6536,7 @@ export const missouriRoutes: River[] = [
     "statusText": "Use the North Fork River near Tecumseh gauge as a downstream proxy. Around 300 cfs is the conservative low-water floor; below that, expect more dragging and slow shoals. Rising or high water deserves extra caution at Blair Bridge, Dawt Mill Dam, the Dawt low-water bridge, riffles, and strainers.",
     "latitude": 36.65403,
     "longitude": -92.22959,
-    "gaugeSource": {
-      "id": "usgs-07057500",
-      "provider": "usgs",
-      "siteId": "07057500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "North Fork River near Tecumseh, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07057500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07057500/proxy/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7161,16 +6817,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07014500",
-      "provider": "usgs",
-      "siteId": "07014500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Meramec River near Sullivan, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07014500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -7275,16 +6922,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07014500",
-      "provider": "usgs",
-      "siteId": "07014500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Meramec River near Sullivan, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07014500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -7384,16 +7022,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07014500",
-      "provider": "usgs",
-      "siteId": "07014500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Meramec River near Sullivan, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07014500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -7503,16 +7132,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07014500",
-      "provider": "usgs",
-      "siteId": "07014500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Meramec River near Sullivan, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07014500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -7632,16 +7252,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07058000",
-      "provider": "usgs",
-      "siteId": "07058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bryant Creek near Tecumseh, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07058000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
@@ -7907,16 +7518,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06930000",
-      "provider": "usgs",
-      "siteId": "06930000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Piney River near Big Piney, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06930000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
@@ -8029,16 +7631,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06930000",
-      "provider": "usgs",
-      "siteId": "06930000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Piney River near Big Piney, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06930000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
@@ -8171,16 +7764,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06930000",
-      "provider": "usgs",
-      "siteId": "06930000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Piney River near Big Piney, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06930000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
@@ -8325,16 +7909,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-06930000",
-      "provider": "usgs",
-      "siteId": "06930000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Piney River near Big Piney, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-06930000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
@@ -8453,16 +8028,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-06930000",
-      "provider": "usgs",
-      "siteId": "06930000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Piney River near Big Piney, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-06930000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
@@ -8598,16 +8164,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06930000",
-      "provider": "usgs",
-      "siteId": "06930000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Big Piney River near Big Piney, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06930000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
@@ -9027,16 +8584,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-07052500",
-      "provider": "usgs",
-      "siteId": "07052500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "James River at Galena, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07052500/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-07052500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -9145,16 +8693,7 @@ export const missouriRoutes: River[] = [
        ],
        "reviewStatus": "reviewed"
      },
-     "gaugeSource": {
-      "id": "usgs-07052500",
-      "provider": "usgs",
-      "siteId": "07052500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "James River at Galena, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07052500/"
-    },
+     "gaugeSource": { ...routeGauges["usgs-07052500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -9268,16 +8807,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06934000",
-      "provider": "usgs",
-      "siteId": "06934000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Gasconade River near Rich Fountain, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06934000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06934000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1100,
@@ -9413,16 +8943,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06934000",
-      "provider": "usgs",
-      "siteId": "06934000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Gasconade River near Rich Fountain, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06934000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06934000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1100,
@@ -9821,16 +9342,7 @@ export const missouriRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-07058000",
-      "provider": "usgs",
-      "siteId": "07058000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Bryant Creek near Tecumseh, MO",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-07058000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-07058000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,

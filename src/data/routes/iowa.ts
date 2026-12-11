@@ -3,6 +3,288 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-05480500/direct/discharge_cfs": {
+    "id": "usgs-05480500",
+    "provider": "usgs",
+    "siteId": "05480500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Des Moines River at Fort Dodge, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/"
+  },
+  "usgs-05482430/direct/gage_height_ft": {
+    "id": "usgs-05482430",
+    "provider": "usgs",
+    "siteId": "05482430",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "North Raccoon River near Lanesboro, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
+  },
+  "usgs-05482430/proxy/gage_height_ft": {
+    "id": "usgs-05482430",
+    "provider": "usgs",
+    "siteId": "05482430",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "North Raccoon River near Lanesboro, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
+  },
+  "usgs-05480080/direct/gage_height_ft": {
+    "id": "usgs-05480080",
+    "provider": "usgs",
+    "siteId": "05480080",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Lizard Creek near Fort Dodge, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
+  },
+  "usgs-05490500/direct/discharge_cfs": {
+    "id": "usgs-05490500",
+    "provider": "usgs",
+    "siteId": "05490500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Des Moines River at Keosauqua, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
+  },
+  "usgs-05482500/direct/discharge_cfs": {
+    "id": "usgs-05482500",
+    "provider": "usgs",
+    "siteId": "05482500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Raccoon River near Jefferson, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
+  },
+  "usgs-05486490/direct/discharge_cfs": {
+    "id": "usgs-05486490",
+    "provider": "usgs",
+    "siteId": "05486490",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Middle River near Indianola, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
+  },
+  "usgs-05463500/direct/discharge_cfs": {
+    "id": "usgs-05463500",
+    "provider": "usgs",
+    "siteId": "05463500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Black Hawk Creek at Hudson, IA"
+  },
+  "usgs-05462000/direct/discharge_cfs": {
+    "id": "usgs-05462000",
+    "provider": "usgs",
+    "siteId": "05462000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Shell Rock River at Shell Rock, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/"
+  },
+  "usgs-05387440/direct/discharge_cfs": {
+    "id": "usgs-05387440",
+    "provider": "usgs",
+    "siteId": "05387440",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Upper Iowa River at Bluffton, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
+  },
+  "usgs-05418500/direct/discharge_cfs": {
+    "id": "usgs-05418500",
+    "provider": "usgs",
+    "siteId": "05418500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Maquoketa River near Maquoketa, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
+  },
+  "usgs-05412400/direct/gage_height_ft": {
+    "id": "usgs-05412400",
+    "provider": "usgs",
+    "siteId": "05412400",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "Volga River at Littleport, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
+  },
+  "usgs-05421740/proxy/discharge_cfs": {
+    "id": "usgs-05421740",
+    "provider": "usgs",
+    "siteId": "05421740",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Wapsipinicon River near Anamosa, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
+  },
+  "usgs-05481000/direct/discharge_cfs": {
+    "id": "usgs-05481000",
+    "provider": "usgs",
+    "siteId": "05481000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Boone River near Webster City, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
+  },
+  "usgs-05416900/direct/discharge_cfs": {
+    "id": "usgs-05416900",
+    "provider": "usgs",
+    "siteId": "05416900",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Maquoketa River at Manchester, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
+  },
+  "usgs-05412020/direct/discharge_cfs": {
+    "id": "usgs-05412020",
+    "provider": "usgs",
+    "siteId": "05412020",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
+  },
+  "usgs-05412500/direct/discharge_cfs": {
+    "id": "usgs-05412500",
+    "provider": "usgs",
+    "siteId": "05412500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Turkey River at Garber, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
+  },
+  "usgs-05418400/direct/discharge_cfs": {
+    "id": "usgs-05418400",
+    "provider": "usgs",
+    "siteId": "05418400",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "North Fork Maquoketa River near Fulton, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
+  },
+  "usgs-05457700/direct/discharge_cfs": {
+    "id": "usgs-05457700",
+    "provider": "usgs",
+    "siteId": "05457700",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Cedar River at Charles City, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
+  },
+  "usgs-05458300/direct/discharge_cfs": {
+    "id": "usgs-05458300",
+    "provider": "usgs",
+    "siteId": "05458300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Cedar River at Waverly, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
+  },
+  "usgs-05389000/direct/discharge_cfs": {
+    "id": "usgs-05389000",
+    "provider": "usgs",
+    "siteId": "05389000",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Yellow River near Ion, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05389000/"
+  },
+  "usgs-06807410/direct/gage_height_ft": {
+    "id": "usgs-06807410",
+    "provider": "usgs",
+    "siteId": "06807410",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "direct",
+    "siteName": "West Nishnabotna River at Hancock, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06807410/"
+  },
+  "usgs-05483600/direct/discharge_cfs": {
+    "id": "usgs-05483600",
+    "provider": "usgs",
+    "siteId": "05483600",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Middle Raccoon River at Panora, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
+  },
+  "usgs-05481300/proxy/discharge_cfs": {
+    "id": "usgs-05481300",
+    "provider": "usgs",
+    "siteId": "05481300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Des Moines River near Stratford, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
+  },
+  "usgs-05481300/direct/discharge_cfs": {
+    "id": "usgs-05481300",
+    "provider": "usgs",
+    "siteId": "05481300",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "direct",
+    "siteName": "Des Moines River near Stratford, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
+  },
+  "usgs-05490500/proxy/discharge_cfs": {
+    "id": "usgs-05490500",
+    "provider": "usgs",
+    "siteId": "05490500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Des Moines River at Keosauqua, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
+  },
+  "usgs-05482500/proxy/discharge_cfs": {
+    "id": "usgs-05482500",
+    "provider": "usgs",
+    "siteId": "05482500",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "North Raccoon River near Jefferson, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
+  },
+  "usgs-05457700/proxy/discharge_cfs": {
+    "id": "usgs-05457700",
+    "provider": "usgs",
+    "siteId": "05457700",
+    "metric": "discharge_cfs",
+    "unit": "cfs",
+    "kind": "proxy",
+    "siteName": "Cedar River at Charles City, IA",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
+  },
+} as const;
+
 const routeSources = {
   "CanWePaddle Fort Dodge to Lehigh estimated range": {
     "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
@@ -612,16 +894,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480500",
-      "provider": "usgs",
-      "siteId": "05480500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -708,16 +981,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -839,16 +1103,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -938,16 +1193,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -1031,16 +1277,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -1124,16 +1361,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/proxy/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -1216,16 +1444,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482430",
-      "provider": "usgs",
-      "siteId": "05482430",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Lanesboro, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482430/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 0,
@@ -1537,16 +1756,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480080",
-      "provider": "usgs",
-      "siteId": "05480080",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Lizard Creek near Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480080/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -1622,16 +1832,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480080",
-      "provider": "usgs",
-      "siteId": "05480080",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Lizard Creek near Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480080/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -1708,16 +1909,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480080",
-      "provider": "usgs",
-      "siteId": "05480080",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Lizard Creek near Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480080/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 5,
@@ -2211,16 +2403,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Des Moines River at Keosauqua gauge. Treat roughly 3,500 cfs as the preferred low-water exploring level, expect walking at 700 to 800 cfs or less, and avoid claiming a normal trip above about 6,000 cfs because the rock bars go under.",
     "latitude": 40.72454,
     "longitude": -91.85125,
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -2355,16 +2538,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
@@ -2997,16 +3171,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Raccoon near Jefferson gauge. CanWePaddle estimates 150 to 2,000 cfs for the Jefferson-to-Cooper corridor; wood, rock dams, and private banks still require a same-day visual call.",
     "latitude": 41.95019920963978,
     "longitude": -94.29097621877891,
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -3107,16 +3272,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 41.352351,
     "longitude": -94.281724,
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3219,16 +3375,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3321,16 +3468,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3429,16 +3567,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05486490",
-      "provider": "usgs",
-      "siteId": "05486490",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle River near Indianola, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05486490/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05486490/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 600,
@@ -3635,15 +3764,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Only consider this when Hudson is inside the published 100 to 500 cfs band. Even then, this is a skilled-creek call, not a casual yes.",
     "latitude": 42.40404,
     "longitude": -92.46443,
-    "gaugeSource": {
-      "id": "usgs-05463500",
-      "provider": "usgs",
-      "siteId": "05463500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black Hawk Creek at Hudson, IA"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05463500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -3742,16 +3863,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05462000",
-      "provider": "usgs",
-      "siteId": "05462000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Shell Rock River at Shell Rock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05462000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -3860,16 +3972,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05462000",
-      "provider": "usgs",
-      "siteId": "05462000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Shell Rock River at Shell Rock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05462000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -3969,16 +4072,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05387440",
-      "provider": "usgs",
-      "siteId": "05387440",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Upper Iowa River at Bluffton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05387440/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -4089,16 +4183,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05387440",
-      "provider": "usgs",
-      "siteId": "05387440",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Upper Iowa River at Bluffton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05387440/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
@@ -4207,15 +4292,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05463500",
-      "provider": "usgs",
-      "siteId": "05463500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Black Hawk Creek at Hudson, IA"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05463500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -4758,16 +4835,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -4970,16 +5038,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 42.16279,
     "longitude": -90.891807,
-    "gaugeSource": {
-      "id": "usgs-05418500",
-      "provider": "usgs",
-      "siteId": "05418500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River near Maquoketa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 701,
@@ -5110,16 +5169,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412400",
-      "provider": "usgs",
-      "siteId": "05412400",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Volga River at Littleport, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412400/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 5,
@@ -5232,16 +5282,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412400",
-      "provider": "usgs",
-      "siteId": "05412400",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Volga River at Littleport, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412400/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.4,
@@ -5340,16 +5381,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Maquoketa River near Maquoketa gauge. Treat 701 to 1,000 cfs as the best broad target, below 500 cfs as too low for enjoyable paddling, and 2,001+ cfs as very high and pushy.",
     "latitude": 42.24511929,
     "longitude": -91.17077245,
-    "gaugeSource": {
-      "id": "usgs-05418500",
-      "provider": "usgs",
-      "siteId": "05418500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River near Maquoketa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418500/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -5518,16 +5550,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5704,16 +5727,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5810,16 +5824,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -5906,16 +5911,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -6003,16 +5999,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
@@ -6123,16 +6110,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412400",
-      "provider": "usgs",
-      "siteId": "05412400",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "Volga River at Littleport, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412400/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 4.4,
@@ -6242,16 +6220,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Turkey River above French Hollow Creek at Elkader gauge. Treat about 220 cfs / 5.25 ft as very shallow but recommended for Big Spring to Elkader, and prefer roughly 250+ cfs for more margin.",
     "latitude": 42.91229,
     "longitude": -91.483,
-    "gaugeSource": {
-      "id": "usgs-05412020",
-      "provider": "usgs",
-      "siteId": "05412020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -6356,16 +6325,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412020",
-      "provider": "usgs",
-      "siteId": "05412020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412020/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 251,
@@ -6578,16 +6538,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Turkey River above French Hollow Creek at Elkader gauge. Treat about 250 cfs / 5.5 ft as the conservative minimum for the full Elgin-to-Elkader day; 220 cfs / 5.25 ft is very shallow and better limited to the shorter Big-Spring-to-Elkader half.",
     "latitude": 42.95817,
     "longitude": -91.62423,
-    "gaugeSource": {
-      "id": "usgs-05412020",
-      "provider": "usgs",
-      "siteId": "05412020",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River above French Hollow Cr at Elkader, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412020/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -6700,16 +6651,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 42.80692,
     "longitude": -91.35124,
-    "gaugeSource": {
-      "id": "usgs-05412500",
-      "provider": "usgs",
-      "siteId": "05412500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River at Garber, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 550,
@@ -6819,16 +6761,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412500",
-      "provider": "usgs",
-      "siteId": "05412500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River at Garber, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 100,
@@ -7055,16 +6988,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05412500",
-      "provider": "usgs",
-      "siteId": "05412500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Turkey River at Garber, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05412500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 550,
@@ -7265,16 +7189,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.29902,
     "longitude": -91.01244,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -7380,16 +7295,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.27778,
     "longitude": -90.9371,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7491,16 +7397,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.29902,
     "longitude": -91.01244,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7609,16 +7506,7 @@ export const iowaRoutes: River[] = [
     },
     "latitude": 42.19452517752233,
     "longitude": -90.87580561082818,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 231,
@@ -7708,16 +7596,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.27778,
     "longitude": -90.9371,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7816,16 +7695,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the North Fork Maquoketa near Fulton gauge. Treat 231 to 400 cfs as the broad target window, below 150 cfs as likely too shallow, and 701+ cfs as beyond the normal recreational recommendation.",
     "latitude": 42.29902,
     "longitude": -91.01244,
-    "gaugeSource": {
-      "id": "usgs-05418400",
-      "provider": "usgs",
-      "siteId": "05418400",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Fork Maquoketa River near Fulton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418400/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -7935,16 +7805,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -8049,16 +7910,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
@@ -8149,16 +8001,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
@@ -8249,16 +8092,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481000",
-      "provider": "usgs",
-      "siteId": "05481000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Boone River near Webster City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 120,
@@ -8334,16 +8168,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge as the closest route-ready signal. Treat 200 cfs as the minimum floor and 400 to 600 cfs as the better guide-published range; above that, expect faster current and more consequential wood or bridge landings rather than an inferred ideal/high cutoff.",
     "latitude": 43.253006,
     "longitude": -92.811759,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8435,16 +8260,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge. Treat 200 cfs as the minimum floor and 400 to 600 cfs as the better guide-published range; above that, expect swifter current and fewer forgiving wood/bridge recovery windows.",
     "latitude": 43.1633388,
     "longitude": -92.7540921,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8536,16 +8352,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge in the take-out corridor. Treat 200 cfs as the minimum floor and 400 to 600 cfs as the better guide-published range; above that, expect pushier current approaching the mandatory downtown dam take-out.",
     "latitude": 43.1164289,
     "longitude": -92.706542,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8638,16 +8445,7 @@ export const iowaRoutes: River[] = [
     "latitude": 43.064968,
     "longitude": -92.677829,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -8749,16 +8547,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Cedar River at Charles City gauge. CanWePaddle estimates 200 to 2,500 cfs for Charles City to Nashua; take out above the Nashua dam and avoid high, fast, or debris-laden water.",
     "latitude": 43.064968,
     "longitude": -92.677829,
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -8877,16 +8666,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -8976,16 +8756,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -9075,16 +8846,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -9175,16 +8937,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -9258,16 +9011,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -9340,16 +9084,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05458300",
-      "provider": "usgs",
-      "siteId": "05458300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Cedar River at Waverly, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05458300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
@@ -9423,16 +9158,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05389000",
-      "provider": "usgs",
-      "siteId": "05389000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Yellow River near Ion, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05389000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05389000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 201,
@@ -9541,16 +9267,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Yellow River near Ion gauge. Treat 201 to 300 cfs as the best broad target, 100 cfs as the low floor, and 600+ cfs as too high for a normal recreational recommendation because rapids, strainers, and Mississippi backwater debris get more consequential.",
     "latitude": 43.1277592,
     "longitude": -91.3140227,
-    "gaugeSource": {
-      "id": "usgs-05389000",
-      "provider": "usgs",
-      "siteId": "05389000",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Yellow River near Ion, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05389000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05389000/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -9687,16 +9404,7 @@ export const iowaRoutes: River[] = [
     "latitude": 42.482137,
     "longitude": -91.458424,
     "routeType": "whitewater",
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
@@ -9817,16 +9525,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05480500",
-      "provider": "usgs",
-      "siteId": "05480500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Fort Dodge, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05480500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -10250,16 +9949,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05418500",
-      "provider": "usgs",
-      "siteId": "05418500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River near Maquoketa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05418500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -10339,16 +10029,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06807410",
-      "provider": "usgs",
-      "siteId": "06807410",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "West Nishnabotna River at Hancock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06807410/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06807410/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.5,
@@ -10449,16 +10130,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-06807410",
-      "provider": "usgs",
-      "siteId": "06807410",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "direct",
-      "siteName": "West Nishnabotna River at Hancock, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-06807410/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-06807410/direct/gage_height_ft"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 2.5,
@@ -10987,16 +10659,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 150,
@@ -11091,16 +10754,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 51,
@@ -11205,16 +10859,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05416900",
-      "provider": "usgs",
-      "siteId": "05416900",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Maquoketa River at Manchester, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05416900/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 195,
@@ -11309,16 +10954,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05483600",
-      "provider": "usgs",
-      "siteId": "05483600",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle Raccoon River at Panora, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05483600/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 400,
@@ -11395,16 +11031,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05483600",
-      "provider": "usgs",
-      "siteId": "05483600",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle Raccoon River at Panora, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05483600/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 400,
@@ -11487,16 +11114,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05483600",
-      "provider": "usgs",
-      "siteId": "05483600",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Middle Raccoon River at Panora, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05483600/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 400,
@@ -11583,16 +11201,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -11671,16 +11280,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -11764,16 +11364,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -11868,16 +11459,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -11962,16 +11544,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05481300",
-      "provider": "usgs",
-      "siteId": "05481300",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River near Stratford, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05481300/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 400,
@@ -12066,16 +11639,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
@@ -12155,16 +11719,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
@@ -12245,16 +11800,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
@@ -12331,16 +11877,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
@@ -12416,16 +11953,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
@@ -12506,16 +12034,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05490500",
-      "provider": "usgs",
-      "siteId": "05490500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Des Moines River at Keosauqua, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05490500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 3000,
@@ -12586,16 +12105,7 @@ export const iowaRoutes: River[] = [
     "statusText": "Use the Bluffton USGS gauge as the direct corridor check: about 150 cfs is the scrape-prone floor, 200 to 500 cfs is the broad target, and 700+ cfs is too pushy for a normal recreational recommendation. Make a same-day visual call for wood, bridge approaches, and rising water before committing to this long day.",
     "latitude": 43.4149,
     "longitude": -91.95874,
-    "gaugeSource": {
-      "id": "usgs-05387440",
-      "provider": "usgs",
-      "siteId": "05387440",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "Upper Iowa River at Bluffton, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05387440/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05387440/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -12997,16 +12507,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -13074,16 +12575,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -13162,16 +12654,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05482500",
-      "provider": "usgs",
-      "siteId": "05482500",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "direct",
-      "siteName": "North Raccoon River near Jefferson, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05482500/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 150,
@@ -13253,16 +12736,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
@@ -13343,16 +12817,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
@@ -13434,16 +12899,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
@@ -13541,16 +12997,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
@@ -13637,16 +13084,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
@@ -13721,16 +13159,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
@@ -13805,16 +13234,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05457700",
-      "provider": "usgs",
-      "siteId": "05457700",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Cedar River at Charles City, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05457700/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
       "idealMin": 200,
@@ -14000,16 +13420,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "profile": {
       "thresholdModel": "two-sided",
       "idealMin": 200,
@@ -14162,16 +13573,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05422000",
@@ -14274,16 +13676,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05422000",
@@ -14386,16 +13779,7 @@ export const iowaRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": {
-      "id": "usgs-05421740",
-      "provider": "usgs",
-      "siteId": "05421740",
-      "metric": "discharge_cfs",
-      "unit": "cfs",
-      "kind": "proxy",
-      "siteName": "Wapsipinicon River near Anamosa, IA",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-05421740/proxy/discharge_cfs"] },
     "fallbackGaugeSources": [
       {
         "id": "usgs-05422000",

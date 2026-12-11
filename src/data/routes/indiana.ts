@@ -3,6 +3,19 @@ import type { River } from '../../lib/types';
 
 import { monthsInRange } from '../route-season';
 
+const routeGauges = {
+  "usgs-03347000/proxy/gage_height_ft": {
+    "id": "usgs-03347000",
+    "provider": "usgs",
+    "siteId": "03347000",
+    "metric": "gage_height_ft",
+    "unit": "ft",
+    "kind": "proxy",
+    "siteName": "White River at Muncie, IN",
+    "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/"
+  },
+} as const;
+
 const routeSources = {
   "Wells County Trails Wabash River kayaking stage guidance": {
     "label": "Wells County Trails Wabash River kayaking stage guidance",
@@ -1391,16 +1404,7 @@ export const indianaRoutes: River[] = [
     "statusText": "Use the White River at Muncie gauge as an upstream same-river proxy. Canoe Country rates 4.00 to 5.04 ft fair through excellent and closes at 5.50 ft or higher; verify that the private Canoe Country take-out is available before launching.",
     "latitude": 40.178559,
     "longitude": -85.49512,
-    "gaugeSource": {
-      "id": "usgs-03347000",
-      "provider": "usgs",
-      "siteId": "03347000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "White River at Muncie, IN",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03347000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -1490,16 +1494,7 @@ export const indianaRoutes: River[] = [
     "statusText": "Use the White River at Muncie gauge as an upstream same-river proxy. Canoe Country rates 4.00 to 5.04 ft fair through excellent and closes at 5.50 ft or higher; confirm launch arrangements at Canoe Country before the trip.",
     "latitude": 40.132438,
     "longitude": -85.55517,
-    "gaugeSource": {
-      "id": "usgs-03347000",
-      "provider": "usgs",
-      "siteId": "03347000",
-      "metric": "gage_height_ft",
-      "unit": "ft",
-      "kind": "proxy",
-      "siteName": "White River at Muncie, IN",
-      "detailUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/"
-    },
+    "gaugeSource": { ...routeGauges["usgs-03347000/proxy/gage_height_ft"] },
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
