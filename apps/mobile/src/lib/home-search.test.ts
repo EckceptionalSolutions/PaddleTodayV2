@@ -13,6 +13,12 @@ const row: MobileSearchEntry = {
 describe('Home route search', () => {
   const index = prepareHomeSearch([row, { ...row, slug: 'south', score: 60 },
     { ...row, slug: 'other', group: 'other', name: 'Mill Landing' }]);
+  it('preserves normalized fields with accents, smart quotes, repeated spaces and tabs', () => {
+    const [first] = prepareHomeSearch([{ ...row, name: '  La  Rivière  ', reach: 'O’Neill\tLanding', region: 'Midwest' }]);
+    expect(first.name).toBe('la riviere');
+    expect(first.reach).toBe("o'neill landing");
+    expect(first.region).toBe('midwest');
+  });
   it('shares normalized entries on reopen and replaces them when the index is refreshed', () => {
     const entries = [row];
     const prepared = prepareHomeSearch(entries);
