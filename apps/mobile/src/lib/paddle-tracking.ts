@@ -220,6 +220,7 @@ function toRecordedPoint(location: Location.LocationObject): RecordedTrackPoint 
 }
 
 function appendLocations(session: PaddleTrackingSession, locations: Location.LocationObject[]) {
+  let pointCount: number | undefined;
   for (const location of locations.sort((a, b) => a.timestamp - b.timestamp)) {
     const point = toRecordedPoint(location);
     if (!point) continue;
@@ -230,24 +231,31 @@ function appendLocations(session: PaddleTrackingSession, locations: Location.Loc
     const elapsedSeconds = (point.timestamp - previous.timestamp) / 1000;
     if (distance < 4 || elapsedSeconds <= 0 || distance / elapsedSeconds > 15) continue;
     session.distanceMeters += distance;
+    pointCount ??= session.segments.length === 1 ? session.segments[0].length : countTrackPoints(session.segments);
     const lastSegment = session.segments[session.segments.length - 1];
     if (lastSegment) lastSegment.push(point);
     else session.segments.push([point]);
     session.lastPoint = point;
-    compactTrackPoints(session.segments);
+    pointCount += 1;
+    if (pointCount > MAX_TRACKED_POINTS) pointCount = compactTrackPoints(session.segments);
   }
 }
 
+function countTrackPoints(segments: RecordedTrackPoint[][]) {
+  return segments.reduce((sum, segment) => sum + segment.length, 0);
+}
+
 function compactTrackPoints(segments: RecordedTrackPoint[][]) {
-  const count = (groups: RecordedTrackPoint[][]) => groups.reduce((sum, group) => sum + group.length, 0);
-  if (count(segments) <= MAX_TRACKED_POINTS) return;
   let stride = 2;
   let compacted = segments;
-  while (count(compacted) > MAX_TRACKED_POINTS) {
+  let count: number;
+  do {
     compacted = compacted.map(segment => segment.filter((_, index) => index === 0 || index === segment.length - 1 || index % stride === 0));
+    count = countTrackPoints(compacted);
     stride *= 2;
-  }
+  } while (count > MAX_TRACKED_POINTS);
   segments.splice(0, segments.length, ...compacted);
+  return count;
 }
 
 function distanceMeters(left: Pick<RecordedTrackPoint, 'latitude' | 'longitude'>, right: Pick<RecordedTrackPoint, 'latitude' | 'longitude'>) {

@@ -22,7 +22,9 @@ import { useRouteSearch } from '../api/route-search';
 import { RouteSearchModal } from '../components/route-search-modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidBottomInset } from '../lib/safe-area';
-import { checkpointPaddleTrackingSession, clearPaddleTrackingSession, finishPaddleTracking, pausePaddleTracking, readPaddleTrackingSession, recoverPaddleTrackingSession, resumePaddleTracking, startPaddleTracking, type PaddleTrackingSession } from '../lib/paddle-tracking';
+import { nextTripMidnight } from '../lib/trip-calendar-clock';
+import { observePaddleTracking } from '../lib/paddle-tracking-monitor';
+import { clearPaddleTrackingSession, finishPaddleTracking, pausePaddleTracking, readPaddleTrackingSession, resumePaddleTracking, startPaddleTracking, type PaddleTrackingSession } from '../lib/paddle-tracking';
 import { PaddleTrackMap } from '../components/paddle-track-map';
 import { PaddleRecordingCard } from '../components/paddle-recording-card';
 import { PaddleStats } from '../components/paddle-stats';
@@ -64,7 +66,7 @@ export default function TripsScreen() {
   const [logTimeDetailsOpen, setLogTimeDetailsOpen] = useState(false);
   const [recapDetailsOpen, setRecapDetailsOpen] = useState(false);
   const [tracking, setTracking] = useState<PaddleTrackingSession | null>(null);
-  const [trackingNow, setTrackingNow] = useState(Date.now());
+  const [calendarNow, setCalendarNow] = useState(Date.now);
   const logRevision = useRef(0);
   const [routeSearchOpen, setRouteSearchOpen] = useState(false), [routeQuery, setRouteQuery] = useState('');
   const [routePickerKey, setRoutePickerKey] = useState(0);
@@ -100,25 +102,27 @@ export default function TripsScreen() {
   const tripRecap = trip ? latestByTrip.get(trip.id) : undefined;
   const screenKey = editing ? `edit:${editId}:${planStep}` : log ? `recap-edit:${logId}:${logMode}` : viewLogId ? `recap:${viewLogId}` : `${selected}:${panel || ''}:${vehicleFormOpen}`;
   useEffect(() => { scrollToTop(false); }, [screenKey, tab]);
+  useEffect(() => observePaddleTracking(next => {
+    setTracking(next?.ownerUid === repo?.uid ? next : null);
+  }), [repo?.uid, isFocused, tracking?.status]);
   useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      const next = AppState.currentState === 'active' ? await checkpointPaddleTrackingSession() : await readPaddleTrackingSession();
-      if (active) { setTracking(next?.ownerUid === repo?.uid ? next : null); setTrackingNow(Date.now()); }
-    };
-    void refresh();
-    const recoverIfNeeded = async () => {
-      const next = await recoverPaddleTrackingSession();
-      if (active) { setTracking(next?.ownerUid === repo?.uid ? next : null); setTrackingNow(Date.now()); }
-    };
-    void recoverIfNeeded();
-    // Keep recording checkpoints and app-resume recovery alive across tabs.
-    // An idle, hidden Trips screen has no tracking display to poll.
-    const timer = isFocused || tracking?.status === 'recording'
-      ? setInterval(() => void refresh(), 3000) : null;
-    const appState = AppState.addEventListener('change', state => { if (state === 'active') void recoverIfNeeded(); });
-    return () => { active = false; if (timer) clearInterval(timer); appState.remove(); };
-  }, [repo?.uid, isFocused, tracking?.status]);
+    if (!isFocused) return;
+    const zones = Object.values(state?.trips ?? {}).filter(trip => trip.status === 'planned' && trip.date).map(trip => trip.timeZone);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function updateCalendar() {
+      clearTimeout(timer);
+      const now = new Date();
+      setCalendarNow(now.getTime());
+      const midnight = nextTripMidnight(zones, now);
+      if (midnight !== undefined) timer = setTimeout(updateCalendar, Math.max(0, midnight - Date.now()));
+    }
+    updateCalendar();
+    const listener = AppState.addEventListener('change', next => {
+      if (next === 'active') updateCalendar();
+      else clearTimeout(timer);
+    });
+    return () => { clearTimeout(timer); listener.remove(); };
+  }, [isFocused, state?.trips]);
   useEffect(() => subscribeTripSession(() => {
     const nextRepo = tripSession();
     void readPaddleTrackingSession().then(session => {
@@ -294,14 +298,14 @@ export default function TripsScreen() {
     if (!log?.route.name.trim()) throw new Error('Choose a river or enter a custom location first.');
     const session = await startPaddleTracking(log.route, log.sourceTripId, repo.uid, logId || undefined);
     const start = new Date(session.startedAt);
-    setTracking(session); setTrackingNow(Date.now()); setLogId(session.logId);
+    setTracking(session); setLogId(session.logId);
     setLog({ ...log, date: formatLocalDate(start), time: formatLocalTime(start), timeZone: log.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone });
     setMessage('');
   }
-  async function pauseRecording() { setTracking(await pausePaddleTracking()); setTrackingNow(Date.now()); setMessage(''); }
-  async function resumeRecording() { setTracking(await resumePaddleTracking()); setTrackingNow(Date.now()); setMessage(''); }
+  async function pauseRecording() { setTracking(await pausePaddleTracking()); setMessage(''); }
+  async function resumeRecording() { setTracking(await resumePaddleTracking()); setMessage(''); }
   async function discardRecording() {
-    await clearPaddleTrackingSession(); setTracking(null); setTrackingNow(Date.now());
+    await clearPaddleTrackingSession(); setTracking(null);
     setMessage('Unsaved GPS track discarded. Your existing paddle recaps are unchanged.');
   }
   async function finishRecording() {
@@ -315,7 +319,7 @@ export default function TripsScreen() {
     setTracking(finished); setLog(value); setLogId(finished.logId);
     const id = await repo.saveLog(value, finished.logId, logId === finished.logId ? logRevision.current : draft?.logId === finished.logId ? draft.logRevision : existing?.revision ?? 0);
     logRevision.current = repo.getSnapshot().logs[id]?.revision ?? logRevision.current;
-    await clearPaddleTrackingSession(); setTracking(null); setTrackingNow(Date.now());
+    await clearPaddleTrackingSession(); setTracking(null);
     setLog(null); setEditing(null); setViewLogId(id); await clearEditorDraft();
     await sync(); setMessage(repo.getSnapshot().pending.some(p => p.id === finished.logId)
       ? 'Track saved on this device. It has not synced yet; review the saved change below.'
@@ -377,7 +381,7 @@ export default function TripsScreen() {
   const recentRoutes = [...new Map([...trips, ...paddleLogs].filter(item => item.route.name.trim()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map(item => [JSON.stringify(item.route), item.route] as const)).values()].slice(0, 3);
   const searchTerm = search.trim().toLocaleLowerCase();
-  const featuredTrip = overview && tab === 'upcoming' && !searchTerm ? nextDatedTrip(upcomingTrips, new Date(trackingNow)) : undefined;
+  const featuredTrip = overview && tab === 'upcoming' && !searchTerm ? nextDatedTrip(upcomingTrips, new Date(calendarNow)) : undefined;
   const filteredUpcoming = upcomingTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm));
   const filteredPastTrips = pastTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm));
   const filteredPaddleLogs = paddleLogs.filter(l => l.route.name.toLocaleLowerCase().includes(searchTerm));
@@ -396,7 +400,7 @@ export default function TripsScreen() {
     ])} onOpen={onOpen} /> : null;
   const libraryVisible = repo && !params.view && !editing && !log && !savedLog && !trip && (hasRecords || !overview);
   const rows = !libraryVisible ? [] : tab === 'past' ? historyRows(filteredPaddleLogs, filteredPastTrips)
-    : upcomingTripRows(filteredUpcoming, featuredTrip?.id, new Date(trackingNow));
+    : upcomingTripRows(filteredUpcoming, featuredTrip?.id, new Date(calendarNow));
   const header = <>
     {overview ? <TripsHero compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : !params.view ? <TripScreenHeader
       title={editing ? (editId ? 'Edit trip' : 'Plan a trip') : log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}

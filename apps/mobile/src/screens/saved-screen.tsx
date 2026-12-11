@@ -1,3 +1,4 @@
+import { savedTabSummarySlugs } from '../lib/saved-summary-scope';
 import { stateAbbreviation } from '../lib/state-labels';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
@@ -87,20 +88,25 @@ export default function SavedScreen() {
   const isFocused = useIsFocused();
   const createAlertMutation = useCreateRiverAlertMutation();
   const { savedRivers, isHydrated, hasLoadError, isSaved, toggleSavedRiver } = useSavedRivers();
-  const { routeAlerts, recordRouteAlert, alertForRiver, isHydrated: alertsHydrated, loadError: alertsLoadError } = useAlertPreferences();
-  const conditionSlugs = useMemo(() => [...new Set([
-    ...savedRivers.map(route => route.slug), ...routeAlerts.map(alert => alert.riverSlug),
-  ])], [savedRivers, routeAlerts]);
-  const summaryQuery = useRiverSummaryQuery(isFocused && isHydrated && alertsHydrated, { slugs: conditionSlugs });
-  const [alertStatus, setAlertStatus] = useState('You will get a phone notification when a route reaches your selected call.');
-  const [pendingAlertKey, setPendingAlertKey] = useState<string | null>(null);
-  const alertSubmissionInFlight = useRef(false);
-  const [activeTab, setActiveTabState] = useState<SavedTab>(() => savedTabSession);
+  const { recordRouteAlert, alertsBySlug, isHydrated: alertsHydrated, loadError: alertsLoadError } = useAlertPreferences();
+  const [activeTab, setActiveTabState] = useState<SavedTab>(() => requestedTab === 'offline' || requestedTab === 'trips' ? 'trips'
+    : requestedTab === 'routes' || requestedTab === 'alerts' ? requestedTab : savedTabSession);
   const setActiveTab = (tab: SavedTab) => { savedTabSession = tab; setActiveTabState(tab); };
   useEffect(() => {
     if (requestedTab === 'offline') setActiveTab('trips');
     else if (requestedTab === 'alerts' || requestedTab === 'routes' || requestedTab === 'trips') setActiveTab(requestedTab);
   }, [requestedTab]);
+  const savedSlugs = useMemo(() => savedRivers.map(route => route.slug), [savedRivers]);
+  const conditionSlugs = useMemo(() => [...new Set([...savedSlugs, ...alertsBySlug.keys()])], [savedSlugs, alertsBySlug]);
+  const requestedSlugs = savedTabSummarySlugs(activeTab, savedSlugs, conditionSlugs);
+  const summaryQuery = useRiverSummaryQuery(
+    isFocused && isHydrated && alertsHydrated && Boolean(requestedSlugs?.length),
+    { slugs: requestedSlugs ?? savedSlugs },
+    activeTab === 'routes' && conditionSlugs.length > savedSlugs.length ? conditionSlugs : undefined,
+  );
+  const [alertStatus, setAlertStatus] = useState('You will get a phone notification when a route reaches your selected call.');
+  const [pendingAlertKey, setPendingAlertKey] = useState<string | null>(null);
+  const alertSubmissionInFlight = useRef(false);
   const [notesRiver, setNotesRiver] = useState<SavedRiverRecord | null>(null);
 
   const rivers = useMemo(() => summaryQuery.data?.rivers ?? [], [summaryQuery.data?.rivers]);
@@ -111,10 +117,10 @@ export default function SavedScreen() {
   const alertSummaries = useMemo(() => conditionSlugs.flatMap(slug => riverLookup.has(slug) ? [riverLookup.get(slug)!] : []), [conditionSlugs, riverLookup]);
   const missingAlertSlugs = useMemo(() => conditionSlugs.filter(slug => !riverLookup.has(slug)), [conditionSlugs, riverLookup]);
   const savedAlertCount = useMemo(
-    () => savedRivers.filter((river) => alertForRiver(river.slug)).length,
-    [alertForRiver, savedRivers, routeAlerts]
+    () => savedRivers.filter((river) => alertsBySlug.has(river.slug)).length,
+    [alertsBySlug, savedRivers]
   );
-  const changes = useSavedRouteChanges(savedRivers, rivers, isHydrated && summaryQuery.isSuccess && !summaryQuery.isFetching && summaryQuery.data?.snapshotStatus !== 'stale');
+  const changes = useSavedRouteChanges(savedRivers, rivers, activeTab !== 'trips' && isHydrated && summaryQuery.isSuccess && !summaryQuery.isFetching && summaryQuery.data?.snapshotStatus !== 'stale');
   const savedGroups = useMemo(() => groupSavedRoutes(savedSummaries), [savedSummaries]);
   const searchIndex = useMemo(() => savedRivers.map(record => {
     const details = riverLookup.get(record.slug)?.river;
@@ -135,10 +141,10 @@ export default function SavedScreen() {
   useEffect(() => {
     if (rivers.length === 0) return;
     setComparedSlugs(current => {
-      const next = current.filter(slug => savedRivers.some(route => route.slug === slug) && rivers.some(route => route.river.slug === slug));
+      const next = current.filter(slug => isSaved(slug) && riverLookup.has(slug));
       return next.length === current.length ? current : next;
     });
-  }, [savedRivers, rivers]);
+  }, [isSaved, riverLookup, rivers]);
   const comparedRoutes = comparedSlugs.flatMap(slug => riverLookup.has(slug) ? [riverLookup.get(slug)!] : []);
   const compareSelection: SavedComparisonSelection | undefined = comparisonMode ? {
     slugs: comparedSlugs,
@@ -316,7 +322,7 @@ export default function SavedScreen() {
               <SavedAlertRow
                 key={river.river.slug}
                 river={river}
-                alerts={routeAlerts.filter(alert => alert.riverSlug === river.river.slug)}
+                alerts={alertsBySlug.get(river.river.slug) ?? []}
                 preferencesReady={alertsHydrated && !alertsLoadError}
                 pendingAlertKey={pendingAlertKey}
                 onOpen={() => router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug } })}
@@ -336,7 +342,7 @@ export default function SavedScreen() {
           {missingAlertSlugs.map(slug => {
             const saved = savedRivers.find(route => route.slug === slug);
             const name = saved?.name ?? slug.replace(/-/g, ' ');
-            const summary = recordedAlertSummary(routeAlerts.filter(alert => alert.riverSlug === slug));
+            const summary = recordedAlertSummary(alertsBySlug.get(slug) ?? []);
             return <View key={slug} style={styles.list}><View style={styles.alertEmptyPanel}>
             <MaterialCommunityIcons name="bell-alert-outline" color={colors.accent} size={24} />
             <View style={styles.alertEmptyCopy}>
