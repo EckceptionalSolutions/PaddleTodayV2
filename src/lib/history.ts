@@ -1,3 +1,4 @@
+import type { RiverHistoryDaySummary, RiverHistorySnapshot } from '@paddletoday/api-contract';
 import {
   cleanBlobPath as cleanPathSegment,
   createJsonStorage,
@@ -7,7 +8,7 @@ import {
 } from './blob-storage';
 import { mapWithConcurrency } from './async-concurrency';
 import { isArrayOf, isNullableNumber, isNullableString, isNumber, isOneOf, isRecord, isString } from './json-guards';
-import type { RiverScoreResult, ScoreRating } from './types';
+import type { RiverScoreResult } from './types';
 import { forgetCache } from './server-cache';
 import { historyDatesThrough, isHistoryDate, previousHistoryDate } from './history-calendar';
 import { isHistoryCaptureLease, withHistoryCaptureLease } from './history-capture-lease';
@@ -34,36 +35,7 @@ function isFinalizationCheckpoint(value: unknown): value is FinalizationCheckpoi
     && Buffer.byteLength(JSON.stringify(value)) <= 4 * 1024 * 1024;
 }
 
-export interface RiverHistorySnapshot {
-  slug: string;
-  capturedAt: string;
-  localDate: string;
-  localHour: string;
-  score: number;
-  rating: ScoreRating;
-  riverQuality: number;
-  windAdjustment: number;
-  temperatureAdjustment: number;
-  rainAdjustment: number;
-  comfortAdjustment: number;
-  gaugeBandLabel: string;
-  gaugeNow: string | null;
-  temperatureF: number | null;
-  windMph: number | null;
-  rainChance: number | null;
-}
-
-export interface RiverHistoryDaySummary {
-  date: string;
-  avgScore: number;
-  minScore: number;
-  maxScore: number;
-  latestScore: number;
-  latestRating: ScoreRating;
-  sampleCount: number;
-  morningScore: number | null;
-  afternoonScore: number | null;
-}
+export type { RiverHistoryDaySummary, RiverHistorySnapshot } from '@paddletoday/api-contract';
 
 export interface RiverHistoryResult {
   slug: string;

@@ -1,3 +1,4 @@
+import { normalizeApiText } from './normalize-api-text';
 import type { HourlyWeatherPoint, WeatherSnapshot } from './index';
 
 export type HourlyWeatherConditionKind = 'storm' | 'rain' | 'cold' | 'clear' | 'mixed';
@@ -93,7 +94,7 @@ export function formatHourlyWeatherLabel(
   defaultLabel: string | null | undefined,
 ): string {
   if (defaultLabel?.trim()) {
-    return normalizeHourlyLabel(defaultLabel);
+    return normalizeApiText(defaultLabel);
   }
 
   const parsed = new Date(value);
@@ -198,19 +199,4 @@ export function buildHourlyWeatherTimingViewModel(
     badgeLabel: stormRisk ? 'Storm watch' : 'Check now',
     badgeKind: stormRisk ? 'storm' : 'alert',
   };
-}
-
-function normalizeHourlyLabel(value: string): string {
-  return value
-    .replace(/â€¢/g, ' - ')
-    .replace(/�+/g, ' - ')
-    .replace(/Â·/g, ' - ')
-    .replace(/·/g, ' - ')
-    .replace(/â€¦/g, '...')
-    .replace(/…/g, '...')
-    .replace(/Â°F/g, '°F')
-    .replace(/Â/g, '')
-    .replace(/\s+-\s+-\s+/g, ' - ')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
 }

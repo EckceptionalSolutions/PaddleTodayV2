@@ -122,6 +122,11 @@ export function isGeoPoint(value: unknown): value is GeoPoint {
   return Number.isFinite(point.longitude) && Number.isFinite(point.latitude);
 }
 
+export function accessCoordinate(point: unknown): GeoPoint | null {
+  if (!isGeoPoint(point)) return null;
+  return { latitude: point.latitude, longitude: point.longitude };
+}
+
 export function coordinateForPoint(point: GeoPoint): Coordinate {
   return [point.longitude, point.latitude];
 }

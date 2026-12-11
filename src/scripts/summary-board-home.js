@@ -541,10 +541,9 @@ const {
   cancelLocationLookup,
   itemWithinSelectedRadius,
   resultWithinSelectedRadius,
-  clearUserLocation,
+  bindLocationControls,
   setUserLocation,
   shortLocationLabel,
-  submitManualLocation,
   updateLocationIndicator,
 } = createBoardLocationController({
   locationService: boardLocationService,
@@ -2936,53 +2935,14 @@ function setupFilters() {
 }
 
 function setupLocationControls() {
-  for (const button of locationUseButtons) {
-    if (!(button instanceof HTMLButtonElement) || button.dataset.locationBound === 'true') {
-      continue;
-    }
-    button.dataset.locationBound = 'true';
-    button.addEventListener('click', () => {
-      requestUserLocation();
-    });
-  }
-
-  if (locationClearButton instanceof HTMLButtonElement) {
-    locationClearButton.addEventListener('click', () => {
-      cancelUserLocationRequest();
-      clearUserLocation();
-    });
-  }
-
-  if (locationEditTrigger instanceof HTMLButtonElement) {
-    locationEditTrigger.addEventListener('click', () => {
-      if (userLocationState === 'pending') {
-        return;
-      }
-
-      const locationReady = Boolean(userLocation && userLocationState === 'ready');
-      if (!locationReady) {
-        locationInput?.focus();
-        return;
-      }
-
+  bindLocationControls({
+    locationUseButtons, locationClearButton, locationEditTrigger, locationForm,
+    requestUserLocation, cancelUserLocationRequest,
+    toggleEditing() {
       locationEditing = !locationEditing;
-      updateLocationStatus();
-
-      if (locationEditing) {
-        locationInput?.focus();
-        locationInput?.select();
-      }
-    });
-  }
-
-  if (locationForm instanceof HTMLFormElement) {
-    locationForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const query = locationInput instanceof HTMLInputElement ? locationInput.value.trim() : '';
-      cancelUserLocationRequest();
-      await submitManualLocation(query);
-    });
-  }
+      return locationEditing;
+    },
+  });
 
   if (homeRadiusSlider instanceof HTMLInputElement && homeRadiusSlider.dataset.radiusBound !== 'true') {
     homeRadiusSlider.dataset.radiusBound = 'true';

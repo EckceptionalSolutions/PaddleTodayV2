@@ -1,3 +1,4 @@
+import { accessCoordinate } from '@paddletoday/geo';
 import type { RiverSummaryApiItem, RouteSegment } from '@paddletoday/api-contract';
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
 import { coverageAnchorForRoute, coverageCenter, groupRoutesByConditionScore } from './river-coverage';
@@ -175,19 +176,6 @@ function accessPointCountLabel(river: RiverSummaryApiItem) {
   }
 
   return null;
-}
-
-function accessCoordinate(
-  point: { latitude?: number; longitude?: number } | null | undefined
-): MapCoordinate | null {
-  if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) {
-    return null;
-  }
-
-  return {
-    latitude: point.latitude as number,
-    longitude: point.longitude as number,
-  };
 }
 
 function isMapCoordinate(coordinate: MapCoordinate | null): coordinate is MapCoordinate {

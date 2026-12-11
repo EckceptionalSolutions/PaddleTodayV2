@@ -1,3 +1,4 @@
+import { accessCoordinate } from '@paddletoday/geo';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import { AppButton } from '../components/app-button';
 import { ManualLocationModal } from '../components/manual-location-modal';
@@ -756,29 +757,16 @@ function weekendRouteMapPoints(rivers: WeekendSummaryApiItem[], isStale: boolean
 
 function weekendRouteSpan(river: WeekendSummaryApiItem): RouteSpanCoordinate[] {
   const accessPoints = river.river.accessPoints
-    ?.map((point) => ({ point, coordinate: weekendAccessCoordinate(point) }))
+    ?.map((point) => ({ point, coordinate: accessCoordinate(point) }))
     .filter(hasMappedWeekendAccessCoordinate)
     .sort((left, right) => left.point.mileFromStart - right.point.mileFromStart);
   const chain = [
-    weekendAccessCoordinate(river.river.putIn),
+    accessCoordinate(river.river.putIn),
     ...(accessPoints?.map((entry) => entry.coordinate) ?? []),
-    weekendAccessCoordinate(river.river.takeOut),
+    accessCoordinate(river.river.takeOut),
   ].filter(isWeekendMapCoordinate);
 
   return dedupeAdjacentCoordinates(chain);
-}
-
-function weekendAccessCoordinate(
-  point: { latitude?: number; longitude?: number } | null | undefined
-): RouteSpanCoordinate | null {
-  if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) {
-    return null;
-  }
-
-  return {
-    latitude: point.latitude as number,
-    longitude: point.longitude as number,
-  };
 }
 
 function hasMappedWeekendAccessCoordinate(

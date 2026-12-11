@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http';
 import type { ApiRequest } from '../http';
 import { clean, readJsonBody, sendBinary, sendRequestBodyErrorResponse, sendJson } from '../http';
 import { contentTypeFor } from '../static-route';
-import { consumeRateLimit, getIp, rateLimitHeaders } from '../rate-limit';
+import { consumeRateLimit, getIp, sendRateLimitResponse } from '../rate-limit';
 import sharp from 'sharp';
 import { getRiverBySlug } from '../../lib/rivers';
 import { parseScoringOutcomeObservation } from '../../lib/scoring-outcomes';
@@ -26,18 +26,7 @@ export async function handleRoutePhotoSubmission(
   const ip = getIp(request);
   const rateLimit = consumeRateLimit('route_contributions', ip);
   if (rateLimit.limited) {
-    return sendJson(
-      response,
-      429,
-      {
-        requestId,
-        error: 'too_many_requests',
-        message: 'Too many requests. Please try again later.',
-      },
-      includeBody,
-      'no-store',
-      rateLimitHeaders(rateLimit)
-    );
+    return sendRateLimitResponse(response, requestId, includeBody, rateLimit);
   }
 
   try {

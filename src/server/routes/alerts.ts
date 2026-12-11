@@ -4,7 +4,7 @@ import type { RiverAlertThreshold } from '../../lib/alerts';
 import { initialAlertStateForSnapshot } from '../../lib/alert-policy';
 import type { ApiRequest } from '../http';
 import { clean, readJsonBody, sendRequestBodyErrorResponse, sendJson } from '../http';
-import { consumeRateLimit, getIp, rateLimitHeaders } from '../rate-limit';
+import { consumeRateLimit, getIp, sendRateLimitResponse } from '../rate-limit';
 import { parseRiverAlertThreshold } from '../request-parsers';
 import { verifyRiverAlertActionToken } from '../../lib/alert-links';
 import {
@@ -24,18 +24,7 @@ export async function handleRiverAlertCreate(
   const ip = getIp(request);
   const rateLimit = consumeRateLimit('alerts', ip);
   if (rateLimit.limited) {
-    return sendJson(
-      response,
-      429,
-      {
-        requestId,
-        error: 'too_many_requests',
-        message: 'Too many requests. Please try again later.',
-      },
-      includeBody,
-      'no-store',
-      rateLimitHeaders(rateLimit)
-    );
+    return sendRateLimitResponse(response, requestId, includeBody, rateLimit);
   }
 
   try {

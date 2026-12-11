@@ -1,3 +1,4 @@
+import { accessCoordinate } from '@paddletoday/geo';
 import { refreshDeviceConnectivity, useOnlineStatus } from '../hooks/use-online-status';
 import { AppButton } from '../components/app-button';
 import { RouteComparisonSheet } from '../components/route-comparison-sheet';
@@ -840,17 +841,6 @@ function accessPointCountLabel(route: RiverDetailApiResult) {
   }
 
   return null;
-}
-
-function accessCoordinate(point: { latitude?: number; longitude?: number } | null | undefined): MapCoordinate | null {
-  if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) {
-    return null;
-  }
-
-  return {
-    latitude: point.latitude as number,
-    longitude: point.longitude as number,
-  };
 }
 
 function isMapCoordinate(coordinate: MapCoordinate | null): coordinate is MapCoordinate {

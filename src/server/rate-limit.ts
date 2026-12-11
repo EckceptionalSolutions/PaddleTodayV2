@@ -1,5 +1,5 @@
-import type { ApiRequest } from './http';
-import { clean } from './http';
+import type { ServerResponse } from 'node:http';
+import { clean, sendJson, type ApiRequest } from './http';
 
 const DEFAULT_WINDOW_MS = 10 * 60 * 1000;
 const DEFAULT_MAX_REQUESTS = 5;
@@ -82,6 +82,16 @@ export function rateLimitHeaders(decision: RateLimitDecision) {
     'ratelimit-reset': String(Math.ceil(decision.resetAt / 1000)),
     ...(decision.limited ? { 'retry-after': String(decision.retryAfterSeconds) } : {}),
   };
+}
+
+export function sendRateLimitResponse(
+  response: ServerResponse, requestId: string, includeBody: boolean, decision: RateLimitDecision,
+) {
+  return sendJson(response, 429, {
+    requestId,
+    error: 'too_many_requests',
+    message: 'Too many requests. Please try again later.',
+  }, includeBody, 'no-store', rateLimitHeaders(decision));
 }
 
 export function clearRateLimitState() {

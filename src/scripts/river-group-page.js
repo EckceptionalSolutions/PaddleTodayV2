@@ -1,3 +1,4 @@
+import { accessCoordinate } from '@paddletoday/geo';
 import {
   bindMapPopup,
   clearMapMarkers,
@@ -562,17 +563,6 @@ function midpointForRoute(route) {
   }
 
   return null;
-}
-
-function accessCoordinate(point) {
-  if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) {
-    return null;
-  }
-
-  return {
-    latitude: point.latitude,
-    longitude: point.longitude,
-  };
 }
 
 function routeSpanCoordinates(route) {
