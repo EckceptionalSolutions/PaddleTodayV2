@@ -255,9 +255,11 @@ test.describe('product polish interactions', () => {
       const fitCount = async () => (await mapHarnessState(page)).fitCalls.filter((call: { label: string }) => call.label === mapLabel).length;
       if (path === '/weekend/') await expect(page.locator('[data-summary-map-status]')).toHaveAttribute('data-map-state', 'ready');
       const beforeFits = await fitCount();
+      const originalRow = await row.elementHandle();
       refreshed = true;
       await page.evaluate(() => (window as any).refreshBoard());
       await expect(row).toContainText('88');
+      if (path === '/') expect(await originalRow!.evaluate(element => element.isConnected)).toBe(true);
       await expect(target).toBeFocused();
       expect(await page.evaluate(() => scrollY)).toBe(scroll);
       if (path === '/weekend/') {

@@ -1,3 +1,4 @@
+import { orderRouteElements } from './route-list-dom.js';
 import { mixedSelectionPromptText } from './board-copy.js';
 import { isGroupedItem, joinWithBullet } from './board-domain.js';
 import {
@@ -192,6 +193,7 @@ export function createBoardMapController({
   defaultResultsTitle = 'Results',
   resultsRenderer = null,
 }) {
+  let resultRows = new Map();
   let viewUpdateVersion = 0;
   let viewScrollVersion = 0;
 
@@ -388,23 +390,43 @@ export function createBoardMapController({
     const restoreFocus = captureMapResultFocus(container);
     setItems?.(items);
     updateResultsContext(items);
-    container.innerHTML = '';
-
     if (items.length === 0) {
+      resultRows.clear();
       container.innerHTML = `<p class="muted summary-map-results__empty">${escapeHtml(getEmptyText?.() ?? 'No results match these filters.')}</p>`;
       return null;
     }
 
-    const fragment = document.createDocumentFragment();
+    const nextRows = new Map();
+    const elementsInOrder = [];
     for (const item of items) {
       const href = hrefForItem?.(item);
-      const button = document.createElement(href ? 'a' : 'button');
-      if (href) button.href = href;
-      else button.type = 'button';
-      button.className = 'summary-map-result';
-      button.dataset.summaryMapItem = item.key;
-      if (!href) button.setAttribute('aria-pressed', getSelectedKey() === item.key ? 'true' : 'false');
-      button.innerHTML = `
+      const tag = href ? 'a' : 'button';
+      let row = nextRows.has(item.key) ? undefined : resultRows.get(item.key);
+      if (!row || row.element.localName !== tag) {
+        const element = document.createElement(tag);
+        element.className = 'summary-map-result';
+        element.dataset.summaryMapItem = item.key;
+        if (!href) {
+          element.type = 'button';
+          const key = item.key;
+          element.addEventListener('click', () => onOpen(key));
+          if (onHover) {
+            element.addEventListener('mouseenter', () => onHover(key));
+            element.addEventListener('mouseleave', () => onHover(null));
+            element.addEventListener('focus', () => onHover(key));
+            element.addEventListener('blur', () => onHover(null));
+          }
+        }
+        row = { element, markup: null };
+      }
+      const button = row.element;
+      if (href) {
+        if (button.getAttribute('href') !== href) button.href = href;
+      } else {
+        const pressed = String(getSelectedKey() === item.key);
+        if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+      }
+      const markup = `
         <span class="summary-map-result__score score-map-marker ${markerClassFor(item)}"><span>${escapeHtml(mapMarkerLabel(item))}</span></span>
         <span class="summary-map-result__body">
           <strong class="summary-map-result__name">${escapeHtml(item.cardRoute.river.name)}</strong>
@@ -417,19 +439,15 @@ export function createBoardMapController({
             : joinWithBullet([confidenceLabel(item), shortRouteLengthLabel(item)]))}</span>
         </span>
       `;
-      if (!href) button.addEventListener('click', () => {
-        onOpen(item.key);
-      });
-      if (onHover && !href) {
-        button.addEventListener('mouseenter', () => onHover(item.key));
-        button.addEventListener('mouseleave', () => onHover(null));
-        button.addEventListener('focus', () => onHover(item.key));
-        button.addEventListener('blur', () => onHover(null));
+      if (row.markup !== markup) {
+        button.innerHTML = markup;
+        row.markup = markup;
       }
-      fragment.appendChild(button);
+      elementsInOrder.push(row.element);
+      if (!nextRows.has(item.key)) nextRows.set(item.key, row);
     }
-
-    container.appendChild(fragment);
+    orderRouteElements(container, elementsInOrder);
+    resultRows = nextRows;
     if (hrefForItem) {
       restoreFocus();
       return null;
