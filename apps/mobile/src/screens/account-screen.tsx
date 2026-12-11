@@ -19,7 +19,7 @@ import { notifySavedRoutesChanged } from '../lib/account-storage-events';
 import { setAccountBackupStatus } from '../lib/account-status';
 import { clearAccountLocalOwner, clearGuestImportConsent, grantGuestImportConsent } from '../lib/account-local-state';
 import { PENDING_EMAIL, PENDING_EMAIL_ACTION } from '../lib/auth-secure-store-keys';
-import { emailLinkDomainOption } from '../lib/email-link-domain';
+import { emailLinkSettings } from '../lib/email-link-domain';
 import { appleSignInCredential, googleSignInCredential, nativeSignInMethods } from '../lib/native-sign-in';
 import { hasPendingTrips, syncTrips } from '../lib/trip-session';
 import { spacing, type AppColors } from '../theme/tokens';
@@ -168,13 +168,7 @@ function AccountContent() {
     try {
       await SecureStore.setItemAsync(PENDING_EMAIL, normalized);
       await SecureStore.setItemAsync(PENDING_EMAIL_ACTION, auth().currentUser ? 'link' : 'sign-in');
-      await sendSignInLinkToEmail(auth(), normalized, {
-        url: 'https://paddletoday.com/auth/callback',
-        handleCodeInApp: true,
-        ...emailLinkDomainOption(LINK_DOMAIN),
-        iOS: { bundleId: 'com.paddletoday.mobile' },
-        android: { packageName: 'com.paddletoday.mobile', installApp: false, minimumVersion: '1' },
-      });
+      await sendSignInLinkToEmail(auth(), normalized, emailLinkSettings(LINK_DOMAIN));
       setEmailSent(true);
       setSentEmail(normalized);
       setMessage('If that address can sign in, a link is on its way. Open it on this device to finish.');
@@ -311,12 +305,7 @@ function AccountContent() {
       if (!pendingEmail || !LINK_DOMAIN) throw new Error('recent_authentication_required');
       await SecureStore.setItemAsync(PENDING_EMAIL, pendingEmail);
       await SecureStore.setItemAsync(PENDING_EMAIL_ACTION, 'reauthenticate');
-      await sendSignInLinkToEmail(auth(), pendingEmail, {
-        url: 'https://paddletoday.com/auth/callback', handleCodeInApp: true,
-        ...emailLinkDomainOption(LINK_DOMAIN),
-        iOS: { bundleId: 'com.paddletoday.mobile' },
-        android: { packageName: 'com.paddletoday.mobile', installApp: false, minimumVersion: '1' },
-      });
+      await sendSignInLinkToEmail(auth(), pendingEmail, emailLinkSettings(LINK_DOMAIN));
       throw new Error('email_reauthentication_link_sent');
     }
     throw new Error('recent_authentication_required');
