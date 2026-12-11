@@ -1304,6 +1304,7 @@ test('Home fits nearby picks after a cached refresh and when opening more picks'
 });
 
 test('Weekend keeps nationwide coverage out of nearby recommendation counts', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(weekendFixture.generatedAt));
   await installMapLibreHarness(page);
   const farRoute = structuredClone(weekendFixture.rivers[0]);
   farRoute.river = { ...farRoute.river, slug: 'far-weekend-route', latitude: 32, longitude: -110 };
@@ -1316,14 +1317,18 @@ test('Weekend keeps nationwide coverage out of nearby recommendation counts', as
     }));
   });
   await page.goto('/weekend/');
-  await expect(page.locator('[data-weekend-snapshot]')).toHaveText('1 weekend pick within 300 miles');
+  await expect(page.locator('[data-weekend-snapshot]')).toContainText('1 route with a recommended outlook within 300 miles');
   await expect(page.locator('[data-weekend-call-mix]')).not.toContainText('1500');
   await expect(page.locator('[data-weekend-call-mix]')).not.toContainText('Not enough data');
   await page.getByText('About weekend data coverage', { exact: true }).click();
   await expect(page.locator('.weekend-data-note')).toContainText('Across all locations, 1500');
   await page.locator('[data-weekend-distance-option="any"]').click();
-  await expect(page.locator('[data-weekend-snapshot]')).toHaveText('2 weekend picks across all locations');
+  await expect(page.locator('[data-weekend-snapshot]')).toContainText('2 routes with recommended outlooks across all locations');
   await expect(page.locator('[data-weekend-strong-count]')).toHaveText('2');
+
+  await page.reload();
+  await expect(page.locator('[data-weekend-distance-option="any"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-weekend-snapshot]')).toContainText('2 routes with recommended outlooks across all locations');
 });
 
 const favoriteSeed = {
