@@ -6,7 +6,7 @@ import { catalogCacheKey, HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CAC
 import { captureAppException } from './observability';
 
 import { createRouteCacheSerializer, isHomeBoard, MAX_HOME_CACHE_BYTES, shouldPersistRouteQuery, utf8Bytes, type SerializedCatalog } from './query-cache-serializer';
-import { createRouteCacheParts } from './route-cache-parts';
+import { createRouteCacheParts, type RestorePolicy, type RouteQuery } from './route-cache-parts';
 export { createRouteCacheSerializer, serializeRouteCache, shouldPersistRouteQuery } from './query-cache-serializer';
 
 async function replaceFile(file: string, value: string) {
@@ -19,7 +19,8 @@ async function replaceFile(file: string, value: string) {
 let storageQueue: Promise<unknown> = Promise.resolve();
 let storageRevision = 0;
 
-export function createRouteQueryPersister(): Persister & {
+export function createRouteQueryPersister(policy?: RestorePolicy, onCatalog?: (rows: RouteQuery[]) => void): Persister & {
+  restoreCatalog(): Promise<RouteQuery[]>;
   restoreHome(buster: string, maxAge: number): Promise<PersistedClient | undefined>;
 } {
   const serialize = createRouteCacheSerializer();
@@ -46,6 +47,10 @@ export function createRouteQueryPersister(): Persister & {
       }
       return { text: await Files.readAsStringAsync(path), bytes: info.size };
     },
+    async size(path) {
+      const info = await Files.getInfoAsync(path);
+      return info.exists ? info.size : undefined;
+    },
     write: (path, value) => web ? AsyncStorage.setItem(path, value) : replaceFile(path, value),
     remove: path => web ? AsyncStorage.removeItem(path) : Files.deleteAsync(path, { idempotent: true }),
   }, key);
@@ -69,13 +74,37 @@ export function createRouteQueryPersister(): Persister & {
       let home: string | undefined;
       let catalog: SerializedCatalog | undefined;
       let positions: number[] = [];
-      const main = serialize(client, web ? undefined : value => { home = value; },
-        split ? (value, indices) => { catalog = value; positions = indices; } : undefined);
+      if (parts && policy && parts.deferred && knownRevision !== storageRevision) await parts.restore(report, policy);
+      let mainCount = 0, mainBytes = 0;
+      const serializeCurrent = () => {
+        home = undefined;
+        catalog = undefined;
+        positions = [];
+        return serialize(client, web ? undefined : value => { home = value; },
+          split ? (value, indices) => { catalog = value; positions = indices; } : undefined,
+          (count, bytes) => { mainCount = count; mainBytes = bytes; });
+      };
+      let main = serializeCurrent();
       const known = !web && knownRevision === storageRevision;
       storageRevision++;
       if (!parts) throw new Error('Route cache directory is unavailable.');
-      if (split) await parts.write(main, catalog, positions, known);
-      else await AsyncStorage.setItem(QUERY_CACHE_STORAGE_KEY, main);
+      let kept = false;
+      if (parts.deferred) {
+        if (!catalog) kept = await parts.writeKeepingCatalog(main, mainCount, client.buster, mainBytes);
+        if (!kept) {
+          const previous = await parts.takeCatalog(report, client.buster);
+          if (previous.length) onCatalog?.(previous);
+          const current = new Set(client.clientState.queries.map(q => q.queryHash));
+          client = { ...client, clientState: { ...client.clientState, queries: [
+            ...client.clientState.queries, ...previous.filter(q => !current.has(q.queryHash)),
+          ] } };
+          main = serializeCurrent();
+        }
+      }
+      if (!kept) {
+        if (split) await parts.write(main, catalog, positions, known);
+        else await AsyncStorage.setItem(QUERY_CACHE_STORAGE_KEY, main);
+      }
       knownRevision = storageRevision;
       if (!web && homeFile) {
         if (home) await replaceFile(homeFile, home);
@@ -85,6 +114,15 @@ export function createRouteQueryPersister(): Persister & {
     } catch (error) { report(error); }
   }
   return {
+    restoreCatalog() {
+      return serial(async () => {
+        if (!parts) return [];
+        if (parts.deferred && knownRevision !== storageRevision) await parts.restore(report, policy);
+        const rows = await parts.takeCatalog(report);
+        if (rows.length) onCatalog?.(rows);
+        return rows;
+      }).catch(error => { report(error); return []; });
+    },
     async restoreHome(buster, maxAge) {
       if (!homeFile || Platform.OS === 'web') return;
       try {
@@ -115,7 +153,7 @@ export function createRouteQueryPersister(): Persister & {
           // AsyncStorage's Android database or exceed its readable row limit.
           // Saved routes, drafts, offline packets, and account keys are kept.
           if (Platform.OS !== 'web') await AsyncStorage.removeItem(QUERY_CACHE_STORAGE_KEY);
-          const restored = parts ? await parts.restore(report) : undefined;
+          const restored = parts ? await parts.restore(report, policy) : undefined;
           knownRevision = storageRevision;
           return restored;
         } catch (error) { report(error); return undefined; }
@@ -129,6 +167,7 @@ export function createRouteQueryPersister(): Persister & {
         try {
           storageRevision++;
           knownRevision = -1;
+          if (parts) parts.reset();
           if (key) {
             const keys = [key, catalogCacheKey(key, 0), catalogCacheKey(key, 1)];
             if (web) await AsyncStorage.multiRemove(keys);

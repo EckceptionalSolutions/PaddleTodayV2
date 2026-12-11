@@ -107,7 +107,8 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
           ? [...(!hasWeekendPlan ? nearbyWatch : []), ...watchList]
           : allWeekendRoutes
   ), [weekendFilter, topPicks, lowerCommitment, expandedPicks, campingPicks, hasWeekendPlan, nearbyWatch, watchList, allWeekendRoutes]);
-  const weekendMapPoints = useMemo(() => weekendRouteMapPoints(weekendMapRoutes, isStale), [weekendMapRoutes, isStale]);
+  const showMap = mapReached || mapInteractive;
+  const weekendMapPoints = useMemo(() => showMap ? weekendRouteMapPoints(weekendMapRoutes, isStale) : [], [showMap, weekendMapRoutes, isStale]);
   const weekendMapSpans = useMemo(() => weekendMapPoints.flatMap((point) => point.spanSegments ?? []), [weekendMapPoints]);
   const locationLabel = location?.label ?? null;
 
@@ -282,20 +283,20 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
         />
       ) : null}
 
-      {weekendMapPoints.length > 0 ? (
+      {weekendMapRoutes.length > 0 ? (
         <View onLayout={mapReached ? undefined : event => {
           mapTop.current = event.nativeEvent.layout.y;
           checkMapVisibility();
         }}>
           <SectionCard
             title={isStale ? 'Saved forecast on the map' : 'Weekend routes on the map'}
-            subtitle={`${weekendMapPoints.length} shortlisted ${weekendFilter === 'all' ? 'weekend' : weekendFilterLabel(weekendFilter)} routes.${isStale ? ' Scores are from the previous forecast.' : ''}`}
+            subtitle={`${weekendMapRoutes.length} shortlisted ${weekendFilter === 'all' ? 'weekend' : weekendFilterLabel(weekendFilter)} routes.${isStale ? ' Scores are from the previous forecast.' : ''}`}
           >
             <AppButton label={mapInteractive ? 'Done with map' : 'Explore map'} variant="secondary" expanded={mapInteractive} style={{ minHeight: 48 }} onPress={() => setMapInteractive(current => !current)} />
             <Text style={styles.planLanesHint}>{mapInteractive ? 'Pan or zoom the map, or tap a score to open a route. Choose Done with map to resume page scrolling over the map.' : 'Scroll the page normally. Choose Explore map to pan, zoom, or select a route.'}</Text>
             <View style={styles.mapFrame} pointerEvents={mapInteractive ? 'auto' : 'none'}
               accessibilityElementsHidden={!mapInteractive} importantForAccessibility={mapInteractive ? 'auto' : 'no-hide-descendants'}>
-              {mapReached || mapInteractive ? <RoutePlotMap
+              {showMap ? <RoutePlotMap
                 points={weekendMapPoints}
                 interactive={mapInteractive}
                 showAllControl={mapInteractive && Platform.OS !== 'web'}

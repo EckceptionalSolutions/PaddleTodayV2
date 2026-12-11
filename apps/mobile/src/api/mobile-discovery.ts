@@ -1,3 +1,4 @@
+import { loadRouteCatalog } from '../lib/deferred-route-catalog';
 import {
   assembleMobileRoutes, assembleMobileWeekend,
   type MobileRouteCatalogResponse, type MobileRouteScope,
@@ -26,6 +27,7 @@ async function matchingCatalog(client: QueryClient, scope: MobileRouteScope, cat
 }
 
 export async function loadMobileSummary(client: QueryClient, scope: MobileRouteScope = {}, signal?: AbortSignal) {
+  await loadRouteCatalog(client);
   if (scope.slugs && scope.slugs.length > 100) {
     const slugs = [...new Set(scope.slugs)].sort();
     const scopes: MobileRouteScope[] = [];
@@ -75,12 +77,13 @@ async function loadMobileSummaryChunk(client: QueryClient, scope: MobileRouteSco
 
 export async function loadMobileExplore(client: QueryClient, scope: MobileRouteScope = {}, signal?: AbortSignal) {
   const [catalog, response] = await Promise.all([
-    client.fetchQuery(catalogOptions(scope)), apiClient.getMobileExplore(scope, { signal }),
+    Promise.resolve(loadRouteCatalog(client)).then(() => client.fetchQuery(catalogOptions(scope))), apiClient.getMobileExplore(scope, { signal }),
   ]);
   return assembleMobileRoutes(await matchingCatalog(client, scope, catalog, response.catalogRevision), response);
 }
 
 export async function loadMobileWeekend(client: QueryClient, scope: MobileRouteScope = {}, signal?: AbortSignal) {
+  await loadRouteCatalog(client);
   const nationwide = scope.latitude === undefined && !scope.state && scope.slugs === undefined;
   const inline = nationwide || scope.latitude !== undefined;
   const forecastKey = nationwide ? ['mobile-weekend-forecast-catalog'] : ['mobile-weekend-forecast-catalog', mobileScopeKey(scope)];

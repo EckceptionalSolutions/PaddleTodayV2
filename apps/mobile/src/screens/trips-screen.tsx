@@ -373,18 +373,18 @@ export default function TripsScreen() {
     onSearch={() => { setRouteQuery(''); setRouteSearchOpen(true); }}
   />;
   const overview = !editing && !log && !selected && !viewLogId && !params.view;
-  const trips = Object.values(state?.trips || {});
-  const upcomingTrips = trips
+  const trips = useMemo(() => Object.values(state?.trips ?? {}), [state?.trips]);
+  const upcomingTrips = useMemo(() => trips
     .filter(t => t.status === 'planned')
-    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-  const pastTrips = trips.filter(t => t.status !== 'planned' && !latestByTrip.has(t.id));
-  const recentRoutes = [...new Map([...trips, ...paddleLogs].filter(item => item.route.name.trim()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .map(item => [JSON.stringify(item.route), item.route] as const)).values()].slice(0, 3);
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')), [trips]);
+  const pastTrips = useMemo(() => trips.filter(t => t.status !== 'planned' && !latestByTrip.has(t.id)), [trips, latestByTrip]);
+  const recentRoutes = useMemo(() => [...new Map([...trips, ...paddleLogs].filter(item => item.route.name.trim()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map(item => [JSON.stringify(item.route), item.route] as const)).values()].slice(0, 3), [trips, paddleLogs]);
   const searchTerm = search.trim().toLocaleLowerCase();
   const featuredTrip = overview && tab === 'upcoming' && !searchTerm ? nextDatedTrip(upcomingTrips, new Date(calendarNow)) : undefined;
-  const filteredUpcoming = upcomingTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm));
-  const filteredPastTrips = pastTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm));
-  const filteredPaddleLogs = paddleLogs.filter(l => l.route.name.toLocaleLowerCase().includes(searchTerm));
+  const filteredUpcoming = useMemo(() => !searchTerm ? upcomingTrips : upcomingTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm)), [upcomingTrips, searchTerm]);
+  const filteredPastTrips = useMemo(() => !searchTerm ? pastTrips : pastTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm)), [pastTrips, searchTerm]);
+  const filteredPaddleLogs = useMemo(() => !searchTerm ? paddleLogs : paddleLogs.filter(l => l.route.name.toLocaleLowerCase().includes(searchTerm)), [paddleLogs, searchTerm]);
   const pastCount = pastTrips.length + paddleLogs.length;
   const visiblePastCount = filteredPastTrips.length + filteredPaddleLogs.length;
   const hasRecords = trips.length > 0 || paddleLogs.length > 0;
