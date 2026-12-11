@@ -51,7 +51,7 @@ test('Today can sort routes from a chosen city after GPS is denied', async ({ pa
 test('Today features a winter Watch before opt-in and keeps its warning after opt-in', async ({ page }) => {
   const board = desktopBoardFixture('cautious', new Date());
   const row = board.rivers[0];
-  row.winter = { code: 'water', reason: 'Cold-water exposure at 54Â°F. A capsize can cause cold shock.',
+  row.winter = { code: 'water', reason: 'Cold-water exposure at 54°F. A capsize can cause cold shock.',
     cap: 74, exclude: true, allowColdWaterTrip: true };
   const secondRiver = structuredClone(row);
   secondRiver.river = { ...row.river, name: 'Second river', riverId: 'second-river', slug: 'second-river' };
@@ -72,7 +72,7 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
   await expect(page.getByRole('button', { name: 'See all 2 Watch routes' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check Weekend', exact: true })).toBeVisible();
-  await expect(page.getByText('Sort todayâ€™s routes')).toHaveCount(0);
+  await expect(page.getByText('Sort today’s routes')).toHaveCount(0);
   await expect(page.getByText('Nothing here yet')).toHaveCount(0);
   await option.click();
   await expect(option).toBeChecked();

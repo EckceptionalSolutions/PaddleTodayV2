@@ -5,6 +5,7 @@ import fixture from './fixtures/route-detail.json' with { type: 'json' };
 test('multiple drafts expand, identify their access points and remove only the chosen draft', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:account-backup-invitation-dismissed:v1', '1');
     if (localStorage.getItem('qa:drafts-seeded')) return;
     localStorage.setItem('qa:drafts-seeded', '1');
     for (let index = 0; index < 5; index++) {
@@ -43,6 +44,6 @@ test('multiple drafts expand, identify their access points and remove only the c
   await expect(resumes).toHaveCount(4);
   await expect(page.getByRole('button', { name: 'Resume trip draft for Rice Creek: Launch 5 to Long Lake', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Resume trip draft for Rice Creek: Launch 4 to Long Lake', exact: true }).click();
-  await expect(page.getByText('This draftâ€™s access points are no longer available on the route. The draft is still saved. Review the access points before starting a new plan.', { exact: true })).toBeVisible();
+  await expect(page.getByText('This draft’s access points are no longer available on the route. The draft is still saved. Review the access points before starting a new plan.', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('paddletoday:trip-draft:')).length)).toBe(4);
 });
