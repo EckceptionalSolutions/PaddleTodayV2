@@ -59,6 +59,9 @@ test(`saved map keeps its viewport through ${action}`, async ({ page }) => {
   const popup = page.locator('.maplibregl-popup');
   await expect(popup).toBeVisible();
   const originalPopup = await popup.elementHandle();
+  const card = page.locator('[data-favorites-grid] [data-favorite-card]');
+  const originalCard = await card.elementHandle();
+  await card.locator('details').evaluate(details => { (details as HTMLDetailsElement).open = true; });
   const fits = await page.evaluate(() => (window as any).__paddleMapHarness.fitCalls.length);
   if (action === 'note save') {
     await page.locator('[data-favorite-notes]').click();
@@ -73,6 +76,8 @@ test(`saved map keeps its viewport through ${action}`, async ({ page }) => {
   }
   await expect(page.locator('[data-favorites-map-status]')).toHaveAttribute('data-map-state', 'ready');
   expect(await page.evaluate(() => (window as any).__paddleMapHarness.fitCalls.length)).toBe(fits);
+  expect(await originalCard!.evaluate(element => element.isConnected)).toBe(true);
+  await expect(card.locator('details')).toHaveJSProperty('open', true);
   expect(await originalMarker!.evaluate(element => element.isConnected)).toBe(true);
   expect(await originalPopup!.evaluate(element => element.isConnected)).toBe(true);
   await expect(popup).toBeVisible();

@@ -1,9 +1,10 @@
+import { orderRouteElements } from './route-list-dom.js';
 import { savedRouteSnapshot, savedRouteChanges, parseSavedRouteSnapshots, advanceSavedRouteSnapshot } from '@paddletoday/api-contract';
 import { bindFavoriteNotes } from './favorite-notes.js';
 import { createLoadingFeedback } from './loading-feedback.js';
 
 import { freshnessLabel, readCachedPayload, writeCachedPayload } from './client-cache.js';
-import { decorateFavoriteButton, bindFavoriteButtons, refreshFavoriteButtons } from './favorites-ui.js';
+import { decorateFavoriteButton, bindFavoriteButtons } from './favorites-ui.js';
 import { readFavorites, readFavoritesStatus, subscribeFavorites, savedRoutesScope } from './favorites-store.js';
 import {
   clearMapMarkers,
@@ -80,6 +81,7 @@ let favoritesMapRenderVersion = 0;
 let renderedMapResults = null;
 let renderedMapLocations = '';
 let selectedFavoriteSlug = '';
+let favoriteCards = new Map();
 
 function setText(scope, field, value) {
   const element = scope.querySelector(`[data-field="${field}"]`);
@@ -476,13 +478,12 @@ async function renderFavoritesMap(results = latestResults) {
   }
 }
 
-function renderFavoriteCard(favorite, current) {
+function renderFavoriteCard(favorite, current, existing) {
   if (!(template instanceof HTMLTemplateElement)) {
     return document.createElement('div');
   }
 
-  const fragment = template.content.cloneNode(true);
-  const card = fragment.querySelector('.favorites-card');
+  const card = existing ?? template.content.cloneNode(true).querySelector('.favorites-card');
   if (!(card instanceof HTMLElement)) {
     return document.createElement('div');
   }
@@ -541,6 +542,15 @@ function renderFavoriteCard(favorite, current) {
   }
 
   const orb = card.querySelector('.score-orb');
+  const lastTone = card.dataset.callTone;
+  if (lastTone) {
+    card.classList.remove(`river-card--${lastTone}`);
+    orb?.classList.remove(`score-orb--${lastTone}`);
+    delete card.dataset.callTone;
+  }
+  card.classList.toggle('favorites-card--missing', !current);
+  const details = card.querySelector('.river-card__details');
+  if (details instanceof HTMLElement) details.hidden = !current;
   if (current) {
     const previous = previousVisit[favorite.slug];
     const changes = hasFreshSummary && previous?.savedAt === String(favorite.savedAt)
@@ -550,6 +560,7 @@ function renderFavoriteCard(favorite, current) {
     const callUnavailable = isCurrentCallUnavailable(current);
     const tone = ratingToneKey(current.rating);
     if (!callUnavailable) {
+      card.dataset.callTone = tone;
       card.classList.add(`river-card--${tone}`);
       if (orb instanceof HTMLElement) orb.classList.add(`score-orb--${tone}`);
     }
@@ -582,9 +593,8 @@ function renderFavoriteCard(favorite, current) {
     return card;
   }
 
-  card.classList.add('favorites-card--missing');
-  const details = card.querySelector('.river-card__details');
-  if (details instanceof HTMLElement) details.hidden = true;
+  const changeField = setText(card, 'favorite-changes', '');
+  if (changeField) changeField.hidden = true;
   setText(card, 'favorite-score', '--');
   setText(card, 'favorite-rating', 'Saved');
   setText(card, 'favorite-verdict', 'Current board unavailable');
@@ -654,6 +664,7 @@ function renderFavorites(results = latestResults) {
   const stored = readFavoritesStatus();
   storageLoadFailed = stored.hasError;
   if (stored.loading || (stored.accountError && !stored.favorites.length)) {
+    favoriteCards.clear();
     grid.replaceChildren(); grid.hidden = true; empty.hidden = true;
     favoritesMapRenderVersion += 1; favoritesMapMarkers = clearMapMarkers(favoritesMapMarkers); favoritesMapRuntime = destroyMapRuntime(favoritesMapRuntime); favoritesMapShell.hidden = true;
     summary.textContent = stored.loading ? 'Loading your saved routes…' : 'Account routes could not be loaded. Retry below; your saves have not been removed.';
@@ -675,7 +686,8 @@ function renderFavorites(results = latestResults) {
   if (favorites.length === 0) {
     empty.hidden = false;
     grid.hidden = true;
-    grid.innerHTML = '';
+    favoriteCards.clear();
+    grid.replaceChildren();
     setFavoriteCardSelection('');
     renderFavoritesMap(results);
     return;
@@ -686,15 +698,24 @@ function renderFavorites(results = latestResults) {
 
   try {
     const bySlug = favoriteLookup(results);
-    const fragment = document.createDocumentFragment();
+    const nextCards = new Map();
     for (const favorite of favorites) {
-      fragment.appendChild(renderFavoriteCard(favorite, bySlug.get(favorite.slug) ?? null));
+      const current = bySlug.get(favorite.slug) ?? null;
+      // The store normalizes favorites into new objects on every read.
+      const saved = JSON.stringify(favorite);
+      const unavailable = isCurrentCallUnavailable(current);
+      const baseline = hasFreshSummary ? previousVisit[favorite.slug] : undefined;
+      let entry = favoriteCards.get(favorite.slug);
+      if (!entry || entry.saved !== saved || entry.current !== current
+        || entry.unavailable !== unavailable || entry.baseline !== baseline) {
+        const card = renderFavoriteCard(favorite, current, entry?.card);
+        entry = { card, current, saved, unavailable, baseline };
+      }
+      nextCards.set(favorite.slug, entry);
     }
-
-    grid.innerHTML = '';
-    grid.appendChild(fragment);
+    orderRouteElements(grid, Array.from(nextCards.values(), entry => entry.card));
+    favoriteCards = nextCards;
     setFavoriteCardSelection(selectedFavoriteSlug);
-    refreshFavoriteButtons(grid);
   } catch (error) {
     console.error('Failed to render favorites.', error);
     summary.textContent = `${favorites.length === 1 ? '1 saved route' : `${favorites.length} saved routes`} • Current calls did not refresh.`;
