@@ -556,7 +556,8 @@ function FullScreenExploreMap({
     () => viewMode === 'map' ? buildExploreMapPoints(results, routeCounts, results, true) : [],
     [routeCounts, results, viewMode]
   );
-  const matchingRiverCount = useMemo(() => dedupeExploreRoutes(results).length, [results]);
+  const groupedResults = useMemo(() => dedupeExploreRoutes(results), [results]);
+  const matchingRiverCount = groupedResults.length;
   const selectedMapPointId = useMemo(
     () => points.find((point) => point.routeSlugs.includes(selectedSlug ?? ''))?.id ?? null,
     [points, selectedSlug]
@@ -612,7 +613,7 @@ function FullScreenExploreMap({
         isRefetchError={isRefetchError}
         isStale={isStale}
         retrying={retrying}
-        results={results}
+        groupedResults={groupedResults}
         routeCounts={routeCounts}
         topInset={topInset}
         onFilterPress={onFilterPress}
@@ -823,7 +824,7 @@ function ExploreListView({
   isRefetchError,
   isStale,
   retrying,
-  results,
+  groupedResults,
   routeCounts,
   topInset,
   onFilterPress,
@@ -847,7 +848,7 @@ function ExploreListView({
   isRefetchError: boolean;
   isStale: boolean;
   retrying: boolean;
-  results: ExploreRiver[];
+  groupedResults: ExploreRiver[];
   routeCounts: ReadonlyMap<string, number>;
   topInset: number;
   onFilterPress: () => void;
@@ -862,7 +863,6 @@ function ExploreListView({
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const groupedResults = useMemo(() => dedupeExploreRoutes(results), [results]);
 
   function openRoute(route: ExploreRiver) {
     if (route.selectedSegment) {

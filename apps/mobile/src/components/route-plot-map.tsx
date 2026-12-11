@@ -3,10 +3,10 @@ import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.typ
 import { darkMapStyle } from '../theme/native-map-style';
 import type { default as NativeMapView } from 'react-native-maps';
 import { useIsFocused } from '@react-navigation/native';
-import { distanceMiles } from '@paddletoday/api-contract';
+import { nearestMapPoints } from '../lib/nearest-map-points';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { clusterFocusRegion, isMapCluster, mapViewportPoints, mapScoreLayout, type MapViewport } from '../lib/map-viewport';
+import { createViewportLookup, clusterFocusRegion, isMapCluster, mapViewportPoints, mapScoreLayout, type MapViewport } from '../lib/map-viewport';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { androidMarkerImage, androidUserMarkerImage } from '../lib/android-map-marker-images';
@@ -114,9 +114,12 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   // Explore keeps individual score markers at local zoom. At wider zoom levels
   // the grid replaces overlapping routes before the native map attaches its markers.
   const clustering = clusterMarkers && (!declutterScores || regionDelta.longitudeDelta >= 12);
+  const lookup = useMemo(() => createViewportLookup(nativeMarkerPoints), [nativeMarkerPoints]);
+  const candidates = useMemo(() => clustering || declutterScores ? lookup(regionDelta) : nativeMarkerPoints,
+    [clustering, declutterScores, lookup, nativeMarkerPoints, regionDelta]);
   const markerPoints = useMemo(
-    () => clustering ? mapViewportPoints(nativeMarkerPoints, regionDelta, mapWidth, height) : nativeMarkerPoints,
-    [clustering, nativeMarkerPoints, regionDelta, mapWidth, height]
+    () => clustering ? mapViewportPoints(candidates, regionDelta, mapWidth, height) : candidates,
+    [clustering, candidates, regionDelta, mapWidth, height]
   );
   const scoreLayout = useMemo(
     () => declutterScores ? mapScoreLayout(markerPoints, regionDelta, mapWidth, height, selectedId) : null,
@@ -225,14 +228,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
       return;
     }
 
-    const nearbyPoints = visiblePoints
-      .map((point) => ({
-        point,
-        miles: distanceMiles(userLocation.latitude, userLocation.longitude, point.latitude, point.longitude),
-      }))
-      .sort((left, right) => left.miles - right.miles)
-      .slice(0, 12)
-      .map(({ point }) => point);
+    const nearbyPoints = nearestMapPoints(visiblePoints, userLocation);
 
     const coordinates = [
       { latitude: userLocation.latitude, longitude: userLocation.longitude },
