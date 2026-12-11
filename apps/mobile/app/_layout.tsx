@@ -92,7 +92,6 @@ function ThemedRootLayout() {
   }, []);
 
   useEffect(() => {
-    if (!authSessionReady) return;
     let active = true;
     void AsyncStorage.getItem(WELCOME_COMPLETED_STORAGE_KEY).then(async (completed) => {
       if (!active) return;
@@ -100,6 +99,7 @@ function ThemedRootLayout() {
         setOnboardingChecked(true);
         return;
       }
+      if (!authSessionReady) return;
       if (hasSignedInUser && !entryRoute) {
         await completeWelcome({ choice: 'account' }).catch(() => {});
         if (active) setOnboardingChecked(true);
@@ -118,7 +118,7 @@ function ThemedRootLayout() {
         });
       }
     }).catch(() => {
-      if (active) {
+      if (active && authSessionReady) {
         setOnboardingChecked(true);
       }
     });

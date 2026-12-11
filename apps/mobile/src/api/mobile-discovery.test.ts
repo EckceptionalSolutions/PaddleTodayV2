@@ -40,6 +40,18 @@ describe('mobile metadata reuse', () => {
     expect(apiClient.getMobileSummary).toHaveBeenCalledTimes(2);
     expect(apiClient.getMobileExplore).toHaveBeenCalledTimes(1);
   });
+  it('reuses nearby summary metadata and replaces it when snapshot membership changes', async () => {
+    const queryClient = client();
+    vi.mocked(apiClient.getMobileSummary)
+      .mockResolvedValueOnce({ ...conditions(), summaryCatalog: catalog(), summaryCatalogKey: 'one' })
+      .mockResolvedValueOnce({ ...conditions(), summaryCatalogKey: 'one' })
+      .mockResolvedValueOnce({ ...conditions('current', ['b']), summaryCatalog: catalog('current', ['b']), summaryCatalogKey: 'two' });
+    expect((await loadMobileSummary(queryClient, scope)).rivers[0].river.slug).toBe('a');
+    expect((await loadMobileSummary(queryClient, scope)).rivers[0].river.slug).toBe('a');
+    expect(apiClient.getMobileSummary).toHaveBeenLastCalledWith(scope, expect.objectContaining({ summaryCatalog: 'one' }));
+    expect((await loadMobileSummary(queryClient, scope)).rivers[0].river.slug).toBe('b');
+    expect(apiClient.getMobileCatalog).not.toHaveBeenCalled();
+  });
   it('retrieves corrected metadata when the conditions report a new catalog revision', async () => {
     vi.mocked(apiClient.getMobileCatalog).mockResolvedValueOnce(catalog('old')).mockResolvedValueOnce(catalog('new'));
     vi.mocked(apiClient.getMobileSummary).mockResolvedValue(conditions('new'));

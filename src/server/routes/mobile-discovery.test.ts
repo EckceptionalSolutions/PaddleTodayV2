@@ -27,6 +27,22 @@ describe('mobile discovery endpoints', () => {
     expect(weekend.payload.rivers).toEqual([]);
     expect(weekend.payload.withheldCount).toBe(1);
   });
+  it('negotiates nearby summary metadata and refreshes it for an empty board', async () => {
+    vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
+    const river = rivers.listRivers().find(route => route.scoreEligibility !== 'planning')!;
+    const scores = vi.spyOn(rivers, 'getAllRiverScores').mockResolvedValue([scoreRiverCondition({ river, gauge: null, weather: null })]);
+    const path = `/api/mobile/summary.json?latitude=${river.latitude}&longitude=${river.longitude}&radiusMiles=100`;
+    const { payload: cold } = await request(path + '&summaryCatalog=include');
+    expect(cold.summaryCatalog.rivers.map((row: { slug: string }) => row.slug)).toEqual([river.slug]);
+    expect(cold.summaryCatalog.states).toContain('Minnesota');
+    expect((await request(path + '&summaryCatalog=' + cold.summaryCatalogKey)).payload.summaryCatalog).toBeUndefined();
+    expect((await request(path + '&summaryCatalog=full-' + cold.catalogRevision)).payload.summaryCatalog).toBeUndefined();
+    expect((await request(path)).payload.summaryCatalog).toBeUndefined();
+    scores.mockResolvedValue([]);
+    const { payload: empty } = await request(path + '&summaryCatalog=' + cold.summaryCatalogKey);
+    expect(empty.summaryCatalogKey).not.toBe(cold.summaryCatalogKey);
+    expect(empty.summaryCatalog.rivers).toEqual([]);
+  });
   it('returns only forecast metadata and changes the cache key when the forecast gains a route', async () => {
     const routes = rivers.listRivers().filter(route => route.scoreEligibility !== 'planning').slice(0, 2);
     const snapshot = { generatedAt: '2026-10-06T12:00:00Z', snapshotStatus: 'stale',
