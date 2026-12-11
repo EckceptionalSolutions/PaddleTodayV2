@@ -14,8 +14,8 @@ import type {
   WeekendSummaryResponse,
   MobileRouteScope,
 } from '@paddletoday/api-contract';
-import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { queryOptions, useIsRestoring, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useFreshnessClock } from '../hooks/use-freshness-clock';
 import { useOnlineStatus } from '../hooks/use-online-status';
 import { currentDetailSnapshot, currentExploreSnapshot, currentGroupSnapshot, currentSummarySnapshot, currentWeekendSnapshot } from '../lib/cached-snapshot';
@@ -52,13 +52,22 @@ export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRout
   enabled = enabled && status !== 'loading';
   const now = useFreshnessClock(enabled);
   const online = useOnlineStatus(enabled);
+  // TanStack suspends observer subscriptions during disk restore. Let Home
+  // render its matching cached board while the larger file is still loading.
+  const watchPreview = useIsRestoring() && enabled && !requestedScope;
+  const queryKey = [...riverQueryKeys.summary, mobileScopeKey(scope)];
+  useSyncExternalStore(
+    useCallback(listener => watchPreview ? client.getQueryCache().subscribe(listener) : () => {}, [client, watchPreview]),
+    () => watchPreview && client.getQueryData(queryKey),
+    () => false,
+  );
   // Reuse a persisted pre-upgrade Today board, including on the first
   // offline launch. Retain its original age so refresh timing stays accurate.
   const previousKey = !requestedScope && location
     ? [...riverQueryKeys.summary, { latitude: location.latitude, longitude: location.longitude, radiusMiles: 300 }]
     : undefined;
   return useQuery({
-    queryKey: [...riverQueryKeys.summary, mobileScopeKey(scope)],
+    queryKey,
     enabled,
     subscribed: enabled,
     initialData: () => {

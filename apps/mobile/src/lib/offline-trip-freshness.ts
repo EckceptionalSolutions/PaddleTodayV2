@@ -16,13 +16,13 @@ export function sameTripTarget(a: OfflineTrip['target'], b: TripDraftRecord['tar
   return a.routeSlug === b.routeSlug && a.putInId === b.putInId && a.takeOutId === b.takeOutId;
 }
 
-export function compareOfflineTripDraft(packet: OfflineTrip, draft: TripDraftRecord | undefined, draftsReadable = true): OfflineTripDraftFreshness {
+export function compareOfflineTripDraft(packet: Pick<OfflineTrip, 'target' | 'draft'>, draft: TripDraftRecord | undefined, draftsReadable = true): OfflineTripDraftFreshness {
   if (!draftsReadable) return { state: 'unavailable', changedFields: [] };
   if (!draft || !sameTripTarget(packet.target, draft.target)) return { state: 'no-saved-draft', changedFields: [] };
   return compareOfflineTripDraftValues(packet, draft.draft);
 }
 
-export function compareOfflineTripDraftValues(packet: OfflineTrip, draft: TripDraft): OfflineTripDraftFreshness {
+export function compareOfflineTripDraftValues(packet: Pick<OfflineTrip, 'draft'>, draft: TripDraft): OfflineTripDraftFreshness {
   const changedFields = fields.filter(field => packet.draft[field] !== draft[field]);
   return changedFields.length ? { state: 'differs', changedFields } : { state: 'matches', changedFields: [] };
 }

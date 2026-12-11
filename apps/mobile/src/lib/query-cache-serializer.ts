@@ -1,5 +1,6 @@
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
 
+export const MAX_HOME_CACHE_BYTES = 768 * 1024;
 export const MAX_CACHE_BYTES = 8 * 1024 * 1024;
 const MAX_CACHED_QUERIES = 20;
 const publicQueryKeys = new Set([
@@ -7,6 +8,11 @@ const publicQueryKeys = new Set([
   'river-summary', 'weekend-summary', 'river-detail', 'river-group',
   'river-geometry', 'river-history', 'river-community',
 ]);
+
+export function isHomeBoard(query: { queryKey: readonly unknown[] }) {
+  const scope = query.queryKey[1];
+  return query.queryKey[0] === 'river-summary' && !(scope && typeof scope === 'object' && 'slugs' in scope);
+}
 
 export function shouldPersistRouteQuery(query: { queryKey: readonly unknown[]; state: { status: string } }) {
   return query.state.status === 'success' && publicQueryKeys.has(String(query.queryKey[0]));
@@ -37,16 +43,16 @@ export function createRouteCacheSerializer() {
   const cached = new Map<string, { data: unknown; json: string; bytes: number }>();
   const skipped = new Map<string, { data: unknown; bytes: number }>();
   let cachedBytes = 0;
-  return (client: PersistedClient) => {
+  return (client: PersistedClient, onHome?: (value: string) => void) => {
     const empty = { ...client, clientState: { mutations: [], queries: [] } };
     const envelope = JSON.stringify(empty);
     let remaining = MAX_CACHE_BYTES - utf8Bytes(envelope);
     const queries = [...client.clientState.queries]
       .filter(shouldPersistRouteQuery)
       .sort((left, right) => right.state.dataUpdatedAt - left.state.dataUpdatedAt);
-    const latestBoards = new Set(['river-summary', 'weekend-summary'].map(key =>
-      queries.find(query => query.queryKey[0] === key)).filter(Boolean));
+    const latestBoards = new Set([queries.find(isHomeBoard), queries.find(query => query.queryKey[0] === 'weekend-summary')]);
     queries.sort((left, right) => Number(latestBoards.has(right)) - Number(latestBoards.has(left)));
+    let homeSelected = false;
     const selected: string[] = [];
     const retained = new Set<string>();
     const skippedThisWrite = new Set<string>();
@@ -81,6 +87,12 @@ export function createRouteCacheSerializer() {
       skipped.delete(query.queryHash);
       remaining -= bytes;
       selected.push(value);
+      if (onHome && !homeSelected && isHomeBoard(query)) {
+        homeSelected = true;
+        if (bytes + utf8Bytes(envelope) <= MAX_HOME_CACHE_BYTES) {
+          onHome(envelope.replace('"queries":[]', () => `"queries":[${value}]`));
+        }
+      }
       retained.add(query.queryHash);
       if (serialized && previous !== serialized) {
         if (previous) cachedBytes -= previous.bytes;
@@ -97,6 +109,6 @@ export function createRouteCacheSerializer() {
     for (const key of skipped.keys()) {
       if (!skippedThisWrite.has(key) || skipped.size > MAX_CACHED_QUERIES) skipped.delete(key);
     }
-    return envelope.replace('"queries":[]', `"queries":[${selected.join(',')}]`);
+    return envelope.replace('"queries":[]', () => `"queries":[${selected.join(',')}]`);
   };
 }

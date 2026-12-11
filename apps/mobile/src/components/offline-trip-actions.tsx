@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RiverAccessPoint, RiverDetailApiResult } from '@paddletoday/api-contract';
 import { apiClient } from '../api/client';
-import { downloadOfflineTrip, listOfflineTrips, loadOfflineTrip, mappedAccess, offlineTripBytes, offlineTripId, removeOfflineTrip, retryOfflineGeometry, updateOfflineTripDraft, type OfflineTrip } from '../lib/offline-trips';
+import { downloadOfflineTrip, listOfflineTrips, loadOfflineTrip, mappedAccess, offlineTripBytes, offlineTripSummary, type OfflineTripSummary, offlineTripId, removeOfflineTrip, retryOfflineGeometry, updateOfflineTripDraft, type OfflineTrip } from '../lib/offline-trips';
 import { listTripDrafts, type TripDraft, type TripDraftRecord, type TripDraftTarget } from '../lib/trip-drafts';
 import { compareOfflineTripDraft, compareOfflineTripDraftValues, offlineTripDraftFreshnessLabel, type OfflineTripDraftFreshness } from '../lib/offline-trip-freshness';
 import { spacing, typography, type AppColors } from '../theme/tokens';
@@ -79,10 +79,10 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
 }
 
 function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemoved, onUpdated }: {
-  packet: OfflineTrip; freshness?: OfflineTripDraftFreshness; draft?: TripDraft; disabled?: boolean; onRemoved: () => void; onUpdated: (packet: OfflineTrip) => void;
+  packet: OfflineTrip | OfflineTripSummary; freshness?: OfflineTripDraftFreshness; draft?: TripDraft; disabled?: boolean; onRemoved: () => void; onUpdated: (packet: OfflineTrip) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const [open, setOpen] = useState(false), [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [openedPacket, setOpenedPacket] = useState<OfflineTrip | null>(null), [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const request = useRef<AbortController | null>(null), mounted = useRef(true), removing = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); }; }, []);
   async function remove() {
@@ -109,15 +109,27 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
     } catch (error) { if (mounted.current) setMessage(controller.signal.aborted ? 'Offline copy update stopped. Your previous copy is unchanged.' : errorMessage(error)); }
     finally { request.current = null; if (mounted.current) setBusy(false); }
   }
+  const bytes = useMemo(() => 'bytes' in packet ? packet.bytes : offlineTripBytes(packet), [packet]);
+  async function openTrip() {
+    if ('geometry' in packet) { setOpenedPacket(packet); return; }
+    setBusy(true);
+    setMessage('');
+    try {
+      const loaded = await loadOfflineTrip(AsyncStorage, packet.target);
+      if (!loaded) throw new Error('Offline trip is no longer saved.');
+      if (mounted.current) setOpenedPacket(loaded);
+    } catch (error) { if (mounted.current) setMessage(errorMessage(error)); }
+    finally { if (mounted.current) setBusy(false); }
+  }
   const label = `${packet.name}: ${packet.putIn.name} to ${packet.takeOut.name}`;
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.label}>{packet.name}</Text>
     <Text style={styles.body}>{packet.putIn.name} to {packet.takeOut.name}</Text>
-    <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(offlineTripBytes(packet) / 1024)} KB</Text>
+    <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(bytes / 1024)} KB</Text>
     <Text style={styles.body}>Saved {new Date(packet.savedAt).toLocaleString()}</Text>
     {freshness ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
     {packet.missing.length ? <Text style={styles.body}>Missing: {packet.missing.join(', ')}. Update from Prepare trip for missing logistics.</Text> : null}
-    <AppButton label="Open offline trip" accessibilityLabel={`Open offline trip for ${label}`} disabled={disabled || busy} onPress={() => setOpen(true)} />
+    <AppButton label="Open offline trip" accessibilityLabel={`Open offline trip for ${label}`} disabled={disabled || busy} onPress={() => void openTrip()} />
     {freshness?.state === 'differs' && draft ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…" disabled={disabled || busy} onPress={() => void updateDraftCopy()} /> : null}
     {packet.missing.includes('Route geometry') ? <AppButton label="Retry geometry download" variant="secondary" disabled={disabled} busy={busy} onPress={() => void retry()} /> : null}
     {confirm ? <View style={styles.card}>
@@ -126,13 +138,13 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
       <AppButton label="Keep offline copy" variant="secondary" disabled={disabled || busy} onPress={() => setConfirm(false)} />
     </View> : <AppButton label="Remove offline trip" accessibilityLabel={`Remove offline trip for ${label}`} variant="secondary" disabled={disabled || busy} onPress={() => setConfirm(true)} />}
     {message ? <Text accessibilityLiveRegion="polite" style={styles.body}>{message}</Text> : null}
-    {open ? <OfflineTripView packet={packet} freshness={freshness} onClose={() => setOpen(false)} /> : null}
+    {openedPacket ? <OfflineTripView packet={openedPacket} freshness={freshness} onClose={() => setOpenedPacket(null)} /> : null}
   </View>;
 }
 
 export function SavedOfflineTrips() {
   const styles = useThemedStyles(createStyles);
-  const [records, setRecords] = useState<OfflineTrip[]>([]), [drafts, setDrafts] = useState<TripDraftRecord[]>([]), [error, setError] = useState(''), [draftsReadable, setDraftsReadable] = useState(true), [loading, setLoading] = useState(true);
+  const [records, setRecords] = useState<OfflineTripSummary[]>([]), [drafts, setDrafts] = useState<TripDraftRecord[]>([]), [error, setError] = useState(''), [draftsReadable, setDraftsReadable] = useState(true), [loading, setLoading] = useState(true);
   const epoch = useRef(0);
   const draftsByTarget = useMemo(() => new Map(drafts.map(record => [offlineTripId(record.target), record])), [drafts]);
   const refresh = useCallback(async () => {
@@ -154,7 +166,7 @@ export function SavedOfflineTrips() {
       const draft = draftsByTarget.get(offlineTripId(packet.target));
       return <OfflinePacketCard key={offlineTripId(packet.target)} packet={packet} draft={draft?.draft} freshness={compareOfflineTripDraft(packet, draft, draftsReadable)} disabled={loading}
       onRemoved={() => { epoch.current++; setRecords(current => current.filter(p => offlineTripId(p.target) !== offlineTripId(packet.target))); }}
-      onUpdated={updated => { epoch.current++; setRecords(current => current.map(p => offlineTripId(p.target) === offlineTripId(updated.target) ? updated : p)); }} />;
+      onUpdated={updated => { epoch.current++; setRecords(current => current.map(p => offlineTripId(p.target) === offlineTripId(updated.target) ? offlineTripSummary(updated) : p)); }} />;
     })}
   </SectionCard>;
 }

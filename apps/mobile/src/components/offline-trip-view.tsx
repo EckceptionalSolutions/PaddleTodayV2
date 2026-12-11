@@ -90,7 +90,7 @@ export function OfflineTripView({ packet, freshness, onClose }: { packet: Offlin
     </ScrollView>
   </Modal>;
 }
-export function offlineStatus(packet: OfflineTrip) { return packet.missing.length ? 'Incomplete offline trip' : 'Ready for offline reference'; }
+export function offlineStatus(packet: Pick<OfflineTrip, 'missing'>) { return packet.missing.length ? 'Incomplete offline trip' : 'Ready for offline reference'; }
 function formatMinutes(minutes: number) { return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60 ? `${minutes % 60}m` : ''}`.trim() : `${minutes} min`; }
 
 // Platform-independent coordinate drawing: no map SDK, tiles, fonts or network

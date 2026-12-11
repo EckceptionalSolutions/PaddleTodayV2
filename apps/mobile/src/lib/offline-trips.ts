@@ -28,6 +28,26 @@ export interface OfflineTrip {
   segment?: OfflineTripSegment;
   missing: string[];
 }
+export type OfflineTripSummary = Pick<OfflineTrip, 'target' | 'savedAt' | 'name' | 'draft' | 'missing'> & {
+  putIn: { name: string };
+  takeOut: { name: string };
+  bytes: number;
+};
+
+export function offlineTripSummary(packet: OfflineTrip, bytes = offlineTripBytes(packet)): OfflineTripSummary {
+  const { target, savedAt, name, draft, missing } = packet;
+  return { target, savedAt, name, draft, missing, putIn: { name: packet.putIn.name }, takeOut: { name: packet.takeOut.name }, bytes };
+}
+
+function validSummary(value: unknown, target: TripDraftTarget): value is OfflineTripSummary {
+  if (!isRecord(value) || typeof value.name !== 'string' || !isRecord(value.putIn) || typeof value.putIn.name !== 'string'
+    || !isRecord(value.takeOut) || typeof value.takeOut.name !== 'string' || typeof value.bytes !== 'number'
+    || !Number.isSafeInteger(value.bytes) || value.bytes <= 0 || value.bytes > 750_000
+    || !Array.isArray(value.missing) || !value.missing.every(item => typeof item === 'string')) return false;
+  const record = parseTripDraftRecord(JSON.stringify({ ...value, version: 1 }));
+  return !!record && offlineTripId(target) === offlineTripId(record.target);
+}
+
 const headPrefix = 'paddletoday:offline-trip:v1:';
 const dataPrefix = 'paddletoday:offline-trip-data:v1:';
 const queues = new WeakMap<OfflineStorage, Map<string, Promise<unknown>>>();
@@ -74,7 +94,7 @@ function parsePacket(raw: string | null): OfflineTrip | null {
     const validGeometry = segmentGeometry === null || isRecord(segmentGeometry) && validLines(segmentGeometry.lines);
     return validDistance && validDuration && validGeometry;
   };
-  const draftCompatible = isRecord(p) ? parseTripDraftRecord(JSON.stringify({ ...p, version: 1 })) : null;
+  const draftCompatible = isRecord(p) ? parseTripDraftRecord(JSON.stringify({ version: 1, target: p.target, savedAt: p.savedAt, draft: p.draft })) : null;
   if (!isRecord(p) || (p.version !== 1 && p.version !== 2) || !draftCompatible
     || typeof p.name !== 'string' || typeof p.reach !== 'string'
     || !(p.referenceGeneratedAt === null || typeof p.referenceGeneratedAt === 'string' && Number.isFinite(Date.parse(p.referenceGeneratedAt)))
@@ -90,34 +110,55 @@ function parsePacket(raw: string | null): OfflineTrip | null {
     || packet.putIn.id === packet.takeOut.id || (!packet.geometry && !packet.missing.includes('Route geometry'))) return null;
   return packet;
 }
-async function read(storage: OfflineStorage, target: TripDraftTarget) {
+async function readHead(storage: OfflineStorage, target: TripDraftTarget) {
   const raw = await storage.getItem(headKey(target));
   if (raw === null) return null;
   const head = parseJson(raw);
   if (!isRecord(head) || typeof head.revision !== 'string' || !head.revision.startsWith(revisionPrefix(target))) throw new Error('Offline trip could not be read. Nothing was removed.');
-  const packet = parsePacket(await storage.getItem(head.revision));
+  return { revision: head.revision, summary: head.summary };
+}
+async function readRevision(storage: OfflineStorage, target: TripDraftTarget, revision: string) {
+  const packet = parsePacket(await storage.getItem(revision));
   if (!packet || offlineTripId(packet.target) !== offlineTripId(target)) throw new Error('Offline trip could not be read. Nothing was removed.');
   return packet;
+}
+async function read(storage: OfflineStorage, target: TripDraftTarget) {
+  const head = await readHead(storage, target);
+  return head && readRevision(storage, target, head.revision);
 }
 export function loadOfflineTrip(storage: OfflineStorage, target: TripDraftTarget) {
   return queued(storage, target, () => read(storage, target));
 }
 export async function listOfflineTrips(storage: OfflineStorage) {
-  const keys = (await storage.getAllKeys()).filter(key => key.startsWith(headPrefix));
-  const records: OfflineTrip[] = [];
+  const allKeys = new Set(await storage.getAllKeys());
+  const keys = [...allKeys].filter(key => key.startsWith(headPrefix));
+  const records: OfflineTripSummary[] = [];
   let unreadable = 0;
   await Promise.all(keys.map(async key => {
     try {
       const parts = JSON.parse(key.slice(headPrefix.length));
       if (!Array.isArray(parts) || parts.length !== 3) throw new Error('Invalid target');
-      const packet = await loadOfflineTrip(storage, { routeSlug: parts[0], putInId: parts[1], takeOutId: parts[2] });
-      if (packet) records.push(packet);
+      const target = { routeSlug: parts[0], putInId: parts[1], takeOutId: parts[2] };
+      const summary = await queued(storage, target, async () => {
+        const head = await readHead(storage, target);
+        if (!head) return null;
+        if (allKeys.has(head.revision) && validSummary(head.summary, target)) return head.summary;
+        const packet = await readRevision(storage, target, head.revision);
+        const summary = offlineTripSummary(packet);
+        // Older installs have revision-only pointers. Upgrade them under the same per-trip write lock.
+        try { await storage.setItem(key, JSON.stringify({ revision: head.revision, summary })); } catch { /* Retry next time. */ }
+        return summary;
+      });
+      if (summary) records.push(summary);
     } catch { unreadable++; }
   }));
   return { records: records.sort((a, b) => b.savedAt.localeCompare(a.savedAt)), unreadable };
 }
 export function offlineTripBytes(packet: OfflineTrip) {
-  return encodeURIComponent(JSON.stringify(packet)).replace(/%[A-F\d]{2}/g, 'x').length;
+  return serializedBytes(JSON.stringify(packet));
+}
+function serializedBytes(value: string) {
+  return encodeURIComponent(value).replace(/%[A-F\d]{2}/g, 'x').length;
 }
 export function removeOfflineTrip(storage: OfflineStorage, target: TripDraftTarget) {
   return queued(storage, target, async () => {
@@ -129,14 +170,15 @@ export function removeOfflineTrip(storage: OfflineStorage, target: TripDraftTarg
 }
 async function commit(storage: OfflineStorage, packet: OfflineTrip, signal: AbortSignal) {
   const target = packet.target;
-  if (!parsePacket(JSON.stringify(packet)) || offlineTripBytes(packet) > 750_000) throw new Error('Offline trip could not be saved. Previous trip is unchanged.');
+  const serialized = JSON.stringify(packet);
+  const bytes = serializedBytes(serialized);
+  if (bytes > 750_000 || !parsePacket(serialized)) throw new Error('Offline trip could not be saved. Previous trip is unchanged.');
   const revision = revisionPrefix(target) + Date.now() + '-' + Math.random().toString(36).slice(2);
   // A crash before the pointer switch leaves the previous trip visible.
-  const serialized = JSON.stringify(packet);
   await storage.setItem(revision, serialized);
   if (await storage.getItem(revision) !== serialized) throw new Error('Offline trip could not be verified. Previous trip is unchanged.');
   if (signal.aborted) throw new Error('Download cancelled. Previous offline trip is unchanged.');
-  await storage.setItem(headKey(target), JSON.stringify({ revision }));
+  await storage.setItem(headKey(target), JSON.stringify({ revision, summary: offlineTripSummary(packet, bytes) }));
   try {
     const obsolete = (await storage.getAllKeys()).filter(key => key.startsWith(revisionPrefix(target)) && key !== revision);
     await Promise.all(obsolete.map(key => storage.removeItem(key)));

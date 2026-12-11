@@ -11,7 +11,7 @@ vi.mock('expo-file-system/legacy', () => files);
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('./observability', () => ({ captureAppException: vi.fn() }));
 import { createRouteCacheSerializer, createRouteQueryPersister, serializeRouteCache } from './query-persister';
-import { QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
+import { HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
 
 function client(queries: { key: string; timestamp: number; data?: unknown }[]): PersistedClient {
   return { timestamp: 1, buster: 'test', clientState: { mutations: [], queries: queries.map((query, index) => ({
@@ -104,6 +104,32 @@ describe('bounded file query persistence', () => {
     expect(files.moveAsync).toHaveBeenCalledWith({ from: `cache/${QUERY_CACHE_FILE_NAME}.tmp`, to: `cache/${QUERY_CACHE_FILE_NAME}` });
     expect(storage.setItem).not.toHaveBeenCalled();
   });
+  it('restores only a Home board before reading the full cache', async () => {
+    const source = client([
+      { key: 'river-summary', timestamp: 1, data: 'River $&' },
+      { key: 'river-summary', timestamp: 2, data: 'Saved route' },
+      { key: 'mobile-route-catalog', timestamp: 3 },
+    ]);
+    source.timestamp = Date.now();
+    source.clientState.queries[1].queryKey = ['river-summary', { slugs: ['saved'] }];
+    const persister = createRouteQueryPersister();
+    await persister.persistClient(source);
+    await vi.advanceTimersByTimeAsync(1000);
+    const home = files.writeAsStringAsync.mock.calls.find(([path]) => path === 'cache/' + HOME_CACHE_FILE_NAME + '.tmp')![1];
+    files.getInfoAsync.mockResolvedValue({ exists: true, size: home.length });
+    files.readAsStringAsync.mockResolvedValue(home);
+    const preview = await persister.restoreHome('test', 60_000);
+    expect(preview?.clientState.queries).toEqual([source.clientState.queries[0]]);
+    expect(files.readAsStringAsync).toHaveBeenCalledExactlyOnceWith('cache/' + HOME_CACHE_FILE_NAME);
+    expect(await persister.restoreHome('other build', 60_000)).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(60_001);
+    expect(await persister.restoreHome('test', 60_000)).toBeUndefined();
+    files.readAsStringAsync.mockResolvedValue('invalid');
+    expect(await persister.restoreHome('test', 60_000)).toBeUndefined();
+    await persister.removeClient();
+    expect(files.deleteAsync).toHaveBeenCalledWith('cache/' + HOME_CACHE_FILE_NAME, { idempotent: true });
+  });
+
   it('cancels a scheduled write when the cache is reset', async () => {
     const persister = createRouteQueryPersister();
     await persister.persistClient(client([{ key: 'river-detail', timestamp: 1 }]));
