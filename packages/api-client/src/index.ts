@@ -66,7 +66,7 @@ export interface RiverHistoryRequestOptions extends RequestOptions {
 export interface PaddleTodayApiClient {
   getMobileSearchIndex(options?: RequestOptions): Promise<MobileSearchIndex>;
   getMobileCatalog(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileRouteCatalogResponse>;
-  getMobileSummary(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileSummaryResponse>;
+  getMobileSummary(scope?: MobileRouteScope, options?: RequestOptions & { summaryCatalog?: string }): Promise<MobileSummaryResponse>;
   getMobileExplore(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileExploreResponse>;
   getMobileWeekend(scope?: MobileRouteScope, options?: RequestOptions & { forecastCatalog?: string }): Promise<MobileWeekendResponse>;
   getExplore(options?: RequestOptions): Promise<ExploreCatalogResponse>;
@@ -188,8 +188,11 @@ export function createPaddleTodayApiClient(args: {
     getMobileCatalog(scope, options) {
       return requestJson<MobileRouteCatalogResponse>(mobileDiscoveryPath('catalog', scope), options);
     },
-    getMobileSummary(scope, options) {
-      return requestJson<MobileSummaryResponse>(mobileDiscoveryPath('summary', scope), options);
+    getMobileSummary(scope, { summaryCatalog, ...options } = {}) {
+      const path = mobileDiscoveryPath('summary', scope);
+      return requestJson<MobileSummaryResponse>(summaryCatalog
+        ? path + (path.includes('?') ? '&' : '?') + 'summaryCatalog=' + encodeURIComponent(summaryCatalog)
+        : path, options);
     },
     getMobileExplore(scope, options) {
       return requestJson<MobileExploreResponse>(mobileDiscoveryPath('explore', scope), options);

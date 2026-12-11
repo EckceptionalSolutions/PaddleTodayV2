@@ -13,6 +13,7 @@ import { useIsFocused } from '@react-navigation/native';
 import type { ComponentProps, ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  FlatList,
   ImageBackground,
   Platform,
   Pressable,
@@ -457,7 +458,7 @@ function BoardHero({
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const imageUri = headline ? photoForRiver(headline.river) : photoForRiver({ slug: 'fallback' });
+  const imageUri = photoForRiver(headline?.river ?? { slug: 'fallback' }, 'hero');
 
   const callsUnavailable = snapshot.unavailable > 0
     && snapshot.paddleable === 0
@@ -596,27 +597,30 @@ function RiverCarousel({
         subtitle={sectionSubtitleForMode(mode)}
       />
       {children}
-      {rivers.length > 0 ? <ScrollView
+      {rivers.length > 0 ? <FlatList
         key={mode}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.carouselTrack}
+        data={rivers}
+        keyExtractor={river => river.river.slug}
+        initialNumToRender={2}
+        maxToRenderPerBatch={2}
+        windowSize={3}
         snapToInterval={278}
         decelerationRate="fast"
-      >
-        {rivers.map((river, index) => (
-          <MotionReveal key={river.river.slug} reducedMotion={reducedMotion} index={index}>
-          <RiverImageCard
-            key={river.river.slug}
-            river={river}
-            routeCount={routeGroupMetaForRoute(river, routeCounts).routeCount}
-            saved={isSaved(river.river.slug)}
-            onToggleSaved={() => onToggleSaved(river)}
-            onOpen={() => onOpen(river)}
-          />
+        renderItem={({ item: river, index }) => (
+          <MotionReveal reducedMotion={reducedMotion} index={index}>
+            <RiverImageCard
+              river={river}
+              routeCount={routeGroupMetaForRoute(river, routeCounts).routeCount}
+              saved={isSaved(river.river.slug)}
+              onToggleSaved={() => onToggleSaved(river)}
+              onOpen={() => onOpen(river)}
+            />
           </MotionReveal>
-        ))}
-      </ScrollView> : emptyState}
+        )}
+      /> : emptyState}
     </View>
   );
 }
@@ -638,7 +642,7 @@ function RiverImageCard({
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onPress={onOpen} android_ripple={foregroundRipple}>
       <ImageBackground
-        source={{ uri: photoForRiver(river.river) }}
+        source={{ uri: photoForRiver(river.river, 'card') }}
         style={styles.imageCardMedia}
         imageStyle={styles.imageCardImage}
       >

@@ -105,19 +105,27 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
       }));
       if (!hasValidLocationCoordinates(reading.coords)) throw new Error('Invalid device coordinates');
 
-      const label = await request.run(reverseGeocodeLabel(reading.coords.latitude, reading.coords.longitude));
       if (activeRequest.current !== request) return { location: null, permission: 'error', canAskAgain: true };
       const nextLocation: StoredLocation = {
         latitude: reading.coords.latitude,
         longitude: reading.coords.longitude,
-        label,
+        label: 'Current location',
         source: 'device',
       };
 
       locationRef.current = nextLocation;
       setLocation(nextLocation);
       setStatus('ready');
-      await persistLocation(nextLocation);
+      const fixRevision = revision.current;
+      const saved = persistLocation(nextLocation);
+      void reverseGeocodeLabel(nextLocation.latitude, nextLocation.longitude).then(label => {
+        if (revision.current !== fixRevision || label === nextLocation.label) return;
+        const namedLocation = { ...nextLocation, label };
+        locationRef.current = namedLocation;
+        setLocation(namedLocation);
+        return persistLocation(namedLocation);
+      });
+      await saved;
       return {
         location: nextLocation,
         permission: 'granted',

@@ -72,6 +72,8 @@ interface MobileConditionsMetadata {
 }
 export interface MobileSummaryResponse extends Omit<RiverSummaryResponse, 'rivers' | keyof MobileConditionsMetadata>, MobileConditionsMetadata {
   rivers: MobileRouteCondition[];
+  summaryCatalog?: MobileRouteCatalogResponse;
+  summaryCatalogKey?: string;
 }
 export interface MobileExploreResponse extends Omit<ExploreCatalogResponse, 'rivers' | keyof MobileConditionsMetadata>, MobileConditionsMetadata {
   rivers: MobileRouteCondition[];

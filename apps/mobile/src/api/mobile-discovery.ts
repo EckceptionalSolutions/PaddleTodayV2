@@ -47,6 +47,23 @@ export async function loadMobileSummary(client: QueryClient, scope: MobileRouteS
 }
 
 async function loadMobileSummaryChunk(client: QueryClient, scope: MobileRouteScope, signal?: AbortSignal) {
+  if (scope.latitude !== undefined) {
+    const cacheKey = ['mobile-summary-catalog', mobileScopeKey(scope)];
+    const cached = client.getQueryData<{ key: string; catalog: MobileRouteCatalogResponse }>(cacheKey);
+    const full = client.getQueryData<MobileRouteCatalogResponse>(catalogOptions(scope).queryKey);
+    const known = cached?.key ?? (full ? 'full-' + full.catalogRevision : 'include');
+    const { summaryCatalog, summaryCatalogKey, ...conditions } = await apiClient.getMobileSummary(scope, { signal, summaryCatalog: known });
+    const catalog = summaryCatalog ?? (cached && cached.key === summaryCatalogKey ? cached.catalog
+      : full?.catalogRevision === conditions.catalogRevision ? full : undefined);
+    if (catalog) {
+      const board = assembleMobileRoutes(catalog, conditions);
+      if (summaryCatalog && summaryCatalogKey) client.setQueryData(cacheKey, { key: summaryCatalogKey, catalog: summaryCatalog });
+      return board;
+    }
+    // Older servers return conditions alone and still expose the scoped catalog.
+    const fallback = await client.fetchQuery(catalogOptions(scope));
+    return assembleMobileRoutes(await matchingCatalog(client, scope, fallback, conditions.catalogRevision), conditions);
+  }
   const [catalog, response] = await Promise.all([
     client.fetchQuery(catalogOptions(scope)), apiClient.getMobileSummary(scope, { signal }),
   ]);

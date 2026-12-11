@@ -691,8 +691,10 @@ export function routePhotoForRiver(river: PhotoRiver) {
   };
 }
 
-export function photoForRiver(river: PhotoRiver) {
-  return routePhotoForRiver(river).uri;
+export function photoForRiver(river: PhotoRiver, size?: 'card' | 'hero') {
+  const photo = routePhotoForRiver(river);
+  if (photo.isPlaceholder && size) return photo.uri.replace(/\.jpg$/, `-${size}.webp`);
+  return photo.uri;
 }
 
 export function illustrativePhotoForRiver(river: PhotoRiver) {

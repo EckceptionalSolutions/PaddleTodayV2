@@ -83,6 +83,14 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
       scope: mobileScopeMetadata(scope, routes.length, metadata.rivers.length), rivers: routes,
     };
   }
+  function catalogForConditions(known: string | null, rows: { slug: string }[]) {
+    if (!known) return {};
+    const slugs = rows.map(row => row.slug).sort();
+    const key = createHash('sha256').update(JSON.stringify([metadata.catalogRevision, slugs])).digest('hex').slice(0, 24);
+    const catalog = known === key || known === 'full-' + metadata.catalogRevision
+      ? undefined : catalogFor(slugs.map(slug => metadata.bySlug.get(slug)!));
+    return { key, catalog };
+  }
   if (kind === 'catalog') {
     return sendJson(response, 200, catalogFor(selected), includeBody, 'public, max-age=300, s-maxage=600, stale-while-revalidate=1800');
   }
@@ -101,16 +109,9 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
       .filter(item => !selectedSlugs.has(item.river.slug) && (item.weekend.rating === 'Good' || item.weekend.rating === 'Strong'))
       .sort((a, b) => mobileDistanceMiles(scope, a.river) - mobileDistanceMiles(scope, b.river)).slice(0, 4)
       .map(({ river, ...condition }) => ({ slug: river.slug, ...condition })) : [];
-    const knownCatalog = url.searchParams.get('forecastCatalog');
-    let forecastCatalogKey: string | undefined;
-    let forecastCatalog: ReturnType<typeof catalogFor> | undefined;
-    if (knownCatalog) {
-      const slugs = [...rivers, ...alternatives].map(row => row.slug);
-      forecastCatalogKey = createHash('sha256').update(JSON.stringify([metadata.catalogRevision, slugs.sort()])).digest('hex').slice(0, 24);
-      if (knownCatalog !== forecastCatalogKey && knownCatalog !== 'full-' + metadata.catalogRevision) {
-        forecastCatalog = catalogFor(slugs.map(slug => metadata.bySlug.get(slug)!));
-      }
-    }
+    const { key: forecastCatalogKey, catalog: forecastCatalog } = catalogForConditions(
+      url.searchParams.get('forecastCatalog'), [...rivers, ...alternatives],
+    );
     const alternativeRivers = url.searchParams.get('includeAlternativeCatalog') === '1'
       ? alternatives.map(item => metadata.bySlug.get(item.slug)!) : undefined;
     return sendJson(response, 200, {
@@ -137,7 +138,10 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
   const source = kind === 'explore' || scope.slugs !== undefined ? discovery.rivers
     : discovery.rivers.filter(item => scoredSlugs.has(item.river.slug) && snapshotSlugs.has(item.river.slug));
   const rivers = source.filter(item => selectedSlugs.has(item.river.slug)).map(compactMobileCondition);
+  const summary = kind === 'summary' && scope.latitude !== undefined
+    ? catalogForConditions(url.searchParams.get('summaryCatalog'), rivers) : {};
   return sendJson(response, 200, {
+    summaryCatalogKey: summary.key, summaryCatalog: summary.catalog,
     ...common, generatedAt: snapshot?.generatedAt ?? null, snapshotStatus: snapshot?.snapshotStatus ?? 'unavailable',
     snapshotAgeSeconds: snapshot?.snapshotAgeSeconds,
     ...(kind === 'explore' ? { coverage: discovery.coverage } : {}),
