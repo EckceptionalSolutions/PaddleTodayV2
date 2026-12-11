@@ -77,7 +77,7 @@ test('Home explains stale calls and lets paddlers reveal hidden skip routes', as
   await expect(page.getByRole('button', { name: /Fixture Skip River/ })).toBeVisible();
 });
 
-test('Today opts in for one outing and retains the cold-water warning on the pick', async ({ page }) => {
+test('Today opts in for one outing and retains the cold-water warning on the pick', async ({ page, isMobile }) => {
   await page.clock.install({ time: FIXTURE_NOW });
   const board = desktopBoardFixture('cautious');
   const row = board.rivers[0];
@@ -90,6 +90,8 @@ test('Today opts in for one outing and retains the cold-water warning on the pic
   });
   await page.route('**/api/rivers/summary.json*', route => route.fulfill({ json: board }));
   await page.goto('/');
+  const preferences = page.locator('[data-home-refine-row]');
+  if (isMobile) await preferences.click();
   const option = page.getByRole('checkbox', { name: /Include cold-water trips/ });
   await expect(option).toBeVisible();
   await expect(option).not.toBeChecked();
@@ -102,6 +104,7 @@ test('Today opts in for one outing and retains the cold-water warning on the pic
   await expect(pick).toHaveCount(0);
   await option.check();
   await page.reload();
+  if (isMobile) await preferences.click();
   await expect(option).not.toBeChecked();
   await expect(pick).toHaveCount(0);
 });
