@@ -84,3 +84,43 @@ export function createRoutePhotoPreviewController(load = loadPreview) {
     },
   };
 }
+
+export function createFeaturedPhotoRenderer({ gallery, image, fallback, riverPhotoLabel, contribute }) {
+  const controller = createRoutePhotoPreviewController();
+
+  function showFallback() {
+    image.hidden = true;
+    image.removeAttribute('src');
+    gallery.classList.add('route-photo-preview--placeholder');
+    if (fallback) fallback.hidden = false;
+    if (riverPhotoLabel) riverPhotoLabel.hidden = true;
+  }
+
+  if (gallery && image) image.addEventListener('error', showFallback);
+
+  return function renderFeaturedPhoto(river) {
+    if (!(gallery instanceof HTMLElement) || !(image instanceof HTMLImageElement)) return;
+    controller.cancel();
+    image.alt = '';
+    gallery.hidden = !river?.slug;
+    if (!river?.slug) {
+      image.removeAttribute('src');
+      if (riverPhotoLabel) riverPhotoLabel.hidden = true;
+      return;
+    }
+
+    showFallback();
+    if (contribute instanceof HTMLAnchorElement) {
+      contribute.href = `/contribute/?riverSlug=${encodeURIComponent(river.slug)}`;
+    }
+    void controller.update(river.slug, photo => {
+      const placeholder = !photo || photo.isPlaceholder;
+      if (!placeholder) image.src = photo.src;
+      image.alt = photo?.alt || `${river.name} route photo`;
+      image.hidden = placeholder;
+      gallery.classList.toggle('route-photo-preview--placeholder', placeholder);
+      if (fallback) fallback.hidden = !placeholder;
+      if (riverPhotoLabel) riverPhotoLabel.hidden = photo?.sourceKind !== 'river';
+    });
+  };
+}

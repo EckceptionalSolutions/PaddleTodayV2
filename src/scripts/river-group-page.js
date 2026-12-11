@@ -23,7 +23,7 @@ import { riverTripDetailsHref } from '../lib/trip-actions';
 import {
 } from './ui-taxonomy.js';
 import { createRequestGuard, isAbortError } from './request-guard.js';
-import { callLabelForDecision, callStateForDecision, ratingToneKey, formatPaddleTimeLabel as shortTimeLabel, todayBoardConfidenceWeight } from '@paddletoday/api-contract';
+import { callLabelForDecision, callStateForDecision, riverHubDistanceBand, ratingToneKey, formatPaddleTimeLabel as shortTimeLabel, todayBoardConfidenceWeight } from '@paddletoday/api-contract';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
 import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../lib/route-geometry-review-holds.js';
 import { coverageAnchorForRoutes, groupRoutesByConditionScore } from '../lib/river-coverage.js';
@@ -284,10 +284,7 @@ function routeMatchesDistanceFilter(route) {
   const miles = routeDistanceMiles(route);
   if (distanceFilter === 'all') return true;
   if (miles === null) return false;
-  if (distanceFilter === 'short') return miles < 5;
-  if (distanceFilter === 'medium') return miles >= 5 && miles < 10;
-  if (distanceFilter === 'long') return miles >= 10;
-  return true;
+  return !distanceFilterValues.has(distanceFilter) || riverHubDistanceBand(miles) === distanceFilter;
 }
 
 function routeMatchesRegionFilter(route) {

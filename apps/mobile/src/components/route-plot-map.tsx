@@ -1,3 +1,4 @@
+import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.types';
 import { darkMapStyle } from '../theme/native-map-style';
 import type { default as NativeMapView } from 'react-native-maps';
 import { useIsFocused } from '@react-navigation/native';
@@ -35,41 +36,9 @@ const EMPTY_SPANS: RouteSpanCoordinate[][] = [];
 
 export type { RoutePlotPoint, RouteSpanCoordinate } from './route-plot-map-model';
 
-export interface RoutePlotMapHandle {
-  focusSelected: () => void;
-  focusAll: () => void;
-  focusUserArea: () => void;
-}
+export type { RoutePlotMapHandle } from './route-plot-map.types';
 
-export const RoutePlotMap = forwardRef<RoutePlotMapHandle, {
-  points: RoutePlotPoint[];
-  onReady?: () => void;
-  initialViewport?: MapViewport;
-  onViewportChange?: (viewport: MapViewport) => void;
-  selectedId?: string | null;
-  userLocation?: { latitude: number; longitude: number; label?: string | null } | null;
-  backgroundSpanCoordinates?: RouteSpanCoordinate[] | null;
-  backgroundSpanSegments?: RouteSpanCoordinate[][];
-  canonicalSpans?: ReadonlyMap<string, RouteSpanCoordinate[]>;
-  onSelectPoint?: (point: RoutePlotPoint) => void;
-  onViewSelected?: (point: RoutePlotPoint) => void;
-  onZoomLevelChange?: (zoomLevel: number) => void;
-  height?: number;
-  showFooter?: boolean;
-  showAllControl?: boolean;
-  interactive?: boolean;
-  fullBleed?: boolean;
-  markerMode?: 'score' | 'pin';
-  fitToAllOnReady?: boolean;
-  fitToAllEdgePadding?: number;
-  fitToSelectedOnReady?: boolean;
-  focusOnSelect?: boolean;
-  selectedFocusBottomInset?: number;
-  refitOnPointChanges?: boolean;
-  clusterMarkers?: boolean;
-  declutterScores?: boolean;
-  dimUnselectedMarkers?: boolean;
-}>(function RoutePlotMap({
+export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(function RoutePlotMap({
   points,
   onReady,
   initialViewport,

@@ -1,6 +1,7 @@
+import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.types';
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { mapScoreLayout, type MapViewport } from '../lib/map-viewport';
+import { mapScoreLayout } from '../lib/map-viewport';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import {
@@ -21,42 +22,9 @@ import {
 
 const SELECTED_MARKER_COLOR = '#2563EB';
 
-export interface RoutePlotMapHandle {
-  focusSelected: () => void;
-  focusAll: () => void;
-  focusUserArea: () => void;
-}
+export type { RoutePlotMapHandle } from './route-plot-map.types';
 
-export const RoutePlotMap = forwardRef<RoutePlotMapHandle, {
-  points: RoutePlotPoint[];
-  onReady?: () => void;
-  // The projected web fallback has no native geographic camera to restore.
-  initialViewport?: MapViewport;
-  onViewportChange?: (viewport: MapViewport) => void;
-  selectedId?: string | null;
-  userLocation?: { latitude: number; longitude: number; label?: string | null } | null;
-  backgroundSpanCoordinates?: RouteSpanCoordinate[] | null;
-  backgroundSpanSegments?: RouteSpanCoordinate[][];
-  canonicalSpans?: ReadonlyMap<string, RouteSpanCoordinate[]>;
-  onSelectPoint?: (point: RoutePlotPoint) => void;
-  onViewSelected?: (point: RoutePlotPoint) => void;
-  onZoomLevelChange?: (zoomLevel: number) => void;
-  height?: number;
-  showFooter?: boolean;
-  showAllControl?: boolean;
-  interactive?: boolean;
-  fullBleed?: boolean;
-  markerMode?: 'score' | 'pin';
-  fitToAllOnReady?: boolean;
-  fitToAllEdgePadding?: number;
-  refitOnPointChanges?: boolean;
-  fitToSelectedOnReady?: boolean;
-  focusOnSelect?: boolean;
-  selectedFocusBottomInset?: number;
-  clusterMarkers?: boolean;
-  declutterScores?: boolean;
-  dimUnselectedMarkers?: boolean;
-}>(function RoutePlotMap({
+export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(function RoutePlotMap({
   points,
   onReady,
   selectedId,
@@ -97,6 +65,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, {
     latitudeDelta: bounds.maxLat - bounds.minLat, longitudeDelta: bounds.maxLon - bounds.minLon,
   }, mapWidth, height, selectedId) : null;
 
+  // The projected web map has no geographic camera.
   useImperativeHandle(ref, () => ({ focusSelected: () => undefined, focusAll: () => undefined, focusUserArea: () => undefined }), []);
   useEffect(() => { onReady?.(); }, [onReady]);
 

@@ -2,6 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reconcileAreaNotificationPushReceipts } from './area-notification-push-receipts';
+import {
+  appendAreaNotificationEvent,
+  createOrUpdateAreaNotificationSubscription,
+  getAreaNotificationSubscription,
+  listAreaNotificationEvents,
+} from './area-notifications';
 import { reconcileRiverAlertPushReceipts } from './alert-push-receipts';
 import {
   appendRiverAlertEvent,
@@ -76,6 +83,41 @@ describe.sequential('push receipt reconciliation', () => {
       deliveryError: 'DeviceNotRegistered',
     });
     expect((await getRiverAlertById(alert.alert.id))?.isActive).toBe(false);
+  });
+
+  it('keeps a river alert ticket pending until Expo returns a receipt', async () => {
+    const { alert } = await createPushAlert();
+    await appendAcceptedPushEvent(alert.id, 'ticket_wait');
+    const stats = await reconcileRiverAlertPushReceipts({
+      now: new Date('2026-07-26T12:15:00Z'),
+      fetchImpl: async () => Response.json({ data: {} }),
+    });
+    expect(stats).toMatchObject({ checked: 0, missing: 1, alertsDeactivated: 0 });
+    expect((await listRiverAlertEvents())[0].deliveryStatus).toBe('accepted');
+    expect((await getRiverAlertById(alert.id))?.isActive).toBe(true);
+  });
+
+  it('keeps missing area receipts pending and deactivates only the unregistered subscription', async () => {
+    const now = new Date('2026-07-26T12:15:00Z');
+    const input = { latitude: 45, longitude: -93, locationLabel: 'Minneapolis', maxTravelMinutes: 120,
+      timeZone: 'America/Chicago', todayEnabled: true, weekendEnabled: true };
+    for (const ticket of ['wait', 'gone']) {
+      const { subscription } = await createOrUpdateAreaNotificationSubscription({
+        ...input, expoPushToken: `ExponentPushToken[${ticket}]`,
+      });
+      await appendAreaNotificationEvent({ subscriptionId: subscription.id, notificationType: 'nearby_today',
+        title: 'Today', body: 'Route update', routeSlugs: [], sentAt: '2026-07-26T12:00:00Z',
+        provider: 'expo', deliveryId: ticket, deliveryStatus: 'accepted' });
+    }
+    const stats = await reconcileAreaNotificationPushReceipts({
+      now, fetchImpl: async () => Response.json({ data: { gone: { status: 'error', details: { error: 'DeviceNotRegistered' } } } }),
+    });
+    expect(stats).toEqual({ pending: 2, checked: 1, delivered: 0, failed: 1, missing: 1, expired: 0, subscriptionsDeactivated: 1 });
+    for (const event of await listAreaNotificationEvents()) {
+      const waiting = event.deliveryId === 'wait';
+      expect(event.deliveryStatus).toBe(waiting ? 'accepted' : 'failed');
+      expect((await getAreaNotificationSubscription(event.subscriptionId))?.isActive).toBe(waiting);
+    }
   });
 
   it('expires tickets after the provider receipt window without calling Expo', async () => {
