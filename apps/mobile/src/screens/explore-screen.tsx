@@ -1117,8 +1117,11 @@ function recommendationRank(river: ExploreRiver) {
   return callBonus + river.score + confidenceBonus - travelPenalty - statusPenalty;
 }
 
+const searchTextByRoute = new WeakMap<RiverSummaryApiItem, string>();
 function searchBlob(river: RiverSummaryApiItem) {
-  return normalizeSearchText([
+  const existing = searchTextByRoute.get(river);
+  if (existing !== undefined) return existing;
+  const text = normalizeSearchText([
     river.river.name,
     river.river.reach,
     river.river.state,
@@ -1130,6 +1133,8 @@ function searchBlob(river: RiverSummaryApiItem) {
     river.summary.secondaryFactor,
   ]
     .join(' '));
+  searchTextByRoute.set(river, text);
+  return text;
 }
 
 function estimateDriveMinutes(miles: number) {

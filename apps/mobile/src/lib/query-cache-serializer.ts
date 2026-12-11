@@ -2,7 +2,7 @@ import type { PersistedClient } from '@tanstack/react-query-persist-client';
 
 export const MAX_HOME_CACHE_BYTES = 768 * 1024;
 export const MAX_CACHE_BYTES = 8 * 1024 * 1024;
-const MAX_CACHED_QUERIES = 20;
+export const MAX_CACHED_QUERIES = 20;
 const publicQueryKeys = new Set([
   'mobile-route-catalog', 'mobile-summary-catalog', 'mobile-search-index',
   'river-summary', 'weekend-summary', 'river-detail', 'river-group',
@@ -11,7 +11,8 @@ const publicQueryKeys = new Set([
 
 const catalogKeys = new Set(['mobile-route-catalog', 'mobile-summary-catalog', 'mobile-search-index', 'river-geometry']);
 export const isCatalogQuery = (query: { queryKey: readonly unknown[] }) => catalogKeys.has(String(query.queryKey[0]));
-export type SerializedCatalog = { json: string };
+type RouteQuery = PersistedClient['clientState']['queries'][number];
+export type SerializedCatalog = { json: string; queries: RouteQuery[] };
 
 export function isHomeBoard(query: { queryKey: readonly unknown[] }) {
   const scope = query.queryKey[1];
@@ -51,10 +52,13 @@ export function createRouteCacheSerializer() {
   let previousEntries: Entry[] = [];
   let previousCatalog: SerializedCatalog | undefined;
   return (client: PersistedClient, onHome?: (value: string) => void,
-    onCatalog?: (catalog: SerializedCatalog, positions: number[]) => void) => {
+    onCatalog?: (catalog: SerializedCatalog, positions: number[]) => void,
+    onMainSize?: (queryCount: number, bytes: number) => void) => {
     const empty = { ...client, clientState: { mutations: [], queries: [] } };
     const envelope = JSON.stringify(empty);
-    let remaining = MAX_CACHE_BYTES - utf8Bytes(envelope);
+    let mainBytes = utf8Bytes(envelope);
+    let remaining = MAX_CACHE_BYTES - mainBytes;
+    const catalogQueries: RouteQuery[] = [];
     const entries: Entry[] = [], positions: number[] = [], catalogRows: string[] = [];
     const queries = [...client.clientState.queries]
       .filter(shouldPersistRouteQuery)
@@ -69,7 +73,9 @@ export function createRouteCacheSerializer() {
       if (selected.length + catalogRows.length >= MAX_CACHED_QUERIES) break;
       const previous = cached.get(query.queryHash);
       const data = query.state.data;
-      const queryEnvelope = JSON.stringify({ ...query, state: undefined });
+      const catalogRow = Boolean(onCatalog && isCatalogQuery(query));
+      const queryEnvelope = JSON.stringify({ ...query, state: undefined,
+        dehydratedAt: catalogRow ? undefined : query.dehydratedAt });
       const stateEnvelope = JSON.stringify({ ...query.state, data: undefined });
       const prefix = `${queryEnvelope.slice(0, -1)},"state":${stateEnvelope.slice(0, -1)}`;
       const prefixBytes = utf8Bytes(prefix);
@@ -86,7 +92,6 @@ export function createRouteCacheSerializer() {
       // small envelope each time, and insert the already serialized data once.
       const value = serialized ? `${prefix},"data":${serialized.json}}}` : `${prefix}}}`;
       const bytes = prefixBytes + (serialized ? 10 + serialized.bytes : 2) + 1;
-      const catalogRow = Boolean(onCatalog && isCatalogQuery(query));
       // Room for the reference, up to 20 positions, and the static envelope.
       const framing = catalogRow && !entries.length ? 512 : 0;
       if (bytes + framing > remaining) {
@@ -102,7 +107,11 @@ export function createRouteCacheSerializer() {
         positions.push(selected.length + catalogRows.length);
         entries.push({ hash: query.queryHash, prefix, data });
         catalogRows.push(value);
-      } else selected.push(value);
+        catalogQueries.push(query);
+      } else {
+        mainBytes += selected.length ? bytes : bytes - 1;
+        selected.push(value);
+      }
       if (onHome && !homeSelected && isHomeBoard(query)) {
         homeSelected = true;
         if (bytes + utf8Bytes(envelope) <= MAX_HOME_CACHE_BYTES) {
@@ -130,13 +139,14 @@ export function createRouteCacheSerializer() {
         const old = previousEntries[index];
         return entry.hash === old.hash && entry.prefix === old.prefix && entry.data === old.data;
       });
-      if (!previousCatalog || !same) previousCatalog = { json: '[' + catalogRows.join(',') + ']' };
+      if (!previousCatalog || !same) previousCatalog = { json: '[' + catalogRows.join(',') + ']', queries: catalogQueries };
       previousEntries = entries;
       onCatalog(previousCatalog, positions);
     } else {
       previousEntries = [];
       previousCatalog = undefined;
     }
+    onMainSize?.(selected.length, mainBytes);
     return envelope.replace('"queries":[]', () => `"queries":[${selected.join(',')}]`);
   };
 }

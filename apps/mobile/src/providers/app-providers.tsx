@@ -13,6 +13,7 @@ import { AreaNotificationPreferencesProvider } from './area-notification-prefere
 import { SavedRiversProvider } from './saved-rivers-provider';
 import { StoredLocationProvider } from '../hooks/use-stored-location';
 import { queryCacheBuster } from '../lib/query-cache';
+import { registerRouteCatalog } from '../lib/deferred-route-catalog';
 import { createRouteQueryPersister, shouldPersistRouteQuery } from '../lib/query-persister';
 import { refreshFreshnessClock } from '../hooks/use-freshness-clock';
 import { createConnectivityMonitor } from '../lib/connectivity';
@@ -23,8 +24,6 @@ import { activateTripSession, syncTrips, TRIP_RETURN_KEY } from '../lib/trip-ses
 import { router } from 'expo-router';
 import { WELCOME_COMPLETED_STORAGE_KEY } from '../lib/onboarding';
 import { setAccountUnavailable, setAccountUser } from '../lib/account-status';
-
-const queryPersister = createRouteQueryPersister();
 
 const QUERY_CACHE_BUSTER = queryCacheBuster(
   Constants.nativeAppVersion ?? Constants.expoConfig?.version,
@@ -65,16 +64,31 @@ export function AppProviders({ children }: PropsWithChildren) {
       })
   );
 
-  const [persister] = useState(() => ({
-    ...queryPersister,
-    async restoreClient() {
-      if (Platform.OS !== 'web') {
-        const home = await queryPersister.restoreHome(QUERY_CACHE_BUSTER, SNAPSHOT_MAX_AGE_MS);
-        if (home) hydrate(queryClient, home.clientState);
-      }
-      return queryPersister.restoreClient();
-    },
-  }));
+  const [persister] = useState(() => {
+    const native = Platform.OS !== 'web';
+    const queryPersister = createRouteQueryPersister({
+      buster: QUERY_CACHE_BUSTER, maxAge: SNAPSHOT_MAX_AGE_MS, deferCatalog: native,
+    }, queries => hydrate(queryClient, { mutations: [], queries }));
+    let finishHead!: () => void;
+    const headReady = new Promise<void>(resolve => { finishHead = resolve; });
+    if (native) registerRouteCatalog(queryClient, async searchOnly => {
+      await headReady;
+      await queryPersister.restoreCatalog(searchOnly);
+    });
+    return {
+      ...queryPersister,
+      async restoreClient() {
+        try {
+          if (!native) return await queryPersister.restoreClient();
+          const preview = queryPersister.restoreHome(QUERY_CACHE_BUSTER, SNAPSHOT_MAX_AGE_MS).then(home => {
+            if (home) hydrate(queryClient, home.clientState);
+          });
+          const [head] = await Promise.all([queryPersister.restoreClient(), preview]);
+          return head;
+        } finally { finishHead(); }
+      },
+    };
+  });
 
   useEffect(() => {
     trackAppEvent('app_opened');

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { advanceSavedRouteSnapshot, parseSavedRouteSnapshots, savedRouteChanges, savedRouteSnapshot, type RiverSummaryApiItem, type SavedRouteSnapshots } from '@paddletoday/api-contract';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SavedRiverRecord } from '../providers/saved-rivers-provider';
 
 const KEY = 'paddletoday:saved-route-changes:v1';
@@ -34,14 +34,18 @@ export function useSavedRouteChanges(saved: SavedRiverRecord[], rivers: RiverSum
     writes.current = writes.current.then(() => AsyncStorage.setItem(KEY, raw)).catch(() => {});
   }, [baseline, fresh, saved, rivers]);
 
-  const changes: Record<string, string[]> = {};
-  if (baseline && fresh) {
-    for (const river of rivers) {
-      const previous = baseline[river.river.slug];
-      if (previous && saved.some((item) => item.slug === river.river.slug && item.savedAt === previous.savedAt)) {
-        changes[river.river.slug] = savedRouteChanges(previous.snapshot, savedRouteSnapshot(river));
+  return useMemo(() => {
+    const changes: Record<string, string[]> = {};
+    if (baseline && fresh) {
+      const tracked = new Set(saved.filter(item => baseline[item.slug]?.savedAt === item.savedAt).map(item => item.slug));
+      for (const river of rivers) {
+        const slug = river.river.slug;
+        const previous = baseline[slug];
+        if (previous && tracked.has(slug)) {
+          changes[slug] = savedRouteChanges(previous.snapshot, savedRouteSnapshot(river));
+        }
       }
     }
-  }
-  return changes;
+    return changes;
+  }, [baseline, fresh, rivers, saved]);
 }

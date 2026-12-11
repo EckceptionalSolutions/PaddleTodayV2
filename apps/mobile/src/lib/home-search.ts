@@ -14,15 +14,26 @@ export function prepareHomeSearch(entries: MobileSearchEntry[]) {
   return prepared;
 }
 
+// Ordinary ASCII fields already have the same accent, punctuation and space form as the query.
+const needsNormalization = /[^\x20-\x7e]|^ | {2}| $/;
+function normalizeIndexField(value: string) {
+  return needsNormalization.test(value) ? normalizeSearchText(value) : value.toLowerCase();
+}
+
 function buildSearchIndex(entries: MobileSearchEntry[]) {
+  const abbreviations = new Map<string, string>();
   return entries.map(entry => {
-    const name = normalizeSearchText(entry.name);
-    const reach = normalizeSearchText(entry.reach);
-    const region = normalizeSearchText(entry.region);
-    const state = normalizeSearchText(entry.state);
-    const abbreviation = stateAbbreviation(entry.state).toLowerCase();
-    const access = normalizeSearchText(entry.access);
-    const text = [name, reach, region, state, abbreviation, normalizeSearchText(entry.terms)].join(' ');
+    const name = normalizeIndexField(entry.name);
+    const reach = normalizeIndexField(entry.reach);
+    const region = normalizeIndexField(entry.region);
+    const state = normalizeIndexField(entry.state);
+    let abbreviation = abbreviations.get(entry.state);
+    if (abbreviation === undefined) {
+      abbreviation = stateAbbreviation(entry.state).toLowerCase();
+      abbreviations.set(entry.state, abbreviation);
+    }
+    const access = normalizeIndexField(entry.access);
+    const text = [name, reach, region, state, abbreviation, normalizeIndexField(entry.terms)].join(' ');
     return { entry, name, reach, region, state, abbreviation, access, text };
   });
 }

@@ -1,3 +1,4 @@
+import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { mobileSearchEntry, type MobileSearchEntry, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -50,11 +51,13 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
     const timer = setTimeout(() => setSettled(query), 150);
     return () => clearTimeout(timer);
   }, [open, query]);
+  const indexReady = useRouteCatalogReady(open, 'search');
   const browseStates = open && !query && !knownStates?.length;
-  const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: browseStates, subscribed: browseStates });
+  const stateCatalogReady = useRouteCatalogReady(browseStates && indexReady);
+  const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: browseStates && stateCatalogReady, subscribed: browseStates });
   const index = useQuery({
     queryKey: ['mobile-search-index'],
-    enabled: open && Boolean(query),
+    enabled: open && Boolean(query) && indexReady,
     subscribed: open && Boolean(query),
     staleTime: 5 * 60_000,
     retry: false,

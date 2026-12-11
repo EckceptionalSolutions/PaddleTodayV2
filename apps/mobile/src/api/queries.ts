@@ -1,3 +1,4 @@
+import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { distanceMiles } from '@paddletoday/api-contract';
 import type {
@@ -210,9 +211,10 @@ export function useUpdateAreaNotificationSubscriptionMutation() {
 }
 
 export function useRiverGeometryQuery(slug: string, enabled = true) {
+  const ready = useRouteCatalogReady(enabled && Boolean(slug));
   return useQuery({
     queryKey: riverQueryKeys.geometry(slug),
-    enabled: enabled && Boolean(slug),
+    enabled: ready && enabled && Boolean(slug),
     queryFn: ({ signal }) => apiClient.getRiverGeometry(slug, { signal }),
     staleTime: 24 * 60 * 60 * 1000,
     gcTime: 7 * 24 * 60 * 60 * 1000,
