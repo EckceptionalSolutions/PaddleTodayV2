@@ -1,6 +1,6 @@
 # PaddleToday optimization evidence, December 2026
 
-41 of the 44 items have merged. The Android checks for #29, #31 and #40 are in progress.
+42 of the 44 items have merged. The Android checks for #31 and #40 are in progress.
 
 Mobile comparisons used an installed release QA build on an Android API 34 x86_64 emulator. Both implementations ran against the same fixture. Times cover the operation named in each row. Network delay was controlled where specified. Production latency, iOS timing and frame delivery require separate measurements. Local server, browser and operation-count measurements are labeled separately. Closely related changes share a measurement where indicated. Each pull request includes the fixture, checks and rollback details.
 
@@ -36,7 +36,7 @@ For Home, recommendations are the ranked cards on the landing screen (#1 and #10
 | 26 | Hoist trip editor button type | Across six successive edits, the Trips save button remounted zero times, down from seven. The edited draft survived save and reload. | [#203](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/203) |
 | 27 | Serialize editor draft after debounce | Six edits produced one autosave serialization, down from six. Closing the editor still saved the latest values immediately. | [#203](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/203) |
 | 28 | Stop idle Trips tracking polls | Over 12.5 seconds, idle storage reads fell from six to two and paused reads from six to one. An active recording retained all four checkpoints. Resume, DST and fractional-offset timezone cases were covered. | [#214](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/214) |
-| 29 | Virtualize trip and log history | Installed Android comparison pending. | [#217](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/217) |
+| 29 | Virtualize trip and log history | For 60 recaps and 12 completed trips, opening History mounted ten recap cards instead of 60 in both comparisons. First-row layout fell from 59.17 to 10.90 s and from 18.81 to 5.68 s in reverse order. Both builds opened the last recap, returned and found it by search in each run. The eager baseline triggered an Android unresponsive dialog. | [#217](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/217) |
 | 30 | Thumbnails for private paddle photos | One authenticated private history photo fell from 356,752 to 64,017 bytes. Android card load fell from 8,625 to 2,597 ms for local files. Generating the smaller response increased local server time from 1.6 to 22.3 ms. Recap and editor still receive the original. | [#216](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/216) |
 | 31 | Crash-safe incremental GPS checkpoints | Installed Android comparison pending. | [#218](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/218) |
 | 32 | Incremental GPS point count before compaction | Across 35 deliveries spanning 65 GPS segments, point handling fell from 673 to 196 ms. A representative native storage checkpoint fell from 187 to 168 ms. Compaction preserved the expected geometry. | [#213](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/213) |
@@ -55,4 +55,4 @@ For Home, recommendations are the ranked cards on the landing screen (#1 and #10
 
 ## Verification across batches
 
-The combined changes passed 368 mobile unit tests, mobile and runtime TypeScript checks, and an exported-app run covering 21 interactions across Home, Trips, Explore, Saved and Weekend. A separate 11-test exported-app run covered gallery fallback, combined Saved flows and offline catalog restoration. The API suite passed 1,387 tests with two skipped on the main branch containing all server changes. The pull requests link to the checks for each batch.
+The combined changes passed 2,364 tests across the root project and five workspaces, including 368 mobile unit tests. The two skipped tests require the opt-in live planner. The mobile build also passed mobile and runtime TypeScript checks, and an exported-app run covering 21 interactions across Home, Trips, Explore, Saved and Weekend. A separate 11-test exported-app run covered gallery fallback, combined Saved flows and offline catalog restoration. The API suite passed 1,387 tests with two skipped on the main branch containing all server changes. The pull requests link to the checks for each batch.
