@@ -1,5 +1,6 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
+import { wisconsinAccessPoints } from '../access-points/wisconsin';
 
 export const wisconsinRoutes: River[] = [
   {
@@ -13291,26 +13292,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "accessPoints": [
-      {
-        "id": "pine-river-park-center-road",
-        "name": "Pine River Park / Center Road access",
-        "latitude": 45.15733,
-        "longitude": -89.59732,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "Default WRT / Miles Paddled put-in at Pine River Park near the Center Road bridge."
-      },
-      {
-        "id": "pine-river-county-w",
-        "name": "County Road W Pine River take-out",
-        "latitude": 45.13513,
-        "longitude": -89.62277,
-        "mileFromStart": 2.5,
-        "segmentKind": "creek",
-        "note": "Default Miles Paddled take-out; WRT reports a steep bank and hidden path, so scout before launch."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["pine-river-lincoln-pine-river-park-county-w"],
     "evidenceNotes": [
       {
         "label": "Exact route report",
@@ -15314,26 +15296,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "accessPoints": [
-      {
-        "id": "highway-64-big-rib-access",
-        "name": "Highway 64 Big Rib access",
-        "latitude": 45.14954,
-        "longitude": -90.0596094,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "AW-listed put-in for the Rib Dells reach."
-      },
-      {
-        "id": "greiner-road-big-rib-access",
-        "name": "Greiner Road / Silver Fox Road take-out",
-        "latitude": 45.1329,
-        "longitude": -90.0262,
-        "mileFromStart": 2.5,
-        "segmentKind": "creek",
-        "note": "AW-listed take-out; verify road condition and legal parking before launch."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["big-rib-river-highway-64-greiner"],
     "evidenceNotes": [
       {
         "label": "Whitewater route",
@@ -16306,35 +16269,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "accessPoints": [
-      {
-        "id": "highway-77-tyler-forks",
-        "name": "Highway 77 / USGS sampling site access",
-        "latitude": 46.34722,
-        "longitude": -90.49445,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "AW-listed alternate put-in below the upper Dells approach and near the direct USGS sampling site."
-      },
-      {
-        "id": "wren-falls-tyler-forks",
-        "name": "Wren Falls scout / portage decision",
-        "latitude": 46.3979,
-        "longitude": -90.5058,
-        "mileFromStart": 5.7,
-        "segmentKind": "creek",
-        "note": "Class IV drop near the end of the run; scout for wood and portage when appropriate."
-      },
-      {
-        "id": "vogues-road-tyler-forks",
-        "name": "Vogues Road take-out",
-        "latitude": 46.4134,
-        "longitude": -90.5168,
-        "mileFromStart": 7.2,
-        "segmentKind": "creek",
-        "note": "AW-listed take-out below the Wren Falls runout."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["tyler-forks-hwy-77-vogues-road"],
     "evidenceNotes": [
       {
         "label": "Exact AW route",
@@ -16466,35 +16401,7 @@ export const wisconsinRoutes: River[] = [
       "difficultyNotes": "American Whitewater rates this reach Class I-II, but the practical difficulty is flow timing, wood, private banks, and committing to a narrow runoff window on a rarely runnable creek.",
       "confidenceNotes": "Confidence is good for a guarded AW whitewater card: American Whitewater documents the exact 50th Avenue-to-Boston Road reach, access coordinates, waypoint geometry, class, gradient, Spring Valley gauge, and 200-1000 cfs runnable band. The gauge is downstream on the same small river and is the source AW ties directly to the route; same-run USGS Water Services returned current data."
     },
-    "accessPoints": [
-      {
-        "id": "50th-avenue-eau-galle-access",
-        "name": "50th Avenue bridge access",
-        "latitude": 44.93,
-        "longitude": -92.262,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "American Whitewater put-in coordinate for Eau Galle Section A; confirm legal parking and posted bridge access before unloading."
-      },
-      {
-        "id": "county-highway-n-eau-galle",
-        "name": "County Highway N bridge",
-        "latitude": 44.904998779296875,
-        "longitude": -92.26499938964844,
-        "mileFromStart": 1.95,
-        "segmentKind": "creek",
-        "note": "American Whitewater waypoint and possible scout/reset point inside the upper run."
-      },
-      {
-        "id": "boston-road-eau-galle-access",
-        "name": "Boston Road bridge access",
-        "latitude": 44.867,
-        "longitude": -92.252,
-        "mileFromStart": 7.35,
-        "segmentKind": "creek",
-        "note": "American Whitewater take-out coordinate for the 7.35-mile upper Eau Galle run."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["eau-galle-river-50th-avenue-boston-road"],
     "evidenceNotes": [
       {
         "label": "AW route",
@@ -16615,35 +16522,7 @@ export const wisconsinRoutes: River[] = [
       "difficultyNotes": "American Whitewater rates the reach Class I-II and Miles Paddled describes a scenic short creek run, but the dam context, low bridge, wood, private banks, and narrow runnable window make this a cautious whitewater pick.",
       "confidenceNotes": "Confidence is good for a guarded AW/Miles Paddled card: American Whitewater documents the exact Foote Avenue-to-770th Avenue reach, access coordinates, low-bridge hazard, Spring Valley gauge, and 100-750 cfs runnable band; Miles Paddled corroborates the 770th Avenue take-out coordinates and warns that the creek is usually too low. USGS 05370000 returned current same-corridor data during this run."
     },
-    "accessPoints": [
-      {
-        "id": "foote-avenue-eau-galle-access",
-        "name": "Foote Avenue bridge access",
-        "latitude": 44.855,
-        "longitude": -92.238,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "American Whitewater put-in coordinate just below Spring Valley and the flood-control dam corridor."
-      },
-      {
-        "id": "eau-galle-road-sabin-bridge",
-        "name": "Eau Galle Road / Sabin Avenue low bridge",
-        "latitude": 44.84199905395508,
-        "longitude": -92.23699951171875,
-        "mileFromStart": 0.91,
-        "segmentKind": "creek",
-        "note": "American Whitewater flags a low ORV/snowmobile bridge here; scout before committing when flow or debris is high."
-      },
-      {
-        "id": "770th-avenue-eau-galle-access",
-        "name": "770th Avenue bridge access",
-        "latitude": 44.813,
-        "longitude": -92.208,
-        "mileFromStart": 4.3,
-        "segmentKind": "creek",
-        "note": "American Whitewater take-out for the recommended short route; Miles Paddled independently reports nearly identical GPS coordinates."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["eau-galle-river-foote-avenue-770th-avenue"],
     "evidenceNotes": [
       {
         "label": "AW route",
@@ -16775,26 +16654,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "accessPoints": [
-      {
-        "id": "sumac-road-mullet-river",
-        "name": "Sumac Road bridge access",
-        "latitude": 43.7214399,
-        "longitude": -87.8801899,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "Default put-in from WRT; launch west of the bridge to avoid the private residence east of the bridge."
-      },
-      {
-        "id": "river-park-sheboygan-falls",
-        "name": "River Park canoe ramp",
-        "latitude": 43.728306,
-        "longitude": -87.8142557,
-        "mileFromStart": 7.6,
-        "segmentKind": "creek",
-        "note": "Default take-out at the public parking lot and canoe ramp east of River Park in Sheboygan Falls."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["mullet-river-sumac-river-park"],
     "evidenceNotes": [
       {
         "label": "Route report",
@@ -16917,26 +16777,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "accessPoints": [
-      {
-        "id": "highway-45-south-branch-embarrass",
-        "name": "Highway 45 bridge access",
-        "latitude": 44.74194,
-        "longitude": -89.05728,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "Miles Paddled-listed put-in for the Tigerton Dells run."
-      },
-      {
-        "id": "county-road-m-south-branch-embarrass",
-        "name": "County Road M take-out",
-        "latitude": 44.7359,
-        "longitude": -89.02716,
-        "mileFromStart": 2.5,
-        "segmentKind": "creek",
-        "note": "Miles Paddled-listed take-out at County Road M; verify bridge, parking, and bank condition before launch."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["embarrass-south-branch-hwy-45-county-m"],
     "evidenceNotes": [
       {
         "label": "Route report",
@@ -19005,26 +18846,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "accessPoints": [
-      {
-        "id": "county-k-landing-namekagon",
-        "name": "County Road K Landing",
-        "latitude": 45.95324,
-        "longitude": -91.89136,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "Default put-in from WTG N4 GPX and NPS Map 3."
-      },
-      {
-        "id": "whispering-pines-landing-namekagon",
-        "name": "Whispering Pines Landing",
-        "latitude": 46.00925,
-        "longitude": -91.98117,
-        "mileFromStart": 11,
-        "segmentKind": "creek",
-        "note": "Default take-out for the WRT exact route; also an intermediate landing on WTG N4."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["namekagon-river-county-k-whispering-pines"],
     "evidenceNotes": [
       {
         "label": "Exact route report",
@@ -19460,44 +19282,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "accessPoints": [
-      {
-        "id": "fritz-landing-namekagon",
-        "name": "Fritz Landing",
-        "latitude": 46.04282,
-        "longitude": -92.0458,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "Default put-in from WTG N5 GPX and NPS Riverway map context."
-      },
-      {
-        "id": "mcdowell-bridge-landing-namekagon",
-        "name": "McDowell Bridge Landing",
-        "latitude": 46.05809,
-        "longitude": -92.06563,
-        "mileFromStart": 2.7,
-        "segmentKind": "creek",
-        "note": "Intermediate landing with hand-carry access, parking, rustic toilet, picnic table, and fire pit per WTG N5."
-      },
-      {
-        "id": "namekagon-trail-landing",
-        "name": "Namekagon Trail Landing",
-        "latitude": 46.08375,
-        "longitude": -92.11386,
-        "mileFromStart": 8.9,
-        "segmentKind": "creek",
-        "note": "Intermediate lower-Namekagon landing downstream of the Totogatic confluence."
-      },
-      {
-        "id": "riverside-landing-st-croix",
-        "name": "Riverside Landing / St. Croix River",
-        "latitude": 46.0765,
-        "longitude": -92.24559,
-        "mileFromStart": 17.5,
-        "segmentKind": "creek",
-        "note": "Default take-out on the St. Croix; WTG describes trailer access, parking, picnic area, rustic toilets, and group campsite."
-      }
-    ],
+    "accessPoints": wisconsinAccessPoints["namekagon-river-fritz-riverside"],
     "evidenceNotes": [
       {
         "label": "WTG N5 route",
