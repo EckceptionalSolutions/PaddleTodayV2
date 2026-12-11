@@ -1,9 +1,17 @@
 import {
+  DEFAULT_WEEKEND_DISTANCE_LIMIT,
   distanceMiles,
   distancePenalty,
   estimateTravelMinutes,
   hasCampingSupport,
+  isWithinWeekendDistanceLimit,
   type WeekendSummaryApiItem,
+} from '@paddletoday/api-contract';
+
+export {
+  DEFAULT_WEEKEND_DISTANCE_LIMIT,
+  parseWeekendDistanceLimit,
+  WEEKEND_DISTANCE_OPTIONS,
 } from '@paddletoday/api-contract';
 
 export type WeekendFilter = 'all' | 'day-trips' | 'camping' | 'rechecks';
@@ -50,16 +58,6 @@ export interface WeekendRouteMapPoint {
   distanceLabel: string;
   span: Array<{ latitude: number; longitude: number }>;
 }
-
-export const WEEKEND_DISTANCE_OPTIONS = [
-  { label: '100 mi', value: 100 },
-  { label: '200 mi', value: 200 },
-  { label: '300 mi', value: 300 },
-  { label: '500 mi', value: 500 },
-  { label: 'Any', value: null },
-] as const;
-
-export const DEFAULT_WEEKEND_DISTANCE_LIMIT = 300;
 
 const weekendConfidenceRank = {
   High: 3,
@@ -133,10 +131,10 @@ export function buildWeekendPlan(
 ): WeekendPlan {
   const rankedRoutes = rankWeekendRoutes(rivers, location);
   const inRangeRoutes = location
-    ? rankedRoutes.filter((river) => isWithinDistanceLimit(river, distanceLimit))
+    ? rankedRoutes.filter((river) => isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit))
     : rankedRoutes;
   const outOfRangeRoutes = location && distanceLimit !== null
-    ? rankedRoutes.filter((river) => !isWithinDistanceLimit(river, distanceLimit))
+    ? rankedRoutes.filter((river) => !isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit))
     : [];
   const topPicks = inRangeRoutes.filter(isCleanWeekendRoute).slice(0, 5);
   const expandedPicks = topPicks.length === 0
@@ -187,29 +185,6 @@ export function buildWeekendPlan(
     hasWeekendPlan,
     mapRoutes,
   };
-}
-
-export function parseWeekendDistanceLimit(raw: string | null) {
-  if (raw === null) {
-    return undefined;
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null) {
-      return null;
-    }
-    if (
-      typeof parsed === 'number'
-      && WEEKEND_DISTANCE_OPTIONS.some((option) => option.value === parsed)
-    ) {
-      return parsed;
-    }
-  } catch {
-    return undefined;
-  }
-
-  return undefined;
 }
 
 export function weekendFilterLabel(filter: WeekendFilter) {
@@ -319,17 +294,6 @@ function isLowerCommitmentRoute(river: RankedWeekendRoute) {
     || (Number.isFinite(routeDistance) && routeDistance <= 8)
     || (river.travelMinutes !== null && river.travelMinutes <= 120)
   );
-}
-
-function isWithinDistanceLimit(
-  river: RankedWeekendRoute,
-  distanceLimit: number | null,
-) {
-  if (distanceLimit === null) {
-    return true;
-  }
-
-  return river.distanceMiles !== null && river.distanceMiles <= distanceLimit;
 }
 
 function slugSet(rivers: WeekendSummaryApiItem[]) {

@@ -35,7 +35,7 @@ import {
   weekendFilterLabel,
   weekendRouteMapPoints,
 } from '../lib/weekend-planning.ts';
-import { ratingToneKey } from '@paddletoday/api-contract';
+import { ratingToneKey, WEEKEND_DISTANCE_STORAGE_KEY } from '@paddletoday/api-contract';
 import { getBrowserApiClient } from './browser-api-client.js';
 import { createLoadingFeedback } from './loading-feedback.js';
 
@@ -43,7 +43,6 @@ const weekendLoadingFeedback = createLoadingFeedback('weekend');
 
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
 const WEEKEND_CACHE_KEY = 'weekend-summary:v1';
-const WEEKEND_DISTANCE_STORAGE_KEY = 'paddletoday:weekend-distance-limit:v1';
 const LOCATION_STORAGE_KEY = 'paddletoday:user-location';
 
 
@@ -60,17 +59,6 @@ const homeFreshnessWrap = document.querySelector('[data-home-freshness-wrap]');
 const cardTemplate = document.querySelector('[data-river-card-template]');
 const weekendGrid = document.querySelector('[data-weekend-grid]');
 const weekendEmpty = document.querySelector('[data-weekend-empty]');
-const weekendEmptyTitle = document.querySelector('[data-weekend-empty-title]');
-const weekendEmptyCopy = document.querySelector('[data-weekend-empty-copy]');
-const weekendWatchSection = document.querySelector('[data-weekend-watch-section]');
-const weekendWatchGrid = document.querySelector('[data-weekend-watch-grid]');
-const weekendWatchEmpty = document.querySelector('[data-weekend-watch-empty]');
-const weekendPrimarySection = document.querySelector('[data-weekend-primary-section]');
-const weekendPrimaryTitle = document.querySelector('[data-weekend-primary-title]');
-const weekendPrimaryNote = document.querySelector('[data-weekend-primary-note]');
-const weekendCampingSection = document.querySelector('[data-weekend-camping-section]');
-const weekendCampingGrid = document.querySelector('[data-weekend-camping-grid]');
-const weekendCampingEmpty = document.querySelector('[data-weekend-camping-empty]');
 const weekendFilterSummary = document.querySelector('[data-weekend-filter-summary]');
 const weekendPlanner = document.querySelector('.weekend-planner');
 const weekendFilterButtons = Array.from(document.querySelectorAll('[data-weekend-filter]'));
@@ -217,6 +205,11 @@ function saveWeekendDistance(distance) {
   }
 }
 
+function weekendDistanceForButton(button) {
+  const value = button.dataset.weekendDistanceOption;
+  return value === 'any' ? null : Number(value);
+}
+
 function weekendDistanceLabel(distance = selectedWeekendDistance) {
   return distance === null ? 'all distances' : `${distance} miles`;
 }
@@ -257,9 +250,7 @@ function updateWeekendControls(plan) {
     if (!(button instanceof HTMLButtonElement)) {
       continue;
     }
-    const value = button.dataset.weekendDistanceOption === 'any'
-      ? null
-      : Number(button.dataset.weekendDistanceOption);
+    const value = weekendDistanceForButton(button);
     const active = value === selectedWeekendDistance;
     button.classList.toggle('filter-chip--active', active);
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -1621,9 +1612,7 @@ for (const button of weekendDistanceButtons) {
     continue;
   }
   button.addEventListener('click', () => {
-    selectedWeekendDistance = button.dataset.weekendDistanceOption === 'any'
-      ? null
-      : Number(button.dataset.weekendDistanceOption);
+    selectedWeekendDistance = weekendDistanceForButton(button);
     saveWeekendDistance(selectedWeekendDistance);
     if (latestWeekendPayload) {
       renderWeekend(latestWeekendPayload);

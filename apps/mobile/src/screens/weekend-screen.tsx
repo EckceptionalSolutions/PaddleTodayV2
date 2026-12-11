@@ -2,6 +2,11 @@ import { LocationStorageNotice } from '../components/location-storage-notice';
 import { AppButton } from '../components/app-button';
 import { ManualLocationModal } from '../components/manual-location-modal';
 import {
+  DEFAULT_WEEKEND_DISTANCE_LIMIT,
+  WEEKEND_DISTANCE_OPTIONS,
+  WEEKEND_DISTANCE_STORAGE_KEY,
+  isWithinWeekendDistanceLimit,
+  parseWeekendDistanceLimit,
   hasCampingSupport as classificationHasCampingSupport,
   type WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
@@ -46,17 +51,6 @@ const weekendConfidenceRank = {
   Medium: 2,
   Low: 1,
 };
-
-const weekendDistanceOptions = [
-  { label: '100 mi', value: 100 },
-  { label: '200 mi', value: 200 },
-  { label: '300 mi', value: 300 },
-  { label: '500 mi', value: 500 },
-  { label: 'Any', value: null },
-];
-
-const DEFAULT_WEEKEND_DISTANCE_LIMIT = 300;
-const WEEKEND_DISTANCE_STORAGE_KEY = 'paddletoday:weekend-distance-limit:v1';
 
 export default function WeekendScreen() {
   const isFocused = useIsFocused();
@@ -106,9 +100,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     lowerCommitment, campingFriendlyRoutes, campingPicks, watchList, skipList, allWeekendRoutes,
     paddleCount, watchCount, skipCount,
   } = useMemo(() => {
-    const inRangeRivers = location ? rivers.filter((river) => isWithinDistanceLimit(river, distanceLimit)) : rivers;
+    const inRangeRivers = location ? rivers.filter((river) => isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit)) : rivers;
     const outOfRangeRivers = location && distanceLimit !== null
-      ? rivers.filter((river) => !isWithinDistanceLimit(river, distanceLimit))
+      ? rivers.filter((river) => !isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit))
       : [];
     const topPicks = inRangeRivers.filter(isCleanWeekendRoute).slice(0, 5);
     const expandedPicks = topPicks.length === 0 ? outOfRangeRivers.filter(isCleanWeekendRoute).slice(0, 4) : [];
@@ -165,7 +159,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   useEffect(() => {
     let active = true;
     void AsyncStorage.getItem(WEEKEND_DISTANCE_STORAGE_KEY).then(raw => {
-      const parsed = parseDistanceLimit(raw);
+      const parsed = parseWeekendDistanceLimit(raw);
       if (active && !distanceChanged.current && parsed !== undefined) setDistanceLimit(parsed);
     }).catch(() => { /* Keep the default without overwriting the stored preference. */ })
       .finally(() => { if (active) setDistanceHydrated(true); });
@@ -555,7 +549,7 @@ function WeekendFilters({
   onSelectRouteType: (filter: WeekendFilter) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const selectedIndex = weekendDistanceOptions.findIndex((option) => option.value === distance);
+  const selectedIndex = WEEKEND_DISTANCE_OPTIONS.findIndex((option) => option.value === distance);
 
   return (
     <View style={styles.weekendFilters}>
@@ -575,7 +569,7 @@ function WeekendFilters({
             ]}
           />
           <View style={styles.rangeStops} accessibilityRole="radiogroup" accessibilityLabel="Weekend range">
-            {weekendDistanceOptions.map((option, index) => {
+            {WEEKEND_DISTANCE_OPTIONS.map((option, index) => {
               const active = index <= selectedIndex;
               const selected = index === selectedIndex;
               return (
@@ -586,7 +580,7 @@ function WeekendFilters({
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
                   aria-checked={selected}
-                  {...radioKeyboardProps(index, selected, weekendDistanceOptions.length, (nextIndex) => onSelectDistance(weekendDistanceOptions[nextIndex].value))}
+                  {...radioKeyboardProps(index, selected, WEEKEND_DISTANCE_OPTIONS.length, (nextIndex) => onSelectDistance(WEEKEND_DISTANCE_OPTIONS[nextIndex].value))}
                   accessibilityLabel={`Weekend range ${option.label}`}
                 >
                   <View style={styles.rangeMarkerSlot}>
@@ -822,37 +816,8 @@ function isCleanWeekendRoute(river: WeekendSummaryApiItem) {
   return river.weekend.rating === 'Strong' || river.weekend.rating === 'Good';
 }
 
-function isWithinDistanceLimit(river: WeekendRoute, distanceLimit: number | null) {
-  if (distanceLimit === null) {
-    return true;
-  }
-
-  return river.distanceMiles !== null && river.distanceMiles <= distanceLimit;
-}
-
 function rangeFreshnessLabel(distanceLimit: number | null) {
   return distanceLimit === null ? 'All distances' : `${distanceLimit} mi`;
-}
-
-function parseDistanceLimit(raw: string | null) {
-  if (raw === null) {
-    return undefined;
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (parsed === null) {
-      return null;
-    }
-
-    if (typeof parsed === 'number' && weekendDistanceOptions.some((option) => option.value === parsed)) {
-      return parsed;
-    }
-  } catch {
-    return undefined;
-  }
-
-  return undefined;
 }
 
 function weekendFacts(river: WeekendSummaryApiItem) {
