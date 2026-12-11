@@ -1081,3 +1081,4 @@ export * from './trip-notes';
 export * from './mobile-discovery';
 export * from './weekend-distance';
 export * from './weekend-ranking';
+export * from './river-hub-distance';

@@ -23,7 +23,7 @@ import { riverTripDetailsHref } from '../lib/trip-actions';
 import {
 } from './ui-taxonomy.js';
 import { createRequestGuard, isAbortError } from './request-guard.js';
-import { callLabelForDecision, callStateForDecision, ratingToneKey, formatPaddleTimeLabel as shortTimeLabel, todayBoardConfidenceWeight } from '@paddletoday/api-contract';
+import { callLabelForDecision, callStateForDecision, riverHubDistanceBand, ratingToneKey, formatPaddleTimeLabel as shortTimeLabel, todayBoardConfidenceWeight } from '@paddletoday/api-contract';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
 import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../lib/route-geometry-review-holds.js';
 import { coverageAnchorForRoutes, groupRoutesByConditionScore } from '../lib/river-coverage.js';
@@ -284,10 +284,7 @@ function routeMatchesDistanceFilter(route) {
   const miles = routeDistanceMiles(route);
   if (distanceFilter === 'all') return true;
   if (miles === null) return false;
-  if (distanceFilter === 'short') return miles < 5;
-  if (distanceFilter === 'medium') return miles >= 5 && miles < 10;
-  if (distanceFilter === 'long') return miles >= 10;
-  return true;
+  return !distanceFilterValues.has(distanceFilter) || riverHubDistanceBand(miles) === distanceFilter;
 }
 
 function routeMatchesRegionFilter(route) {
@@ -511,7 +508,7 @@ function decisionSummary(route) {
       return 'River level looks usable, but weather makes it a skip for most paddlers today.';
     }
     if (hasStableFlow && hasWeatherRisk) {
-      return 'River level looks usable, but today’s weather makes it a skip.';
+      return 'River level looks usable, but todayâ€™s weather makes it a skip.';
     }
     return 'Conditions stack up against this route today.';
   }
@@ -605,7 +602,7 @@ function routePopupMarkup(route) {
       <p class="score-map-popup__reach">${escapeHtml(route.reach)}</p>
       ${facts ? `<p class="score-map-popup__summary">${escapeHtml(facts)}</p>` : ''}
       ${isPlanningRoute(route)
-        ? '<p class="score-map-popup__summary">Planning route · no daily score. The gauge measures a different part of the river; check water levels locally.</p>'
+        ? '<p class="score-map-popup__summary">Planning route Â· no daily score. The gauge measures a different part of the river; check water levels locally.</p>'
         : isCurrentCallUnavailable(route)
         ? `<p class="score-map-popup__verdict">Conditions unavailable</p><p class="score-map-popup__summary">${escapeHtml(route.readiness?.reason || 'Current readings are unavailable. Check the route sources before planning.')}</p>`
         : `<div class="score-map-popup__scoreline"><span class="score-map-popup__scorebadge">${escapeHtml(String(route.score))}</span><p class="score-map-popup__verdict">${escapeHtml(mapCallLabelForRating(route.rating))}</p></div><p class="score-map-popup__summary">${escapeHtml(decisionSummary(route))}</p>`}
@@ -1147,10 +1144,10 @@ async function renderGroupMap(routes, { preserveViewport = false, focusSelected 
     groupMapStatusController.ready({
       backgroundMap: mapRuntime,
       message: isAccessPlanningHub
-        ? routeGeometryReviewHolds.get(selectedRoute?.slug) || 'Planning context · verify passage and distance locally; not a navigation track.'
+        ? routeGeometryReviewHolds.get(selectedRoute?.slug) || 'Planning context Â· verify passage and distance locally; not a navigation track.'
         : routes.length === 1
-        ? '1 route · mileage follows the mapped reach.'
-        : `${routes.length} routes · Select a route or score marker to zoom.`,
+        ? '1 route Â· mileage follows the mapped reach.'
+        : `${routes.length} routes Â· Select a route or score marker to zoom.`,
     });
   } catch (error) {
     if (renderVersion !== mapRenderVersion) return;
@@ -1253,8 +1250,8 @@ function renderRouteList(routes) {
       const rowLabel = active
         ? '<span class="route-choice__on-map">On map</span>'
         : bestMatch
-          ? `Best match today · ${escapeHtml(route.state)} · ${escapeHtml(route.region)}`
-          : `${escapeHtml(route.state)} · ${escapeHtml(route.region)}`;
+          ? `Best match today Â· ${escapeHtml(route.state)} Â· ${escapeHtml(route.region)}`
+          : `${escapeHtml(route.state)} Â· ${escapeHtml(route.region)}`;
 
       return `
         <article
@@ -1283,9 +1280,9 @@ function renderRouteList(routes) {
               <span class="route-choice__facts">${facts}</span>
             </span>
             ${isAccessPlanningHub ? '' : isPlanningRoute(route)
-              ? '<span class="route-choice__score-compact route-choice__score-compact--planning"><strong>—</strong><span>Planning route</span></span>'
+              ? '<span class="route-choice__score-compact route-choice__score-compact--planning"><strong>â€”</strong><span>Planning route</span></span>'
               : isCurrentCallUnavailable(route)
-              ? '<span class="route-choice__score-compact route-choice__score-compact--planning"><strong>—</strong><span>Conditions unavailable</span></span>'
+              ? '<span class="route-choice__score-compact route-choice__score-compact--planning"><strong>â€”</strong><span>Conditions unavailable</span></span>'
               : `<span class="route-choice__score-compact route-choice__score-compact--${ratingToneKey(route.rating)}"><strong>${escapeHtml(String(route.score))}</strong><span>${escapeHtml(decisionLabel(route))}</span></span>`}
           </button>
           ${tripNotesMarkup(route)}
@@ -1361,13 +1358,13 @@ function renderSelectedSummary(route) {
       <span class="eyebrow">${isAccessPlanningHub ? 'Selected plan' : 'Your trip'}</span>
       <strong>${escapeHtml(route.reach)}</strong>
       <span>${escapeHtml(pickerFacts(route).map(fact => fact.value).join(BULLET))}</span>
-    ${!isAccessPlanningHub ? `<small>${escapeHtml(isPlanningRoute(route) ? 'Planning route · verify local conditions before launching' : isCurrentCallUnavailable(route) ? 'Current readings unavailable' : conditionsLine(route))}</small>` : ''}
+    ${!isAccessPlanningHub ? `<small>${escapeHtml(isPlanningRoute(route) ? 'Planning route Â· verify local conditions before launching' : isCurrentCallUnavailable(route) ? 'Current readings unavailable' : conditionsLine(route))}</small>` : ''}
     </div>
     ${favoriteButtonMarkup(route).replace('favorite-toggle--inline', 'favorite-toggle--inline river-route-picker__selected-save')}
     ${isAccessPlanningHub ? '' : isPlanningRoute(route)
-      ? '<div class="river-route-picker__selected-decision river-route-picker__selected-decision--planning"><strong>—</strong><span>Planning route · not scored</span></div>'
+      ? '<div class="river-route-picker__selected-decision river-route-picker__selected-decision--planning"><strong>â€”</strong><span>Planning route Â· not scored</span></div>'
       : isCurrentCallUnavailable(route)
-      ? '<div class="river-route-picker__selected-decision river-route-picker__selected-decision--planning"><strong>—</strong><span>Conditions unavailable</span></div>'
+      ? '<div class="river-route-picker__selected-decision river-route-picker__selected-decision--planning"><strong>â€”</strong><span>Conditions unavailable</span></div>'
       : `<div class="river-route-picker__selected-decision river-route-picker__selected-decision--${ratingToneKey(route.rating)}"><strong>${escapeHtml(String(route.score))}</strong><span>${escapeHtml(decisionLabel(route))}</span></div>`}
     <div class="river-route-picker__selected-actions">
       ${detailsAction}
@@ -1518,7 +1515,7 @@ function updatePickerControls(routes, totalCount) {
 
   if (resultsSummary instanceof HTMLElement) {
     if (isAccessPlanningHub) {
-      resultsSummary.textContent = `${totalCount} access ${totalCount === 1 ? 'plan' : 'plans'} · select a plan to see its map and details.`;
+      resultsSummary.textContent = `${totalCount} access ${totalCount === 1 ? 'plan' : 'plans'} Â· select a plan to see its map and details.`;
       return;
     }
     const filterLabels = {
@@ -1711,7 +1708,7 @@ async function loadGroup({ silent = false } = {}) {
     const readyCount = scoredRoutes.filter(isRecommendableRiverHubRoute).length;
     setBanner(
       liveCount === routes.length ? 'live' : 'degraded',
-      scoredRoutes.length === 0 ? `${planningCount} planning routes · no live scores` : planningCount > 0 ? `${readyCount} scored routes ready today · ${planningCount} planning routes` : `${readyCount} of ${routes.length} routes look ready today.`,
+      scoredRoutes.length === 0 ? `${planningCount} planning routes Â· no live scores` : planningCount > 0 ? `${readyCount} scored routes ready today Â· ${planningCount} planning routes` : `${readyCount} of ${routes.length} routes look ready today.`,
       planningCount > 0
         ? 'Planning routes have access details but are not included in same-day scoring.'
         : liveCount === routes.length

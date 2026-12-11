@@ -1,6 +1,13 @@
-import type { RiverDetailApiResult } from '@paddletoday/api-contract';
+import { riverHubDistanceBand, type RiverDetailApiResult } from '@paddletoday/api-contract';
 
-export type HubDistanceFilter = 'all' | 'under-5' | '5-10' | '10-plus';
+const distanceBands = {
+  all: null,
+  'under-5': 'short',
+  '5-10': 'medium',
+  '10-plus': 'long',
+} as const satisfies Record<string, ReturnType<typeof riverHubDistanceBand>>;
+
+export type HubDistanceFilter = keyof typeof distanceBands;
 export type HubDifficultyFilter = 'all' | 'easy' | 'moderate' | 'hard';
 
 export interface RiverHubFilters {
@@ -22,11 +29,8 @@ export function filterRiverHubRoutes(
       return false;
     }
 
-    const distance = routeDistanceMiles(route);
-    if (filters.distance === 'under-5') return distance !== null && distance < 5;
-    if (filters.distance === '5-10') return distance !== null && distance >= 5 && distance < 10;
-    if (filters.distance === '10-plus') return distance !== null && distance >= 10;
-    return true;
+    const band = distanceBands[filters.distance];
+    return !band || riverHubDistanceBand(routeDistanceMiles(route)) === band;
   });
 }
 
