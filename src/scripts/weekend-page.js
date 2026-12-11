@@ -35,7 +35,7 @@ import {
   weekendFilterLabel,
   weekendRouteMapPoints,
 } from '../lib/weekend-planning.ts';
-import { ratingToneKey, WEEKEND_DISTANCE_STORAGE_KEY } from '@paddletoday/api-contract';
+import { isCleanWeekendRoute, ratingToneKey, WEEKEND_DISTANCE_STORAGE_KEY } from '@paddletoday/api-contract';
 import { getBrowserApiClient } from './browser-api-client.js';
 import { createLoadingFeedback } from './loading-feedback.js';
 
@@ -145,7 +145,7 @@ const weekendLocationService = createBoardLocationService({
 
 function splitWeekendItems(items) {
   return {
-    bestBets: items.filter((item) => item.weekend.rating === 'Strong' || item.weekend.rating === 'Good'),
+    bestBets: items.filter(isCleanWeekendRoute),
     worthWatching: items.filter((item) => item.weekend.rating === 'Fair'),
   };
 }
