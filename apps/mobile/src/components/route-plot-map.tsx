@@ -1,3 +1,4 @@
+import { RouteMapFooter } from './route-map-footer';
 import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.types';
 import { darkMapStyle } from '../theme/native-map-style';
 import type { default as NativeMapView } from 'react-native-maps';
@@ -23,7 +24,6 @@ import {
   shouldShowProjectedScoreMarkers,
   shouldShowScoreMarkers,
   toneForRating,
-  legendItemsForPoints,
   type RoutePlotPoint,
   type RouteSpanCoordinate,
 } from './route-plot-map-model';
@@ -429,7 +429,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
         <Modal visible={Boolean(clusterChoices)} transparent animationType="fade" onRequestClose={() => setClusterChoices(null)}>
           <View style={styles.clusterBackdrop}>
             <View style={styles.clusterSheet} accessibilityViewIsModal>
-              <Text style={styles.footerTitle}>Choose a map location</Text>
+              <Text style={styles.clusterChoiceTitle}>Choose a map location</Text>
               <Pressable onPress={() => setClusterChoices(null)} accessibilityRole="button" accessibilityLabel="Close map locations" style={styles.clusterChoice}>
                 <Text style={styles.showAllButtonText}>Close</Text>
               </Pressable>
@@ -441,8 +441,8 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
                     accessibilityLabel={markerAccessibilityLabelForPoint(item, item.id === selectedId)}
                     accessibilityState={{ selected: item.id === selectedId }}
                     onPress={() => { setClusterChoices(null); selectPoint(item); }}>
-                    <Text style={styles.footerTitle}>{item.label}</Text>
-                    <Text style={styles.footerMeta}>{item.markerAccessibilityLabel ?? item.meta}</Text>
+                    <Text style={styles.clusterChoiceTitle}>{item.label}</Text>
+                    <Text style={styles.clusterChoiceMeta}>{item.markerAccessibilityLabel ?? item.meta}</Text>
                   </Pressable>
                 )}
               />
@@ -452,7 +452,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 
         {showAllControl && interactive ? <ShowAllButton onPress={focusAll} mapHeight={height} /> : null}
         {showFooter ? (
-          <MapFooter
+          <RouteMapFooter
             points={visiblePoints}
             selectedPoint={selectedPoint}
             onViewSelected={onViewSelected}
@@ -531,7 +531,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 
       {showAllControl && interactive ? <ShowAllButton onPress={focusAll} mapHeight={height} /> : null}
       {showFooter ? (
-        <MapFooter
+        <RouteMapFooter
           points={visiblePoints}
           selectedPoint={selectedPoint}
           onViewSelected={onViewSelected}
@@ -640,65 +640,6 @@ function ShowAllButton({ onPress, mapHeight }: { onPress: () => void; mapHeight:
     >
       <Text style={styles.showAllButtonText}>Show all</Text>
     </Pressable>
-  );
-}
-
-function MapFooter({
-  points,
-  selectedPoint,
-  onViewSelected,
-}: {
-  points: RoutePlotPoint[];
-  selectedPoint: RoutePlotPoint | null;
-  onViewSelected?: (point: RoutePlotPoint) => void;
-}) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  const legendItems = legendItemsForPoints(points, colors);
-
-  return (
-    <View style={styles.footer}>
-      <View style={styles.footerCopy}>
-        <Text style={styles.footerLabel}>Map view</Text>
-        <Text style={styles.footerTitle} numberOfLines={1}>
-          {selectedPoint?.label ?? 'No routes to show'}
-        </Text>
-        {selectedPoint?.meta ? (
-          <Text style={styles.footerMeta} numberOfLines={1}>
-            {selectedPoint.meta}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.footerActions}>
-        <View style={styles.legend}>
-          {legendItems.map((item) => (
-            <LegendDot key={item.label} color={item.color} label={item.label} />
-          ))}
-        </View>
-        {selectedPoint && onViewSelected ? (
-          <Pressable
-            style={styles.viewCardButton}
-            onPress={() => onViewSelected(selectedPoint)}
-            accessibilityRole="button"
-            accessibilityLabel={`View card for ${selectedPoint.label}`}
-          >
-            <Text style={styles.viewCardButtonText}>View card</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.legendItem}>
-      <View style={[styles.legendDot, { backgroundColor: color }]} />
-      <Text style={styles.legendText}>{label}</Text>
-    </View>
   );
 }
 
@@ -1008,53 +949,14 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.accent,
   },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  footerCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  footerLabel: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  footerTitle: {
+  clusterChoiceTitle: {
     color: colors.text,
     fontSize: 16,
     fontWeight: '900',
   },
-  footerMeta: {
+  clusterChoiceMeta: {
     color: colors.textMuted,
     fontSize: 12,
-  },
-  footerActions: {
-    alignItems: 'flex-end',
-    gap: spacing.sm,
-  },
-  legend: {
-    gap: spacing.xs,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  legendText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
   },
   showAllButton: {
     position: 'absolute',
@@ -1070,17 +972,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   showAllButtonText: {
     color: colors.accent,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  viewCardButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-  },
-  viewCardButtonText: {
-    color: colors.onAccent,
     fontSize: 12,
     fontWeight: '900',
   },
