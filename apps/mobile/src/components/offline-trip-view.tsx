@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { type OfflineTrip, offlineTripBytes } from '../lib/offline-trips';
+import { projectOfflineOutline } from '../lib/offline-route-outline';
+import { type OfflineTrip } from '../lib/offline-trips';
 import { offlineTripDraftFreshnessLabel, type OfflineTripDraftFreshness } from '../lib/offline-trip-freshness';
 import { openExternalUrl } from '../lib/external-links';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
@@ -9,7 +11,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
 
-export function OfflineTripView({ packet, freshness, onClose }: { packet: OfflineTrip; freshness?: OfflineTripDraftFreshness; onClose: () => void }) {
+export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet: OfflineTrip; bytes: number; freshness?: OfflineTripDraftFreshness; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [shareText, setShareText] = useState('');
@@ -31,7 +33,7 @@ export function OfflineTripView({ packet, freshness, onClose }: { packet: Offlin
       <AppButton label="Close offline trip" variant="secondary" onPress={onClose} />
       <Text accessibilityRole="header" style={styles.title}>{packet.name}</Text>
       <Text style={styles.body}>{packet.putIn.name} to {packet.takeOut.name}</Text>
-      <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(offlineTripBytes(packet) / 1024)} KB on this device</Text>
+      <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(bytes / 1024)} KB on this device</Text>
       <Text style={styles.body}>Saved {new Date(packet.savedAt).toLocaleString()}</Text>
       {freshness ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
       <SectionCard title="Current conditions unavailable" subtitle="This offline plan does not update automatically. Any conditions below are a historical snapshot, not a current launch recommendation.">
@@ -99,33 +101,20 @@ function OfflineRouteOutline({ packet, segmentOnly = false }: { packet: OfflineT
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const [width, setWidth] = useState(300);
-  const height = 280, padding = 26;
-  const markers = [packet.putIn, packet.takeOut];
-  const lines = segmentOnly ? packet.segment?.geometry?.lines ?? [] : packet.geometry?.lines ?? [];
-  const all = [...lines.flat(), ...markers.map(p => [p.longitude, p.latitude])];
-  const cos = Math.cos((packet.putIn.latitude + packet.takeOut.latitude) / 2 * Math.PI / 180);
-  const xs = all.map(p => p[0] * cos), ys = all.map(p => p[1]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const scale = Math.min((width - padding * 2) / Math.max(maxX - minX, 0.0001), (height - padding * 2) / Math.max(maxY - minY, 0.0001));
-  const project = (p: number[]) => ({ x: width / 2 + (p[0] * cos - (minX + maxX) / 2) * scale,
-    y: height / 2 - (p[1] - (minY + maxY) / 2) * scale });
-  const count = lines.reduce((sum, line) => sum + line.length, 0);
-  const stride = Math.max(1, Math.ceil(count / 700));
+  const height = 280;
+  const { path, markers } = useMemo(() => {
+    const lines = segmentOnly ? packet.segment?.geometry?.lines ?? [] : packet.geometry?.lines ?? [];
+    return projectOfflineOutline(lines, packet.putIn, packet.takeOut, width, height);
+  }, [packet, segmentOnly, width]);
   return <View accessibilityLabel={`${segmentOnly ? 'Selected segment' : 'Saved full route'} outline. A is your put-in; B is your take-out. North is up.`} accessibilityRole="image"
     style={[styles.outline, { height }]} onLayout={e => setWidth(Math.max(100, e.nativeEvent.layout.width))}>
     <Text style={styles.north}>N ↑</Text>
-    {lines.flatMap((line, lineIndex) => {
-      const points = line.filter((_, i) => i % stride === 0 || i === line.length - 1).map(project);
-      return points.slice(1).map((end, i) => {
-        const start = points[i], dx = end.x - start.x, dy = end.y - start.y, length = Math.hypot(dx, dy);
-        return <View key={`${lineIndex}-${i}`} style={{ position: 'absolute', backgroundColor: colors.accent, height: 3, width: length,
-          left: (start.x + end.x - length) / 2, top: (start.y + end.y) / 2 - 1.5,
-          transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }} />;
-      });
-    })}
-    {markers.map((point, index) => { const p = project([point.longitude, point.latitude]);
-      return <View key={point.id} style={[styles.marker, { left: p.x - 12, top: p.y - 12 }]}><Text style={styles.markerText}>{index ? 'B' : 'A'}</Text></View>;
-    })}
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Path d={path} fill="none" stroke={colors.accent} strokeWidth={3} strokeLinejoin="round" />
+    </Svg>
+    {markers.map((point, index) =>
+      <View key={point.id} style={[styles.marker, { left: point.x - 12, top: point.y - 12 }]}><Text style={styles.markerText}>{index ? 'B' : 'A'}</Text></View>
+    )}
   </View>;
 }
 const createStyles = (colors: AppColors) => StyleSheet.create({
