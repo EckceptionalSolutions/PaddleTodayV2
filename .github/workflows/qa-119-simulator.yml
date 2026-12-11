@@ -1,0 +1,78 @@
+name: Unpublished 1.1.9 iPhone simulator QA
+on:
+  push:
+    branches: [codex/119-simulator-qa]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      CI: "1"
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2464ba9156d6f3446937cc4952e2f8a3d4fe73b1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - name: Prepare the production-profile app for Simulator
+        run: |
+          npm ci --include=dev
+          cd apps/mobile
+          jq -r '.build.production.env + .build.production.ios.env | to_entries[] | "\(.key)=\(.value)"' eas.json > "$RUNNER_TEMP/profile.env"
+          cat "$RUNNER_TEMP/profile.env" >> "$GITHUB_ENV"
+          set -a; source "$RUNNER_TEMP/profile.env"; set +a
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Build and launch candidate on iPhone
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key|contains("iOS")) | .value[] | select(.name|startswith("iPhone"))] | last | .udid')
+          test "$udid" != null
+          xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
+          echo "DEVICE=$udid" >> "$GITHUB_ENV"
+          workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' | head -1)
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$RUNNER_TEMP/rcbuild" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1 || { grep -E 'error:|BUILD FAILED' "$RUNNER_TEMP/xcode.log" | tail -30; exit 1; }
+          app=$(find "$RUNNER_TEMP/rcbuild/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = "47"
+          xcrun simctl install "$udid" "$app"
+          xcrun simctl launch "$udid" com.paddletoday.mobile
+      - name: Check guest onboarding, tabs, relaunch and route navigation
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLo maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip
+          curl -fsSLo checksums https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/checksums_sha256.txt
+          shasum -a 256 -c checksums
+          unzip -q maestro.zip
+          cat > smoke.yaml <<'FLOW'
+          appId: com.paddletoday.mobile
+          ---
+          - launchApp
+          - extendedWaitUntil:
+              visible: "Explore PaddleToday"
+              timeout: 60000
+          - tapOn: "Explore PaddleToday"
+          - tapOn: "Browse all routes without setting a location"
+          - tapOn: "Saved"
+          - assertVisible: "Saved routes"
+          - tapOn: "Trips"
+          - assertVisible: "My trips"
+          - stopApp
+          - launchApp
+          - assertVisible: "Today"
+          - openLink: "paddletoday://river/lynches-river-indigo-wicklow"
+          - tapOn:
+              text: "Open"
+              optional: true
+          - extendedWaitUntil:
+              visible: "Lynches River"
+              timeout: 60000
+          FLOW
+          maestro/bin/maestro --device "$DEVICE" test smoke.yaml
