@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef, type ComponentProps } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef, type ComponentProps } from 'react';
 import { Alert, AppState, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -32,7 +32,7 @@ import { TripSyncRecoveryCard } from '../components/trip-sync-recovery-card';
 import { TripTimeField, type TripTimeFieldHandle } from '../components/trip-time-field';
 import { TripOverview, TripScreenHeader, TripFact, rsvpLabel, readableTripDate, type TripPanel } from '../components/trip-overview';
 import { NextPaddleCard } from '../components/next-paddle-card';
-import { nextDatedTrip, tripLocalToday, paddleLogSchedule } from '../lib/trip-dashboard';
+import { indexPaddleLogs, nextDatedTrip, tripLocalToday, paddleLogSchedule } from '../lib/trip-dashboard';
 import { parseEditorDraft, type EditorDraft, type LogMode } from '../lib/trip-editor-draft';
 import { tripTitleForRoute, titleFollowsRoute } from '../lib/trip-title';
 import { tripSyncRecovery } from '../lib/trip-sync-recovery';
@@ -90,7 +90,8 @@ export default function TripsScreen() {
   const routeSearch = useRouteSearch(isFocused && routeSearchOpen, routeQuery, 'trips');
   const state = repo?.getSnapshot(), trip = state?.trips[selected];
   const savedLog = state?.logs[viewLogId];
-  const tripRecap = trip ? Object.values(state?.logs || {}).filter(l => l.sourceTripId === trip.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] : undefined;
+  const { paddleLogs, latestByTrip } = useMemo(() => indexPaddleLogs(state?.logs), [state?.logs]);
+  const tripRecap = trip ? latestByTrip.get(trip.id) : undefined;
   const screenKey = editing ? `edit:${editId}:${planStep}` : log ? `recap-edit:${logId}:${logMode}` : viewLogId ? `recap:${viewLogId}` : `${selected}:${panel || ''}:${vehicleFormOpen}`;
   useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [screenKey, tab]);
   useEffect(() => {
@@ -134,8 +135,8 @@ export default function TripsScreen() {
   }, [repo, editorStorageKey]);
   useEffect(() => {
     if (editorReadyUid !== (repo?.uid || 'guest') || (!editing && !log)) return;
-    const value = JSON.stringify({ editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep });
-    const timer = setTimeout(() => void tripDeviceStorage.setItem(editorStorageKey, value).catch(() => setMessage('Could not save this editor on the device. Keep the screen open and try Save again.')), 350);
+    const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
+    const timer = setTimeout(() => void tripDeviceStorage.setItem(editorStorageKey, JSON.stringify(value)).catch(() => setMessage('Could not save this editor on the device. Keep the screen open and try Save again.')), 350);
     editorSaveTimer.current = timer;
     return () => clearTimeout(timer);
   }, [repo, editorStorageKey, editorReadyUid, editing, editId, log, logId, logMode, planStep]);
@@ -239,7 +240,7 @@ export default function TripsScreen() {
   function startLog(t?: Trip, mode: 'record' | 'past' = 'past') {
     if (tracking) { openTrackingRecap(); return; }
     withDraftGuard(() => {
-    const existing = mode !== 'record' && t ? Object.values(state?.logs || {}).filter(l => l.sourceTripId === t.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] : undefined;
+    const existing = mode !== 'record' && t ? latestByTrip.get(t.id) : undefined;
     logRevision.current = existing?.revision ?? 0;
     setLogId(existing?.id || '');
     setLogMode(existing ? 'edit' : mode); setLogTimeDetailsOpen(false); setRecapDetailsOpen(false); setWaterDetailsOpen(false);
@@ -357,7 +358,6 @@ export default function TripsScreen() {
     await sync();
     if (destinationId === logId) logRevision.current = repo.getSnapshot().logs[destinationId]?.revision ?? logRevision.current;
   }
-  const B = ({ label, onPress, secondary = false }: { label: string; onPress: () => void; secondary?: boolean }) => <AppButton label={label} disabled={busy} variant={secondary ? 'secondary' : 'primary'} onPress={onPress} />;
   const routeFields = (route: TripPlan['route'], update: (value: TripPlan['route']) => void) => <TripRoutePicker
     key={routePickerKey} route={route} onChange={update} disabled={busy || (!!log && tracking?.logId === logId)} initialCustom={routePickerCustom} recentRoutes={recentRoutes}
     onSearch={() => { setRouteQuery(''); setRouteSearchOpen(true); }}
@@ -367,8 +367,7 @@ export default function TripsScreen() {
   const upcomingTrips = trips
     .filter(t => t.status === 'planned')
     .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-  const pastTrips = trips.filter(t => t.status !== 'planned' && !Object.values(state?.logs || {}).some(l => l.sourceTripId === t.id));
-  const paddleLogs = Object.values(state?.logs || {}).sort((a, b) => b.date.localeCompare(a.date));
+  const pastTrips = trips.filter(t => t.status !== 'planned' && !latestByTrip.has(t.id));
   const recentRoutes = [...new Map([...trips, ...paddleLogs].filter(item => item.route.name.trim()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map(item => [JSON.stringify(item.route), item.route] as const)).values()].slice(0, 3);
   const searchTerm = search.trim().toLocaleLowerCase();
@@ -428,8 +427,8 @@ export default function TripsScreen() {
         <AppButton label="Choose a route" variant="secondary" onPress={() => startPlanning()} style={styles.welcomeAction} />
       </View>
     </View> : null}
-    {invitation && params.id ? <SectionCard title={invitePreview?.title || 'Trip invitation'} subtitle={invitePreview ? 'Joining lets you view and edit the shared itinerary.' : undefined}><Text style={styles.body}>{invitePreview ? `${invitePreview.route.name} · ${invitePreview.date || 'Date to be decided'}` : inviteError || 'Checking this invitation…'}</Text>{invitePreview && state?.trips[selected] ? <Text style={styles.hint}>You already have access to this trip.</Text> : repo && invitePreview ? <B label="Join trip" onPress={() => run(async () => { await command({ type: 'join', token: invitation }); if (repo.getSnapshot().trips[selected]) setInvitation(''); })} /> : !repo && invitePreview ? <Text style={styles.hint}>Sign in to join this trip.</Text> : null}</SectionCard> : null}
-    {state?.pending.length ? <SectionCard title={`${state.pending.length} saved change${state.pending.length === 1 ? '' : 's'} waiting to sync`}><B label="Sync now" secondary onPress={() => run(sync)} />{state.pending.filter(p => p.error).map(p => <B key={p.key} label={`Review ${tripSyncRecovery(p).title.toLowerCase()}`} onPress={() => { setRecover(p); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} secondary />)}</SectionCard> : null}
+    {invitation && params.id ? <SectionCard title={invitePreview?.title || 'Trip invitation'} subtitle={invitePreview ? 'Joining lets you view and edit the shared itinerary.' : undefined}><Text style={styles.body}>{invitePreview ? `${invitePreview.route.name} · ${invitePreview.date || 'Date to be decided'}` : inviteError || 'Checking this invitation…'}</Text>{invitePreview && state?.trips[selected] ? <Text style={styles.hint}>You already have access to this trip.</Text> : repo && invitePreview ? <AppButton disabled={busy} label="Join trip" onPress={() => run(async () => { await command({ type: 'join', token: invitation }); if (repo.getSnapshot().trips[selected]) setInvitation(''); })} /> : !repo && invitePreview ? <Text style={styles.hint}>Sign in to join this trip.</Text> : null}</SectionCard> : null}
+    {state?.pending.length ? <SectionCard title={`${state.pending.length} saved change${state.pending.length === 1 ? '' : 's'} waiting to sync`}><AppButton disabled={busy} label="Sync now" variant="secondary" onPress={() => run(sync)} />{state.pending.filter(p => p.error).map(p => <AppButton disabled={busy} key={p.key} label={`Review ${tripSyncRecovery(p).title.toLowerCase()}`} onPress={() => { setRecover(p); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} variant="secondary" />)}</SectionCard> : null}
     {recover ? <TripSyncRecoveryCard key={recover.key} work={state?.pending.find(p => p.key === recover.key) || recover} busy={busy}
       onRetry={() => run(async () => {
         const before = new Set(repo!.getSnapshot().pending.map(p => p.key));
@@ -466,11 +465,11 @@ export default function TripsScreen() {
         <Field disabled={busy} label="Meeting place" value={stop.location} onChange={location => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, location } : s) })} />
         <Field disabled={busy} label="Time (HH:MM)" value={stop.time} onChange={time => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, time } : s) })} />
         <Field disabled={busy} label="Details" value={stop.note} multiline onChange={note => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, note } : s) })} />
-        <B label="Remove stop" secondary onPress={() => setEditing({ ...editing, itinerary: editing.itinerary.filter(s => s.id !== stop.id) })} />
+        <AppButton disabled={busy} label="Remove stop" variant="secondary" onPress={() => setEditing({ ...editing, itinerary: editing.itinerary.filter(s => s.id !== stop.id) })} />
       </View>)}
-      <B label="Add meeting stop" secondary onPress={() => setEditing({ ...editing, itinerary: [...editing.itinerary, { id: Crypto.randomUUID(), time: '', location: '', note: '' }] })} />
+      <AppButton disabled={busy} label="Add meeting stop" variant="secondary" onPress={() => setEditing({ ...editing, itinerary: [...editing.itinerary, { id: Crypto.randomUUID(), time: '', location: '', note: '' }] })} />
       </> : null}
-      <B label={repo ? (editId ? 'Save changes' : 'Save trip plan') : 'Save and sign in'} onPress={() => run(async () => {
+      <AppButton disabled={busy} label={repo ? (editId ? 'Save changes' : 'Save trip plan') : 'Save and sign in'} onPress={() => run(async () => {
         if (!editing.route.name.trim()) throw new Error('Choose an app route or enter a custom route name.');
         if (!editing.title.trim()) throw new Error('Enter a name for this trip.');
         if (editing.launch && !editing.date) throw new Error('Choose a planned date for your launch time.');
@@ -478,14 +477,14 @@ export default function TripsScreen() {
         if (!isTripPlan(editing)) throw new Error('Check the dates, times, time zone, and optional group details before saving.');
         if (!repo) { await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan: editing })); await clearEditorDraft(); await signIn(); return; }
         const id = await repo.savePlan(editing, editId || undefined, editId ? editingBaseline.current : undefined); setSelected(id); setEditing(null); setViewLogId(''); setPanel(null); await clearEditorDraft(); await sync(); setMessage(repo.getSnapshot().pending.length ? 'Trip saved on this device. Changes are waiting to sync.' : 'Trip saved.');
-      })} /><B label="Save draft & close" secondary onPress={() => run(closeEditor)} />
+      })} /><AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
     </SectionCard> : log && logMode === 'record' && !tracking ? <SectionCard title="Choose your route" subtitle="Start a private GPS recording when you’re ready to launch.">
       {routeFields(log.route, route => setLog({ ...log, route }))}
       <Text style={styles.hint}>Location is used after you start and until you pause or finish. Recording can continue with your screen locked. Your track is private to your account.</Text>
       <AppButton label="Start GPS recording" icon="record-rec" busy={busy} busyLabel="Starting recording…" disabled={!log.route.name.trim()} onPress={() => run(startRecording)} />
       <Text style={styles.hint}>You’ll add notes and photos after you finish.</Text>
-      <B label="Save draft & close" secondary onPress={() => run(closeEditor)} />
-    </SectionCard> : log && tracking ? <>{recordingCard()}<B label="Close recording" secondary onPress={() => run(closeEditor)} /></> : log ? <SectionCard title={logMode === 'past' ? 'Remember this paddle' : 'Your paddle notes'} subtitle="Notes and photos stay private to your account.">
+      <AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
+    </SectionCard> : log && tracking ? <>{recordingCard()}<AppButton disabled={busy} label="Close recording" variant="secondary" onPress={() => run(closeEditor)} /></> : log ? <SectionCard title={logMode === 'past' ? 'Remember this paddle' : 'Your paddle notes'} subtitle="Notes and photos stay private to your account.">
       <Field disabled={busy} label="Notes" placeholder="What made this paddle memorable?" value={log.notes} multiline onChange={notes => setLog({ ...log, notes })} />
       {logMode === 'edit' ? <AppButton label={recapDetailsOpen ? 'Hide route & paddle details' : 'Edit route & paddle details'} icon="tune-variant" variant="secondary" disabled={busy} expanded={recapDetailsOpen} onPress={() => setRecapDetailsOpen(value => !value)} /> : null}
       {logMode !== 'edit' || recapDetailsOpen ? <>
@@ -498,9 +497,9 @@ export default function TripsScreen() {
       </> : null}
       <Text style={styles.heading}>Would paddle again?</Text><View style={styles.primaryActions}>{(['yes', 'no', 'unsure'] as const).map(v => <AppButton key={v} selected={log.paddleAgain === v} label={v === 'yes' ? 'Yes' : v === 'no' ? 'No' : 'Unsure'} variant={log.paddleAgain === v ? 'primary' : 'secondary'} disabled={busy} style={styles.primaryAction} onPress={() => setLog({ ...log, paddleAgain: v })} />)}</View>
       <Text style={styles.heading}>Water observation</Text><Text style={styles.hint}>Record the level during your paddle, with its source and measurement time.</Text>
-      <B label={waterDetailsOpen ? 'Hide water observations' : 'Add a water observation (optional)'} secondary onPress={() => setWaterDetailsOpen(value => !value)} />
+      <AppButton disabled={busy} label={waterDetailsOpen ? 'Hide water observations' : 'Add a water observation (optional)'} variant="secondary" onPress={() => setWaterDetailsOpen(value => !value)} />
       {waterDetailsOpen ? <>
-      {log.route.slug ? <B label="Find a recorded water reading" secondary onPress={() => run(async () => {
+      {log.route.slug ? <AppButton disabled={busy} label="Find a recorded water reading" variant="secondary" onPress={() => run(async () => {
         const result = await apiClient.getRiverHistory(log.route.slug, { days: 30 });
         const suggestion = historicalWaterSuggestion(result.result, log.date, log.timeZone);
         if (!suggestion) throw new Error('No recorded reading is available for this date. Add your own observation if you have one.');
@@ -509,9 +508,9 @@ export default function TripsScreen() {
       {(['value', 'unit', 'gaugeName', 'measuredAt', 'source', 'note'] as const).map(key => <Field disabled={busy} key={key} label={({ value: 'Level / flow', unit: 'Unit (ft, cfs, m³/s)', gaugeName: 'Gauge / location', measuredAt: 'Measurement date and time', source: 'Source', note: 'Observation notes' })[key]} value={log.water[0]?.[key] || ''} onChange={text => setLog({ ...log, water: [{ ...(log.water[0] || emptyWater()), [key]: text }] })} />)}
       </> : null}
       </> : null}
-      <B label="Save paddle" onPress={() => run(async () => { if (tracking) throw new Error('Finish the recording before saving this recap.'); const id = await repo!.saveLog(log, logId || undefined, logRevision.current); setLogId(id); logRevision.current = repo!.getSnapshot().logs[id]!.revision; setLog(null); setViewLogId(id); await clearEditorDraft(); await sync(); setMessage(repo!.getSnapshot().pending.length ? 'Recap saved on this device. Changes are waiting to sync.' : 'Paddle recap saved.'); })} />
-      {state?.logs[logId] ? <><Text style={styles.heading}>Photos</Text><B label="Add photos to recap" secondary onPress={() => run(addPhotos)} />{state.logs[logId]!.photos.map(p => <View key={p.id}><PrivatePhoto repo={repo!} logId={logId} id={p.id} /><B label="Remove photo" secondary onPress={() => confirm('Remove this photo?', async () => { await repo!.client.removePhoto(logId, p.id); await sync(); logRevision.current = repo!.getSnapshot().logs[logId]?.revision ?? logRevision.current; })} /></View>)}{!tracking ? <B label="Delete paddle" secondary onPress={() => confirm('Delete this log and its photos?', async () => { await repo!.deleteLog(logId); setLog(null); setViewLogId(''); await clearEditorDraft(); await sync(); })} /> : null}</> : <Text style={styles.hint}>Save the recap to add photos.</Text>}
-      <B label="Save draft & close" secondary onPress={() => run(closeEditor)} />
+      <AppButton disabled={busy} label="Save paddle" onPress={() => run(async () => { if (tracking) throw new Error('Finish the recording before saving this recap.'); const id = await repo!.saveLog(log, logId || undefined, logRevision.current); setLogId(id); logRevision.current = repo!.getSnapshot().logs[id]!.revision; setLog(null); setViewLogId(id); await clearEditorDraft(); await sync(); setMessage(repo!.getSnapshot().pending.length ? 'Recap saved on this device. Changes are waiting to sync.' : 'Paddle recap saved.'); })} />
+      {state?.logs[logId] ? <><Text style={styles.heading}>Photos</Text><AppButton disabled={busy} label="Add photos to recap" variant="secondary" onPress={() => run(addPhotos)} />{state.logs[logId]!.photos.map(p => <View key={p.id}><PrivatePhoto repo={repo!} logId={logId} id={p.id} /><AppButton disabled={busy} label="Remove photo" variant="secondary" onPress={() => confirm('Remove this photo?', async () => { await repo!.client.removePhoto(logId, p.id); await sync(); logRevision.current = repo!.getSnapshot().logs[logId]?.revision ?? logRevision.current; })} /></View>)}{!tracking ? <AppButton disabled={busy} label="Delete paddle" variant="secondary" onPress={() => confirm('Delete this log and its photos?', async () => { await repo!.deleteLog(logId); setLog(null); setViewLogId(''); await clearEditorDraft(); await sync(); })} /> : null}</> : <Text style={styles.hint}>Save the recap to add photos.</Text>}
+      <AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
     </SectionCard> : savedLog && repo ? <>
       <SectionCard title={savedLog.route.name} subtitle={`${readableTripDate(savedLog.date)}${savedLog.time ? ` · ${savedLog.time}` : ''} · ${savedLog.timeZone}`}>
         <View style={styles.recapPrivacy}><MaterialCommunityIcons name="lock-outline" size={15} color={colors.accentDeep} /><Text style={styles.hint}>Your private paddle journal</Text></View>
@@ -530,22 +529,22 @@ export default function TripsScreen() {
       {savedLog.track || savedLog.photos.length !== 1 ? <SectionCard title="Photos" subtitle="Private to your account">
         {savedLog.photos.slice(savedLog.track ? 0 : 1).map(photo => <View key={photo.id} style={styles.photoItem}><PrivatePhoto repo={repo} logId={savedLog.id} id={photo.id} />{photo.caption ? <Text style={styles.hint}>{photo.caption}</Text> : null}</View>)}
         {!savedLog.photos.length ? <Text style={styles.hint}>Keep a few moments from the water here.</Text> : null}
-        <B label="Add photos" secondary onPress={() => run(() => addPhotos(savedLog.id))} />
+        <AppButton disabled={busy} label="Add photos" variant="secondary" onPress={() => run(() => addPhotos(savedLog.id))} />
       </SectionCard> : null}
       {savedLog.water.length ? <SectionCard title="Water observations">{savedLog.water.map((water, index) => <View key={index} style={styles.section}>
         <Text style={styles.body}>{[water.gaugeName, [water.value, water.unit].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</Text>
         {water.measuredAt ? <Text style={styles.hint}>Measured: {water.measuredAt}</Text> : null}
         {water.source ? <Text style={styles.hint}>Source: {water.source}</Text> : null}{water.note ? <Text style={styles.body}>{water.note}</Text> : null}
       </View>)}</SectionCard> : null}
-      <B label="Plan this route again" secondary onPress={() => startPlanning(savedLog.route)} />
-      {savedLog.sourceTripId && state?.trips[savedLog.sourceTripId] ? <B label="Open trip plan" secondary onPress={() => { setSelected(savedLog.sourceTripId!); setViewLogId(''); }} /> : null}
+      <AppButton disabled={busy} label="Plan this route again" variant="secondary" onPress={() => startPlanning(savedLog.route)} />
+      {savedLog.sourceTripId && state?.trips[savedLog.sourceTripId] ? <AppButton disabled={busy} label="Open trip plan" variant="secondary" onPress={() => { setSelected(savedLog.sourceTripId!); setViewLogId(''); }} /> : null}
     </> : trip && repo && panel ? <>
       {panel === 'crew' ? <>
         <SectionCard title="Your place in the crew">
           <Text style={styles.label}>YOUR RSVP</Text>
           <View style={styles.primaryActions}>{(['going', 'maybe', 'not-going'] as const).map(rsvp => <AppButton key={rsvp} selected={trip.members.find(m => m.uid === repo.uid)?.rsvp === rsvp} label={rsvpLabel(rsvp)} variant={trip.members.find(m => m.uid === repo.uid)?.rsvp === rsvp ? 'primary' : 'secondary'} disabled={busy} onPress={() => run(() => command({ type: 'rsvp', rsvp }))} style={styles.primaryAction} />)}</View>
           <Field disabled={busy} label="My name for this trip" value={memberName} onChange={setMemberName} />
-          <B label="Save my name" secondary onPress={() => run(async () => { await command({ type: 'name', name: memberName.trim() }); setPanel(null); })} />
+          <AppButton disabled={busy} label="Save my name" variant="secondary" onPress={() => run(async () => { await command({ type: 'name', name: memberName.trim() }); setPanel(null); })} />
         </SectionCard>
         <SectionCard title="Paddling partners">{trip.members.map(m => <View key={m.uid} style={styles.section}>
           <Text style={styles.body}>{m.name}{m.uid === repo.uid ? ' (you)' : ''}</Text><Text style={styles.hint}>{rsvpLabel(m.rsvp)}{m.role === 'owner' ? ' · Organizer' : ''}</Text>
@@ -556,13 +555,13 @@ export default function TripsScreen() {
         </View>)}</SectionCard>
       </> : panel === 'shuttle' ? vehicleFormOpen ? <SectionCard title={vehicleEdit ? 'Vehicle details' : 'Your vehicle'} subtitle="Visible only to trip members.">
         {(['label', 'meeting', 'time', 'parkedAt', 'note'] as const).map(k => <Field disabled={busy} key={k} label={({ label: 'Vehicle / driver', meeting: 'Meeting place (optional)', time: 'Meeting time (HH:MM, optional)', parkedAt: 'Car stays at (optional)', note: 'Shuttle notes (optional)' })[k]} value={vehicle[k]} multiline={k === 'note'} onChange={v => setVehicle({ ...vehicle, [k]: v })} />)}
-        <B label="Save vehicle" onPress={() => run(async () => {
+        <AppButton disabled={busy} label="Save vehicle" onPress={() => run(async () => {
           setMessage('');
           if (!vehicle.label.trim()) throw new Error('Name the vehicle or driver so your crew can recognize it.');
           await repo.command(selected, { type: 'vehicle', vehicle: { ...vehicle, label: vehicle.label.trim(), id: vehicleEdit?.vehicle.id || Crypto.randomUUID(), driverUid: vehicleEdit?.vehicle.driverUid || repo.uid, seats: vehicleEdit?.vehicle.seats ?? 0, passengers: vehicleEdit?.vehicle.passengers || [] } }, vehicleEdit?.revision);
           setVehicleFormOpen(false); setVehicleEdit(null); await sync();
         })} />
-        <B label="Cancel" secondary onPress={() => { setVehicleFormOpen(false); setVehicleEdit(null); }} />
+        <AppButton disabled={busy} label="Cancel" variant="secondary" onPress={() => { setVehicleFormOpen(false); setVehicleEdit(null); }} />
       </SectionCard> : <SectionCard title="Shuttle plan" subtitle="Keep vehicles, drivers, and meeting details in one place.">
         {trip.shuttle.map(v => <View key={v.id} style={styles.section}>
           <Text style={styles.heading}>{v.label}</Text>
@@ -575,30 +574,30 @@ export default function TripsScreen() {
           </View> : null}
         </View>)}
         {!trip.shuttle.length ? <Text style={styles.body}>No vehicles yet. Add one when your group needs a shuttle.</Text> : null}
-        <B label="Add my vehicle" onPress={() => { setVehicle({ label: '', meeting: '', time: '', parkedAt: '', note: '' }); setVehicleEdit(null); setVehicleFormOpen(true); }} />
+        <AppButton disabled={busy} label="Add my vehicle" onPress={() => { setVehicle({ label: '', meeting: '', time: '', parkedAt: '', note: '' }); setVehicleEdit(null); setVehicleFormOpen(true); }} />
       </SectionCard> : panel === 'sharing' ? <SectionCard title="Share the plan">
         <Text style={styles.body}>Invite people to join the crew, or send a view of the route and schedule.</Text>
         {trip.ownerUid === repo.uid ? <>
-          <B label="Invite paddlers" onPress={() => run(() => link('invite'))} />
+          <AppButton disabled={busy} label="Invite paddlers" onPress={() => run(() => link('invite'))} />
           <Text style={styles.hint}>Invitation links let anyone with the link join and edit the plan for seven days.</Text>
-          <B label="Share view-only link" secondary onPress={() => run(() => link('view'))} />
+          <AppButton disabled={busy} label="Share view-only link" variant="secondary" onPress={() => run(() => link('view'))} />
           <Text style={styles.hint}>View links last 30 days and show the route, times, and itinerary. Crew, shuttle, group notes, and private recaps are excluded.</Text>
           {shareLink ? <Text selectable style={styles.hint}>{shareLink}</Text> : null}
           <Text style={styles.heading}>Link access</Text>
-          <B label="Revoke invitation links" secondary onPress={() => confirm('Revoke invitation links?', () => command({ type: 'revoke', purpose: 'invite' }))} />
-          <B label="Revoke view links" secondary onPress={() => confirm('Revoke view links?', () => command({ type: 'revoke', purpose: 'view' }))} />
+          <AppButton disabled={busy} label="Revoke invitation links" variant="secondary" onPress={() => confirm('Revoke invitation links?', () => command({ type: 'revoke', purpose: 'invite' }))} />
+          <AppButton disabled={busy} label="Revoke view links" variant="secondary" onPress={() => confirm('Revoke view links?', () => command({ type: 'revoke', purpose: 'view' }))} />
         </> : <Text style={styles.hint}>Ask the organizer to share an invitation.</Text>}
       </SectionCard> : panel === 'activity' ? <SectionCard title="Updates from your crew">
         {trip.activity.slice(-10).reverse().map(a => <View key={a.revision} style={styles.section}><Text style={styles.body}>{trip.members.find(m => m.uid === a.actor)?.name || 'Paddler'} · {a.action}</Text><Text style={styles.hint}>{new Date(a.at).toLocaleString()}</Text></View>)}
         {!trip.activity.length ? <Text style={styles.hint}>No changes yet.</Text> : null}
       </SectionCard> : <SectionCard title="Manage this plan" subtitle="Changes affect everyone in the trip.">
-        <B label="My RSVP & name" secondary onPress={() => { setMemberName(trip.members.find(m => m.uid === repo.uid)?.name || ''); setPanel('crew'); }} />
+        <AppButton disabled={busy} label="My RSVP & name" variant="secondary" onPress={() => { setMemberName(trip.members.find(m => m.uid === repo.uid)?.name || ''); setPanel('crew'); }} />
         {trip.ownerUid === repo.uid ? <>
-          {trip.status !== 'completed' ? <B label="Mark plan completed" secondary onPress={() => run(async () => { await command({ type: 'status', status: 'completed' }); setPanel(null); })} /> : null}
-          {trip.status !== 'planned' ? <B label="Reopen plan" secondary onPress={() => run(async () => { await command({ type: 'status', status: 'planned' }); setPanel(null); })} /> : null}
-          {trip.status !== 'cancelled' ? <B label="Cancel trip" secondary onPress={() => confirm('Cancel this shared trip?', async () => { await command({ type: 'status', status: 'cancelled' }); setPanel(null); })} /> : null}
-          <B label="Delete trip" secondary onPress={() => confirm('Delete this trip for everyone?', async () => { await command({ type: 'delete' }); setPanel(null); setSelected(''); router.setParams({ id: undefined }); })} />
-        </> : <B label="Leave trip" secondary onPress={() => confirm('Leave this trip?', async () => { await command({ type: 'remove-member', uid: repo.uid }); setPanel(null); setSelected(''); router.setParams({ id: undefined }); })} />}
+          {trip.status !== 'completed' ? <AppButton disabled={busy} label="Mark plan completed" variant="secondary" onPress={() => run(async () => { await command({ type: 'status', status: 'completed' }); setPanel(null); })} /> : null}
+          {trip.status !== 'planned' ? <AppButton disabled={busy} label="Reopen plan" variant="secondary" onPress={() => run(async () => { await command({ type: 'status', status: 'planned' }); setPanel(null); })} /> : null}
+          {trip.status !== 'cancelled' ? <AppButton disabled={busy} label="Cancel trip" variant="secondary" onPress={() => confirm('Cancel this shared trip?', async () => { await command({ type: 'status', status: 'cancelled' }); setPanel(null); })} /> : null}
+          <AppButton disabled={busy} label="Delete trip" variant="secondary" onPress={() => confirm('Delete this trip for everyone?', async () => { await command({ type: 'delete' }); setPanel(null); setSelected(''); router.setParams({ id: undefined }); })} />
+        </> : <AppButton disabled={busy} label="Leave trip" variant="secondary" onPress={() => confirm('Leave this trip?', async () => { await command({ type: 'remove-member', uid: repo.uid }); setPanel(null); setSelected(''); router.setParams({ id: undefined }); })} />}
       </SectionCard>}
     </> : trip && repo ? <>
       <TripOverview trip={trip} uid={repo.uid} recap={tripRecap} disabled={busy} onEdit={editTrip} onRecap={() => startLog(trip)} onRecord={() => startLog(trip, 'record')}

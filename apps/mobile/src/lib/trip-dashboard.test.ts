@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { newTripPlan, type Trip } from '@paddletoday/api-contract';
-import { nextDatedTrip, tripCoordinationSummary, tripLocalToday, paddleLogSchedule } from './trip-dashboard';
+import { newTripPlan, type PaddleLog, type Trip } from '@paddletoday/api-contract';
+import { indexPaddleLogs, nextDatedTrip, tripCoordinationSummary, tripLocalToday, paddleLogSchedule } from './trip-dashboard';
 const trip = (overrides: Partial<Trip> = {}): Trip => ({ ...newTripPlan({ name: 'River' }), id: 'trip', date: '2026-10-06', timeZone: 'UTC', ownerUid: 'me', revision: 1, status: 'planned', members: [], shuttle: [], updatedAt: '', updatedBy: 'me', activity: [], ...overrides });
 describe('next paddle', () => {
   const now = new Date('2026-10-05T12:00:00Z');
@@ -39,4 +39,16 @@ describe('paddle log defaults', () => {
     expect(paddleLogSchedule(trip({ date: '2026-10-03', launch: '10:30' }), 'past', 'America/Chicago', now)).toEqual({ date: '2026-10-03', time: '10:30' });
     expect(paddleLogSchedule(trip({ date: '2026-10-03', launch: '10:30' }), 'record', 'America/Chicago', now)).toEqual({ date: '2026-10-04', time: '' });
   });
+});
+
+it('keeps the latest recap per trip and retains independent paddles in date order', () => {
+  const first: PaddleLog = { id: 'first', sourceTripId: 'trip', route: newTripPlan().route,
+    date: '2026-10-01', time: '', timeZone: 'UTC', notes: '', paddleAgain: '', water: [],
+    revision: 1, ownerUid: 'owner', updatedAt: '2026-10-05', photos: [] };
+  const tied = { ...first, id: 'tie', date: '2026-10-02' };
+  const older = { ...first, id: 'older', date: '2026-10-03', updatedAt: '2026-10-04' };
+  const independent = { ...first, id: 'independent', sourceTripId: null, date: '2026-10-04' };
+  const { paddleLogs, latestByTrip } = indexPaddleLogs({ older, first, tied, independent });
+  expect(paddleLogs).toEqual([independent, older, tied, first]);
+  expect([...latestByTrip.entries()]).toEqual([['trip', first]]);
 });
