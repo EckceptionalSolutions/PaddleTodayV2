@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+import { buildGalleryVariants } from './scripts/build-gallery-variants.mjs';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { isIndexableRoutePage } from './src/data/route-page-consolidations.ts';
@@ -17,6 +19,10 @@ if (isProduction && !process.env.SITE_URL && !process.env.PUBLIC_SITE_URL) {
 export default defineConfig({
   site,
   integrations: [
+    {
+      name: 'mobile-gallery-sizes',
+      hooks: { 'astro:build:done': ({ dir }) => buildGalleryVariants(fileURLToPath(new URL('./public/', import.meta.url)), fileURLToPath(dir)) },
+    },
     sitemap({
       filter: (page) => {
         const pathname = new URL(page).pathname.replace(/\/$/, '') || '/';

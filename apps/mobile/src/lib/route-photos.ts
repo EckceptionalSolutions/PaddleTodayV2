@@ -673,7 +673,22 @@ const riverGroupImages: Record<string, string> = {
   'zumbro-river': '/gallery/river-groups/zumbro-river/zumbro-river-hammond-pexels.webp',
 };
 
-export function routePhotoForRiver(river: PhotoRiver) {
+export type RoutePhotoSize = 'card' | 'hero';
+
+export function sizedPhotoUri(path: string, size?: RoutePhotoSize) {
+  if (!size) return resolveApiUrl(path);
+  if (/^\/gallery\/fallbacks\/river-fallback-(?:wide|stream)\.jpg$/.test(path)) return resolveApiUrl(path.replace(/\.jpg$/, `-${size}.webp`));
+  if (path.startsWith('/gallery/') && !path.includes('?') && !path.includes('#')) return resolveApiUrl(path + '?imageSize=' + size);
+  const url = new URL(resolveApiUrl(path));
+  if (path.startsWith('/gallery/')) url.searchParams.set('imageSize', size);
+  else if (url.searchParams.has('width') && (url.hostname === 'www.nps.gov' ||
+    (url.hostname === 'commons.wikimedia.org' && url.pathname.startsWith('/wiki/Special:Redirect/file/')))) {
+    url.searchParams.set('width', String(size === 'card' ? 640 : 1280));
+  }
+  return url.toString();
+}
+
+export function routePhotoForRiver(river: PhotoRiver, size?: RoutePhotoSize) {
   const key = `${river.riverId ?? 'route'}:${river.slug}`;
   const routeImages = routeGalleryImages[river.slug];
   const riverGroupImage = river.riverId ? riverGroupImages[river.riverId] : undefined;
@@ -685,20 +700,18 @@ export function routePhotoForRiver(river: PhotoRiver) {
     hash = (hash * 31 + key.charCodeAt(index)) % images.length;
   }
   return {
-    uri: resolveApiUrl(images[hash]),
+    uri: sizedPhotoUri(images[hash], size),
     isPlaceholder,
     sourceKind,
   };
 }
 
-export function photoForRiver(river: PhotoRiver, size?: 'card' | 'hero') {
-  const photo = routePhotoForRiver(river);
-  if (photo.isPlaceholder && size) return photo.uri.replace(/\.jpg$/, `-${size}.webp`);
-  return photo.uri;
+export function photoForRiver(river: PhotoRiver, size?: RoutePhotoSize) {
+  return routePhotoForRiver(river, size).uri;
 }
 
-export function illustrativePhotoForRiver(river: PhotoRiver) {
+export function illustrativePhotoForRiver(river: PhotoRiver, size?: RoutePhotoSize) {
   let hash = 0;
   for (const character of river.slug) hash = (hash * 31 + character.charCodeAt(0)) % placeholderImages.length;
-  return resolveApiUrl(placeholderImages[hash]);
+  return sizedPhotoUri(placeholderImages[hash], size);
 }

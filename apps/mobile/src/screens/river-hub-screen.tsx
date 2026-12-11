@@ -28,8 +28,7 @@ import { SaveToggleButton } from '../components/save-toggle-button';
 import { SectionCard } from '../components/section-card';
 import { StatusPill } from '../components/status-pill';
 import { callForDecision, normalizeApiText } from '../lib/format';
-import { resolveApiUrl } from '../lib/api-base-url';
-import { photoForRiver } from '../lib/route-photos';
+import { useRoutePhoto } from '../hooks/use-route-photo';
 import { mapDecision, routeGroupMarkerDetails } from '../lib/map-decision';
 import { routePreviewFactLine } from '../lib/route-facts';
 import { endpointSnappedRouteCoordinates } from '../lib/river-geometry';
@@ -113,6 +112,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const result = groupQuery.data?.result ?? null;
   const allRoutes = result?.routes ?? [];
+  const hero = useRoutePhoto(allRoutes[0]?.river ?? { slug: riverId, riverId }, 'hero', result?.group.heroPhoto?.src);
   const comparedRoutes = comparison.riverId === riverId
     ? comparison.slugs.map(slug => allRoutes.find(route => route.river.slug === slug)).filter((route): route is RiverDetailApiResult => Boolean(route)) : [];
   function toggleComparedRoute(slug: string) {
@@ -246,7 +246,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
   }
 
   const summary = routeStatusSummary(allRoutes);
-  const heroPhoto = result.group.heroPhoto;
+  const heroPhoto = hero.photo.isPlaceholder ? undefined : result.group.heroPhoto;
   const bottomContentInset = androidBottomInset(insets.bottom);
 
   function toggleExpandedRoute(slug: string) {
@@ -376,7 +376,8 @@ function RiverHubContent({ riverId }: { riverId: string }) {
             />
             <View style={styles.hero}>
               <ImageBackground
-                source={{ uri: heroPhoto ? resolveApiUrl(heroPhoto.src) : photoForRiver(allRoutes[0]?.river ?? { slug: riverId, riverId }) }}
+                source={hero.unavailable ? undefined : { uri: hero.photo.uri }}
+                onError={hero.onError}
                 style={styles.heroPhoto}
                 imageStyle={styles.heroPhotoImage}
                 accessibilityRole="image"
@@ -576,6 +577,7 @@ function RouteChoiceCard({
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const image = useRoutePhoto(route.river);
   const decision = mapDecision(route);
   const tone = decisionColors(route.rating, route.river.scoreEligibility === 'planning' ? 'withheld' : route.readiness.status, colors);
   return (
@@ -588,7 +590,8 @@ function RouteChoiceCard({
       <Pressable accessibilityRole="button" accessibilityLabel={`View route: ${route.river.name}, ${route.river.reach}`} style={styles.routeMainRow} onPress={onOpen} android_ripple={foregroundRipple}>
         <View style={styles.routeThumb}>
           <ImageBackground
-            source={{ uri: photoForRiver(route.river) }}
+            source={image.unavailable ? undefined : { uri: image.photo.uri }}
+            onError={image.onError}
             style={styles.routeThumbImage}
             imageStyle={styles.routeThumbRadius}
           >

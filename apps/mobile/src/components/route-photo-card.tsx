@@ -30,7 +30,7 @@ export function RoutePhotoCard({
   const styles = useThemedStyles(createStyles);
   const { width: windowWidth } = useWindowDimensions();
   const narrowLayout = windowWidth < 360;
-  const { photo, unavailable, onError } = useRoutePhoto(river);
+  const { photo, unavailable, onError } = useRoutePhoto(river, compact ? 'card' : 'hero');
   const showFallback = unavailable;
 
   return (

@@ -1,15 +1,17 @@
-import { useState } from 'react';
-import { illustrativePhotoForRiver, routePhotoForRiver } from '../lib/route-photos';
+import { useSyncExternalStore } from 'react';
+import { markPhotoFailure, photoRecentlyFailed, subscribePhotoFailures } from '../lib/photo-failures';
+import { illustrativePhotoForRiver, routePhotoForRiver, sizedPhotoUri, type RoutePhotoSize } from '../lib/route-photos';
 
-export function useRoutePhoto(river: { slug: string; riverId?: string }) {
-  const primary = routePhotoForRiver(river);
-  const fallbackUri = primary.isPlaceholder ? primary.uri : illustrativePhotoForRiver(river);
-  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
-  const useFallback = failed.has(primary.uri);
+export function useRoutePhoto(river: { slug: string; riverId?: string }, size: RoutePhotoSize = 'card', heroSrc?: string) {
+  const primary = heroSrc ? { uri: sizedPhotoUri(heroSrc, size), isPlaceholder: false, sourceKind: 'river' } : routePhotoForRiver(river, size);
+  const fallbackUri = primary.isPlaceholder ? primary.uri : illustrativePhotoForRiver(river, size);
+  const failures = useSyncExternalStore(subscribePhotoFailures,
+    () => Number(photoRecentlyFailed(primary.uri)) + 2 * Number(photoRecentlyFailed(fallbackUri)), () => 0);
+  const useFallback = Boolean(failures & 1);
   const photo = useFallback ? { uri: fallbackUri, isPlaceholder: true, sourceKind: 'placeholder' } : primary;
   return {
     photo,
-    unavailable: failed.has(photo.uri),
-    onError: () => setFailed(current => new Set([...current, photo.uri])),
+    unavailable: useFallback && Boolean(failures & 2),
+    onError: () => markPhotoFailure(photo.uri),
   };
 }
