@@ -3,6 +3,15 @@ import { getRoutePreviewPhoto } from '../data/route-gallery';
 import { publicRivers } from '../data/rivers';
 import { newYorkRoutes } from '../data/routes/new-york';
 
+function expectPlanningRouteWithPhoto(id: string) {
+  const route = newYorkRoutes.find((candidate) => candidate.id === id);
+  expect(route, id).toBeDefined();
+  expect(route?.scoreEligibility).toBe('planning');
+  expect(route?.profile.thresholdModel).toBe('minimum-only');
+  expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
+  return route;
+}
+
 describe('New York strategic expansion', () => {
   it('publishes more than one bounded New York route', () => {
     expect(newYorkRoutes.length).toBe(302);
@@ -366,14 +375,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Deposit to Hale Eddy West Branch Delaware tailwater section', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'west-branch-delaware-river-airport-hale-eddy');
+    const route = expectPlanningRouteWithPhoto('west-branch-delaware-river-airport-hale-eddy');
 
     expect(route?.riverId).toBe('west-branch-delaware-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01426500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBe(3);
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
@@ -384,19 +391,16 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct live gauge')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific flow guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Balls Eddy to Hancock Upper Delaware connector', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'delaware-river-balls-eddy-hancock');
+    const route = expectPlanningRouteWithPhoto('delaware-river-balls-eddy-hancock');
 
     expect(route?.riverId).toBe('delaware-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01427000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Balls Eddy');
@@ -406,19 +410,16 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct live gauge')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific flow guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Louisville to Massena St. Lawrence open-water paddle', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'st-lawrence-river-louisville-massena');
+    const route = expectPlanningRouteWithPhoto('st-lawrence-river-louisville-massena');
 
     expect(route?.riverId).toBe('st-lawrence-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04264331');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Wilson Hill');
@@ -428,20 +429,17 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-river proxy gauge')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific flow and weather guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Lewiston to Fort Niagara lower Niagara open-water paddle', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'niagara-river-lewiston-fort-niagara');
+    const route = expectPlanningRouteWithPhoto('niagara-river-lewiston-fort-niagara');
 
     expect(route?.riverId).toBe('niagara-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04219501');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('Lewiston Landing');
@@ -452,19 +450,16 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct live gauge')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific flow and release guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Route 458 to St. Regis Falls Middle Branch whitewater reach', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'st-regis-middle-branch-route-458-st-regis-falls');
+    const route = expectPlanningRouteWithPhoto('st-regis-middle-branch-route-458-st-regis-falls');
 
     expect(route?.riverId).toBe('st-regis-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04268800');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Santa Clara Flow');
     expect(route?.accessPoints?.[1]?.name).toContain('St. Regis Falls');
@@ -473,19 +468,16 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.label === 'Named whitewater corridor')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public upstream access')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-watershed proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the seasonal Five Mile West Branch St. Regis hand-launch corridor', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'west-branch-st-regis-five-mile-hand-launches');
+    const route = expectPlanningRouteWithPhoto('west-branch-st-regis-five-mile-hand-launches');
 
     expect(route?.riverId).toBe('st-regis-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04268800');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('Area #4');
     expect(route?.accessPoints?.[1]?.name).toContain('Area #3');
@@ -494,19 +486,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['low_water', 'cold_water', 'remote', 'access_uncertain']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific flow and access guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Lows Lake to Oswegatchie Inlet wilderness traverse', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'bog-river-lows-oswegatchie-inlet');
+    const route = expectPlanningRouteWithPhoto('bog-river-lows-oswegatchie-inlet');
 
     expect(route?.riverId).toBe('oswegatchie-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04262000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Lows Lower Dam');
     expect(route?.accessPoints?.[1]?.name).toContain('Lows Lake');
@@ -516,19 +505,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['low_water', 'whitewater', 'cold_water', 'remote', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific carry and water guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Saranac Lake to Moose Pond Footbridge moving-water section with managed-access and camping posture', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'saranac-river-saranac-lake-moose-pond-footbridge');
+    const route = expectPlanningRouteWithPhoto('saranac-river-saranac-lake-moose-pond-footbridge');
 
     expect(route?.riverId).toBe('saranac-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04272512');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Saranac Lake Hand Launch');
     expect(route?.accessPoints?.[1]?.name).toContain('Moose Pond Road Bridge');
@@ -537,7 +523,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');
     expect(route?.statusText).toContain('five-mile');
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint access')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -692,15 +677,13 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the upper Chenango Sherburne to North Norwich section with current public launches', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'chenango-river-sherburne-north-norwich');
+    const route = expectPlanningRouteWithPhoto('chenango-river-sherburne-north-norwich');
 
     expect(newYorkRoutes.length).toBe(302);
     expect(route?.riverId).toBe('chenango-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01505000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Sherburne');
@@ -713,19 +696,16 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.label === 'Authoritative public water access')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct gauge')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific water guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower Saranac Foot of Kent Falls to Military Turnpike segment with guarded access', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'saranac-river-kent-falls-military-turnpike');
+    const route = expectPlanningRouteWithPhoto('saranac-river-kent-falls-military-turnpike');
 
     expect(route?.riverId).toBe('saranac-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04273500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Kent Falls Powerhouse');
@@ -735,19 +715,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.statusText).toContain('Do not access or run Kent Falls');
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-river proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower Saranac Military Turnpike to Imperial Mill reach with portage controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'saranac-river-military-turnpike-imperial-mill');
+    const route = expectPlanningRouteWithPhoto('saranac-river-military-turnpike-imperial-mill');
 
     expect(route?.riverId).toBe('saranac-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04273500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBe(5);
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Military Turnpike');
@@ -757,19 +734,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.statusText).toContain('carry the broken concrete dam');
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-river proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower Saranac Imperial Mill to Lake Champlain section with mouth safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'saranac-river-imperial-mill-lake-champlain');
+    const route = expectPlanningRouteWithPhoto('saranac-river-imperial-mill-lake-champlain');
 
     expect(route?.riverId).toBe('saranac-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04273500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBe(5);
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Imperial Mill');
@@ -780,19 +754,16 @@ describe('New York strategic expansion', () => {
     expect(route?.statusText).toContain('never run the dam');
     expect(route?.evidenceNotes.some((item) => item.label === 'Public downstream water access')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-river proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Downsville to Shinhopple East Branch itinerary with managed access safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'east-branch-delaware-river-downsville-shinhopple');
+    const route = expectPlanningRouteWithPhoto('east-branch-delaware-river-downsville-shinhopple');
 
     expect(route?.riverId).toBe('east-branch-delaware-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01417000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain("Al's");
@@ -803,19 +774,16 @@ describe('New York strategic expansion', () => {
     expect(route?.statusText).toContain('Reserve or independently confirm');
     expect(route?.evidenceNotes.some((item) => item.label === 'Managed upstream access')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct live gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the West Oneonta to Otego Susquehanna itinerary with public DEC endpoints', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'susquehanna-river-west-oneonta-otego');
+    const route = expectPlanningRouteWithPhoto('susquehanna-river-west-oneonta-otego');
 
     expect(route?.riverId).toBe('susquehanna-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01498620');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('West Oneonta');
@@ -824,7 +792,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.evidenceNotes.some((item) => item.label === 'Historical same-river gauge context')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -850,14 +817,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the lower Catskill Creek tidal connector with public access and proxy safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'catskill-creek-kiwanis-dutchmans');
+    const route = expectPlanningRouteWithPhoto('catskill-creek-kiwanis-dutchmans');
 
     expect(route?.riverId).toBe('catskill-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01362090');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Kiwanis');
@@ -867,7 +832,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Historical same-creek proxy gauge')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.value.includes('tide'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -895,14 +859,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Fort Jackson to Buckton reach with proxy flow and guarded state-forest access', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'st-regis-middle-branch-fort-jackson-buckton');
+    const route = expectPlanningRouteWithPhoto('st-regis-middle-branch-fort-jackson-buckton');
 
     expect(route?.riverId).toBe('middle-branch-st-regis-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04268800');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBe(450);
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -913,19 +875,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');
     expect(route?.logistics?.permits).toContain('PFD');
     expect(route?.evidenceNotes.some((item) => item.label === 'Public endpoint access context')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Forked Lake to Deerland reach with proxy flow and mandatory falls-portage safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'raquette-river-forked-lake-deerland');
+    const route = expectPlanningRouteWithPhoto('raquette-river-forked-lake-deerland');
 
     expect(route?.riverId).toBe('raquette-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04266500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBe(4.5);
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(4);
@@ -936,19 +895,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.evidenceNotes.some((item) => item.label === 'Proxy flow guidance')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower Nine Mile Creek corridor with historical proxy and access safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'nine-mile-creek-munro-pumphouse');
+    const route = expectPlanningRouteWithPhoto('nine-mile-creek-munro-pumphouse');
 
     expect(route?.riverId).toBe('nine-mile-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04240180');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Munro');
@@ -958,7 +914,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');
     expect(route?.evidenceNotes.some((item) => item.label === 'Historical same-creek station')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -1056,48 +1011,40 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Saranac Union Falls-to-Casey Road reach with a guarded carry boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'saranac-river-union-falls-casey-road');
+    const route = expectPlanningRouteWithPhoto('saranac-river-union-falls-casey-road');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04273500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Union Falls');
     expect(route?.accessPoints?.[1]?.name).toContain('Casey Road');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the East Branch Oswegatchie Inlet-to-Wanakena whitewater reach with guarded access', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'oswegatchie-east-branch-inlet-wanakena');
+    const route = expectPlanningRouteWithPhoto('oswegatchie-east-branch-inlet-wanakena');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04262000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Inlet Road');
     expect(route?.accessPoints?.[1]?.name).toContain('Wanakena');
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the East Branch Oswegatchie Flat Rock-to-Edwards reach with expert-only proxy safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'oswegatchie-east-branch-flat-rock-edwards');
+    const route = expectPlanningRouteWithPhoto('oswegatchie-east-branch-flat-rock-edwards');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04262500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Route 58');
     expect(route?.accessPoints?.[1]?.name).toContain('New Street');
@@ -1105,38 +1052,32 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['whitewater', 'dam', 'strainers', 'mandatory_takeout']));
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Named expert whitewater corridor')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Indian River Hall Road day paddle with a private-falls boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'indian-river-hall-road-rossie-falls-out-and-back');
+    const route = expectPlanningRouteWithPhoto('indian-river-hall-road-rossie-falls-out-and-back');
 
     expect(route?.riverId).toBe('indian-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04263350');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Hall Road');
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['low_water', 'private_banks', 'mandatory_takeout']));
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Private downstream boundary')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Rondout High Falls-to-Rosendale whitewater reach with direct-gauge safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'rondout-creek-high-falls-rosendale');
+    const route = expectPlanningRouteWithPhoto('rondout-creek-high-falls-rosendale');
 
     expect(route?.riverId).toBe('rondout-creek');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01367500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('High Falls');
     expect(route?.accessPoints?.[1]?.name).toContain('Rosendale');
@@ -1144,19 +1085,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['whitewater', 'dam_release', 'mandatory_takeout']));
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Named moving-water corridor')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Grass River Woods Bridge-to-Route 47 reach with proxy-flow safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'grass-river-woods-bridge-route47');
+    const route = expectPlanningRouteWithPhoto('grass-river-woods-bridge-route47');
 
     expect(route?.riverId).toBe('grass-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04262500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBe(400);
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -1166,7 +1104,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['whitewater', 'strainers', 'mandatory_takeout']));
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Named moving-water corridor')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -1196,14 +1133,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Kayaderosseras blueway segment with public access and historical-gauge safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'kayaderosseras-creek-grays-crossing-driscoll-road');
+    const route = expectPlanningRouteWithPhoto('kayaderosseras-creek-grays-crossing-driscoll-road');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01330500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Gray');
@@ -1212,107 +1147,89 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.sourceLinks.some((link) => link.url.includes('kayadeross.org/activities/paddling'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower Kinderhook route with official downstream access and portage safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'kinderhook-creek-stuyvesant-falls-stockport');
+    const route = expectPlanningRouteWithPhoto('kinderhook-creek-stuyvesant-falls-stockport');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01361000');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Official downstream launch')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Schodack-to-Catskill tidal Hudson route with open-water safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'hudson-river-schodack-island-catskill');
+    const route = expectPlanningRouteWithPhoto('hudson-river-schodack-island-catskill');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01361450');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.safetyProfile?.hazards).toContain('cold_water');
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.evidenceNotes.some((item) => item.label === 'Public downstream access')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the RamsHorn-to-Dutchman’s tidal connector with carry and proxy safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'ramshorn-livingston-sanctuary-dutchmans');
+    const route = expectPlanningRouteWithPhoto('ramshorn-livingston-sanctuary-dutchmans');
 
     expect(route?.riverId).toBe('ramshorn-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01361450');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Official public cartop launch')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Independence upper whitewater reach with direct gauge and access-anchor safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'independence-river-bailey-donnattsburg');
+    const route = expectPlanningRouteWithPhoto('independence-river-bailey-donnattsburg');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04256000');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Public-road access context')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Lows Lake wilderness canoe route with official launches, carry, and camping safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'bog-river-flow-lower-dam-lows-lake');
+    const route = expectPlanningRouteWithPhoto('bog-river-flow-lower-dam-lows-lake');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04266500');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('remote');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.evidenceNotes.some((item) => item.label === 'Official public hand launches')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower Bog River advanced reach with public endpoints and proxy-flow safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'bog-river-lower-dam-bog-river-falls');
+    const route = expectPlanningRouteWithPhoto('bog-river-lower-dam-bog-river-falls');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01315500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBe(4.5);
     expect(route?.profile.idealMax).toBeUndefined();
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Lower Dam');
     expect(route?.accessPoints?.[1]?.name).toContain('Bog River Falls');
@@ -1321,19 +1238,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Spring-only rapids and carries')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the North River-to-Riparius Hudson reach with public downstream access and guarded upstream staging', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'hudson-river-north-river-riparius');
+    const route = expectPlanningRouteWithPhoto('hudson-river-north-river-riparius');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01315500');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('North River');
     expect(route?.accessPoints?.[1]?.name).toContain('Riparius');
@@ -1341,7 +1255,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.evidenceNotes.some((item) => item.label === 'Public downstream hand launch')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -1408,21 +1321,18 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the West Branch Oswegatchie bridge-to-Kimballs Mills paddle with guarded public access', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'west-branch-oswegatchie-jerden-kimballs');
+    const route = expectPlanningRouteWithPhoto('west-branch-oswegatchie-jerden-kimballs');
 
     expect(route?.riverId).toBe('oswegatchie-river');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04262500');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Jerden Falls Road');
     expect(route?.accessPoints?.[1]?.name).toContain('Kimballs Mills');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['remote', 'access_uncertain', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-river proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -1487,28 +1397,23 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Buffalo Canalside to Red Jacket day trip with urban-water safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'buffalo-river-canalside-red-jacket');
+    const route = expectPlanningRouteWithPhoto('buffalo-river-canalside-red-jacket');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('0421580305');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Canalside');
     expect(route?.accessPoints?.[4]?.name).toContain('Red Jacket');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.safetyProfile?.hazards).toContain('private_banks');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Ransom Creek to Lockport trip with lock and hydraulic safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-ransom-creek-lockport');
+    const route = expectPlanningRouteWithPhoto('erie-canal-ransom-creek-lockport');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Ransom Creek');
     expect(route?.accessPoints?.[3]?.name).toContain('Locks E35');
@@ -1516,32 +1421,26 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.safetyProfile?.hazards).toContain('dam_release');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Whitehall to Fort Ann Champlain section with the C11 boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'champlain-canal-whitehall-fort-ann');
+    const route = expectPlanningRouteWithPhoto('champlain-canal-whitehall-fort-ann');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01327750');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Skenesborough');
     expect(route?.accessPoints?.[2]?.name).toContain('Lock C11');
     expect(route?.accessPoints?.[4]?.name).toContain('Fort Ann');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Fort Ann to Fort Edward Champlain section with C9/C8 controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'champlain-canal-fort-ann-fort-edward');
+    const route = expectPlanningRouteWithPhoto('champlain-canal-fort-ann-fort-edward');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01327750');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('Fort Ann');
     expect(route?.accessPoints?.[2]?.name).toContain('Lock C9');
@@ -1549,16 +1448,13 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[5]?.name).toContain('Fort Edward');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Stillwater to Mechanicville Champlain section with C4/C3 controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'champlain-canal-stillwater-mechanicville');
+    const route = expectPlanningRouteWithPhoto('champlain-canal-stillwater-mechanicville');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01327750');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('Stillwater');
     expect(route?.accessPoints?.[1]?.name).toContain('Lock C4');
@@ -1566,16 +1462,13 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[3]?.name).toContain('Mechanicville');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Mechanicville to Waterford Champlain section with C2/C1 controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'champlain-canal-mechanicville-waterford');
+    const route = expectPlanningRouteWithPhoto('champlain-canal-mechanicville-waterford');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01327750');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Mechanicville');
     expect(route?.accessPoints?.[1]?.name).toContain('Lock C2');
@@ -1584,17 +1477,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[4]?.name).toContain('Waterford');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Waterford Flight with lock and guard-gate controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-waterford-flight');
+    const route = expectPlanningRouteWithPhoto('erie-canal-waterford-flight');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01358000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('Alcathy');
     expect(route?.accessPoints?.[1]?.name).toContain('Guard Gate 2');
@@ -1602,17 +1492,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[5]?.name).toContain('Waterford Point');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Lock E7 to Waterford Flight section with dam and access controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-lock-e7-waterford-flight');
+    const route = expectPlanningRouteWithPhoto('erie-canal-lock-e7-waterford-flight');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01358000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Lock E7');
     expect(route?.accessPoints?.[1]?.name).toContain('Vischer Ferry');
@@ -1620,17 +1507,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[4]?.name).toContain('Alcathy');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Tonawanda to Amherst Erie Canal section with public launch controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-tonawanda-amherst');
+    const route = expectPlanningRouteWithPhoto('erie-canal-tonawanda-amherst');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Tonawanda');
     expect(route?.accessPoints?.[1]?.name).toContain('Niagara');
@@ -1638,17 +1522,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[4]?.name).toContain('Amherst');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Amherst to Lockport Erie Canal section with the Deep Cut boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-amherst-lockport');
+    const route = expectPlanningRouteWithPhoto('erie-canal-amherst-lockport');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('Amherst');
     expect(route?.accessPoints?.[1]?.name).toContain('Ransom');
@@ -1656,17 +1537,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[3]?.name).toContain('Lockport');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Lockport to Gasport Erie Canal section with the Gasport ramp boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-lockport-gasport');
+    const route = expectPlanningRouteWithPhoto('erie-canal-lockport-gasport');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Lockport');
     expect(route?.accessPoints?.[1]?.name).toContain('Wide Waters');
@@ -1674,17 +1552,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[4]?.name).toContain('Gasport');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Gasport to Medina Erie Canal section with the Bates Road boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-gasport-medina');
+    const route = expectPlanningRouteWithPhoto('erie-canal-gasport-medina');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Gasport');
     expect(route?.accessPoints?.[1]?.name).toContain('Middleport');
@@ -1692,17 +1567,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[4]?.name).toContain('Bates');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Medina to Albion Erie Canal section with the Albion boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-medina-albion');
+    const route = expectPlanningRouteWithPhoto('erie-canal-medina-albion');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('Bates');
     expect(route?.accessPoints?.[2]?.name).toContain('Culvert');
@@ -1710,17 +1582,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[5]?.name).toContain('Albion');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Albion to San Souci Erie Canal section with Holley camping context', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-albion-san-souci');
+    const route = expectPlanningRouteWithPhoto('erie-canal-albion-san-souci');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Albion');
     expect(route?.accessPoints?.[2]?.name).toContain('Guard Gate 13');
@@ -1728,17 +1597,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[4]?.name).toContain('San Souci');
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Brockport to Spencerport Erie Canal section with high-traffic safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-brockport-spencerport');
+    const route = expectPlanningRouteWithPhoto('erie-canal-brockport-spencerport');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218700');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Brockport');
     expect(route?.accessPoints?.[1]?.name).toContain('Arrowhead');
@@ -1746,17 +1612,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[4]?.name).toContain('Spencerport');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Spencerport to Genesee Erie Canal section with a hard river boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-spencerport-genesee-river');
+    const route = expectPlanningRouteWithPhoto('erie-canal-spencerport-genesee-river');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218700');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('Heritage');
     expect(route?.accessPoints?.[1]?.name).toContain('Henpeck');
@@ -1764,17 +1627,14 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints?.[3]?.name).toContain('Genesee Waterways');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Genesee River to Bushnell’s Basin Erie Canal section with lock safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-genesee-river-bushnells-basin');
+    const route = expectPlanningRouteWithPhoto('erie-canal-genesee-river-bushnells-basin');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218700');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(8);
     expect(route?.accessPoints?.[1]?.name).toContain('Brighton');
     expect(route?.accessPoints?.[2]?.name).toContain('Lock E33');
@@ -1783,34 +1643,28 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Bushnell’s Basin to Macedon Erie Canal section with Fairport and Lock E30 safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-bushnells-basin-macedon');
+    const route = expectPlanningRouteWithPhoto('erie-canal-bushnells-basin-macedon');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218700');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[1]?.name).toContain('Ayrault');
     expect(route?.accessPoints?.[3]?.name).toContain('Fairport');
     expect(route?.accessPoints?.at(-1)?.name).toContain('Macedon');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Macedon to Newark Erie Canal section with portage and spillway safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-macedon-newark');
+    const route = expectPlanningRouteWithPhoto('erie-canal-macedon-newark');
 
     expect(route?.riverId).toBe('erie-canal');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218700');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(8);
     expect(route?.accessPoints?.[2]?.name).toContain('Lock E29');
     expect(route?.accessPoints?.[4]?.name).toContain('Port of Palmyra');
@@ -1818,7 +1672,6 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Irondequoit Creek waterway with public park endpoints and historical gauge limits', () => {
@@ -2354,36 +2207,30 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Ellicott Creek Park to Eastern Park blueway with seasonal access controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'ellicott-creek-park-eastern-park');
+    const route = expectPlanningRouteWithPhoto('ellicott-creek-park-eastern-park');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218518');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Ellicott Creek Park');
     expect(route?.accessPoints?.[1]?.name).toContain('Eastern Park');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Beaver River Canoe Route with regulated-flow proxy context and route camping', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'beaver-river-canoe-route-moshier-high-falls');
+    const route = expectPlanningRouteWithPhoto('beaver-river-canoe-route-moshier-high-falls');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04258000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Moshier');
     expect(route?.accessPoints?.[1]?.name).toContain('High Falls');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('remote');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the lower Oatka Creek corridor with direct gauge and public park access context', () => {
@@ -2406,15 +2253,13 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Le Roy to Mumford Oatka connector with a named public finish and mandatory falls portage', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'oatka-creek-leroy-mumford');
+    const route = expectPlanningRouteWithPhoto('oatka-creek-leroy-mumford');
 
     expect(route?.riverId).toBe('oatka-creek');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04230500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBe(4.5);
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Red Bridge');
@@ -2423,7 +2268,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.safetyProfile?.hazards).toContain('cold_water');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Honeoye Creek Fishell out-and-back with direct gauge and a bounded public launch', () => {
@@ -2645,15 +2489,13 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Cohocton Campbell-to-Kinsella gap with public water access and conservative flow guidance', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'cohocton-river-campbell-kinsella');
+    const route = expectPlanningRouteWithPhoto('cohocton-river-campbell-kinsella');
 
     expect(route?.riverId).toBe('cohocton-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.profile.difficulty).toBe('moderate');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01529500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -2665,20 +2507,17 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Connector continuity evidence')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct flow context')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Cedar River Flow out-and-back with a confirmed launch, camping posture, and dam boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'cedar-river-flow-cedar-river-out-and-back');
+    const route = expectPlanningRouteWithPhoto('cedar-river-flow-cedar-river-out-and-back');
 
     expect(route?.riverId).toBe('cedar-river-adirondacks');
     expect(route?.routeType).toBe('recreational');
     expect(route?.profile.difficulty).toBe('moderate');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01313000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Cedar River Flow');
@@ -2688,20 +2527,17 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.evidenceNotes.some((item) => item.label === 'Named out-and-back paddling guidance')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Historical same-river gauge context')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower La Chute with public water endpoints, direct flow context, and upper-falls boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'la-chute-river-bicentennial-fort-ticonderoga');
+    const route = expectPlanningRouteWithPhoto('la-chute-river-bicentennial-fort-ticonderoga');
 
     expect(route?.riverId).toBe('la-chute-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.profile.difficulty).toBe('moderate');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04279015');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -2713,20 +2549,17 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Lower-reach paddling guidance')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct flow context')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Fishing Brook connector with DEC endpoint coordinates and easement shoreline controls', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'fishing-brook-pickwickett-county-line-flow');
+    const route = expectPlanningRouteWithPhoto('fishing-brook-pickwickett-county-line-flow');
 
     expect(route?.riverId).toBe('fishing-brook');
     expect(route?.routeType).toBe('recreational');
     expect(route?.profile.difficulty).toBe('moderate');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('0131199050');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -2738,7 +2571,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Named public paddling corridor')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Easement and shoreline boundary')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -2831,12 +2663,10 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the South Branch Grass River high-water section with public hand launches', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'south-branch-grass-river-spruce-first-brook');
+    const route = expectPlanningRouteWithPhoto('south-branch-grass-river-spruce-first-brook');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Spruce Mountain');
@@ -2845,16 +2675,13 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.safetyProfile?.hazards).toContain('remote');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Middle Branch Grass River flatwater reach with documented carries and a falls boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'middle-branch-grass-river-lampson-falls');
+    const route = expectPlanningRouteWithPhoto('middle-branch-grass-river-lampson-falls');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Middle Branch');
@@ -2862,50 +2689,41 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the East Branch St. Regis flatwater section with the documented shuttle pair', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'east-branch-st-regis-river-vanderwalker-everton-falls');
+    const route = expectPlanningRouteWithPhoto('east-branch-st-regis-river-vanderwalker-everton-falls');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04268800');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Vanderwalker');
     expect(route?.accessPoints?.[1]?.name).toContain('Everton');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Indian Rock to Four Mile St. Regis moving-water section with carry safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'middle-branch-st-regis-river-indian-rock-four-mile');
+    const route = expectPlanningRouteWithPhoto('middle-branch-st-regis-river-indian-rock-four-mile');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04268800');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Indian Rock');
     expect(route?.accessPoints?.[1]?.name).toContain('Four Mile');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Grass River Lampson Falls to Downerville advanced section with a falls boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'grass-river-lampson-falls-downerville');
+    const route = expectPlanningRouteWithPhoto('grass-river-lampson-falls-downerville');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Lampson Falls');
@@ -2913,17 +2731,14 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('retains the Lower South Branch Grass River research record pending endpoint correction', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'south-branch-grass-river-twin-falls-degrasse');
+    const route = expectPlanningRouteWithPhoto('south-branch-grass-river-twin-falls-degrasse');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('State Fishing Access');
@@ -2932,7 +2747,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.riskLevel).toBe('advanced');
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('keeps the lower Raquette as advanced planning-only whitewater', () => {
@@ -2971,48 +2785,40 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the distinct Schroon Falls to Schroon Lake public-launch continuation', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'schroon-river-schroon-falls-schroon-lake');
+    const route = expectPlanningRouteWithPhoto('schroon-river-schroon-falls-schroon-lake');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01317000');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.profile.difficulty).toBe('moderate');
     expect(route?.safetyProfile?.riskLevel).toBe('caution');
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the distinct South Horicon to Starbuckville moving-water subsection', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'schroon-river-south-horicon-starbuckville');
+    const route = expectPlanningRouteWithPhoto('schroon-river-south-horicon-starbuckville');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01317000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.profile.difficulty).toBe('moderate');
     expect(route?.safetyProfile?.riskLevel).toBe('caution');
     expect(route?.safetyProfile?.hazards).toContain('dam_release');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the distinct Port Crane to Chenango Bridge moving-water subsection', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'chenango-river-port-crane-chenango-bridge');
+    const route = expectPlanningRouteWithPhoto('chenango-river-port-crane-chenango-bridge');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01512652');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.profile.difficulty).toBe('easy');
@@ -3021,17 +2827,14 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the distinct Chenango Bridge to Port Dickinson moving-water subsection', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'chenango-river-chenango-bridge-port-dickinson');
+    const route = expectPlanningRouteWithPhoto('chenango-river-chenango-bridge-port-dickinson');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01512652');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.profile.difficulty).toBe('easy');
@@ -3041,7 +2844,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Upstream same-river proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('keeps the South Sandy Creek corridor planning-only with direct gauge context', () => {
@@ -3475,15 +3277,13 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Hulls Falls to Keene reach as advanced planning-only whitewater', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'ausable-east-branch-hulls-falls-keene');
+    const route = expectPlanningRouteWithPhoto('ausable-east-branch-hulls-falls-keene');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.profile.difficulty).toBe('hard');
     expect(route?.safetyProfile?.riskLevel).toBe('advanced');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04275500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.latitude).toBe(44.2346);
@@ -3491,17 +3291,14 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('none');
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Newark-to-Lyons Erie Canal section with lock and dry-dock safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-newark-lyons');
+    const route = expectPlanningRouteWithPhoto('erie-canal-newark-lyons');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218700');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[1]?.name).toContain('Port of Newark');
     expect(route?.accessPoints?.[2]?.name).toContain('E28B');
@@ -3512,16 +3309,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Lyons-to-Seneca County Line section with Clyde marsh and Lock E26 safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-lyons-seneca-county-line');
+    const route = expectPlanningRouteWithPhoto('erie-canal-lyons-seneca-county-line');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[1]?.name).toContain('Lauraville');
     expect(route?.accessPoints?.[2]?.name).toContain('E26');
@@ -3531,16 +3325,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('free permit');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Montezuma refuge section with Mays Point, wildlife-area, and Mentz safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-montezuma-nwr');
+    const route = expectPlanningRouteWithPhoto('erie-canal-montezuma-nwr');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[1]?.name).toContain('Upper Mays');
     expect(route?.accessPoints?.[2]?.name).toContain('Mays Point');
@@ -3552,16 +3343,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Montezuma Anchorage');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Mentz-to-Brutus Seneca River section with private-camp and open-water safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-seneca-river-mentz-brutus');
+    const route = expectPlanningRouteWithPhoto('erie-canal-seneca-river-mentz-brutus');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('Mentz');
     expect(route?.accessPoints?.[1]?.name).toContain('Riverforest');
@@ -3570,16 +3358,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.logistics?.camping).toContain('Riverforest Park');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Baldwinsville-to-Three Rivers section with outlet traffic and Lock E24 safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-baldwinsville-three-rivers');
+    const route = expectPlanningRouteWithPhoto('erie-canal-baldwinsville-three-rivers');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('Mercer');
@@ -3592,16 +3377,13 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Three Rivers-to-Brewerton section with lock and Oneida Lake safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-three-rivers-brewerton');
+    const route = expectPlanningRouteWithPhoto('erie-canal-three-rivers-brewerton');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Three Rivers');
@@ -3612,16 +3394,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Sylvan Beach section with lake, breakwater, and lock safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-sylvan-beach');
+    const route = expectPlanningRouteWithPhoto('erie-canal-sylvan-beach');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('Verona');
@@ -3634,16 +3413,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Verona Beach State Park');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Rome-to-Marcy section with spillway and Lock E20 safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-rome-marcy');
+    const route = expectPlanningRouteWithPhoto('erie-canal-rome-marcy');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('Muck');
@@ -3653,16 +3429,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Lock E20-to-Frankfort section with lock, spillway, and harbor safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-lock-e20-frankfort');
+    const route = expectPlanningRouteWithPhoto('erie-canal-lock-e20-frankfort');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('E20');
@@ -3672,16 +3445,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Frankfort-to-Lock E18 section with Guard Gate 5 and WMA safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-frankfort-lock-e18');
+    const route = expectPlanningRouteWithPhoto('erie-canal-frankfort-lock-e18');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(7);
     expect(route?.accessPoints?.[0]?.name).toContain('Frankfort');
@@ -3695,16 +3465,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Ilion Marina');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the German Flatts-to-St. Johnsville section with Little Falls safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-german-flatts-st-johnsville');
+    const route = expectPlanningRouteWithPhoto('erie-canal-german-flatts-st-johnsville');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('E18');
@@ -3717,16 +3484,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Little Falls Canal Harbor');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the St. Johnsville-to-Canajoharie section with movable-dam and railroad safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-st-johnsville-canajoharie');
+    const route = expectPlanningRouteWithPhoto('erie-canal-st-johnsville-canajoharie');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(8);
     expect(route?.accessPoints?.[0]?.name).toContain('E16');
@@ -3741,16 +3505,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('St. Johnsville');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Canajoharie-to-Fultonville section with E13 and Fonda safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-canajoharie-fultonville');
+    const route = expectPlanningRouteWithPhoto('erie-canal-canajoharie-fultonville');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Riverfront');
@@ -3762,16 +3523,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Fonda');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Fultonville-to-Amsterdam section with Schoharie and movable-dam safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-fultonville-amsterdam');
+    const route = expectPlanningRouteWithPhoto('erie-canal-fultonville-amsterdam');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('Fultonville');
@@ -3784,16 +3542,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Amsterdam');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Amsterdam-to-Rotterdam Junction section with E10 and E9 safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-amsterdam-rotterdam-junction');
+    const route = expectPlanningRouteWithPhoto('erie-canal-amsterdam-rotterdam-junction');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Riverlink');
@@ -3804,17 +3559,14 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('none');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Rotterdam Junction-to-Freeman’s Bridge section with E8 and island-channel safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-rotterdam-junction-freemans-bridge');
+    const route = expectPlanningRouteWithPhoto('erie-canal-rotterdam-junction-freemans-bridge');
 
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01354330');
     expect(route?.evidenceNotes.some(item => item.label === 'Direct but regulated stage gauge')).toBe(true);
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(8);
     expect(route?.accessPoints?.[0]?.name).toContain('Lock 9');
@@ -3826,16 +3578,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Arrowhead');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Freeman’s Bridge-to-Lock E7 section with the Vischer Ferry dam exclusion', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-freemans-bridge-lock-e7');
+    const route = expectPlanningRouteWithPhoto('erie-canal-freemans-bridge-lock-e7');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(6);
     expect(route?.accessPoints?.[0]?.name).toContain('Freeman');
@@ -3846,16 +3595,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.camping).toContain('Lock E7');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the south-side Lock E7-to-Waterford section with vegetation safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'erie-canal-lock-e7-waterford-flight-south');
+    const route = expectPlanningRouteWithPhoto('erie-canal-lock-e7-waterford-flight-south');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(4);
     expect(route?.accessPoints?.[0]?.name).toContain('E7');
@@ -3865,16 +3611,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Waterford-to-Lansingburgh confluence crossing with traffic safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'waterford-hudson-confluence-lansingburgh');
+    const route = expectPlanningRouteWithPhoto('waterford-hudson-confluence-lansingburgh');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01358000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Waterford Point');
@@ -3882,16 +3625,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Feeder Canal Section 34 with access and lock-boundary safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'glens-falls-feeder-canal-queensbury-hudson-falls');
+    const route = expectPlanningRouteWithPhoto('glens-falls-feeder-canal-queensbury-hudson-falls');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01327750');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('Feeder Dam');
@@ -3900,16 +3640,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Nissequogue tidal route with tide-window safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'nissequogue-river-paul-given-state-park');
+    const route = expectPlanningRouteWithPhoto('nissequogue-river-paul-given-state-park');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01304000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('Paul T. Given');
@@ -3918,18 +3655,15 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the lower Carmans tidal reach with tide and access safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'carmans-river-montauk-beaverdam');
+    const route = expectPlanningRouteWithPhoto('carmans-river-montauk-beaverdam');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01305000');
     expect(route?.gaugeSource.metric).toBe('discharge_cfs');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('NYSDEC Carmans River hand-launch');
@@ -3938,16 +3672,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Peconic upper reach with the Edwards Avenue dam boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'peconic-river-river-road-edwards-avenue');
+    const route = expectPlanningRouteWithPhoto('peconic-river-river-road-edwards-avenue');
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01304500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('River Road East');
@@ -3955,16 +3686,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Peconic Forge Pond to Upper Mills reach with direct gauge context', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'peconic-river-forge-pond-upper-mills');
+    const route = expectPlanningRouteWithPhoto('peconic-river-forge-pond-upper-mills');
 
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01304500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Forge Pond');
@@ -3972,16 +3700,13 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Peconic Upper Mills to Weeping Willow Blueway gap with bounded access', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'peconic-river-upper-mills-weeping-willow');
+    const route = expectPlanningRouteWithPhoto('peconic-river-upper-mills-weeping-willow');
 
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01304500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.logistics?.distanceLabel).toContain('1.5');
     expect(route?.accessPoints).toHaveLength(3);
@@ -3993,17 +3718,14 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('01304500'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Peconic tidal Blueway reach with endpoint camping safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'peconic-river-weeping-willow-indian-island');
+    const route = expectPlanningRouteWithPhoto('peconic-river-weeping-willow-indian-island');
 
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01304500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('Weeping Willow');
@@ -4011,17 +3733,14 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the North Branch Grass River with the Harper Falls carry boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'north-branch-grass-river-clare-downerville');
+    const route = expectPlanningRouteWithPhoto('north-branch-grass-river-clare-downerville');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Clare Road');
@@ -4029,7 +3748,6 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('endpoint_campground');
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
   });
 
   it('publishes the Fall Creek Route 13 to Flat Rock reach with direct flow and dam-boundary safeguards', () => {
@@ -4077,13 +3795,11 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Grass River Downerville to Russell reach with access and proxy-flow safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'grass-river-downerville-russell');
+    const route = expectPlanningRouteWithPhoto('grass-river-downerville-russell');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Downerville');
     expect(route?.accessPoints?.[1]?.name).toContain('Russell');
@@ -4093,19 +3809,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('/10629/main'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the South Branch Moose Rock Dam to McKeever reach with ALC traverse safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'south-branch-moose-river-rock-dam-mckeever');
+    const route = expectPlanningRouteWithPhoto('south-branch-moose-river-rock-dam-mckeever');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04254500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBe(2.65);
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Rock Dam');
@@ -4116,19 +3829,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('/1355/main'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Moose McKeever to Iron Bridge reach with direct-stage feature safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'moose-river-mckeever-iron-bridge');
+    const route = expectPlanningRouteWithPhoto('moose-river-mckeever-iron-bridge');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04254500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('McKeever');
     expect(route?.accessPoints?.[1]?.name).toContain('Iron Bridge');
@@ -4137,18 +3847,15 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('/3590/main'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Salmon Creek Ludlowville to Cayuga Lake reach with direct-gauge and falls-portage safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'salmon-creek-ludlowville-cayuga-lake');
+    const route = expectPlanningRouteWithPhoto('salmon-creek-ludlowville-cayuga-lake');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('0423401815');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Ludlowville');
     expect(route?.accessPoints?.[1]?.name).toContain('Myers');
@@ -4157,18 +3864,15 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('/2912/main'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Raquette Helenbrooks Hole reach with direct-gauge and release safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'raquette-river-helenbrooks-hole');
+    const route = expectPlanningRouteWithPhoto('raquette-river-helenbrooks-hole');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04267500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Stowe');
     expect(route?.accessPoints?.[1]?.name).toContain('Cold Brook');
@@ -4177,19 +3881,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('/11753/main'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Ausable Chasm reach with proxy-gauge and designated-access safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'ausable-river-ausable-chasm-us9');
+    const route = expectPlanningRouteWithPhoto('ausable-river-ausable-chasm-us9');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04275500');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.safetyProfile?.riskLevel).toBe('advanced');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('NYSEG');
     expect(route?.accessPoints?.[1]?.name).toContain('Route 9');
@@ -4198,19 +3899,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('/1236/main'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Stewarts Bridge release reach with direct-gauge and managed-access safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'sacandaga-river-stewarts-bridge-hudson');
+    const route = expectPlanningRouteWithPhoto('sacandaga-river-stewarts-bridge-hudson');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01325000');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.safetyProfile?.riskLevel).toBe('advanced');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Stewarts Bridge');
     expect(route?.accessPoints?.[1]?.name).toContain('Sacandaga Outdoor Center');
@@ -4220,19 +3918,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('/1400/main'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('safewaters.com/facility/stewarts-bridge'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the South Branch West Canada reach with proxy-gauge and state-land access safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'south-branch-west-canada-creek-fayle-nobleboro');
+    const route = expectPlanningRouteWithPhoto('south-branch-west-canada-creek-fayle-nobleboro');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01343060');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.safetyProfile?.riskLevel).toBe('advanced');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBe(2000);
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Fayle');
@@ -4242,19 +3937,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('/1456/main'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('01343060'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the upper West Branch Sacandaga flatwater reach with DEC access and camping safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'west-branch-sacandaga-chub-lake-shaker-place');
+    const route = expectPlanningRouteWithPhoto('west-branch-sacandaga-chub-lake-shaker-place');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01321000');
-    expect(route?.scoreEligibility).toBe('planning');
     expect(route?.safetyProfile?.riskLevel).toBe('caution');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Chub Lake');
     expect(route?.accessPoints?.[1]?.name).toContain('Shaker Place');
@@ -4263,18 +3955,15 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('/silver-lake-wilderness'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('01321000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the lower West Branch Sacandaga whitewater reach with proxy-flow safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'west-branch-sacandaga-whitehouse-campsite');
+    const route = expectPlanningRouteWithPhoto('west-branch-sacandaga-whitehouse-campsite');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01321000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBe(1800);
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Whitehouse');
@@ -4285,18 +3974,15 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('/1402/main'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('01321000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the East Branch Sacandaga Griffin Gorge reach with guarded roadside access', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'east-branch-sacandaga-griffin-gorge');
+    const route = expectPlanningRouteWithPhoto('east-branch-sacandaga-griffin-gorge');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01321000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Moose Mountain');
     expect(route?.accessPoints?.[1]?.name).toContain('Route 30');
@@ -4306,19 +3992,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('/1401/main'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('01321000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Cedar Pelon to Outer Gooley wilderness reach with proxy-stage safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'cedar-river-pelon-outer-gooley');
+    const route = expectPlanningRouteWithPhoto('cedar-river-pelon-outer-gooley');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01315500');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBe(4);
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('Pelon');
@@ -4330,19 +4013,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('/1281/main'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('01315500'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Indian Abanakee to Outer Gooley reach with direct-gauge and release safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'indian-river-abanakee-dam-outer-gooley');
+    const route = expectPlanningRouteWithPhoto('indian-river-abanakee-dam-outer-gooley');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01315000');
     expect(route?.gaugeSource.metric).toBe('discharge_cfs');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Rafters');
@@ -4353,18 +4033,15 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('/1325/main'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('01315000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Lewey Lake and Miami River out-and-back with proxy-gauge safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'miami-river-lewey-lake-out-and-back');
+    const route = expectPlanningRouteWithPhoto('miami-river-lewey-lake-out-and-back');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01314200');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.logistics?.distanceLabel).toContain('5');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Lewey Lake');
@@ -4374,19 +4051,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.sourceLinks.some((link) => link.url.includes('01314200'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Black Creek Churchville to Black Creek Park reach with direct-gauge safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'black-creek-churchville-black-creek-park');
+    const route = expectPlanningRouteWithPhoto('black-creek-churchville-black-creek-park');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04231000');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.logistics?.distanceLabel).toContain('10.8');
     expect(route?.accessPoints).toHaveLength(2);
@@ -4397,7 +4071,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('urban_water_quality');
     expect(route?.sourceLinks.some((link) => link.url.includes('04231000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -4448,15 +4121,13 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the upper Batten Kill float with DEC hand-launch access and direct stage safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'batten-kill-eagleville-battenville');
+    const route = expectPlanningRouteWithPhoto('batten-kill-eagleville-battenville');
 
     expect(route?.riverId).toBe('batten-kill');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01329490');
     expect(route?.gaugeSource.metric).toBe('gage_height_ft');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Eagleville');
@@ -4467,7 +4138,6 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('northeastwild.blogspot.com'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('01329490'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -4498,14 +4168,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Northern Montezuma Howland Island loop with public launch and proxy safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'seneca-river-howland-island-loop');
+    const route = expectPlanningRouteWithPhoto('seneca-river-howland-island-loop');
 
     expect(route?.riverId).toBe('seneca-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04237496');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Carncross');
@@ -4516,19 +4184,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('nomodraftapup.pdf'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('04237496'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Tivoli North Bay loop with public DEC launch and tide safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'hudson-river-tivoli-north-bay-loop');
+    const route = expectPlanningRouteWithPhoto('hudson-river-tivoli-north-bay-loop');
 
     expect(route?.riverId).toBe('hudson-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01358000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Kidd Lane');
@@ -4539,19 +4204,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('tivoli-bays'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('8518964'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Rondout Kingston-to-Eddyville loop with dam and proxy safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'rondout-creek-kingston-eddyville-loop');
+    const route = expectPlanningRouteWithPhoto('rondout-creek-kingston-eddyville-loop');
 
     expect(route?.riverId).toBe('rondout-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01367500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
     expect(route?.accessPoints?.[0]?.name).toContain('Gallo');
@@ -4562,19 +4224,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('hudsonrivergreenwaywatertrail'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('midhudsonadk.org'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Otselic Willet section with two public hand launches and direct gauge context', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'otselic-river-willet-landers-corners');
+    const route = expectPlanningRouteWithPhoto('otselic-river-willet-landers-corners');
 
     expect(route?.riverId).toBe('otselic-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01510000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('41/26');
@@ -4586,19 +4245,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('parks.ny.gov/boating/launch-sites'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('experiencecortland.com'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the upper Chenango section with public launch chain and private-bank safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'chenango-river-north-norwich-greene');
+    const route = expectPlanningRouteWithPhoto('chenango-river-north-norwich-greene');
 
     expect(route?.riverId).toBe('chenango-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01507000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('North Norwich');
@@ -4610,19 +4266,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('launch-sites/chenango-county'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('chenangocounty.org/water-recreation'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Fishkill Creek section with municipal park access and dam safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'fishkill-creek-jean-van-pelt-sarah-taylor');
+    const route = expectPlanningRouteWithPhoto('fishkill-creek-jean-van-pelt-sarah-taylor');
 
     expect(route?.riverId).toBe('fishkill-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01372915');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Jean Van Pelt');
@@ -4635,19 +4288,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('01372915'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('dutchessny.gov/Departments/Parks'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Itaska to Chenango Forks Tioughnioga section with DEC launches and proxy safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'tioughnioga-river-itaska-chenango-forks');
+    const route = expectPlanningRouteWithPhoto('tioughnioga-river-itaska-chenango-forks');
 
     expect(route?.riverId).toBe('tioughnioga-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01512500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -4659,19 +4309,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('Broome_River'))).toBe(true);
     expect(route?.sourceLinks.some((link) => link.url.includes('launch-sites/broome-county'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Lakeview South Sandy Creek outlet out-and-back with public WMA launch safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'south-sandy-creek-lakeview-outlet');
+    const route = expectPlanningRouteWithPhoto('south-sandy-creek-lakeview-outlet');
 
     expect(route?.riverId).toBe('south-sandy-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04250750');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[2]).toMatchObject({ id: `${route?.id}-return`, latitude: route?.putIn?.latitude, longitude: route?.putIn?.longitude });
@@ -4683,19 +4330,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('LakeviewMarshWMA'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('launch-sites/jefferson-county'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Burtonsville to Fort Hunter Schoharie section with public launch and confluence safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'schoharie-creek-burtonsville-fort-hunter');
+    const route = expectPlanningRouteWithPhoto('schoharie-creek-burtonsville-fort-hunter');
 
     expect(route?.riverId).toBe('schoharie-creek');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01351500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Burtonsville');
@@ -4708,19 +4352,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('SchoharieCrossingTrailMap'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('launch-sites.aspx'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Riparius to The Glen Hudson reach with public launches and Class III safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'hudson-river-riparius-glen');
+    const route = expectPlanningRouteWithPhoto('hudson-river-riparius-glen');
 
     expect(route?.riverId).toBe('hudson-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01316031');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Riparius');
@@ -4733,7 +4374,6 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('launch-sites/warren-county'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('01316031'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -4818,14 +4458,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Raymondville to Massena Springs lower Raquette section with direct-gauge and boundary safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'raquette-river-raymondville-massena-springs');
+    const route = expectPlanningRouteWithPhoto('raquette-river-raymondville-massena-springs');
 
     expect(route?.riverId).toBe('raquette-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04268000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('River Road');
@@ -4836,19 +4474,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('fishing-and-canoeing-the-raquette-river'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('04268000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Powley Place East Canada Creek out-and-back with a hard rapids boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'east-canada-creek-powley-place-out-and-back');
+    const route = expectPlanningRouteWithPhoto('east-canada-creek-powley-place-out-and-back');
 
     expect(route?.riverId).toBe('east-canada-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01348000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
@@ -4863,19 +4498,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('ferris-lake-wild-forest'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('01348000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Speculator to Duck Bay Sacandaga flatwater loop with proxy safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'sacandaga-river-speculator-duck-bay-loop');
+    const route = expectPlanningRouteWithPhoto('sacandaga-river-speculator-duck-bay-loop');
 
     expect(route?.riverId).toBe('sacandaga-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01321000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.accessPoints?.[0]?.latitude);
     expect(route?.accessPoints).toHaveLength(2);
@@ -4887,19 +4519,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('perkins-clearing-and-speculator-tree-farm'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('01321000'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Kunjamuk to Elm Lake out-and-back with an explicit objective boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'kunjamuk-river-speculator-elm-lake-out-and-back');
+    const route = expectPlanningRouteWithPhoto('kunjamuk-river-speculator-elm-lake-out-and-back');
 
     expect(route?.riverId).toBe('kunjamuk-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01318779');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
@@ -4913,19 +4542,16 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('kunjamuk-river'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('speculatorperkinsrmp.pdf'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Marion River linked-lake route with public endpoints and a mandatory carry', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'marion-river-blue-mountain-raquette-lake');
+    const route = expectPlanningRouteWithPhoto('marion-river-blue-mountain-raquette-lake');
 
     expect(route?.riverId).toBe('marion-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04267500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Blue Mountain');
@@ -4935,19 +4561,16 @@ describe('New York strategic expansion', () => {
     expect(route?.sourceLinks.some((link) => link.url.includes('northernforestcanoetrail.org'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('sargent-ponds-wild-forest'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Approved route image')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Dead Creek marsh out-and-back with a conservative informal-access boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'dead-creek-route-3-headwaters-out-and-back');
+    const route = expectPlanningRouteWithPhoto('dead-creek-route-3-headwaters-out-and-back');
 
     expect(route?.riverId).toBe('dead-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04267500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
@@ -4959,19 +4582,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('raquette-boreal-complex'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('dead-creek-primitive-area'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Osgood Pond and Osgood River paddle with historical-gauge safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'osgood-river-osgood-pond-out-and-back');
+    const route = expectPlanningRouteWithPhoto('osgood-river-osgood-pond-out-and-back');
 
     expect(route?.riverId).toBe('osgood-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('0426859505');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
@@ -4983,19 +4603,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('mappaulsmithscel'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('visitmalone.com/paddling/osgood-river'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the North Branch Saranac River paddle with public hand-launch and moving-water safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'north-branch-saranac-river-north-branch-road-out-and-back');
+    const route = expectPlanningRouteWithPhoto('north-branch-saranac-river-north-branch-road-out-and-back');
 
     expect(route?.riverId).toBe('north-branch-saranac-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04273500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
@@ -5007,19 +4624,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.sourceLinks.some((link) => link.url.includes('kushaqua-conservation-easement-tract'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('sable-highlands-conservation-easement-tract'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the DeGrasse to Pyrites Grass River route with high-water and dam safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'grass-river-degrasse-pyrites');
+    const route = expectPlanningRouteWithPhoto('grass-river-degrasse-pyrites');
 
     expect(route?.riverId).toBe('grass-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('DeGrasse');
@@ -5029,19 +4643,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.sourceLinks.some((link) => link.url.includes('grass-river-complex'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('documents.dps.ny.gov'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the upper Boquet whitewater reach with a hard Split Rock Falls boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'boquet-river-route-73-split-rock');
+    const route = expectPlanningRouteWithPhoto('boquet-river-route-73-split-rock');
 
     expect(route?.riverId).toBe('boquet-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04275500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Route 73');
@@ -5051,19 +4662,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('river-detail/10295'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('hammond-pond-wild-forest'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Little River canoe route with closure and proxy-gauge safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'little-river-youngs-streeter-lake-road');
+    const route = expectPlanningRouteWithPhoto('little-river-youngs-streeter-lake-road');
 
     expect(route?.riverId).toBe('little-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04262000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Youngs Road');
@@ -5073,19 +4681,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('access_uncertain');
     expect(route?.sourceLinks.some((link) => link.url.includes('aldrich-pond-wild-forest'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('aldrchamend2'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Piseco Outlet whitewater out-and-back with a DEC launch and water-only boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'piseco-outlet-route-10-west-branch-out-and-back');
+    const route = expectPlanningRouteWithPhoto('piseco-outlet-route-10-west-branch-out-and-back');
 
     expect(route?.riverId).toBe('piseco-outlet');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01321000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
@@ -5097,19 +4702,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('river-detail/1376'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('ferris-lake-wild-forest'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the South Branch Black River whitewater out-and-back with a DEC launch and confluence boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'south-branch-black-river-south-lake-out-and-back');
+    const route = expectPlanningRouteWithPhoto('south-branch-black-river-south-lake-out-and-back');
 
     expect(route?.riverId).toBe('south-branch-black-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04252500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn?.latitude).toBe(route?.takeOut?.latitude);
     expect(route?.putIn?.longitude).toBe(route?.takeOut?.longitude);
@@ -5122,7 +4724,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('river-detail/1258'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('black-river-wild-forest'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -5152,14 +4753,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Salmon River Pineville to Compactor section between current DEC launch areas', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'salmon-river-pineville-compactor');
+    const route = expectPlanningRouteWithPhoto('salmon-river-pineville-compactor');
 
     expect(route?.riverId).toBe('salmon-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04250200');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -5170,19 +4769,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('river-detail/10883'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('dec.ny.gov/places/salmon-river'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('retains the West Canada Creek Route 28 to Middleville research record pending passage review', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'west-canada-creek-route-28-middleville');
+    const route = expectPlanningRouteWithPhoto('west-canada-creek-route-28-middleville');
 
     expect(route?.riverId).toBe('west-canada-creek');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01346000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('overlook');
@@ -5192,19 +4788,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('river-detail/1453'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('Whitewater-Boating-Flow-Access-Study-Progress-Report'))).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Colliersville to Emmons Susquehanna section with current DEC launches', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'susquehanna-river-colliersville-emmons');
+    const route = expectPlanningRouteWithPhoto('susquehanna-river-colliersville-emmons');
 
     expect(route?.riverId).toBe('susquehanna-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01500500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Colliersville');
@@ -5215,7 +4808,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Authoritative public water access')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Downstream proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -5256,14 +4848,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Unadilla New Berlin to Mount Upton section between current DEC launches', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'unadilla-river-new-berlin-mount-upton');
+    const route = expectPlanningRouteWithPhoto('unadilla-river-new-berlin-mount-upton');
 
     expect(route?.riverId).toBe('unadilla-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01502500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -5275,19 +4865,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Authoritative public water access')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Downstream proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Unadilla Guilford to Rockdale connector before the existing card', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'unadilla-river-guilford-rockdale');
+    const route = expectPlanningRouteWithPhoto('unadilla-river-guilford-rockdale');
 
     expect(route?.riverId).toBe('unadilla-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01502500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -5299,19 +4886,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Authoritative public water access')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct boundary gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the West River Marsh Sunnyside out-and-back with direct gauge context', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'west-river-marsh-sunnyside-out-and-back');
+    const route = expectPlanningRouteWithPhoto('west-river-marsh-sunnyside-out-and-back');
 
     expect(route?.riverId).toBe('west-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04234398');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.putIn.latitude).toBe(route?.takeOut.latitude);
     expect(route?.putIn.longitude).toBe(route?.takeOut.longitude);
@@ -5322,7 +4906,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('low_water');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Official public access and WMA context')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -5351,14 +4934,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Nelson Lake out-and-back with informal access and shallow-outlet safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'moose-river-nelson-lake-out-and-back');
+    const route = expectPlanningRouteWithPhoto('moose-river-nelson-lake-out-and-back');
 
     expect(route?.riverId).toBe('moose-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04254500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Nelson Lake Hand Launch');
     expect(route?.accessPoints?.[1]?.name).toContain('return');
@@ -5368,19 +4949,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public water entry')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Route distance and local conditions')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Petten Street to Lower Falls out-and-back with a hard waterfall boundary', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'genesee-river-petten-lower-falls-out-and-back');
+    const route = expectPlanningRouteWithPhoto('genesee-river-petten-lower-falls-out-and-back');
 
     expect(route?.riverId).toBe('genesee-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04231600');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Petten Street');
     expect(route?.accessPoints?.[1]?.name).toContain('return');
@@ -5388,19 +4966,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Named Lower Falls boundary')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Bronx River Blueway with permit, portage, tidal, and proxy-gauge safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'bronx-river-219th-soundview');
+    const route = expectPlanningRouteWithPhoto('bronx-river-219th-soundview');
 
     expect(route?.riverId).toBe('bronx-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01302020');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.profile.idealMax).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -5412,20 +4987,17 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('flash_flood');
     expect(route?.evidenceNotes.some((item) => item.label === 'Route-specific portage and hazard guidance')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-river proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Sangerfield River Nine Mile Park out-and-back with public launch, proxy gauge, and wetland safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'sangerfield-river-nine-mile-park-out-and-back');
+    const route = expectPlanningRouteWithPhoto('sangerfield-river-nine-mile-park-out-and-back');
 
     expect(route?.riverId).toBe('sangerfield-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.profile.difficulty).toBe('easy');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01505000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.profile.idealMin).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
@@ -5437,20 +5009,17 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public water entry')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-basin proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Fish Creek WMA public-launch wetland route with proxy gauge and obstacle safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'fish-creek-wma-route-184-pope-mills');
+    const route = expectPlanningRouteWithPhoto('fish-creek-wma-route-184-pope-mills');
 
     expect(route?.riverId).toBe('fish-creek-wma');
     expect(route?.routeType).toBe('recreational');
     expect(route?.profile.difficulty).toBe('moderate');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04263350');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Route 184');
     expect(route?.accessPoints?.[1]?.name).toContain('Pope Mills');
@@ -5458,7 +5027,6 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['low_water', 'strainers', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-watershed historical gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -5483,14 +5051,12 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the St. Regis Winthrop to Route 92 reach with direct flow context and a conditional bailout', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'st-regis-river-winthrop-route-92');
+    const route = expectPlanningRouteWithPhoto('st-regis-river-winthrop-route-92');
 
     expect(route?.riverId).toBe('st-regis-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04269000');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBe(1000);
     expect(route?.profile.idealMin).toBe(1000);
     expect(route?.accessPoints).toHaveLength(3);
@@ -5498,7 +5064,6 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['strainers', 'cold_water', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public intermediate access')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
@@ -5531,33 +5096,28 @@ describe('New York strategic expansion', () => {
   });
 
   it('publishes the Upper Hudson Thurman-to-Hadley day trip with public access chain and long-day safeguards', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'hudson-river-thurman-station-hadley');
+    const route = expectPlanningRouteWithPhoto('hudson-river-thurman-station-hadley');
 
     expect(route?.riverId).toBe('hudson-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01318500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[0]?.name).toContain('Thurman Station');
     expect(route?.accessPoints?.[4]?.name).toContain('Hadley');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['cold_water', 'strainers', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Spier Falls same-launch outing with a dam boundary and proxy flow context', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'hudson-river-spier-falls-out-and-back');
+    const route = expectPlanningRouteWithPhoto('hudson-river-spier-falls-out-and-back');
 
     expect(route?.riverId).toBe('hudson-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('01327750');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(3);
     expect(route?.accessPoints?.[0]?.name).toContain('Spier Falls');
     expect(route?.accessPoints?.[1]?.name).toContain('turnaround');
@@ -5566,19 +5126,16 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['dam', 'cold_water', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public paddling use')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Hydro-project boundary')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Cobleskill Creek Warnerville-to-Central Bridge corridor with direct flow and bounded public access', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'cobleskill-creek-warnerville-central-bridge');
+    const route = expectPlanningRouteWithPhoto('cobleskill-creek-warnerville-central-bridge');
 
     expect(route?.riverId).toBe('cobleskill-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01351298');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Warnerville');
     expect(route?.accessPoints?.[1]?.name).toContain('Central Bridge');
@@ -5586,64 +5143,54 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['whitewater', 'low_water', 'strainers', 'dam', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Direct live gauge')).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.label === 'Current downstream public take-out')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the distinct Upper Hudson Fish Hatchery-to-Thurman connector', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'hudson-river-fish-hatchery-thurman-station');
+    const route = expectPlanningRouteWithPhoto('hudson-river-fish-hatchery-thurman-station');
 
     expect(route?.riverId).toBe('hudson-river');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('01318500');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Fish Hatchery');
     expect(route?.accessPoints?.[1]?.name).toContain('Thurman Station');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['cold_water', 'strainers', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Current public endpoint chain')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Balsam Pond carry-to-Route 3 South Branch high-water connector', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'balsam-pond-carry-south-branch-grass-river');
+    const route = expectPlanningRouteWithPhoto('balsam-pond-carry-south-branch-grass-river');
 
     expect(route?.riverId).toBe('south-branch-grass-river');
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04265432');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Balsam Pond');
     expect(route?.accessPoints?.[1]?.name).toContain('Route 3');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['whitewater', 'cold_water', 'strainers', 'remote', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Same-river proxy gauge')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
   it('publishes the Catharine Creek WMA cartop-launch marsh connector', () => {
-    const route = newYorkRoutes.find((candidate) => candidate.id === 'catharine-creek-wma-marsh-connector');
+    const route = expectPlanningRouteWithPhoto('catharine-creek-wma-marsh-connector');
 
     expect(route?.riverId).toBe('catharine-creek');
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
     expect(route?.gaugeSource.siteId).toBe('04232200');
-    expect(route?.scoreEligibility).toBe('planning');
-    expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Airport/Rock Cabin');
     expect(route?.accessPoints?.[1]?.name).toContain('observation-tower');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['low_water', 'fast_rise', 'strainers', 'mandatory_takeout']));
     expect(route?.evidenceNotes.some((item) => item.label === 'Distinct public marsh corridor')).toBe(true);
-    expect(getRoutePreviewPhoto(route!)).not.toMatchObject({ isPlaceholder: true });
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 });
