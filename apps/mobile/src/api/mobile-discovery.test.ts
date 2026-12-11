@@ -84,7 +84,7 @@ describe('mobile metadata reuse', () => {
     expect(result.groupCounts?.['far-away']).toBe(3);
     expect(apiClient.getMobileCatalog).toHaveBeenCalledTimes(1);
   });
-  it('reuses nationwide forecast metadata and replaces it when forecast coverage changes', async () => {
+  it.each([{}, scope])('reuses forecast metadata for %o and replaces it when coverage changes', async (location) => {
     const queryClient = client();
     const initial = { ...weekendConditions(), forecastCatalogKey: 'first' };
     const metadata = catalog('current', ['a', 'far-away']);
@@ -93,11 +93,23 @@ describe('mobile metadata reuse', () => {
       .mockResolvedValueOnce(initial)
       .mockResolvedValueOnce({ ...initial, alternatives: [], forecastCatalogKey: 'second', forecastCatalog: catalog() });
     for (const expected of [['a', 'far-away'], ['a', 'far-away'], ['a']]) {
-      const board = await loadMobileWeekend(queryClient);
+      const board = await loadMobileWeekend(queryClient, location);
       expect(board.rivers.map(row => row.river.slug)).toEqual(expected);
       expect(board).not.toHaveProperty('forecastCatalog');
     }
-    expect(apiClient.getMobileWeekend).toHaveBeenLastCalledWith({}, expect.objectContaining({ forecastCatalog: 'first' }));
+    expect(apiClient.getMobileWeekend).toHaveBeenLastCalledWith(location, expect.objectContaining({ forecastCatalog: 'first' }));
+    expect(apiClient.getMobileCatalog).not.toHaveBeenCalled();
+  });
+  it('keeps nearby forecasts separate and includes metadata even with a cached radius catalog', async () => {
+    const queryClient = client();
+    queryClient.setQueryData(['mobile-route-catalog', scope], catalog());
+    const getWeekend = vi.mocked(apiClient.getMobileWeekend).mockResolvedValue({
+      ...weekendConditions(), forecastCatalogKey: 'first', forecastCatalog: catalog('current', ['a', 'far-away']),
+    });
+    for (const location of [scope, { ...scope, latitude: 42 }]) {
+      await loadMobileWeekend(queryClient, location);
+      expect(getWeekend).toHaveBeenLastCalledWith(location, expect.objectContaining({ forecastCatalog: 'include' }));
+    }
     expect(apiClient.getMobileCatalog).not.toHaveBeenCalled();
   });
   it('rejects mismatched inline forecast metadata', async () => {

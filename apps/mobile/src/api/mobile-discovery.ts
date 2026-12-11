@@ -79,17 +79,18 @@ export async function loadMobileExplore(client: QueryClient, scope: MobileRouteS
 
 export async function loadMobileWeekend(client: QueryClient, scope: MobileRouteScope = {}, signal?: AbortSignal) {
   const nationwide = scope.latitude === undefined && !scope.state && scope.slugs === undefined;
-  const forecastKey = ['mobile-weekend-forecast-catalog'];
-  const cached = nationwide ? client.getQueryData<{ key: string; catalog: MobileRouteCatalogResponse }>(forecastKey) : undefined;
-  const full = nationwide ? client.getQueryData<MobileRouteCatalogResponse>(catalogOptions(scope).queryKey) : undefined;
+  const inline = nationwide || scope.latitude !== undefined;
+  const forecastKey = nationwide ? ['mobile-weekend-forecast-catalog'] : ['mobile-weekend-forecast-catalog', mobileScopeKey(scope)];
+  const cached = inline ? client.getQueryData<{ key: string; catalog: MobileRouteCatalogResponse }>(forecastKey) : undefined;
+  const full = inline ? client.getQueryData<MobileRouteCatalogResponse>(catalogOptions({}).queryKey) : undefined;
   const knownCatalog = cached?.key ?? (full ? 'full-' + full.catalogRevision : 'include');
   const [initialCatalog, { forecastCatalog, forecastCatalogKey, ...response }] = await Promise.all([
-    nationwide ? undefined : client.fetchQuery(catalogOptions(scope)),
-    apiClient.getMobileWeekend(scope, { signal, ...(nationwide ? { forecastCatalog: knownCatalog } : {}) }),
+    inline ? undefined : client.fetchQuery(catalogOptions(scope)),
+    apiClient.getMobileWeekend(scope, { signal, ...(inline ? { forecastCatalog: knownCatalog } : {}) }),
   ]);
   const rivers = [...response.rivers, ...response.alternatives];
   const envelope = { ...response, riverCount: rivers.length, rivers };
-  if (nationwide && forecastCatalogKey) {
+  if (inline && forecastCatalogKey) {
     const metadata = forecastCatalog ?? (full?.catalogRevision === response.catalogRevision ? full
       : cached?.key === forecastCatalogKey ? cached.catalog : undefined);
     if (metadata) {

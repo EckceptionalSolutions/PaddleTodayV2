@@ -1,3 +1,4 @@
+import { weekendShortlist, uniqueWeekendRoutes } from '../lib/weekend-shortlist';
 import { accessCoordinate } from '@paddletoday/geo';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import { AppButton } from '../components/app-button';
@@ -6,10 +7,6 @@ import {
   DEFAULT_WEEKEND_DISTANCE_LIMIT,
   WEEKEND_DISTANCE_OPTIONS,
   WEEKEND_DISTANCE_STORAGE_KEY,
-  isCampingWeekendRoute,
-  isCleanWeekendRoute,
-  isLowerCommitmentWeekendRoute,
-  isWithinWeekendDistanceLimit,
   parseWeekendDistanceLimit,
   rankWeekendRoutes,
   type RankedWeekendRoute,
@@ -96,52 +93,10 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     [weekendQuery.data?.rivers, location]
   );
   const {
-    inRangeRivers, topPicks, expandedPicks, nearbyWatch, featured, hasWeekendPlan,
+    inRangeCount, topPicks, expandedPicks, nearbyWatch, featured, hasWeekendPlan,
     lowerCommitment, campingFriendlyRoutes, campingPicks, watchList, skipList, allWeekendRoutes,
     paddleCount, watchCount, skipCount,
-  } = useMemo(() => {
-    const inRangeRivers = location ? rivers.filter((river) => isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit)) : rivers;
-    const outOfRangeRivers = location && distanceLimit !== null
-      ? rivers.filter((river) => !isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit))
-      : [];
-    const topPicks = inRangeRivers.filter(isCleanWeekendRoute).slice(0, 5);
-    const expandedPicks = topPicks.length === 0 ? outOfRangeRivers.filter(isCleanWeekendRoute).slice(0, 4) : [];
-    const nearbyWatch = topPicks.length === 0
-      ? inRangeRivers.filter((river) => river.weekend.rating === 'Fair').slice(0, 5)
-      : [];
-    const featured = topPicks[0] ?? nearbyWatch[0] ?? expandedPicks[0] ?? inRangeRivers[0] ?? rivers[0];
-    const hasWeekendPlan = topPicks.length > 0;
-    const topPickSlugs = slugSet(topPicks);
-    const lowerCommitment = inRangeRivers
-      .filter((river) => !topPickSlugs.has(river.river.slug))
-      .filter(isLowerCommitmentWeekendRoute)
-      .slice(0, 4);
-    const primaryPlanSlugs = slugSet([...topPicks, ...lowerCommitment]);
-    const campingFriendlyRoutes = inRangeRivers
-      .filter((river) => !primaryPlanSlugs.has(river.river.slug))
-      .filter(isCampingWeekendRoute)
-      .slice(0, 4);
-    const campingPicks = inRangeRivers.filter(isCampingWeekendRoute).slice(0, 4);
-    const shownSlugs = slugSet([...topPicks, ...lowerCommitment, ...campingFriendlyRoutes, ...nearbyWatch]);
-    const watchList = inRangeRivers
-      .filter((river) => !shownSlugs.has(river.river.slug))
-      .filter((river) => river.weekend.rating === 'Fair')
-      .slice(0, 5);
-    const skipList = inRangeRivers
-      .filter((river) => river.weekend.rating === 'No-go')
-      .slice(0, 5);
-    const allWeekendRoutes = uniqueWeekendRoutes([
-      ...topPicks, ...lowerCommitment, ...nearbyWatch, ...expandedPicks,
-      ...campingFriendlyRoutes, ...watchList, ...skipList,
-    ]);
-    return {
-      inRangeRivers, topPicks, expandedPicks, nearbyWatch, featured, hasWeekendPlan,
-      lowerCommitment, campingFriendlyRoutes, campingPicks, watchList, skipList, allWeekendRoutes,
-      paddleCount: inRangeRivers.filter(isCleanWeekendRoute).length,
-      watchCount: inRangeRivers.filter((river) => river.weekend.rating === 'Fair').length,
-      skipCount: inRangeRivers.filter((river) => river.weekend.rating === 'No-go').length,
-    };
-  }, [rivers, location, distanceLimit]);
+  } = useMemo(() => weekendShortlist(rivers, Boolean(location), distanceLimit), [rivers, location, distanceLimit]);
   const visibleCampingRoutes = weekendFilter === 'camping' ? campingPicks : campingFriendlyRoutes;
   const weekendMapRoutes = useMemo(() => uniqueWeekendRoutes(
     weekendFilter === 'day-trips'
@@ -276,7 +231,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
             <Text style={styles.heroFreshness}>{isStale ? 'Previous forecast counts' : location ? rangeFreshnessLabel(distanceLimit) : hasWeekendPlan ? 'Forecast included' : 'No Paddle plan'}</Text>
           </View>
 
-          <Text style={styles.heroFreshness}>Forecast totals · {inRangeRivers.length} routes {location && distanceLimit !== null ? 'within your selected range' : 'nationwide'}. The shortlist below contains selected options.</Text>
+          <Text style={styles.heroFreshness}>Forecast totals · {inRangeCount} routes {location && distanceLimit !== null ? 'within your selected range' : 'nationwide'}. The shortlist below contains selected options.</Text>
           <View style={styles.snapshotRow}>
             <SnapshotStat label="Paddle" value={paddleCount} tone={styles.snapshotStrong} />
             <SnapshotStat label="Watch" value={watchCount} tone={styles.snapshotWatch} />
@@ -707,21 +662,6 @@ function PlanLane({ label, value, active, onPress, index, onSelectIndex }: { lab
       <Text style={[styles.planLaneLabel, active ? styles.planLaneLabelActive : null]}>{label}</Text>
     </Pressable>
   );
-}
-
-function slugSet(rivers: WeekendSummaryApiItem[]) {
-  return new Set(rivers.map((river) => river.river.slug));
-}
-
-function uniqueWeekendRoutes(rivers: WeekendSummaryApiItem[]) {
-  const seen = new Set<string>();
-  return rivers.filter((river) => {
-    if (seen.has(river.river.slug)) {
-      return false;
-    }
-    seen.add(river.river.slug);
-    return true;
-  });
 }
 
 function weekendFilterLabel(filter: WeekendFilter) {
