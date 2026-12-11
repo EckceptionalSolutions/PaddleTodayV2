@@ -5,6 +5,7 @@ import fixture from './fixtures/route-detail.json' with { type: 'json' };
 test('multiple drafts expand, identify their access points and remove only the chosen draft', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:account-backup-invitation-dismissed:v1', '1');
     if (localStorage.getItem('qa:drafts-seeded')) return;
     localStorage.setItem('qa:drafts-seeded', '1');
     for (let index = 0; index < 5; index++) {
@@ -20,7 +21,7 @@ test('multiple drafts expand, identify their access points and remove only the c
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [] } }));
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
   await page.goto('/saved');
-  await page.getByRole('tab', { name: 'Trips', exact: true }).click();
+  await page.getByRole('tab', { name: 'Offline', exact: true }).click();
   const resumes = page.getByRole('button', { name: /^Resume trip draft for Rice Creek:/ });
   await expect(resumes).toHaveCount(3);
   const expand = page.getByRole('button', { name: 'Show all 5 trip drafts', exact: true });
@@ -38,7 +39,7 @@ test('multiple drafts expand, identify their access points and remove only the c
   await collapse.press('Enter');
   await expect(resumes).toHaveCount(3);
   await page.reload();
-  await page.getByRole('tab', { name: 'Trips', exact: true }).click();
+  await page.getByRole('tab', { name: 'Offline', exact: true }).click();
   await page.getByRole('button', { name: 'Show all 4 trip drafts', exact: true }).click();
   await expect(resumes).toHaveCount(4);
   await expect(page.getByRole('button', { name: 'Resume trip draft for Rice Creek: Launch 5 to Long Lake', exact: true })).toHaveCount(0);

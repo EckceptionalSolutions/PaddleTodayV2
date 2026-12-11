@@ -1,6 +1,6 @@
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { describe, expect, it } from 'vitest';
-import { eligibleTodayPick, HOME_NEARBY_DISTANCE_MILES, selectBestNowPicks, selectNearbyPicks, selectWatchForConditions } from './ranking';
+import { eligibleTodayPick, HOME_NEARBY_DISTANCE_MILES, selectBestNowPicks, selectNearbyPicks, selectHomeRanking, selectWatchForConditions } from './ranking';
 
 function route(slug: string, longitude: number): RiverSummaryApiItem {
   return {
@@ -86,5 +86,29 @@ describe('Today featured conditions', () => {
     const eligibleWatch = { ...watch, winter: undefined, score: 99 };
     const picks = [watch, eligibleWatch, paddle].filter(row => eligibleTodayPick(row));
     expect(selectBestNowPicks(picks, null)).toEqual([paddle, eligibleWatch]);
+  });
+});
+
+describe('selected Home ranking', () => {
+  const base = route('base', 0);
+  const paddle = { ...base, travelMinutes: 30 };
+  const watch = { ...route('nearby-watch', 0), rating: 'Fair' as const, score: 99,
+    confidence: { label: 'Low' as const, score: 20 }, travelMinutes: 5 };
+  const tiedPaddle = { ...paddle, river: { ...paddle.river, slug: 'second-paddle' } };
+  const rows = [paddle, watch, tiedPaddle];
+
+  it.each([
+    ['best', [paddle, tiedPaddle, watch]],
+    ['certain', [paddle, tiedPaddle, watch]],
+    ['score', [watch, paddle, tiedPaddle]],
+    ['closest', [watch, paddle, tiedPaddle]],
+  ] as const)('keeps the same feature and stable ties in %s mode', (mode, picks) => {
+    expect(selectHomeRanking(rows, rows, mode)).toEqual({ picks, headline: paddle });
+  });
+
+  it('leaves Closest empty without travel context and keeps a current Watch when no trip qualifies', () => {
+    expect(selectHomeRanking([base], [base], 'closest')).toEqual({ picks: [], headline: base });
+    expect(selectHomeRanking([], [watch], 'score')).toEqual({ picks: [], headline: watch });
+    expect(selectHomeRanking([], [], 'best')).toEqual({ picks: [], headline: null });
   });
 });

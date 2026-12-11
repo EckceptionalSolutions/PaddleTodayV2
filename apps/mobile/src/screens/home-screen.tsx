@@ -48,8 +48,8 @@ import { routePreviewFactItems } from '../lib/route-facts';
 import {
   buildBoardSnapshot,
   HOME_NEARBY_DISTANCE_MILES,
-  selectBestNowPicks,
-  selectWatchForConditions,
+  selectHomeRanking,
+  type BoardMode,
   eligibleTodayPick,
   selectNearbyPicks,
   type NearbyRiverPick,
@@ -62,9 +62,6 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 const ANDROID_NAV_CONTROL_MIN_INSET = 40;
 const TAB_BAR_SAFE_SPACE = 72;
-
-type BoardMode = 'best' | 'closest' | 'score' | 'certain';
-
 
 type BoardItem = RiverSummaryApiItem | NearbyRiverPick;
 
@@ -131,28 +128,11 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
   const snapshotContext = location
     ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${location.label}`
     : 'Across available routes';
-  const bestPicks = useMemo(
-    () => selectBestNowPicks(scopedRoutes, undefined, 24),
-    [scopedRoutes]
+  const { picks, headline } = useMemo(
+    () => selectHomeRanking(scopedRoutes, snapshotRoutes, mode),
+    [scopedRoutes, snapshotRoutes, mode]
   );
-  const scorePicks = useMemo(
-    () => [...scopedRoutes].sort(compareHomeScore).slice(0, 24),
-    [scopedRoutes]
-  );
-  const certainPicks = useMemo(
-    () => [...scopedRoutes].sort(compareHomeCertainty).slice(0, 24),
-    [scopedRoutes]
-  );
-  const closestPicks = useMemo(
-    () => nearbyPicks.filter(row => eligibleTodayPick(row, includeColdWaterTrips)).sort((left, right) => left.travelMinutes - right.travelMinutes).slice(0, 24),
-    [nearbyPicks, includeColdWaterTrips]
-  );
-
-  const data = useMemo(
-    () => uniqueRoutesByRiver(mode === 'closest' ? closestPicks : mode === 'score' ? scorePicks : mode === 'certain' ? certainPicks : bestPicks),
-    [bestPicks, certainPicks, closestPicks, mode, scorePicks]
-  );
-  const headline = useMemo(() => bestPicks[0] ?? selectWatchForConditions(snapshotRoutes), [bestPicks, snapshotRoutes]);
+  const data = useMemo(() => uniqueRoutesByRiver(picks), [picks]);
   const featuredWatch = headline != null && routeDecisionPresentation(headline).call === 'watch';
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
   const showNextSteps = snapshotRoutes.length > 0 && (featuredWatch || !headline);
@@ -934,30 +914,6 @@ function isBoardPreferences(value: unknown): value is BoardPreferences {
 
 function isBoardMode(value: unknown): value is BoardMode {
   return value === 'best' || value === 'closest' || value === 'score' || value === 'certain';
-}
-
-const homeConfidenceWeight = {
-  High: 3,
-  Medium: 2,
-  Low: 1,
-};
-
-function compareHomeScore(left: BoardItem, right: BoardItem) {
-  if (left.score !== right.score) {
-    return right.score - left.score;
-  }
-
-  return left.river.name.localeCompare(right.river.name);
-}
-
-function compareHomeCertainty(left: BoardItem, right: BoardItem) {
-  const leftConfidence = homeConfidenceWeight[left.confidence.label] ?? 0;
-  const rightConfidence = homeConfidenceWeight[right.confidence.label] ?? 0;
-  if (leftConfidence !== rightConfidence) {
-    return rightConfidence - leftConfidence;
-  }
-
-  return compareHomeScore(left, right);
 }
 
 function sectionSubtitleForMode(mode: BoardMode) {

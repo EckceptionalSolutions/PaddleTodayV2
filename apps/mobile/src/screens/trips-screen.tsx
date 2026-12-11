@@ -93,11 +93,6 @@ export default function TripsScreen() {
   const tripRecap = trip ? Object.values(state?.logs || {}).filter(l => l.sourceTripId === trip.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] : undefined;
   const screenKey = editing ? `edit:${editId}:${planStep}` : log ? `recap-edit:${logId}:${logMode}` : viewLogId ? `recap:${viewLogId}` : `${selected}:${panel || ''}:${vehicleFormOpen}`;
   useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [screenKey, tab]);
-  useFocusEffect(useCallback(() => {
-    if (tracking?.status !== 'recording') return;
-    const timer = setInterval(() => setTrackingNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [tracking?.status]));
   useEffect(() => {
     let active = true;
     const refresh = async () => {
@@ -385,7 +380,7 @@ export default function TripsScreen() {
   const pastCount = pastTrips.length + paddleLogs.length;
   const visiblePastCount = filteredPastTrips.length + filteredPaddleLogs.length;
   const hasRecords = trips.length > 0 || paddleLogs.length > 0;
-  const recordingCard = (onOpen?: () => void) => tracking ? <PaddleRecordingCard session={tracking} elapsedSeconds={trackingElapsedSeconds(tracking, trackingNow)} busy={busy}
+  const recordingCard = (onOpen?: () => void) => tracking ? <PaddleRecordingCard session={tracking} busy={busy}
     onPause={() => run(pauseRecording)} onResume={() => run(resumeRecording)} onFinish={() => {
       if (tracking.status === 'finished') { run(finishRecording); return; }
       Alert.alert('Finish this paddle?', 'Your track will be saved privately. You can add notes and photos afterward.', [
@@ -840,11 +835,6 @@ function TripsEmptyState({ icon, title, body, actionLabel, onAction }: {
 
 function formatLocalDate(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function formatLocalTime(d: Date) { return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
-function trackingElapsedSeconds(session: PaddleTrackingSession, now: number) {
-  const end = session.status === 'finished' && session.endedAt !== null ? session.endedAt : now;
-  const currentPause = session.status === 'paused' && session.pausedAt !== null ? Math.max(0, end - session.pausedAt) : 0;
-  return Math.max(0, Math.round((end - session.startedAt - session.pausedDurationMs - currentPause) / 1000));
-}
 function preparationValues(value?: TripPlan['preparation']) {
   return { checkInLocal: '', groupSize: null as number | null, boatDescription: '', vehicleDescription: '', note: '', ...value };
 }
