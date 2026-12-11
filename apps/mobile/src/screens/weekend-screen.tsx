@@ -25,7 +25,7 @@ import { normalizeApiText } from '../lib/format';
 import { androidBottomInset } from '../lib/safe-area';
 import { radioKeyboardProps, tabKeyboardProps } from '../lib/selection-keyboard';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
@@ -286,7 +286,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
               accessibilityRole="button"
               accessibilityLabel={`View route: ${featured.river.name}, ${featured.river.reach}`}
               onPress={() => router.push({ pathname: '/river/[slug]', params: { slug: featured.river.slug } })}
-              android_ripple={{ color: colors.canvasMuted }}
+              android_ripple={foregroundRipple}
             >
               <Text style={styles.featuredLabel}>{expandedPicks.length > 0 ? 'Next closest option' : 'No Paddle weekend plan'}</Text>
               <Text style={styles.featuredName}>{featured.river.name}</Text>
@@ -617,13 +617,12 @@ function WeekendFilters({
 }
 
 function RouteTypeChip({ label, value, active, onPress, index, onSelectIndex }: { label: string; value: number; active: boolean; onPress: () => void; index: number; onSelectIndex: (index: number) => void }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       style={[styles.routeTypeChip, active ? styles.routeTypeChipActive : null]}
       onPress={onPress}
-      android_ripple={{ color: colors.canvasMuted }}
+      android_ripple={foregroundRipple}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       aria-selected={active}
@@ -685,13 +684,12 @@ function WeekendPlanLanes({
 }
 
 function PlanLane({ label, value, active, onPress, index, onSelectIndex }: { label: string; value: number; active: boolean; onPress: () => void; index: number; onSelectIndex: (index: number) => void }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       style={[styles.planLane, active ? styles.planLaneActive : null]}
       onPress={onPress}
-      android_ripple={{ color: colors.canvasMuted }}
+      android_ripple={foregroundRipple}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       aria-selected={active}

@@ -107,7 +107,7 @@ import { androidBottomInset } from '../lib/safe-area';
 import { useAlertPreferences } from '../providers/alert-preferences-provider';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
 import { useRecentRoute } from '../hooks/use-recent-route';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 const DETAIL_SECTIONS = ['Today', 'Access', 'Reports', 'More'] as const;
@@ -2253,7 +2253,7 @@ function HeroIconButton({
       accessibilityState={{ disabled: pending, busy: pending }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      android_ripple={{ color: colors.canvasMuted, borderless: true }}
+      android_ripple={foregroundRipple}
     >
       <MaterialCommunityIcons name={icon as never} size={20} color={selected ? colors.onAccent : colors.accent} />
     </Pressable>
@@ -2267,7 +2267,6 @@ function DetailSectionTabs({
   activeSection: DetailSection;
   onSelect: (section: DetailSection) => void;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.sectionTabs}>
@@ -2279,7 +2278,7 @@ function DetailSectionTabs({
             style={[styles.sectionTab, selected ? styles.sectionTabSelected : null]}
             hitSlop={4}
             pressRetentionOffset={8}
-            android_ripple={{ color: selected ? 'rgba(255,255,255,0.16)' : colors.canvasMuted, borderless: false }}
+            android_ripple={foregroundRipple}
             accessibilityRole="button"
             accessibilityLabel={`Show ${section} section`}
             accessibilityState={{ selected }}

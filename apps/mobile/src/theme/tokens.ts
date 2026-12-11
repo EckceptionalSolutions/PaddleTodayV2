@@ -79,6 +79,9 @@ export const darkColors: AppColors = {
   mapLandTint: 'rgba(71, 106, 86, 0.3)',
 };
 
+// Keep Android touch feedback in the foreground so it never owns the themed background.
+export const foregroundRipple = { foreground: true, color: 'rgba(128, 128, 128, 0.20)' };
+
 export const spacing = {
   xs: semanticSpacing.native.xs,
   sm: semanticSpacing.native.sm,

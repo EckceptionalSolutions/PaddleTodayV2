@@ -17,7 +17,7 @@ import { openFeedbackForm } from '../lib/feedback-controller';
 import { openExternalUrl } from '../lib/external-links';
 import { buildRouteGroupMeta, routeGroupMetaForRoute, uniqueRoutesByRiver } from '../lib/route-groups';
 import { androidBottomInset } from '../lib/safe-area';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { useAccountStatus } from '../hooks/use-account-status';
 import { accountSupportSubtitle } from '../lib/account-status';
@@ -226,7 +226,7 @@ function SupportContent() {
                         key={river.river.riverId ?? river.river.slug}
                         style={styles.supportedRiverRow}
                         onPress={() => openSupportedRiver(router, river, routeCount)}
-                        android_ripple={{ color: colors.canvasMuted }}
+                        android_ripple={foregroundRipple}
                         accessibilityRole="button"
                         accessibilityLabel={`Browse ${river.river.name}: ${routeCount} ${routeCount === 1 ? 'route' : 'routes'}`}
                       >

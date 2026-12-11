@@ -5,8 +5,8 @@ import { normalizeApiText } from '../lib/format';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { compactPaddleTime, routeDecisionLine, routePreviewFactItems } from '../lib/route-facts';
-import { radius, spacing, type AppColors } from '../theme/tokens';
-import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
+import { useThemedStyles } from '../theme/theme-provider';
 import { QualityPill } from './rating-pill';
 import { SaveToggleButton } from './save-toggle-button';
 import { RoutePhotoFallback } from './route-photo-fallback';
@@ -36,7 +36,6 @@ export function RiverCard({
   segmentEndpointLabel?: string;
   routeCount?: number;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const decision = routeDecisionPresentation(river);
   const facts = routePreviewFactItems(river.river, {
@@ -51,7 +50,7 @@ export function RiverCard({
       onPressIn={onPressIn}
       accessibilityRole="button"
       accessibilityLabel={`${routeCount > 1 ? 'Compare routes' : 'Open route'}: ${river.river.name}, ${river.river.reach}`}
-      android_ripple={{ color: colors.canvasMuted }}
+      android_ripple={foregroundRipple}
     >
       {showPhoto ? <RouteCardPhoto river={river} /> : null}
 
