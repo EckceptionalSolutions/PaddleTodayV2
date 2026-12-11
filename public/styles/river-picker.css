@@ -318,14 +318,6 @@ html body.page-river-hub .river-group-page__hero--fallback::after {
 }
 
 
-html body.page-river-hub .route-choice__details-link {
-  min-height: 2rem;
-  margin: -0.18rem 0.62rem 0.42rem auto;
-  padding-inline: 0.15rem;
-  font-size: 0.7rem;
-}
-
-
 html body.page-river-hub .river-group-page__map-shell--empty .river-group-page__map,
 html body.page-river-hub .river-group-page__map-shell--empty .river-group-page__map-status,
 html body.page-river-hub .river-group-page__map-shell--empty .river-hub-map-legend {
@@ -345,12 +337,6 @@ html body.page-river-hub .river-group-page__map-shell--empty .river-hub-map-lege
 
   html body.page-river-hub .river-group-page__status-actions .river-group-page__refresh-note {
     text-align: left;
-  }
-
-
-  html body.page-river-hub .route-choice__details-link {
-    min-height: 2.2rem;
-    margin-right: 0.58rem;
   }
 
   html body.page-river-hub .river-group-page__hero--fallback {
@@ -493,17 +479,6 @@ html body.page-river-hub .route-choice__save {
   right: 0.62rem;
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 3px 10px rgba(16, 35, 45, 0.045);
-}
-
-html body.page-river-hub .route-choice__details-link {
-  min-height: 2.25rem;
-  margin: -0.18rem 0.75rem 0.55rem auto;
-  padding: 0.38rem 0.58rem;
-  border: 1px solid rgba(30, 115, 151, 0.13);
-  border-radius: 999px;
-  background: rgba(239, 247, 249, 0.82);
-  font-size: 0.69rem;
-  text-decoration: none;
 }
 
 
@@ -700,14 +675,6 @@ html body.page-river-hub .route-choice__select {
 html body.page-river-hub [data-initial-unavailable="true"] .route-choice__select:disabled {
   opacity: 1;
   cursor: default;
-}
-@media (max-width: 760px) {
-html body.page-river-hub .route-choice__details-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-size: 14px;
-  }
 }
 
 /* River comparison picker: filters, route lists, and map view. */
@@ -1754,61 +1721,6 @@ html body.page-river-hub [data-river-id="willimantic-river-connecticut"] .river-
   gap: 0;
 }
 
-html body.page-river-hub .route-choice__trip-notes {
-  margin: 0 0.8rem 0.8rem;
-  border: 1px solid rgba(31, 101, 119, 0.14);
-  border-radius: 12px;
-  background: rgba(246, 250, 250, 0.86);
-}
-
-html body.page-river-hub .route-choice__trip-notes > summary {
-  display: flex;
-  min-height: 2.55rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem 0.72rem;
-  color: #205b69;
-  cursor: pointer;
-  list-style: none;
-}
-
-html body.page-river-hub .route-choice__trip-notes > summary::-webkit-details-marker {
-  display: none;
-}
-
-html body.page-river-hub .route-choice__trip-notes > summary span:first-child {
-  font-size: 0.78rem;
-  font-weight: 850;
-}
-
-html body.page-river-hub .route-choice__trip-notes > summary span:last-child {
-  padding: 0.18rem 0.45rem;
-  border-radius: 999px;
-  background: rgba(31, 101, 119, 0.08);
-  color: #55727b;
-  font-size: 0.62rem;
-  font-weight: 750;
-  letter-spacing: 0.035em;
-}
-
-html body.page-river-hub .route-choice__trip-notes > summary::after {
-  content: "+";
-  color: #1f6577;
-  font-size: 1.1rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-html body.page-river-hub .route-choice__trip-notes[open] > summary::after {
-  content: "−";
-}
-
-html body.page-river-hub .route-choice__trip-notes > summary:focus-visible {
-  outline: 3px solid rgba(31, 101, 119, 0.3);
-  outline-offset: -3px;
-}
-
 html body.page-river-hub .route-choice__trip-notes-panel {
   display: grid;
   gap: 0.65rem;
@@ -1822,67 +1734,6 @@ html body.page-river-hub .route-choice__gauge-note {
   color: #3c535b;
   font-size: 0.76rem;
   line-height: 1.5;
-}
-
-html body.page-river-hub .route-choice__access-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-html body.page-river-hub .route-choice__access-pair > div {
-  display: grid;
-  align-content: start;
-  gap: 0.22rem;
-  padding: 0.55rem 0.62rem;
-  border: 1px solid rgba(31, 101, 119, 0.1);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.78);
-}
-
-html body.page-river-hub .route-choice__access-pair span,
-html body.page-river-hub .route-choice__note-group > strong {
-  color: #668089;
-  font-size: 0.62rem;
-  font-weight: 850;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-
-html body.page-river-hub .route-choice__access-pair strong {
-  color: #183943;
-  font-size: 0.74rem;
-  line-height: 1.35;
-}
-
-html body.page-river-hub .route-choice__note-group {
-  display: grid;
-  align-content: start;
-  gap: 0.28rem;
-}
-
-html body.page-river-hub .route-choice__note-group ul {
-  display: grid;
-  gap: 0.22rem;
-  margin: 0;
-  padding-left: 1.1rem;
-  color: #3c535b;
-  font-size: 0.74rem;
-  line-height: 1.45;
-}
-
-@media (max-width: 480px) {
-  html body.page-river-hub .route-choice__trip-notes {
-    margin-inline: 0.58rem;
-  }
-
-  html body.page-river-hub .route-choice__trip-notes > summary span:last-child {
-    font-size: 0.57rem;
-  }
-
-  html body.page-river-hub .route-choice__access-pair {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Long notes live below the picker so opening them cannot displace the map. */
@@ -2074,59 +1925,9 @@ html body.page-river-hub .river-route-picker__details-heading h3 {
   font: 700 1.2rem / 1.3 var(--serif);
 }
 
-html body.page-river-hub .route-choice__trip-notes--selected {
-  margin: 0;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected > summary {
-  justify-content: flex-start;
-  min-height: 3.25rem;
-  padding: 0.8rem 1rem;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected > summary::after {
-  margin-left: auto;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected > summary span:first-child {
-  font-size: 0.95rem;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected > summary span:last-child {
-  font-size: 0.75rem;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected .route-choice__trip-notes-panel {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem 2rem;
-  padding: 1.25rem;
-}
-
 html body.page-river-hub .route-choice__trip-notes-panel p {
   margin: 0;
   color: #3c535b;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected :is(
-  .route-choice__trip-summary, .route-choice__access-pair,
-  .route-choice__gauge-note, .route-choice__sources
-) {
-  grid-column: 1 / -1;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected .route-choice__access-pair strong {
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected .route-choice__note-group > strong {
-  font-size: 0.75rem;
-}
-
-html body.page-river-hub .route-choice__trip-notes--selected .route-choice__note-group ul {
-  gap: 0.45rem;
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -2148,20 +1949,4 @@ html body.page-river-hub .route-choice__sources > div {
   display: grid;
   gap: 1rem;
   padding-top: 0.75rem;
-}
-
-@media (max-width: 640px) {
-  html body.page-river-hub .route-choice__trip-notes--selected .route-choice__trip-notes-panel {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 1rem;
-    gap: 1rem;
-  }
-
-  html body.page-river-hub .route-choice__trip-notes--selected .route-choice__access-pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  html body.page-river-hub .route-choice__trip-notes--selected > summary span:last-child {
-    font-size: 0.65rem;
-  }
 }

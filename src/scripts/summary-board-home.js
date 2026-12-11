@@ -98,8 +98,6 @@ import {
 import {
   createBoardCardGridRenderer,
   createBoardFeaturedWeatherRenderer,
-  createBoardRecommendationCardRenderer,
-  createBoardRecommendationGridRenderer,
   createBoardRiverCardRenderer,
   renderScoreBreakdownDisclosure,
   signalRowMarkup,
@@ -167,11 +165,8 @@ const DAY_TRIP_TRAVEL_MINUTES = 180;
 const HOME_PADDLE_LENGTH_OPTIONS = ['under-5', '5-to-10', '10-plus'];
 const HOME_CAMPING_OPTIONS = ['overnight', 'nearby'];
 const HOME_NEARBY_SORT_OPTIONS = ['best-score', 'closest', 'shortest-paddle', 'easiest'];
-const recommendationGrid = document.querySelector('[data-recommendation-grid]');
 const recommendationSummary = document.querySelector('[data-recommendation-summary]');
 const recommendationTitle = document.querySelector('[data-recommendation-title]');
-const recommendationEmpty = document.querySelector('[data-recommendation-empty]');
-const recommendationCount = document.querySelector('[data-recommendation-count]');
 const coldWaterInput = document.querySelector('[data-include-cold-water]');
 const coldWaterOption = document.querySelector('[data-cold-water-option]');
 const nearbySortSelect = document.querySelector('[data-nearby-sort-select]');
@@ -202,7 +197,6 @@ const homeResultsEmpty = document.querySelector('[data-home-results-empty]');
 const homeSetupNote = document.querySelector('[data-home-setup-note]');
 const homeSetupPills = document.querySelector('[data-home-setup-pills]');
 const cardTemplate = document.querySelector('[data-river-card-template]');
-const recommendationTemplate = document.querySelector('[data-recommendation-card-template]');
 
 const featuredPanel = document.querySelector('.hero-call');
 const featuredLabel = document.querySelector('[data-best-near-label]');
@@ -375,18 +369,6 @@ const popupMarkup = createBoardMapPopupRenderer({
   routeLabelForItem,
   mapMarkerLabel,
   mapMarkerContext,
-});
-const createRecommendationCard = createBoardRecommendationCardRenderer({
-  template: recommendationTemplate,
-  getLatestResults: () => latestResults,
-  featuredRouteLabelForItem,
-  supportingReasonList,
-  decorateFavoriteButton,
-});
-const renderRecommendationGrid = createBoardRecommendationGridRenderer({
-  container: recommendationGrid,
-  createRecommendationCard,
-  refreshFavoriteButtons,
 });
 const updateFeaturedWeather = createBoardFeaturedWeatherRenderer({
   featuredWeather,
@@ -2241,12 +2223,6 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
     paddleTime: isChoiceSetAny(selectedHomePaddleTimes) ? '' : selectedHomePaddleTimes,
     paddleLength: isChoiceSetAny(selectedHomePaddleLengths) ? '' : selectedHomePaddleLengths[0],
   };
-  const nearbyItems = sortNearbyResultsForDisplay(
-    buildDisplayItems(summaryResults, summaryResults, locationReady ? 'near-you' : 'best-now', {
-      segmentFilters: homeSegmentFilters,
-    }),
-    nearbySortMode,
-  );
   const summaryItems = sortNearbyResultsForDisplay(
     buildDisplayItems(summaryResults, summaryResults, locationReady ? 'near-you' : 'best-now', {
       segmentFilters: homeSegmentFilters,
@@ -2256,9 +2232,9 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
 
   updateHomeNearbyCounters(summaryResults);
   updateHeroCallMix(matchingPreferenceResults);
-  updateFeaturedHero(nearbyItems, overallItems, unavailableState);
+  updateFeaturedHero(summaryItems, overallItems, unavailableState);
   if (locationReady && inRangeResults.length > matchingPreferenceResults.length
-    && !recommendationPoolForNearby(nearbyItems, coldWaterInput?.checked).length) {
+    && !recommendationPoolForNearby(summaryItems, coldWaterInput?.checked).length) {
     setText(document, 'featured-rating', 'Verify conditions');
     setText(document, 'featured-verdict', 'No matching picks');
     if (featuredName) featuredName.textContent = 'No matching picks';
