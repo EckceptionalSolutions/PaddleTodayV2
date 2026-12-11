@@ -9,6 +9,10 @@ const publicQueryKeys = new Set([
   'river-geometry', 'river-history', 'river-community',
 ]);
 
+const catalogKeys = new Set(['mobile-route-catalog', 'mobile-summary-catalog', 'mobile-search-index', 'river-geometry']);
+export const isCatalogQuery = (query: { queryKey: readonly unknown[] }) => catalogKeys.has(String(query.queryKey[0]));
+export type SerializedCatalog = { json: string };
+
 export function isHomeBoard(query: { queryKey: readonly unknown[] }) {
   const scope = query.queryKey[1];
   return query.queryKey[0] === 'river-summary' && !(scope && typeof scope === 'object' && 'slugs' in scope);
@@ -18,7 +22,7 @@ export function shouldPersistRouteQuery(query: { queryKey: readonly unknown[]; s
   return query.state.status === 'success' && publicQueryKeys.has(String(query.queryKey[0]));
 }
 
-function utf8Bytes(value: string) {
+export function utf8Bytes(value: string) {
   let bytes = 0;
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index);
@@ -43,10 +47,15 @@ export function createRouteCacheSerializer() {
   const cached = new Map<string, { data: unknown; json: string; bytes: number }>();
   const skipped = new Map<string, { data: unknown; bytes: number }>();
   let cachedBytes = 0;
-  return (client: PersistedClient, onHome?: (value: string) => void) => {
+  type Entry = { hash: string; prefix: string; data: unknown };
+  let previousEntries: Entry[] = [];
+  let previousCatalog: SerializedCatalog | undefined;
+  return (client: PersistedClient, onHome?: (value: string) => void,
+    onCatalog?: (catalog: SerializedCatalog, positions: number[]) => void) => {
     const empty = { ...client, clientState: { mutations: [], queries: [] } };
     const envelope = JSON.stringify(empty);
     let remaining = MAX_CACHE_BYTES - utf8Bytes(envelope);
+    const entries: Entry[] = [], positions: number[] = [], catalogRows: string[] = [];
     const queries = [...client.clientState.queries]
       .filter(shouldPersistRouteQuery)
       .sort((left, right) => right.state.dataUpdatedAt - left.state.dataUpdatedAt);
@@ -57,7 +66,7 @@ export function createRouteCacheSerializer() {
     const retained = new Set<string>();
     const skippedThisWrite = new Set<string>();
     for (const query of queries) {
-      if (selected.length >= MAX_CACHED_QUERIES) break;
+      if (selected.length + catalogRows.length >= MAX_CACHED_QUERIES) break;
       const previous = cached.get(query.queryHash);
       const data = query.state.data;
       const queryEnvelope = JSON.stringify({ ...query, state: undefined });
@@ -77,7 +86,10 @@ export function createRouteCacheSerializer() {
       // small envelope each time, and insert the already serialized data once.
       const value = serialized ? `${prefix},"data":${serialized.json}}}` : `${prefix}}}`;
       const bytes = prefixBytes + (serialized ? 10 + serialized.bytes : 2) + 1;
-      if (bytes > remaining) {
+      const catalogRow = Boolean(onCatalog && isCatalogQuery(query));
+      // Room for the reference, up to 20 positions, and the static envelope.
+      const framing = catalogRow && !entries.length ? 512 : 0;
+      if (bytes + framing > remaining) {
         if (serialized) {
           skipped.set(query.queryHash, { data, bytes: serialized.bytes });
           skippedThisWrite.add(query.queryHash);
@@ -85,8 +97,12 @@ export function createRouteCacheSerializer() {
         continue;
       }
       skipped.delete(query.queryHash);
-      remaining -= bytes;
-      selected.push(value);
+      remaining -= bytes + framing;
+      if (catalogRow) {
+        positions.push(selected.length + catalogRows.length);
+        entries.push({ hash: query.queryHash, prefix, data });
+        catalogRows.push(value);
+      } else selected.push(value);
       if (onHome && !homeSelected && isHomeBoard(query)) {
         homeSelected = true;
         if (bytes + utf8Bytes(envelope) <= MAX_HOME_CACHE_BYTES) {
@@ -108,6 +124,18 @@ export function createRouteCacheSerializer() {
     }
     for (const key of skipped.keys()) {
       if (!skippedThisWrite.has(key) || skipped.size > MAX_CACHED_QUERIES) skipped.delete(key);
+    }
+    if (onCatalog && entries.length) {
+      const same = entries.length === previousEntries.length && entries.every((entry, index) => {
+        const old = previousEntries[index];
+        return entry.hash === old.hash && entry.prefix === old.prefix && entry.data === old.data;
+      });
+      if (!previousCatalog || !same) previousCatalog = { json: '[' + catalogRows.join(',') + ']' };
+      previousEntries = entries;
+      onCatalog(previousCatalog, positions);
+    } else {
+      previousEntries = [];
+      previousCatalog = undefined;
     }
     return envelope.replace('"queries":[]', () => `"queries":[${selected.join(',')}]`);
   };

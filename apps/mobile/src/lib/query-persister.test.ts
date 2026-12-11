@@ -137,4 +137,45 @@ describe('bounded file query persistence', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(files.writeAsStringAsync).not.toHaveBeenCalled();
   });
+  it('keeps static bytes between refreshes and restores the previous commit after an interrupted rotation', async () => {
+    const disk = new Map<string, string>();
+    const main = 'cache/' + QUERY_CACHE_FILE_NAME;
+    let failCommit = false;
+    files.getInfoAsync.mockImplementation(async path => disk.has(path) ? { exists: true, size: Buffer.byteLength(disk.get(path)!) } : { exists: false });
+    files.readAsStringAsync.mockImplementation(async path => disk.get(path));
+    files.writeAsStringAsync.mockImplementation(async (path, value) => { disk.set(path, value); });
+    files.deleteAsync.mockImplementation(async path => { disk.delete(path); });
+    files.moveAsync.mockImplementation(async ({ from, to }) => {
+      if (failCommit && to === main) throw Error('interrupted');
+      disk.set(to, disk.get(from)!); disk.delete(from);
+    });
+    const p = createRouteQueryPersister();
+    const source = client([{ key: 'mobile-route-catalog', timestamp: 5, data: { name: 'old' } }, { key: 'river-summary', timestamp: 4 }]);
+    disk.set(main, serializeRouteCache(source));
+    expect((await p.restoreClient())!.clientState.queries).toHaveLength(2);
+    const write = async () => { await p.persistClient(source); await vi.advanceTimersByTimeAsync(1000); };
+    await write();
+    const originalSlot = [...disk.keys()].find(path => path.includes('.catalog-'))!;
+    const firstPart = disk.get(originalSlot);
+    source.clientState.queries[1].state.data = { score: 90 };
+    files.writeAsStringAsync.mockClear();
+    await write();
+    expect(files.writeAsStringAsync.mock.calls.some(([path]) => String(path).includes('.catalog-'))).toBe(false);
+    expect(disk.get(originalSlot)).toBe(firstPart);
+    source.clientState.queries[0].state.data = { name: 'new' };
+    failCommit = true;
+    await write();
+    const previous = await createRouteQueryPersister().restoreClient();
+    expect(previous!.clientState.queries.map(q => q.state.data)).toEqual([{ score: 90 }, { name: 'old' }]);
+    failCommit = false;
+    await write();
+    expect(disk.has(originalSlot)).toBe(false);
+    const fresh = createRouteQueryPersister();
+    expect((await fresh.restoreClient())!.clientState.queries.map(q => q.state.data)).toEqual([{ score: 90 }, { name: 'new' }]);
+    disk.delete([...disk.keys()].find(path => path.includes('.catalog-'))!);
+    expect((await fresh.restoreClient())!.clientState.queries.map(q => q.state.data)).toEqual([{ score: 90 }]);
+    await p.removeClient();
+    expect(disk.size).toBe(0);
+  });
+
 });
