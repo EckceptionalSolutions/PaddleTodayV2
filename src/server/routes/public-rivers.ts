@@ -178,10 +178,14 @@ export async function handleRiverDetail(
     return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody);
   }
 
-  if (publicRiver?.scoreEligibility === 'planning') {
+  const group = publicRiver.riverId ? getRiverGroupById(publicRiver.riverId) : undefined;
+  const groupCounts = group && { [group.riverId]: group.routeCount };
+
+  if (publicRiver.scoreEligibility === 'planning') {
     const weather = await withTimeout(getRiverWeather(slug), LIVE_SCORE_TIMEOUT_MS, `planning route weather for ${slug}`).catch(() => null);
     return sendJson(response, 200, {
       requestId,
+      groupCounts,
       generatedAt: new Date().toISOString(),
       snapshotStatus: 'live',
       snapshotAgeSeconds: 0,
@@ -203,6 +207,7 @@ export async function handleRiverDetail(
   if (snapshot && (snapshotOnly || snapshot.snapshotStatus === 'stale' || snapshot.result.liveData.overall !== 'offline')) {
     return sendJson(response, 200, {
       requestId,
+      groupCounts,
       generatedAt: snapshot.generatedAt,
       snapshotStatus: snapshot.snapshotStatus,
       snapshotAgeSeconds: snapshot.snapshotAgeSeconds,
@@ -236,6 +241,7 @@ export async function handleRiverDetail(
       });
       return sendJson(response, 200, {
         requestId,
+        groupCounts,
         generatedAt: snapshot.generatedAt,
         snapshotStatus: snapshot.snapshotStatus,
         snapshotAgeSeconds: snapshot.snapshotAgeSeconds,
@@ -252,6 +258,7 @@ export async function handleRiverDetail(
   if (snapshot && result.liveData.overall === 'offline') {
     return sendJson(response, 200, {
       requestId,
+      groupCounts,
       generatedAt: snapshot.generatedAt,
       snapshotStatus: snapshot.snapshotStatus,
       snapshotAgeSeconds: snapshot.snapshotAgeSeconds,
@@ -262,6 +269,7 @@ export async function handleRiverDetail(
   const generatedAt = new Date().toISOString();
   return sendJson(response, 200, {
     requestId,
+    groupCounts,
     generatedAt,
     snapshotStatus: 'live',
     snapshotAgeSeconds: 0,
