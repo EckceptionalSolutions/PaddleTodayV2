@@ -1115,6 +1115,7 @@ test.describe('product polish interactions', () => {
   });
 
   test('Weekend uses a neutral fallback without downloading generic river photos', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(weekendFixture.generatedAt));
     const payload = structuredClone(weekendFixture);
     payload.rivers[0].river.slug = 'no-weekend-photo';
     payload.rivers[0].river.riverId = 'no-weekend-photo';
@@ -1131,6 +1132,7 @@ test.describe('product polish interactions', () => {
   });
 
   test('Weekend shows available photography and recovers from a broken image', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(weekendFixture.generatedAt));
     await page.route('**/api/weekend/summary.json*', (route) => route.fulfill({ json: weekendFixture }));
     await page.goto('/weekend/');
     const photo = page.locator('[data-weekend-featured-gallery-image]');
