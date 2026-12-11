@@ -1,6 +1,54 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance": {
+    "label": "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance",
+    "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
+    "provider": "local"
+  },
+  "Nebraskaland Platte River Water Trail": {
+    "label": "Nebraskaland Platte River Water Trail",
+    "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
+    "provider": "local"
+  },
+  "NGPC Platte River State Park": {
+    "label": "NGPC Platte River State Park",
+    "url": "https://outdoornebraska.gov/location/platte-river/",
+    "provider": "local"
+  },
+  "USGS 06805500 monitoring location": {
+    "label": "USGS 06805500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/",
+    "provider": "usgs"
+  },
+  "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance": {
+    "label": "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance",
+    "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
+    "provider": "local"
+  },
+  "Outdoor Nebraska / Nebraskaland Loup River Water Trail": {
+    "label": "Outdoor Nebraska / Nebraskaland Loup River Water Trail",
+    "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
+    "provider": "local"
+  },
+  "USGS 06793000 monitoring location": {
+    "label": "USGS 06793000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/",
+    "provider": "usgs"
+  },
+  "City of Columbus Loup River Water Trail article": {
+    "label": "City of Columbus Loup River Water Trail article",
+    "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1190&ARC=1617",
+    "provider": "local"
+  },
+  "City of Columbus ADM access announcement": {
+    "label": "City of Columbus ADM access announcement",
+    "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1328",
+    "provider": "local"
+  },
+} as const;
+
 export const nebraskaRoutes: River[] = [
   {
     "id": "logan-creek-pender-oakland",
@@ -94,7 +142,7 @@ export const nebraskaRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only", "tooLow": 5000,
-      "thresholdSource": {"label": "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance", "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/", "provider": "local"},
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance"] },
       "thresholdSourceStrength": "mixed", "rainfallSensitivity": "high",
       "seasonMonths": [4,5,6,7,8,9,10],
       "seasonNotes": "The official trail guidance notes controlled releases and summer irrigation effects; lower levels can narrow the navigable channel. Check same-day USGS telemetry, wind, weather, and daylight.",
@@ -299,11 +347,7 @@ export const nebraskaRoutes: River[] = [
       "idealMax": 12000,
       "tooLow": 5000,
       "tooHigh": 16000,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -359,11 +403,7 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Nebraskaland Platte River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Nebraskaland Platte River Water Trail"] },
       {
         "label": "NGPC Schramm Park",
         "url": "https://outdoornebraska.gov/location/schramm-park/",
@@ -374,16 +414,8 @@ export const nebraskaRoutes: River[] = [
         "url": "https://outdoornebraska.gov/location/louisville/",
         "provider": "local"
       },
-      {
-        "label": "NGPC Platte River State Park",
-        "url": "https://outdoornebraska.gov/location/platte-river/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06805500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["NGPC Platte River State Park"] },
+      { ...routeSources["USGS 06805500 monitoring location"] }
     ]
   },
   {
@@ -433,11 +465,7 @@ export const nebraskaRoutes: River[] = [
       "idealMax": 12000,
       "tooLow": 5000,
       "tooHigh": 16000,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -493,26 +521,14 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Nebraskaland Platte River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Nebraskaland Platte River Water Trail"] },
       {
         "label": "NGPC Schramm Park",
         "url": "https://outdoornebraska.gov/location/schramm-park/",
         "provider": "local"
       },
-      {
-        "label": "NGPC Platte River State Park",
-        "url": "https://outdoornebraska.gov/location/platte-river/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06805500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["NGPC Platte River State Park"] },
+      { ...routeSources["USGS 06805500 monitoring location"] }
     ]
   },
   {
@@ -562,11 +578,7 @@ export const nebraskaRoutes: River[] = [
       "idealMax": 12000,
       "tooLow": 5000,
       "tooHigh": 16000,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Platte River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -622,26 +634,14 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Nebraskaland Platte River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/platte-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "NGPC Platte River State Park",
-        "url": "https://outdoornebraska.gov/location/platte-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Nebraskaland Platte River Water Trail"] },
+      { ...routeSources["NGPC Platte River State Park"] },
       {
         "label": "NGPC Louisville State Recreation Area",
         "url": "https://outdoornebraska.gov/location/louisville/",
         "provider": "local"
       },
-      {
-        "label": "USGS 06805500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06805500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 06805500 monitoring location"] }
     ]
   },
   {
@@ -687,11 +687,7 @@ export const nebraskaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 350,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -747,21 +743,13 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Outdoor Nebraska / Nebraskaland Loup River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Outdoor Nebraska / Nebraskaland Loup River Water Trail"] },
       {
         "label": "City of Columbus Loup River Water Trail",
         "url": "https://www.columbusne.us/435/Loup-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "USGS 06793000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 06793000 monitoring location"] }
     ]
   },
   {
@@ -807,11 +795,7 @@ export const nebraskaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 350,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -861,21 +845,9 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Outdoor Nebraska / Nebraskaland Loup River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "City of Columbus Loup River Water Trail article",
-        "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1190&ARC=1617",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06793000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Outdoor Nebraska / Nebraskaland Loup River Water Trail"] },
+      { ...routeSources["City of Columbus Loup River Water Trail article"] },
+      { ...routeSources["USGS 06793000 monitoring location"] }
     ]
   },
   {
@@ -921,11 +893,7 @@ export const nebraskaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 350,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -975,21 +943,9 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Outdoor Nebraska / Nebraskaland Loup River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "City of Columbus Loup River Water Trail article",
-        "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1190&ARC=1617",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06793000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Outdoor Nebraska / Nebraskaland Loup River Water Trail"] },
+      { ...routeSources["City of Columbus Loup River Water Trail article"] },
+      { ...routeSources["USGS 06793000 monitoring location"] }
     ]
   },
   {
@@ -1035,11 +991,7 @@ export const nebraskaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 350,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1089,26 +1041,10 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Outdoor Nebraska / Nebraskaland Loup River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "City of Columbus Loup River Water Trail article",
-        "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1190&ARC=1617",
-        "provider": "local"
-      },
-      {
-        "label": "City of Columbus ADM access announcement",
-        "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1328",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06793000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Outdoor Nebraska / Nebraskaland Loup River Water Trail"] },
+      { ...routeSources["City of Columbus Loup River Water Trail article"] },
+      { ...routeSources["City of Columbus ADM access announcement"] },
+      { ...routeSources["USGS 06793000 monitoring location"] }
     ]
   },
   {
@@ -1154,11 +1090,7 @@ export const nebraskaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 350,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1208,21 +1140,9 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Outdoor Nebraska / Nebraskaland Loup River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "City of Columbus ADM access announcement",
-        "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1328",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06793000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Outdoor Nebraska / Nebraskaland Loup River Water Trail"] },
+      { ...routeSources["City of Columbus ADM access announcement"] },
+      { ...routeSources["USGS 06793000 monitoring location"] }
     ]
   },
   {
@@ -1268,11 +1188,7 @@ export const nebraskaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 350,
-      "thresholdSource": {
-        "label": "Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Nebraska Game and Parks / Nebraskaland Loup River Water Trail flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1322,26 +1238,10 @@ export const nebraskaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Outdoor Nebraska / Nebraskaland Loup River Water Trail",
-        "url": "https://magazine.outdoornebraska.gov/stories/travel-and-adventure/loup-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "City of Columbus Loup River Water Trail article",
-        "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1190&ARC=1617",
-        "provider": "local"
-      },
-      {
-        "label": "City of Columbus ADM access announcement",
-        "url": "https://www.columbusne.us/CivicAlerts.aspx?AID=1328",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06793000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06793000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Outdoor Nebraska / Nebraskaland Loup River Water Trail"] },
+      { ...routeSources["City of Columbus Loup River Water Trail article"] },
+      { ...routeSources["City of Columbus ADM access announcement"] },
+      { ...routeSources["USGS 06793000 monitoring location"] }
     ]
   },
   {

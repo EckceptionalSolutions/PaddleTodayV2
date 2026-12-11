@@ -1,6 +1,343 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "CanWePaddle Fort Dodge to Lehigh estimated range": {
+    "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
+    "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
+    "provider": "local"
+  },
+  "Iowa DNR Des Moines River Water Trail guide": {
+    "label": "Iowa DNR Des Moines River Water Trail guide",
+    "url": "https://www.iowadnr.gov/media/8886/download?inline=",
+    "provider": "local"
+  },
+  "Webster County Des Moines River map": {
+    "label": "Webster County Des Moines River map",
+    "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
+    "provider": "local"
+  },
+  "Visit Fort Dodge Des Moines River Water Trail": {
+    "label": "Visit Fort Dodge Des Moines River Water Trail",
+    "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
+    "provider": "local"
+  },
+  "CanWePaddle Des Moines River Fort Dodge to Lehigh": {
+    "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
+    "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
+    "provider": "local"
+  },
+  "USGS 05480500 monitoring location": {
+    "label": "USGS 05480500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
+    "provider": "usgs"
+  },
+  "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance": {
+    "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
+    "url": "https://www.iowadnr.gov/media/8896/download?inline=",
+    "provider": "local"
+  },
+  "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide": {
+    "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
+    "url": "https://www.iowadnr.gov/media/8896/download?inline=",
+    "provider": "local"
+  },
+  "USGS 05482430 monitoring location": {
+    "label": "USGS 05482430 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
+    "provider": "usgs"
+  },
+  "USGS 05482500 monitoring location": {
+    "label": "USGS 05482500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
+    "provider": "usgs"
+  },
+  "USGS 05462000 monitoring location": {
+    "label": "USGS 05462000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
+    "provider": "usgs"
+  },
+  "American Whitewater Lizard Creek optimum stage guidance": {
+    "label": "American Whitewater Lizard Creek optimum stage guidance",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
+    "provider": "american_whitewater"
+  },
+  "American Whitewater Lizard Creek": {
+    "label": "American Whitewater Lizard Creek",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
+    "provider": "american_whitewater"
+  },
+  "Iowa DNR / Webster County Lizard Creek Water Trail brochure": {
+    "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
+    "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
+    "provider": "local"
+  },
+  "USGS 05480080 monitoring location": {
+    "label": "USGS 05480080 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
+    "provider": "usgs"
+  },
+  "Villages of Van Buren Des Moines River Trail": {
+    "label": "Villages of Van Buren Des Moines River Trail",
+    "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
+    "provider": "local"
+  },
+  "Outdoor Adventures Made Easy Geode Paddle": {
+    "label": "Outdoor Adventures Made Easy Geode Paddle",
+    "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
+    "provider": "local"
+  },
+  "USGS 05490500 monitoring location": {
+    "label": "USGS 05490500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
+    "provider": "usgs"
+  },
+  "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes": {
+    "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
+    "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
+    "provider": "local"
+  },
+  "Iowa DNR Lower Des Moines River guide": {
+    "label": "Iowa DNR Lower Des Moines River guide",
+    "url": "https://www.iowadnr.gov/media/8889/download?inline=",
+    "provider": "local"
+  },
+  "Skunk River Paddlers South Skunk Water Trail flow guidance": {
+    "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
+    "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
+  },
+  "CanWePaddle North Raccoon Jefferson to Cooper estimated range": {
+    "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
+    "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
+    "provider": "local"
+  },
+  "CanWePaddle North Raccoon Jefferson to Cooper": {
+    "label": "CanWePaddle North Raccoon Jefferson to Cooper",
+    "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
+    "provider": "local"
+  },
+  "Iowa DNR North Raccoon Greene County guide": {
+    "label": "Iowa DNR North Raccoon Greene County guide",
+    "url": "https://www.iowadnr.gov/media/8895/download?inline=",
+    "provider": "local"
+  },
+  "Iowa DNR Middle and South Raccoon River guide": {
+    "label": "Iowa DNR Middle and South Raccoon River guide",
+    "url": "https://www.iowadnr.gov/media/8897/download?inline=",
+    "provider": "local"
+  },
+  "USGS 05418500 monitoring location": {
+    "label": "USGS 05418500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
+    "provider": "usgs"
+  },
+  "USGS 05412400 Volga River at Littleport": {
+    "label": "USGS 05412400 Volga River at Littleport",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
+    "provider": "usgs"
+  },
+  "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range": {
+    "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
+    "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
+    "provider": "local"
+  },
+  "CanWePaddle Wapsipinicon River Anamosa to Oxford": {
+    "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
+    "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
+    "provider": "local"
+  },
+  "Hamilton County Boone River touring information": {
+    "label": "Hamilton County Boone River touring information",
+    "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
+    "provider": "local"
+  },
+  "USGS 05481000 monitoring location": {
+    "label": "USGS 05481000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
+    "provider": "usgs"
+  },
+  "USGS 05416900 monitoring location": {
+    "label": "USGS 05416900 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
+    "provider": "usgs"
+  },
+  "Turkey River Water Trail map and guide": {
+    "label": "Turkey River Water Trail map and guide",
+    "url": "https://turkeyriver.org/map/",
+    "provider": "local"
+  },
+  "MyCountyParks Big Spring Campground": {
+    "label": "MyCountyParks Big Spring Campground",
+    "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
+    "provider": "local"
+  },
+  "Miles Paddled Turkey River IV": {
+    "label": "Miles Paddled Turkey River IV",
+    "url": "https://milespaddled.com/turkey-river-iv/",
+    "provider": "miles_paddled"
+  },
+  "USGS 05412020 monitoring location": {
+    "label": "USGS 05412020 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
+    "provider": "usgs"
+  },
+  "Clayton County Conservation Motor Mill Historic Site": {
+    "label": "Clayton County Conservation Motor Mill Historic Site",
+    "url": "https://www.claytoncountyconservation.org/motor-mill-park",
+    "provider": "local"
+  },
+  "Turkey River Water Trail guide PDF": {
+    "label": "Turkey River Water Trail guide PDF",
+    "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
+    "provider": "local"
+  },
+  "USGS 05412500 monitoring location": {
+    "label": "USGS 05412500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
+    "provider": "usgs"
+  },
+  "City of Cascade Riverview Park": {
+    "label": "City of Cascade Riverview Park",
+    "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
+    "provider": "local"
+  },
+  "Wisconsin River Trips North Fork Maquoketa River": {
+    "label": "Wisconsin River Trips North Fork Maquoketa River",
+    "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
+    "provider": "wisconsin_river_trips"
+  },
+  "Dubuque County paddling access list": {
+    "label": "Dubuque County paddling access list",
+    "url": "https://dubuquecountyiowa.gov/767/Paddling",
+    "provider": "local"
+  },
+  "USGS 05418400 monitoring location": {
+    "label": "USGS 05418400 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
+    "provider": "usgs"
+  },
+  "Jones County North Fork Maquoketa River": {
+    "label": "Jones County North Fork Maquoketa River",
+    "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
+    "provider": "local"
+  },
+  "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder": {
+    "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
+    "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
+    "provider": "wisconsin_river_trips"
+  },
+  "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area": {
+    "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
+    "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
+    "provider": "wisconsin_river_trips"
+  },
+  "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance": {
+    "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
+    "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
+    "provider": "local"
+  },
+  "Iowa DNR Boone River guide PDF": {
+    "label": "Iowa DNR Boone River guide PDF",
+    "url": "https://www.iowadnr.gov/media/8883/download?inline=",
+    "provider": "local"
+  },
+  "CanWePaddle Boone River Webster City to Stratford": {
+    "label": "CanWePaddle Boone River Webster City to Stratford",
+    "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
+    "provider": "local"
+  },
+  "Cedar River Paddling Trips Charles City gauge guidance": {
+    "label": "Cedar River Paddling Trips Charles City gauge guidance",
+    "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
+    "provider": "local"
+  },
+  "Mitchell County Cedar River Water Trail": {
+    "label": "Mitchell County Cedar River Water Trail",
+    "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
+    "provider": "local"
+  },
+  "USGS 05457700 monitoring location": {
+    "label": "USGS 05457700 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
+    "provider": "usgs"
+  },
+  "City of Nashua Cedar River float access": {
+    "label": "City of Nashua Cedar River float access",
+    "url": "https://www.cityofnashuaia.com/float",
+    "provider": "local"
+  },
+  "Cedar River Paddling Trips Waverly/Charles City gauge guidance": {
+    "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
+    "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
+    "provider": "local"
+  },
+  "USGS 05458300 monitoring location": {
+    "label": "USGS 05458300 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
+    "provider": "usgs"
+  },
+  "Cedar River Paddling Trips Waverly gauge guidance": {
+    "label": "Cedar River Paddling Trips Waverly gauge guidance",
+    "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
+    "provider": "local"
+  },
+  "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note": {
+    "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
+    "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
+    "provider": "local"
+  },
+  "Iowa Parklands Fall Paddle on the Raccoon": {
+    "label": "Iowa Parklands Fall Paddle on the Raccoon",
+    "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
+    "provider": "local"
+  },
+  "USGS 05483600 monitoring location": {
+    "label": "USGS 05483600 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
+    "provider": "usgs"
+  },
+  "USGS 05481300 monitoring location": {
+    "label": "USGS 05481300 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
+    "provider": "usgs"
+  },
+  "Boone County Des Moines River Water Trail": {
+    "label": "Boone County Des Moines River Water Trail",
+    "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
+    "provider": "local"
+  },
+  "USACE Boone County Des Moines River trail map": {
+    "label": "USACE Boone County Des Moines River trail map",
+    "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
+    "provider": "local"
+  },
+  "Iowa DNR Fish Iowa Ottumwa Dam to Farmington": {
+    "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
+    "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
+    "provider": "local"
+  },
+  "Villages of Van Buren river trail brochure": {
+    "label": "Villages of Van Buren river trail brochure",
+    "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
+    "provider": "local"
+  },
+  "Cedar River Paddling Trips Otranto-to-Janesville guide": {
+    "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
+    "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
+    "provider": "local"
+  },
+  "Iowa DNR Wapsipinicon River Water Trail guide": {
+    "label": "Iowa DNR Wapsipinicon River Water Trail guide",
+    "url": "https://www.iowadnr.gov/media/8899/download?inline=",
+    "provider": "local"
+  },
+  "Wapsipinicon River Clinton & Scott County map": {
+    "label": "Wapsipinicon River Clinton & Scott County map",
+    "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
+    "provider": "local"
+  },
+} as const;
+
 export const iowaRoutes: River[] = [
   {
     "id": "cedar-river-moscow-saulsbury",
@@ -172,11 +509,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 8000,
       "tooLow": 400,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Fort Dodge to Lehigh estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -256,31 +589,11 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Visit Fort Dodge Des Moines River Water Trail",
-        "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
+      { ...routeSources["Visit Fort Dodge Des Moines River Water Trail"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05480500 monitoring location"] }
     ],
     "aliases": [
       "Deer Creek Access to Becker Access",
@@ -329,11 +642,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 8000,
       "tooLow": 400,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Fort Dodge to Lehigh estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -383,31 +692,11 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Visit Fort Dodge Des Moines River Water Trail",
-        "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
+      { ...routeSources["Visit Fort Dodge Des Moines River Water Trail"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05480500 monitoring location"] }
     ]
   },
   {
@@ -457,11 +746,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -527,11 +812,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Sac County North Raccoon River Water Trail",
         "url": "https://www.saccountyiowa.gov/conservation/parks/north_raccoon_river_water_trail/",
@@ -542,11 +823,7 @@ export const iowaRoutes: River[] = [
         "url": "https://saccity.city/nature-trails/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05482430 monitoring location"] },
       {
         "label": "USGS 05482300 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482300/",
@@ -606,11 +883,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -652,11 +925,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Sac City parks and North Raccoon Water Trails",
         "url": "https://saccity.city/parks-recreation/",
@@ -672,11 +941,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/County/Sac/Park/Hagge-Park/Facility/Hagge-Park-Campground",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -723,11 +988,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -769,11 +1030,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Sac County North Raccoon River Water Trail",
         "url": "https://www.saccountyiowa.gov/conservation/parks/north_raccoon_river_water_trail/",
@@ -784,11 +1041,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/news-release/2025-07-29/gravel-pits-raccoon-river-timber-and-prairie-white-horse-access-offers-lot-outdoor-recreation-sac",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -834,11 +1087,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -880,11 +1129,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "Iowa DNR White Horse Access news release",
         "url": "https://www.iowadnr.gov/news-release/2025-07-29/gravel-pits-raccoon-river-timber-and-prairie-white-horse-access-offers-lot-outdoor-recreation-sac",
@@ -895,11 +1140,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/sac/Park/Grant-Park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -945,11 +1186,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 11,
       "tooLow": 0,
       "tooHigh": 11,
-      "thresholdSource": {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide Lanesboro/Jefferson guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -991,11 +1228,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Sac/Calhoun/Carroll guide",
-        "url": "https://www.iowadnr.gov/media/8896/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Sac/Calhoun/Carroll guide"] },
       {
         "label": "MyCountyParks Grant Park",
         "url": "https://www.mycountyparks.com/county/sac/Park/Grant-Park",
@@ -1006,11 +1239,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/Calhoun/Park/Raccoon-River-Wildlife-Area-and-Rainbow-Bend",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] }
     ]
   },
   {
@@ -1111,16 +1340,8 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/places-go/water-trails/brochures",
         "provider": "local"
       },
-      {
-        "label": "USGS 05482430 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482430/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05482430 monitoring location"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -1357,11 +1578,7 @@ export const iowaRoutes: River[] = [
         "url": "https://cerrogordo.gov/conservation/parks/shellrock_river_greenbelt_and_preserve/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05462000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05462000 monitoring location"] }
     ]
   },
   {
@@ -1408,11 +1625,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 8,
       "tooLow": 5,
       "tooHigh": 8,
-      "thresholdSource": {
-        "label": "American Whitewater Lizard Creek optimum stage guidance",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Lizard Creek optimum stage guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1456,21 +1669,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "American Whitewater Lizard Creek",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
-      {
-        "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480080 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
-        "provider": "usgs"
-      }
+      { ...routeSources["American Whitewater Lizard Creek"] },
+      { ...routeSources["Iowa DNR / Webster County Lizard Creek Water Trail brochure"] },
+      { ...routeSources["USGS 05480080 monitoring location"] }
     ]
   },
   {
@@ -1517,11 +1718,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 8,
       "tooLow": 5,
       "tooHigh": 8,
-      "thresholdSource": {
-        "label": "American Whitewater Lizard Creek optimum stage guidance",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Lizard Creek optimum stage guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1565,21 +1762,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "American Whitewater Lizard Creek",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
-      {
-        "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480080 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
-        "provider": "usgs"
-      }
+      { ...routeSources["American Whitewater Lizard Creek"] },
+      { ...routeSources["Iowa DNR / Webster County Lizard Creek Water Trail brochure"] },
+      { ...routeSources["USGS 05480080 monitoring location"] }
     ]
   },
   {
@@ -1627,11 +1812,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 8,
       "tooLow": 5,
       "tooHigh": 8,
-      "thresholdSource": {
-        "label": "American Whitewater Lizard Creek optimum stage guidance",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater Lizard Creek optimum stage guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1675,21 +1856,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "American Whitewater Lizard Creek",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/4394/main",
-        "provider": "american_whitewater"
-      },
-      {
-        "label": "Iowa DNR / Webster County Lizard Creek Water Trail brochure",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/wt_lizard.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480080 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480080/",
-        "provider": "usgs"
-      }
+      { ...routeSources["American Whitewater Lizard Creek"] },
+      { ...routeSources["Iowa DNR / Webster County Lizard Creek Water Trail brochure"] },
+      { ...routeSources["USGS 05480080 monitoring location"] }
     ]
   },
   {
@@ -2269,21 +2438,9 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/Van-Buren/Park/Bentonsport-Park",
         "provider": "local"
       },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] },
       {
         "label": "Iowa DNR Fish Iowa Des Moines River Ottumwa Dam to Farmington",
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
@@ -2344,11 +2501,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2392,26 +2545,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -2452,10 +2589,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
-      "thresholdSource": {
-        "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
-        "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
-      },
+      "thresholdSource": { ...routeSources["Skunk River Paddlers South Skunk Water Trail flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2580,10 +2714,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
-      "thresholdSource": {
-        "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
-        "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
-      },
+      "thresholdSource": { ...routeSources["Skunk River Paddlers South Skunk Water Trail flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2703,10 +2834,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 125,
-      "thresholdSource": {
-        "label": "Skunk River Paddlers South Skunk Water Trail flow guidance",
-        "url": "https://www.skunkriverpaddlers.org/skunk-river-water-trail"
-      },
+      "thresholdSource": { ...routeSources["Skunk River Paddlers South Skunk Water Trail flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3076,11 +3204,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -3128,26 +3252,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
       {
         "label": "Greene County Squirrel Hollow Park",
         "url": "https://www.mycountyparks.com/county/greene/park/squirrel-hollow-park",
         "provider": "local"
       },
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -3948,11 +4060,7 @@ export const iowaRoutes: River[] = [
         "url": "https://canwepaddle.com/rivers/iowa/shell-rock-river-clarksville-to-shell-rock/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05462000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05462000 monitoring location"] },
       {
         "label": "Iowa Whitewater Shell Rock Dam",
         "url": "https://www.iowawhitewater.org/lhd/LHDshellrock.html",
@@ -4064,11 +4172,7 @@ export const iowaRoutes: River[] = [
         "url": "https://canwepaddle.com/rivers/iowa/shell-rock-river-clarksville-to-shell-rock/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05462000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05462000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05462000 monitoring location"] },
       {
         "label": "Iowa DNR Fish Iowa Shell Rock River",
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RSR12",
@@ -4902,11 +5006,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.dallascountyiowa.gov/332/Middle-South-Raccoon-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
       {
         "label": "CanWePaddle South Raccoon Redfield to Van Meter",
         "url": "https://canwepaddle.com/rivers/iowa/south-raccoon-river-redfield-to-van-meter/",
@@ -5033,16 +5133,8 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/greene/Park/Henderson-Park",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -5292,11 +5384,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/maquoketa-river/buzzard-ridge-wildlife-area",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05418500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05418500 monitoring location"] },
       {
         "label": "IOWATER Royerton Bridge monitoring site",
         "url": "https://www.waterqualitydata.us/provider/STORET/IOWATER/IOWATER-949023/",
@@ -5434,11 +5522,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/6641/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "USGS 05412400 Volga River at Littleport",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412400 Volga River at Littleport"] },
       {
         "label": "Volga River Access topo feature",
         "url": "https://www.topozone.com/iowa/fayette-ia/locale/volga-river-access/",
@@ -5556,11 +5640,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/volga-river/osborne",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412400 Volga River at Littleport",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412400 Volga River at Littleport"] },
       {
         "label": "Clayton County Conservation 2024 annual report",
         "url": "https://www.claytoncountyconservation.org/_files/ugd/155093_74badccc039042c9b23261221c12324e.pdf",
@@ -5723,11 +5803,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/maquoketa-river/buzzard-ridge-wildlife-area",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05418500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05418500 monitoring location"] },
       {
         "label": "Water Quality Portal Mon-Maq Dam",
         "url": "https://www.waterqualitydata.us/provider/STORET/IOWATER_WQX/IOWATER_WQX-953030/",
@@ -5795,11 +5871,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5916,11 +5988,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.waterqualitydata.us/provider/STORET/21IOWA/21IOWA-15530003/",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05421740 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/",
@@ -5995,11 +6063,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -6062,11 +6126,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.jonescountyiowa.gov/conservation/rivers/wapsipinicon_river/",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05421740 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/",
@@ -6168,21 +6228,13 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8883/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
       {
         "label": "Webster City Boone River Trail",
         "url": "https://www.webstercity.com/Facilities/Facility/Details/Boone-River-Trail-14",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -6280,21 +6332,13 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8883/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
       {
         "label": "Travel Iowa Boone River Water Trail",
         "url": "https://www.traveliowa.com/trails/boone-river-water-trail/81/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -6415,11 +6459,7 @@ export const iowaRoutes: River[] = [
         "url": "https://canwepaddle.com/rivers/iowa/maquoketa-river-dundee-to-manchester/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05416900 monitoring location"] },
       {
         "label": "Delaware County Dundee Wildlife Area",
         "url": "https://www.mycountyparks.com/county/Delaware/Park/Dundee-Wildlife-Area",
@@ -6549,11 +6589,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/volga-river/mederville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412400 Volga River at Littleport",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412400 Volga River at Littleport"] },
       {
         "label": "Water Quality Portal Volga River at Mederville Access",
         "url": "https://www.waterqualitydata.us/provider/STORET/21IOWA/21IOWA-11220006/",
@@ -6674,26 +6710,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail map and guide",
-        "url": "https://turkeyriver.org/map/",
-        "provider": "local"
-      },
-      {
-        "label": "MyCountyParks Big Spring Campground",
-        "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
-        "provider": "local"
-      },
-      {
-        "label": "Miles Paddled Turkey River IV",
-        "url": "https://milespaddled.com/turkey-river-iv/",
-        "provider": "miles_paddled"
-      },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Turkey River Water Trail map and guide"] },
+      { ...routeSources["MyCountyParks Big Spring Campground"] },
+      { ...routeSources["Miles Paddled Turkey River IV"] },
+      { ...routeSources["USGS 05412020 monitoring location"] },
       {
         "label": "Turkey River Big Spring Trout Hatchery",
         "url": "https://turkeyriver.org/big-spring-trout-hatchery/",
@@ -6813,31 +6833,19 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail map and guide",
-        "url": "https://turkeyriver.org/map/",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail map and guide"] },
       {
         "label": "Wisconsin River Trips Turkey River Elkader",
         "url": "https://www.wisconsinrivertrips.com/segments/turkey-river/elkader",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412020 monitoring location"] },
       {
         "label": "Iowa Whitewater Coalition Elkader Whitewater Park",
         "url": "https://www.iowawhitewater.org/lhd/LHDelkader2.html",
         "provider": "local"
       },
-      {
-        "label": "Clayton County Conservation Motor Mill Historic Site",
-        "url": "https://www.claytoncountyconservation.org/motor-mill-park",
-        "provider": "local"
-      },
+      { ...routeSources["Clayton County Conservation Motor Mill Historic Site"] },
       {
         "label": "Motor Mill Access map record",
         "url": "https://mapcarta.com/W413496370",
@@ -6948,31 +6956,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Miles Paddled Turkey River IV",
-        "url": "https://milespaddled.com/turkey-river-iv/",
-        "provider": "miles_paddled"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
+      { ...routeSources["Miles Paddled Turkey River IV"] },
       {
         "label": "Fayette County Gilbertson Park",
         "url": "https://www.fayettecountyconservation.org/gilbertson-conservation-education-a",
         "provider": "local"
       },
-      {
-        "label": "MyCountyParks Big Spring Campground",
-        "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MyCountyParks Big Spring Campground"] },
+      { ...routeSources["USGS 05412020 monitoring location"] }
     ]
   },
   {
@@ -7078,31 +7070,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Miles Paddled Turkey River IV",
-        "url": "https://milespaddled.com/turkey-river-iv/",
-        "provider": "miles_paddled"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
+      { ...routeSources["Miles Paddled Turkey River IV"] },
       {
         "label": "Fayette County Gilbertson Park",
         "url": "https://www.fayettecountyconservation.org/gilbertson-conservation-education-a",
         "provider": "local"
       },
-      {
-        "label": "MyCountyParks Big Spring Campground",
-        "url": "https://www.mycountyparks.com/county/Clayton/Park/Big-Spring-Campground",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412020 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412020/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MyCountyParks Big Spring Campground"] },
+      { ...routeSources["USGS 05412020 monitoring location"] }
     ]
   },
   {
@@ -7210,26 +7186,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
       {
         "label": "Miles Paddled Turkey River I",
         "url": "https://milespaddled.com/turkey-river/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Clayton County Conservation Motor Mill Historic Site",
-        "url": "https://www.claytoncountyconservation.org/motor-mill-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Clayton County Conservation Motor Mill Historic Site"] },
+      { ...routeSources["USGS 05412500 monitoring location"] },
       {
         "label": "Turkey River river levels",
         "url": "https://turkeyriver.org/river-levels/",
@@ -7369,21 +7333,13 @@ export const iowaRoutes: River[] = [
         "url": "https://turkeyriver.org/map/",
         "provider": "local"
       },
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
       {
         "label": "Wisconsin River Trips Turkey River Elkader",
         "url": "https://www.wisconsinrivertrips.com/segments/turkey-river/elkader",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05412500 monitoring location"] },
       {
         "label": "Miles Paddled Turkey River III",
         "url": "https://milespaddled.com/turkey-river-iii/",
@@ -7492,11 +7448,7 @@ export const iowaRoutes: River[] = [
         "url": "https://turkeyriver.org/map/",
         "provider": "local"
       },
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
       {
         "label": "Travel Iowa Millville",
         "url": "https://www.traveliowa.com/cities/millville-iowa/196/",
@@ -7507,11 +7459,7 @@ export const iowaRoutes: River[] = [
         "url": "https://milespaddled.com/turkey-river-iii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05412500 monitoring location"] }
     ]
   },
   {
@@ -7622,21 +7570,9 @@ export const iowaRoutes: River[] = [
         "url": "https://milespaddled.com/turkey-river/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Turkey River Water Trail guide PDF",
-        "url": "https://turkeyriver.org/wp-content/uploads/2025/05/TRWT-Guide_2025_Online.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05412500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05412500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Clayton County Conservation Motor Mill Historic Site",
-        "url": "https://www.claytoncountyconservation.org/motor-mill-park",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail guide PDF"] },
+      { ...routeSources["USGS 05412500 monitoring location"] },
+      { ...routeSources["Clayton County Conservation Motor Mill Historic Site"] },
       {
         "label": "Iowa Whitewater Coalition Elkader Whitewater Park",
         "url": "https://www.iowawhitewater.org/lhd/LHDelkader2.html",
@@ -7743,11 +7679,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Turkey River Water Trail map and guide",
-        "url": "https://turkeyriver.org/map/",
-        "provider": "local"
-      },
+      { ...routeSources["Turkey River Water Trail map and guide"] },
       {
         "label": "Fayette County Gouldsburg Park",
         "url": "https://www.mycountyparks.com/county/fayette/Park/Gouldsburg-Park",
@@ -7877,36 +7809,20 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "City of Cascade Riverview Park",
-        "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
-        "provider": "local"
-      },
+      { ...routeSources["City of Cascade Riverview Park"] },
       {
         "label": "Silos and Smokestacks Cascade Historic Limestone Silo",
         "url": "https://www.silosandsmokestacks.org/attraction/cascade-limestone-silo/",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
       {
         "label": "Miles Paddled Maquoketa River North Fork III",
         "url": "https://milespaddled.com/maquoketa-river-north-fork-iii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8017,31 +7933,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County Maquoketa River Water Trail",
         "url": "https://www.mycountyparks.com/County/Jackson/Park/Maquoketa-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8092,11 +7992,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 400,
       "tooLow": 150,
       "tooHigh": 701,
-      "thresholdSource": {
-        "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      "thresholdSource": { ...routeSources["Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8152,31 +8048,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "City of Cascade Riverview Park",
-        "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["City of Cascade Riverview Park"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County Maquoketa River Water Trail",
         "url": "https://www.mycountyparks.com/County/Jackson/Park/Maquoketa-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8287,21 +8167,9 @@ export const iowaRoutes: River[] = [
         "url": "https://content.mycountyparks.com/Production/RelatedItem/Content/abb43783-a1f1-495a-9490-9542bf53fe5d",
         "provider": "local"
       },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area"] },
+      { ...routeSources["USGS 05418400 monitoring location"] },
       {
         "label": "Jackson County Maquoketa River Water Trail overview",
         "url": "https://www.mycountyparks.com/County/Jackson/Park/Maquoketa-River-Water-Trail",
@@ -8357,11 +8225,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 400,
       "tooLow": 150,
       "tooHigh": 701,
-      "thresholdSource": {
-        "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      "thresholdSource": { ...routeSources["Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8417,36 +8281,16 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County access table PDF",
         "url": "https://content.mycountyparks.com/Production/RelatedItem/Content/abb43783-a1f1-495a-9490-9542bf53fe5d",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8497,11 +8341,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 400,
       "tooLow": 150,
       "tooHigh": 701,
-      "thresholdSource": {
-        "label": "Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
+      "thresholdSource": { ...routeSources["Wisconsin River Trips North Fork Maquoketa Fulton gauge ladder"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8557,41 +8397,17 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "City of Cascade Riverview Park",
-        "url": "https://www.cityofcascade.org/vnews/display.v/ART/5e94c9f386f55",
-        "provider": "local"
-      },
-      {
-        "label": "Dubuque County paddling access list",
-        "url": "https://dubuquecountyiowa.gov/767/Paddling",
-        "provider": "local"
-      },
-      {
-        "label": "Jones County North Fork Maquoketa River",
-        "url": "https://www.jonescountyiowa.gov/conservation/rivers/maquoketa_river_north_fork/",
-        "provider": "local"
-      },
+      { ...routeSources["City of Cascade Riverview Park"] },
+      { ...routeSources["Dubuque County paddling access list"] },
+      { ...routeSources["Jones County North Fork Maquoketa River"] },
       {
         "label": "Jackson County access table PDF",
         "url": "https://content.mycountyparks.com/Production/RelatedItem/Content/abb43783-a1f1-495a-9490-9542bf53fe5d",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa River",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area",
-        "url": "https://www.wisconsinrivertrips.com/segments/north-fork-maquoketa-river/ozark-wildlife-area",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 05418400 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418400/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa River"] },
+      { ...routeSources["Wisconsin River Trips North Fork Maquoketa Ozark Wildlife Area"] },
+      { ...routeSources["USGS 05418400 monitoring location"] }
     ]
   },
   {
@@ -8696,11 +8512,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
       {
         "label": "Paddling.com Boone River in Iowa",
         "url": "https://paddling.com/paddle/trips/boone-river-iowa",
@@ -8716,11 +8528,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/County/Hamilton/Park/Albrights-Canoe-Access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -8766,11 +8574,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 1100,
       "tooLow": 120,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -8820,21 +8624,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Boone River guide PDF",
-        "url": "https://www.iowadnr.gov/media/8883/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Boone River Webster City to Stratford",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
+      { ...routeSources["Iowa DNR Boone River guide PDF"] },
+      { ...routeSources["CanWePaddle Boone River Webster City to Stratford"] },
       {
         "label": "MyCountyParks Albright's Canoe Access",
         "url": "https://www.mycountyparks.com/County/Hamilton/Park/Albrights-Canoe-Access",
@@ -8845,11 +8637,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/hamilton/Park/Tunnel-Mill-Canoe-Access-Wildlife-Mgmt-Area",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -8894,11 +8682,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 1100,
       "tooLow": 120,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -8948,21 +8732,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Boone River guide PDF",
-        "url": "https://www.iowadnr.gov/media/8883/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Boone River Webster City to Stratford",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
+      { ...routeSources["Iowa DNR Boone River guide PDF"] },
+      { ...routeSources["CanWePaddle Boone River Webster City to Stratford"] },
       {
         "label": "MyCountyParks Tunnel Mill Canoe Access",
         "url": "https://www.mycountyparks.com/county/hamilton/Park/Tunnel-Mill-Canoe-Access-Wildlife-Mgmt-Area",
@@ -8973,11 +8745,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/hamilton/park/bells-mill-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -9022,11 +8790,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 1100,
       "tooLow": 120,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Boone River Webster-City-to-Stratford range and Hamilton County cfs guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9076,36 +8840,20 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Hamilton County Boone River touring information",
-        "url": "https://portal.mycountyparks.com/Handler.ashx?Item_ID=372BE434-1C3F-4D49-9719-43870481A718",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Boone River guide PDF",
-        "url": "https://www.iowadnr.gov/media/8883/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Hamilton County Boone River touring information"] },
+      { ...routeSources["Iowa DNR Boone River guide PDF"] },
       {
         "label": "Iowa DNR Boone Forks canoe ramp plans",
         "url": "https://programs.iowadnr.gov/engreal/documents/attachments/2018626740580.15.02.94.08%20Boone%20Forks%20Canoe%20Ramp%20Project.pdf",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Boone River Webster City to Stratford",
-        "url": "https://canwepaddle.com/rivers/iowa/boone-river-webster-city-to-stratford/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Boone River Webster City to Stratford"] },
       {
         "label": "MyCountyParks Bell's Mill Park",
         "url": "https://www.mycountyparks.com/county/hamilton/park/bells-mill-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05481000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05481000 monitoring location"] }
     ]
   },
   {
@@ -9146,11 +8894,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9211,26 +8955,14 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Water Trails",
         "url": "https://www.iowadnr.gov/places-go/water-trails",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Nashua Cedar River float access",
-        "url": "https://www.cityofnashuaia.com/float",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] },
+      { ...routeSources["City of Nashua Cedar River float access"] }
     ]
   },
   {
@@ -9271,11 +9003,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9336,26 +9064,14 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Water Trails",
         "url": "https://www.iowadnr.gov/places-go/water-trails",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Nashua Cedar River float access",
-        "url": "https://www.cityofnashuaia.com/float",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] },
+      { ...routeSources["City of Nashua Cedar River float access"] }
     ]
   },
   {
@@ -9396,11 +9112,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9461,26 +9173,14 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Water Trails",
         "url": "https://www.iowadnr.gov/places-go/water-trails",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Nashua Cedar River float access",
-        "url": "https://www.cityofnashuaia.com/float",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] },
+      { ...routeSources["City of Nashua Cedar River float access"] }
     ]
   },
   {
@@ -9602,11 +9302,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/10267/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -9724,11 +9420,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.cityofnashuaia.com/float",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -9771,11 +9463,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly/Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9840,11 +9528,7 @@ export const iowaRoutes: River[] = [
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RCR07",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -9886,11 +9570,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly/Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9955,11 +9635,7 @@ export const iowaRoutes: River[] = [
         "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RCR07",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10001,11 +9677,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly/Charles City gauge guidance",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly/Charles City gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -10070,11 +9742,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/bremer/park/cedar-bend-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10117,11 +9785,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -10169,11 +9833,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/bremer/park/cedar-bend-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10216,11 +9876,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -10268,11 +9924,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.waverlyia.com/leisure-services/departments/parks/park-information.aspx",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10314,11 +9966,7 @@ export const iowaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Waverly gauge guidance",
-        "url": "https://media.rainpos.com/8576/cedar_river_flatwater_paddling_trips.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Waverly gauge guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -10366,11 +10014,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.waverlyia.com/webres/File/leisure-services/parks/Brookwood%20Park.pdf",
         "provider": "local"
       },
-      {
-        "label": "USGS 05458300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05458300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05458300 monitoring location"] }
     ]
   },
   {
@@ -10791,11 +10435,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/show-gauge-info/?reachid=10410",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -10840,11 +10480,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 8000,
       "tooLow": 400,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "CanWePaddle Fort Dodge to Lehigh estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle Fort Dodge to Lehigh estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -10894,26 +10530,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Visit Fort Dodge Des Moines River Water Trail",
-        "url": "https://www.dodgetheordinary.com/des-moines-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05480500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05480500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Visit Fort Dodge Des Moines River Water Trail"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05480500 monitoring location"] }
     ]
   },
   {
@@ -11373,11 +10993,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/jackson/Park/Maquoketa-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "USGS 05418500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05418500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05418500 monitoring location"] }
     ]
   },
   {
@@ -11947,11 +11563,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.jonescountyiowa.gov/conservation/parks/eby039s_mill_bridge_access/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12179,11 +11791,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.jonescountyiowa.gov/conservation/parks___wildlife_areas/eby_s_mill_wildlife_area/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12303,11 +11911,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/places-go/state-parks/all-parks/backbone-state-park",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12421,11 +12025,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8890/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "USGS 05416900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05416900/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05416900 monitoring location"] }
     ]
   },
   {
@@ -12469,11 +12069,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 400,
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12517,26 +12113,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
       {
         "label": "Guthrie County Tourism recreation access list",
         "url": "https://www.discoverguthriecounty.org/recreation",
         "provider": "local"
       },
-      {
-        "label": "Iowa Parklands Fall Paddle on the Raccoon",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05483600 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa Parklands Fall Paddle on the Raccoon"] },
+      { ...routeSources["USGS 05483600 monitoring location"] }
     ]
   },
   {
@@ -12579,11 +12163,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 400,
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12627,16 +12207,8 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa Parklands Fall Paddle on the Raccoon",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
+      { ...routeSources["Iowa Parklands Fall Paddle on the Raccoon"] },
       {
         "label": "Paddling Hub P-28 Access",
         "url": "https://thepaddlinghub.com/directory/iowa/p-28-access",
@@ -12647,11 +12219,7 @@ export const iowaRoutes: River[] = [
         "url": "https://thepaddlinghub.com/directory/iowa/cowles-access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05483600 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05483600 monitoring location"] }
     ]
   },
   {
@@ -12695,11 +12263,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 400,
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Iowa Parklands Middle Raccoon / Paddling Iowa 400 cfs note"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12743,21 +12307,13 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Middle and South Raccoon River guide",
-        "url": "https://www.iowadnr.gov/media/8897/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Middle and South Raccoon River guide"] },
       {
         "label": "Dallas County Middle/South Raccoon River Water Trail",
         "url": "https://www.dallascountyiowa.gov/332/Middle-South-Raccoon-River-Water-Trail",
         "provider": "local"
       },
-      {
-        "label": "Iowa Parklands Fall Paddle on the Raccoon",
-        "url": "https://www.iowaparklands.com/blog/fall-paddle-on-the-raccoon/",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa Parklands Fall Paddle on the Raccoon"] },
       {
         "label": "Paddling Hub Cowles Access",
         "url": "https://thepaddlinghub.com/directory/iowa/cowles-access",
@@ -12768,11 +12324,7 @@ export const iowaRoutes: River[] = [
         "url": "https://thepaddlinghub.com/directory/iowa/redfield-dam",
         "provider": "local"
       },
-      {
-        "label": "USGS 05483600 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05483600/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05483600 monitoring location"] }
     ]
   },
   {
@@ -12865,26 +12417,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -12977,31 +12513,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Des Moines River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8886/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Des Moines River Water Trail guide"] },
+      { ...routeSources["Webster County Des Moines River map"] },
       {
         "label": "Iowa DNR Skillet Creek Access 261 GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/query?objectIds=25&outFields=*&returnGeometry=true&outSR=4326&f=pjson",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -13105,31 +12625,15 @@ export const iowaRoutes: River[] = [
         "url": "https://www.terrain360.com/trail/skillet-creek-access-to-north-fraser-access",
         "provider": "local"
       },
-      {
-        "label": "Webster County Des Moines River map",
-        "url": "https://cms7files.revize.com/webstercountyia/Departments/Conservation/map_dsm_webster%20%281%29.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Webster County Des Moines River map"] },
       {
         "label": "Iowa DNR Skillet Creek Access 261 GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/query?objectIds=25&outFields=*&returnGeometry=true&outSR=4326&f=pjson",
         "provider": "local"
       },
-      {
-        "label": "Boone County Des Moines River Water Trail",
-        "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Boone County Des Moines River trail map",
-        "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Boone County Des Moines River Water Trail"] },
+      { ...routeSources["USACE Boone County Des Moines River trail map"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -13227,26 +12731,10 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8885/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Boone County Des Moines River Water Trail",
-        "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Boone County Des Moines River trail map",
-        "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Boone County Des Moines River Water Trail"] },
+      { ...routeSources["USACE Boone County Des Moines River trail map"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] }
     ]
   },
   {
@@ -13351,26 +12839,10 @@ export const iowaRoutes: River[] = [
         "url": "https://www.iowadnr.gov/media/8885/download?inline=",
         "provider": "local"
       },
-      {
-        "label": "Boone County Des Moines River Water Trail",
-        "url": "https://www.boonecounty.iowa.gov/conservation/recreational_areas/des_moines_river_water_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USACE Boone County Des Moines River trail map",
-        "url": "https://www.mvr.usace.army.mil/Portals/48/docs/Recreation/ODS/Maps/Boone%20County%20River%20Trail.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle Des Moines River Fort Dodge to Lehigh",
-        "url": "https://canwepaddle.com/rivers/iowa/des-moines-river-fort-dodge-to-lehigh/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05481300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Boone County Des Moines River Water Trail"] },
+      { ...routeSources["USACE Boone County Des Moines River trail map"] },
+      { ...routeSources["CanWePaddle Des Moines River Fort Dodge to Lehigh"] },
+      { ...routeSources["USGS 05481300 monitoring location"] },
       {
         "label": "USGS 05481650 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05481650/",
@@ -13420,11 +12892,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13468,31 +12936,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
       {
         "label": "Meet Ottumwa Lower Des Moines River Water Trail",
         "url": "https://www.meetottumwa.org/explore/lower_des_moines_river_water_trail_/",
         "provider": "local"
       },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13537,11 +12989,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13585,31 +13033,15 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
       {
         "label": "Villages of Van Buren Douds river access",
         "url": "https://villagesofvanburen.com/explore/douds_county_park_des_moines_river_access/",
         "provider": "local"
       },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13655,11 +13087,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13703,36 +13131,12 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13777,11 +13181,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13825,31 +13225,11 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -13894,11 +13274,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13942,36 +13318,16 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Outdoor Adventures Made Easy Geode Paddle",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Outdoor Adventures Made Easy Geode Paddle"] },
       {
         "label": "Snoflo Des Moines River Access launch record",
         "url": "https://snoflo.org/boat-launches/iowa/des-moines-river-access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -14016,11 +13372,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 4500,
       "tooLow": 800,
       "tooHigh": 6000,
-      "thresholdSource": {
-        "label": "Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes",
-        "url": "https://outdooradventuresmadeeasy.com/iowa/geode-paddle/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Outdoor Adventures Made Easy lower Des Moines Keosauqua-gauge notes"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -14064,26 +13416,10 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Lower Des Moines River guide",
-        "url": "https://www.iowadnr.gov/media/8889/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren river trail brochure",
-        "url": "https://villagesofvanburen.com/files/des_moines_river_trail_brochure_35283.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Villages of Van Buren Des Moines River Trail",
-        "url": "https://villagesofvanburen.com/explore/des_moines_river_trail/",
-        "provider": "local"
-      },
-      {
-        "label": "Iowa DNR Fish Iowa Ottumwa Dam to Farmington",
-        "url": "https://programs.iowadnr.gov/lakemanagement/FishIowa/RiverStreamDetails/RDM89",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Lower Des Moines River guide"] },
+      { ...routeSources["Villages of Van Buren river trail brochure"] },
+      { ...routeSources["Villages of Van Buren Des Moines River Trail"] },
+      { ...routeSources["Iowa DNR Fish Iowa Ottumwa Dam to Farmington"] },
       {
         "label": "Snoflo Des Moines River Access launch record",
         "url": "https://snoflo.org/boat-launches/iowa/des-moines-river-access",
@@ -14094,11 +13430,7 @@ export const iowaRoutes: River[] = [
         "url": "https://snoflo.org/boat-launches/iowa/farmington-access",
         "provider": "local"
       },
-      {
-        "label": "USGS 05490500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05490500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05490500 monitoring location"] }
     ]
   },
   {
@@ -14561,11 +13893,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -14601,21 +13929,9 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -14660,11 +13976,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -14706,26 +14018,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
       {
         "label": "Greene County McMahon Access",
         "url": "https://www.mycountyparks.com/county/greene/Park/McMahon-Access",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -14770,11 +14070,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2000,
       "tooLow": 150,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper estimated range",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper estimated range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -14816,26 +14112,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR North Raccoon Greene County guide",
-        "url": "https://www.iowadnr.gov/media/8895/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR North Raccoon Greene County guide"] },
       {
         "label": "Greene County Squirrel Hollow Park",
         "url": "https://www.mycountyparks.com/county/greene/park/squirrel-hollow-park",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle North Raccoon Jefferson to Cooper",
-        "url": "https://canwepaddle.com/rivers/iowa/north-raccoon-river-jefferson-to-cooper/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05482500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05482500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["CanWePaddle North Raccoon Jefferson to Cooper"] },
+      { ...routeSources["USGS 05482500 monitoring location"] }
     ]
   },
   {
@@ -14881,11 +14165,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -14934,21 +14214,13 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Cedar River Water Trail dedication",
         "url": "https://www.iowadnr.gov/event/2023-06-27/cedar-river-water-trail-mitchell-county-dedicated-june-29",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -14991,11 +14263,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15044,21 +14312,13 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Halvorson Park concrete-ramp GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/68?f=pjson",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15102,11 +14362,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15161,21 +14417,13 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
       {
         "label": "Iowa DNR Halvorson Park concrete-ramp GIS feature",
         "url": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/68?f=pjson",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
 ,
       {
         "label": "Mitchell County Conservation Interstate Park page",
@@ -15229,11 +14477,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15282,16 +14526,8 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
+      { ...routeSources["USGS 05457700 monitoring location"] }
 ,
       {
         "label": "Mitchell County Conservation Interstate Park page",
@@ -15345,11 +14581,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15398,16 +14630,8 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15449,11 +14673,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15502,16 +14722,8 @@ export const iowaRoutes: River[] = [
         "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
         "provider": "local"
       },
-      {
-        "label": "Mitchell County Cedar River Water Trail",
-        "url": "https://mitchellcountyconservation.com/cedar-river-water-trail/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Mitchell County Cedar River Water Trail"] },
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15553,11 +14765,7 @@ export const iowaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 200,
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Cedar River Paddling Trips Otranto-to-Janesville guide",
-        "url": "https://media.rainpos.com/8576/cdo_otranto_janesville_ccccv2.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cedar River Paddling Trips Otranto-to-Janesville guide"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15611,11 +14819,7 @@ export const iowaRoutes: River[] = [
         "url": "https://mitchellcountyconservation.com/t-38-access/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05457700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05457700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05457700 monitoring location"] }
     ]
   },
   {
@@ -15774,11 +14978,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15868,11 +15068,7 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
       {
         "label": "Iowa DNR / Jones County Wapsipinicon map",
         "url": "https://www.jonescountyiowa.gov/files/conservation/the_wapsipinicon_river_iowa_dnr_map_95320.pdf",
@@ -15883,11 +15079,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.mycountyparks.com/county/Cedar/Park/Massillon-Park",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05421740 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05421740/",
@@ -15898,11 +15090,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.clintoncounty-ia.gov/conservation/parks/walnut_grove_park/",
         "provider": "local"
       },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Lincoln Highway corridor plan",
         "url": "https://www.krosradio.com/wp-content/uploads/2017/02/Lincoln-Highway-CMP-Clinton.pdf",
@@ -15970,11 +15158,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -16022,26 +15206,14 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Sherman Park - Clinton County",
         "url": "https://www.clintoncounty-ia.gov/conservation/parks/sherman_park/",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] },
       {
         "label": "USGS 05422000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05422000/",
@@ -16104,11 +15276,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -16156,16 +15324,8 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Sherman Park - Clinton County",
         "url": "https://www.clintoncounty-ia.gov/conservation/parks/sherman_park/",
@@ -16176,11 +15336,7 @@ export const iowaRoutes: River[] = [
         "url": "https://www.scottcountyiowa.gov/conservation/allens-grove",
         "provider": "local"
       },
-      {
-        "label": "CanWePaddle Wapsipinicon River Anamosa to Oxford",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      }
+      { ...routeSources["CanWePaddle Wapsipinicon River Anamosa to Oxford"] }
     ]
   },
   {
@@ -16238,11 +15394,7 @@ export const iowaRoutes: River[] = [
       "idealMax": 2800,
       "tooLow": 200,
       "tooHigh": 2800,
-      "thresholdSource": {
-        "label": "CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range",
-        "url": "https://canwepaddle.com/rivers/iowa/wapsipinicon-river-anamosa-to-oxford-junction/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["CanWePaddle lower Wapsipinicon Anamosa-to-Oxford range"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -16290,16 +15442,8 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Iowa DNR Wapsipinicon River Water Trail guide",
-        "url": "https://www.iowadnr.gov/media/8899/download?inline=",
-        "provider": "local"
-      },
-      {
-        "label": "Wapsipinicon River Clinton & Scott County map",
-        "url": "https://media.rainpos.com/8576/cdo_wapsipinicon_river_scott_and_clinton_county1.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Iowa DNR Wapsipinicon River Water Trail guide"] },
+      { ...routeSources["Wapsipinicon River Clinton & Scott County map"] },
       {
         "label": "Allen's Grove Public Use Area - Scott County",
         "url": "https://www.scottcountyiowa.gov/conservation/allens-grove",

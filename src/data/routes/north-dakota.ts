@@ -1,6 +1,34 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "USFS Sheyenne River Water Trail river conditions": {
+    "label": "USFS Sheyenne River Water Trail river conditions",
+    "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
+    "provider": "local"
+  },
+  "USFS Sheyenne River Water Trail": {
+    "label": "USFS Sheyenne River Water Trail",
+    "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
+    "provider": "local"
+  },
+  "USGS 05058000 monitoring location": {
+    "label": "USGS 05058000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
+    "provider": "usgs"
+  },
+  "USFS Water Activities": {
+    "label": "USFS Water Activities",
+    "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
+    "provider": "local"
+  },
+  "USFS Sheyenne River Water Trail brochure map": {
+    "label": "USFS Sheyenne River Water Trail brochure map",
+    "url": "https://www.fs.usda.gov/media/62034",
+    "provider": "local"
+  },
+} as const;
+
 export const northDakotaRoutes: River[] = [
   {
     "id": "sheyenne-river-fish-hatchery-chautauqua",
@@ -49,11 +77,7 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -101,11 +125,7 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
       {
         "label": "Valley City Tourism Sheyenne River Water Trail",
         "url": "https://www.valleycitytourism.com/sheyenneriverwatertrail",
@@ -116,11 +136,7 @@ export const northDakotaRoutes: River[] = [
         "url": "https://www.valleycitytourism.com/_files/ugd/8df86a_3798bed6a825463590430c1e2bd674b5.pdf",
         "provider": "local"
       },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05058000 monitoring location"] },
       {
         "label": "Valley City National Fish Hatchery coordinate source",
         "url": "https://www.outdooractive.fi/fi/poi/barnes-county/valley-city-national-fish-hatchery/810790638/",
@@ -178,11 +194,7 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -236,26 +248,10 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] },
       {
         "label": "North Dakota Game and Fish WMA listing",
         "url": "https://gf.nd.gov/wma-listing",
@@ -308,11 +304,7 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -366,26 +358,10 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] }
     ]
   },
   {
@@ -433,11 +409,7 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -491,31 +463,15 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
       {
         "label": "USFS Fishing / water-access context",
         "url": "https://www.fs.usda.gov/r01/dpg/safety-ethics/fishing",
         "provider": "local"
       },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] },
       {
         "label": "North Dakota Game and Fish WMA listing",
         "url": "https://gf.nd.gov/wma-listing",
@@ -568,11 +524,7 @@ export const northDakotaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 100,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "USFS Sheyenne River Water Trail river conditions",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["USFS Sheyenne River Water Trail river conditions"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -626,31 +578,15 @@ export const northDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "USFS Sheyenne River Water Trail",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/trails/sheyenne-river-water-trail",
-        "provider": "local"
-      },
-      {
-        "label": "USFS Water Activities",
-        "url": "https://www.fs.usda.gov/r01/dpg/recreation/opportunities/water-activities",
-        "provider": "local"
-      },
+      { ...routeSources["USFS Sheyenne River Water Trail"] },
+      { ...routeSources["USFS Water Activities"] },
       {
         "label": "USFS Fishing / water-access context",
         "url": "https://www.fs.usda.gov/r01/dpg/safety-ethics/fishing",
         "provider": "local"
       },
-      {
-        "label": "USFS Sheyenne River Water Trail brochure map",
-        "url": "https://www.fs.usda.gov/media/62034",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05058000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05058000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USFS Sheyenne River Water Trail brochure map"] },
+      { ...routeSources["USGS 05058000 monitoring location"] }
     ]
   },
   {

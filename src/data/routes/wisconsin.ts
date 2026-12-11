@@ -2,6 +2,164 @@
 import type { River } from '../../lib/types';
 import { wisconsinAccessPoints } from '../access-points/wisconsin';
 
+const routeSources = {
+  "USGS 05356500 Chippewa River Near Bruce": {
+    "label": "USGS 05356500 Chippewa River Near Bruce",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
+    "provider": "usgs"
+  },
+  "USGS 05333500 St. Croix River near Danbury": {
+    "label": "USGS 05333500 St. Croix River near Danbury",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
+    "provider": "usgs"
+  },
+  "MN DNR river levels": {
+    "label": "MN DNR river levels",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html",
+    "provider": "mn_dnr"
+  },
+  "USGS 04073365 monitoring location": {
+    "label": "USGS 04073365 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
+    "provider": "usgs"
+  },
+  "Sheboygan River Water Trail": {
+    "label": "Sheboygan River Water Trail",
+    "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
+    "provider": "local"
+  },
+  "USGS 05405000 Baraboo River Near Baraboo": {
+    "label": "USGS 05405000 Baraboo River Near Baraboo",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
+    "provider": "usgs"
+  },
+  "USGS 04067958 monitoring location": {
+    "label": "USGS 04067958 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Brule River paddling": {
+    "label": "Wisconsin DNR Brule River paddling",
+    "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
+    "provider": "local"
+  },
+  "Wisconsin DNR Brule River cold-water context": {
+    "label": "Wisconsin DNR Brule River cold-water context",
+    "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
+    "provider": "local"
+  },
+  "USGS 04025500 monitoring location": {
+    "label": "USGS 04025500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Lower Wisconsin boating and canoeing": {
+    "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
+    "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
+    "provider": "local"
+  },
+  "USGS 05407000 monitoring location": {
+    "label": "USGS 05407000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Lower Wisconsin river safety": {
+    "label": "Wisconsin DNR Lower Wisconsin river safety",
+    "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
+    "provider": "local"
+  },
+  "USGS 04063700 monitoring location": {
+    "label": "USGS 04063700 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
+    "provider": "usgs"
+  },
+  "USGS 04064500 monitoring location": {
+    "label": "USGS 04064500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Pine-Popple Wild Rivers water recreation": {
+    "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
+    "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
+    "provider": "local"
+  },
+  "USGS 05362000 Jump River at Sheldon": {
+    "label": "USGS 05362000 Jump River at Sheldon",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
+    "provider": "usgs"
+  },
+  "USGS 05394500 Prairie River Near Merrill": {
+    "label": "USGS 05394500 Prairie River Near Merrill",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
+    "provider": "usgs"
+  },
+  "City of Merrill canoeing and kayaking": {
+    "label": "City of Merrill canoeing and kayaking",
+    "url": "https://ci.merrill.wi.us/canoeing",
+    "provider": "local"
+  },
+  "USGS 05396000 Big Rib River at Rib Falls": {
+    "label": "USGS 05396000 Big Rib River at Rib Falls",
+    "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
+    "provider": "usgs"
+  },
+  "Wisconsin DNR Mecan River Fishery Area": {
+    "label": "Wisconsin DNR Mecan River Fishery Area",
+    "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
+    "provider": "local"
+  },
+  "USGS 04073240 monitoring location": {
+    "label": "USGS 04073240 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
+    "provider": "usgs"
+  },
+  "USGS 05426000 monitoring location": {
+    "label": "USGS 05426000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
+    "provider": "usgs"
+  },
+  "Village of Argyle Pecatonica River": {
+    "label": "Village of Argyle Pecatonica River",
+    "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
+    "provider": "local"
+  },
+  "USGS 05433000 monitoring location": {
+    "label": "USGS 05433000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
+    "provider": "usgs"
+  },
+  "MRW Manitowoc River Water Trail access inventory": {
+    "label": "MRW Manitowoc River Water Trail access inventory",
+    "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
+    "provider": "local"
+  },
+  "Wisconsin River Trips Manitowoc River": {
+    "label": "Wisconsin River Trips Manitowoc River",
+    "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
+    "provider": "wisconsin_river_trips"
+  },
+  "USGS 04085427 monitoring location": {
+    "label": "USGS 04085427 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
+    "provider": "usgs"
+  },
+  "Village of Weston Eau Claire River water-trail stage guidance": {
+    "label": "Village of Weston Eau Claire River water-trail stage guidance",
+    "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
+    "provider": "local"
+  },
+  "Village of Weston canoe/kayak launches": {
+    "label": "Village of Weston canoe/kayak launches",
+    "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
+    "provider": "local"
+  },
+  "Wisconsin River Trips Eau Claire River Marathon County": {
+    "label": "Wisconsin River Trips Eau Claire River Marathon County",
+    "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
+    "provider": "wisconsin_river_trips"
+  },
+} as const;
+
 export const wisconsinRoutes: River[] = [
   {
     "id": "red-river-weed-dam-zeimers-falls",
@@ -1259,11 +1417,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/pdf/map-chippewa3.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - Imalone to Bruce",
         "url": "https://ruskcountywi.com/chippewa-river-imalone-to-bruce/",
@@ -1386,11 +1540,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-chippewa2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - County Highway D to Imalone",
         "url": "https://ruskcountywi.com/chippewa-river-hwy-d-to-imalone/",
@@ -1508,11 +1658,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/chippewa-river-county-a.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - County Highway D to Imalone",
         "url": "https://ruskcountywi.com/chippewa-river-hwy-d-to-imalone/",
@@ -1640,11 +1786,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-chippewa4.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05356500 Chippewa River Near Bruce",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05356500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05356500 Chippewa River Near Bruce"] },
       {
         "label": "Rusk County Chippewa River - Bruce to the Flambeau River",
         "url": "https://ruskcountywi.com/chippewa-river-bruce-to-the-flambeau-river/",
@@ -2133,11 +2275,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2314/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2277,16 +2415,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.nps.gov/sacn/planyourvisit/current-conditions.htm",
         "provider": "nps"
       },
-      {
-        "label": "MN DNR river levels",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MN DNR river levels"] },
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2452,16 +2582,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.nps.gov/sacn/planyourvisit/maps.htm",
         "provider": "nps"
       },
-      {
-        "label": "MN DNR river levels",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MN DNR river levels"] },
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2602,16 +2724,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-6_St-Croix_Sand-Creek-Landing-to-Highway-70_2024_508.pdf",
         "provider": "nps"
       },
-      {
-        "label": "MN DNR river levels",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "USGS 05333500 St. Croix River near Danbury",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05333500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MN DNR river levels"] },
+      { ...routeSources["USGS 05333500 St. Croix River near Danbury"] }
     ]
   },
   {
@@ -2749,11 +2863,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://portage.recdesk.com/Community/Facility/Detail?facilityId=52",
         "provider": "local"
       },
-      {
-        "label": "USGS 04073365 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04073365 monitoring location"] }
     ]
   },
   {
@@ -2889,11 +2999,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.cityofprincetonwi.com/?SEC=F11B550A-B808-473A-AA87-8145A5C4B32E",
         "provider": "local"
       },
-      {
-        "label": "USGS 04073365 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04073365 monitoring location"] }
     ]
   },
   {
@@ -3036,11 +3142,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.cityofprincetonwi.com/?SEC=F11B550A-B808-473A-AA87-8145A5C4B32E",
         "provider": "local"
       },
-      {
-        "label": "USGS 04073365 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073365/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04073365 monitoring location"] }
     ]
   },
   {
@@ -3182,11 +3284,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/sheboygan-river/kohler",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Sheboygan River Water Trail"] },
       {
         "label": "Wisconsin DNR Sheboygan River access map PDF",
         "url": "https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/LM_SheboyganRiverAccess.pdf",
@@ -3313,11 +3411,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/baraboo-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05405000 Baraboo River Near Baraboo",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05405000 Baraboo River Near Baraboo"] },
       {
         "label": "American Whitewater Baraboo gauge detail",
         "url": "https://www.americanwhitewater.org/content/Gauge2/detail/id/2234/",
@@ -3433,11 +3527,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/baraboo-river/glenville-landing",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05405000 Baraboo River Near Baraboo",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05405000 Baraboo River Near Baraboo"] },
       {
         "label": "Sauk County Paddle the Baraboo River",
         "url": "https://www.co.sauk.wi.us/landconservation/paddle-baraboo-river",
@@ -5389,11 +5479,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/peshtigo-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04067958 monitoring location"] },
       {
         "label": "Chequamegon-Nicolet National Forest",
         "url": "https://www.fs.usda.gov/r09/chequamegon-nicolet",
@@ -5549,11 +5635,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2831/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04067958 monitoring location"] }
     ]
   },
   {
@@ -5678,11 +5760,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://dnr.wisconsin.gov/topic/StateForests/govearl/recreation/water",
         "provider": "local"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04067958 monitoring location"] },
       {
         "label": "Marinette County Goodman Park",
         "url": "https://www.marinettecounty.com/parks/camping/goodman-park/",
@@ -5819,11 +5897,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2305/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04067958 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04067958/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04067958 monitoring location"] }
     ]
   },
   {
@@ -5933,16 +6007,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin DNR Brule River cold-water context",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
+      { ...routeSources["Wisconsin DNR Brule River cold-water context"] },
       {
         "label": "Wisconsin Trail Guide Bois Brule BB1 PDF",
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-boisbrule1.pdf",
@@ -5958,11 +6024,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/show-gauge-info/?reachid=2280",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6090,21 +6152,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-boisbrule1.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
       {
         "label": "Wisconsin River Trips Bois Brule",
         "url": "https://www.wisconsinrivertrips.com/segments/bois-brule",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6224,26 +6278,14 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/map-boisbrule2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin DNR Brule River cold-water context",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
+      { ...routeSources["Wisconsin DNR Brule River cold-water context"] },
       {
         "label": "Wisconsin Trail Guide Bois Brule overview",
         "url": "https://wisconsintrailguide.com/2024/paddle/bois-brule-river.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6355,16 +6397,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin DNR Brule River cold-water context",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/fishing",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
+      { ...routeSources["Wisconsin DNR Brule River cold-water context"] },
       {
         "label": "Wisconsin Trail Guide Bois Brule Pine Tree",
         "url": "https://wisconsintrailguide.com/2024/paddle/bois-brule-river-pine-tree.html",
@@ -6385,11 +6419,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2280/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6494,11 +6524,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Brule River paddling",
-        "url": "https://dnr.wisconsin.gov/topic/StateForests/bruleriver/recreation/paddle",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Brule River paddling"] },
       {
         "label": "Wisconsin DNR Highway 13 Canoe Landing details",
         "url": "https://dnrmaps.wi.gov/LF_ShowDetails/boats.aspx?ID=1661",
@@ -6524,11 +6550,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/pdf/map-bois-brule-full.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04025500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04025500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04025500 monitoring location"] }
     ]
   },
   {
@@ -6916,26 +6938,14 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin Riverway LWSR3",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river-3.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin river safety",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin river safety"] },
       {
         "label": "Wisconsin DNR Lower Wisconsin camping rules",
         "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/camping",
@@ -7037,26 +7047,14 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin Riverway LWSR3",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river-3.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin river safety",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin river safety"] },
       {
         "label": "Wisconsin DNR Lower Wisconsin camping rules",
         "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/camping",
@@ -7160,16 +7158,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-lwsr2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7455,26 +7445,14 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR1",
         "url": "https://wisconsintrailguide.com/2024/paddle/wisconsin-river-lower-sauk-prairie.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin river safety",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/safety",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin river safety"] },
       {
         "label": "Sauk Canoe Access",
         "url": "https://paddling.com/paddle/locations/sauk-canoe-access",
@@ -7551,11 +7529,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR1",
         "url": "https://wisconsintrailguide.com/2024/paddle/wisconsin-river-lower-sauk-prairie.html",
@@ -7566,11 +7540,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.travelwisconsin.com/canoeing-kayaking-sup/pecks-landing-365711",
         "provider": "local"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7661,11 +7631,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin overview",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river.html",
@@ -7676,11 +7642,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.travelwisconsin.com/canoeing-kayaking-sup/pecks-landing-365711",
         "provider": "local"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7780,16 +7742,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-lwsr3.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -7861,21 +7815,13 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wisconsin DNR Lower Wisconsin boating and canoeing",
-        "url": "https://dnr.wisconsin.gov/topic/lands/lowerwisconsin/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR4",
         "url": "https://wisconsintrailguide.com/paddle/lower-wisconsin-river-4.html",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05407000 monitoring location"] },
       {
         "label": "Bridgeport Landing North reference",
         "url": "https://paddling.com/paddle/locations/bridgeport-landing-north",
@@ -8001,11 +7947,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://grantcounty.org/tourism/outdoor-activities/fishing/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05407000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05407000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05407000 monitoring location"] }
     ]
   },
   {
@@ -9322,11 +9264,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-popple1.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04063700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04063700 monitoring location"] }
     ]
   },
   {
@@ -9445,11 +9383,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/2024/paddle/pdf/guide-popple2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04063700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04063700 monitoring location"] },
       {
         "label": "USGS 04063700 water-year site metadata",
         "url": "https://waterdata.usgs.gov/nwis/wys_rpt/?site_no=04063700",
@@ -9590,11 +9524,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-popple2.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04063700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04063700/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04063700 monitoring location"] }
     ]
   },
   {
@@ -9716,11 +9646,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://wisconsintrailguide.com/paddle/pdf/guide-pine.pdf",
         "provider": "wisconsin_trail_guide"
       },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 04064500 monitoring location"] },
       {
         "label": "USGS 04064500 legacy current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=04064500",
@@ -9837,16 +9763,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2308/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
-        "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 04064500 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Pine-Popple Wild Rivers water recreation"] },
       {
         "label": "Miles Paddled Pine River V",
         "url": "https://milespaddled.com/pine-river-v-florence-county/",
@@ -9965,16 +9883,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.fs.usda.gov/r09/chequamegon-nicolet/recreation/chipmunk-rapids-recreation-area",
         "provider": "local"
       },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
-        "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 04064500 monitoring location"] },
+      { ...routeSources["Wisconsin DNR Pine-Popple Wild Rivers water recreation"] }
     ]
   },
   {
@@ -10084,16 +9994,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.fs.usda.gov/r09/chequamegon-nicolet/recreation/chipmunk-rapids-recreation-area",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin DNR Pine-Popple Wild Rivers water recreation",
-        "url": "https://dnr.wisconsin.gov/topic/lands/pinepopple/recreation/water",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04064500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04064500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Wisconsin DNR Pine-Popple Wild Rivers water recreation"] },
+      { ...routeSources["USGS 04064500 monitoring location"] },
       {
         "label": "Miles Paddled Pine River II",
         "url": "https://milespaddled.com/pine-river-ii-florence-county/",
@@ -10357,11 +10259,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/jump-river/sheldon",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05362000 Jump River at Sheldon",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05362000 Jump River at Sheldon"] }
     ]
   },
   {
@@ -10490,11 +10388,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/10832/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05362000 Jump River at Sheldon",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05362000 Jump River at Sheldon"] },
       {
         "label": "Price County Big Falls County Campground and Park",
         "url": "https://www.co.price.wi.us/Facilities/Facility/Details/Big-Falls-County-Campground-Park-3",
@@ -10638,11 +10532,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2296/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 05362000 Jump River at Sheldon",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05362000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05362000 Jump River at Sheldon"] },
       {
         "label": "Price County Big Falls County Campground and Park",
         "url": "https://www.co.price.wi.us/Facilities/Facility/Details/Big-Falls-County-Campground-Park-3",
@@ -12303,16 +12193,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/prairie-river/dudley",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05394500 Prairie River Near Merrill",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "City of Merrill canoeing and kayaking",
-        "url": "https://ci.merrill.wi.us/canoeing",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 05394500 Prairie River Near Merrill"] },
+      { ...routeSources["City of Merrill canoeing and kayaking"] }
     ]
   },
   {
@@ -15207,11 +15089,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/big-rib-river/lemke",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "USGS 05396000 Big Rib River at Rib Falls",
-        "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05396000 Big Rib River at Rib Falls"] }
     ]
   },
   {
@@ -15468,11 +15346,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.marathoncounty.gov/Home/Components/FacilityDirectory/FacilityDirectory/20/33",
         "provider": "local"
       },
-      {
-        "label": "USGS 05396000 Big Rib River at Rib Falls",
-        "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05396000 Big Rib River at Rib Falls"] }
     ]
   },
   {
@@ -15615,11 +15489,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.marathoncounty.gov/Home/Components/FacilityDirectory/FacilityDirectory/46/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05396000 Big Rib River at Rib Falls",
-        "url": "https://waterdata.usgs.gov/monitoring-location/05396000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05396000 Big Rib River at Rib Falls"] }
     ]
   },
   {
@@ -16692,11 +16562,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/04086000/",
         "provider": "usgs"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      }
+      { ...routeSources["Sheboygan River Water Trail"] }
     ]
   },
   {
@@ -17284,21 +17150,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/prairie-river-iii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05394500 Prairie River Near Merrill",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05394500 Prairie River Near Merrill"] },
       {
         "label": "Wisconsin River Trips Prairie River overview",
         "url": "https://www.wisconsinrivertrips.com/segments/prairie-river",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "City of Merrill canoeing and kayaking",
-        "url": "https://ci.merrill.wi.us/canoeing",
-        "provider": "local"
-      },
+      { ...routeSources["City of Merrill canoeing and kayaking"] },
       {
         "label": "Merrill Chamber Paddle Merrill",
         "url": "https://www.merrillchamber.org/2024/04/24/paddle-merrill/",
@@ -17441,11 +17299,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/prairie-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 05394500 Prairie River Near Merrill",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05394500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 05394500 Prairie River Near Merrill"] },
       {
         "label": "City of Merrill Stange's Park",
         "url": "https://ci.merrill.wi.us/index.asp?DE=6797174A-7381-4A96-A888-29C83928CE5F&SEC=D20C5B20-D05C-4A92-AE43-CCC722477791",
@@ -17456,11 +17310,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.merrillchamber.org/2024/04/24/paddle-merrill/",
         "provider": "local"
       },
-      {
-        "label": "City of Merrill canoeing and kayaking",
-        "url": "https://ci.merrill.wi.us/canoeing",
-        "provider": "local"
-      }
+      { ...routeSources["City of Merrill canoeing and kayaking"] }
     ]
   },
   {
@@ -17744,16 +17594,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://dnr.wisconsin.gov/topic/statenaturalareas/MecanSprings",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -17880,16 +17722,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/cumberland-to-11th-rd",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18019,16 +17853,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/cumberland-to-11th-rd",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18156,16 +17982,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/dakota",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18293,16 +18111,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/dixie-ave",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -18441,16 +18251,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/mecan-river/hwy-22",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Wisconsin DNR Mecan River Fishery Area",
-        "url": "https://dnr.wisconsin.gov/topic/Lands/FisheriesAreas/1620mecanriver",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 04073240 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04073240/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Wisconsin DNR Mecan River Fishery Area"] },
+      { ...routeSources["USGS 04073240 monitoring location"] }
     ]
   },
   {
@@ -19814,11 +19616,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/sheboygan-river/johnsonville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Sheboygan River Water Trail"] },
       {
         "label": "USGS 04086000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04086000/",
@@ -19965,11 +19763,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/sheboygan-river/johnsonville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Sheboygan River Water Trail",
-        "url": "https://www.sheboyganrivers.org/sheboygan-river-water-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Sheboygan River Water Trail"] },
       {
         "label": "USGS 04086000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04086000/",
@@ -20274,11 +20068,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.cityofcolumbuswi.com/2461/Udey-Dam",
         "provider": "local"
       },
-      {
-        "label": "USGS 05426000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05426000 monitoring location"] }
     ]
   },
   {
@@ -20409,11 +20199,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://dnr.wisconsin.gov/topic/Lands/WildlifeAreas/waterloo",
         "provider": "local"
       },
-      {
-        "label": "USGS 05426000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05426000 monitoring location"] }
     ]
   },
   {
@@ -20548,11 +20334,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://rockrivertrail.com/wp-content/uploads/2014/07/RRWT_Access_E.pdf",
         "provider": "local"
       },
-      {
-        "label": "USGS 05426000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05426000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05426000 monitoring location"] }
     ]
   },
   {
@@ -20909,11 +20691,7 @@ export const wisconsinRoutes: River[] = [
         "url": "https://tn.baraboo.wi.gov/parks-recreation/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05405000 Baraboo River Near Baraboo",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05405000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05405000 Baraboo River Near Baraboo"] }
     ]
   },
   {
@@ -21022,16 +20800,8 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/east-branch-of-the-pecatonica-river/blanchardville",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Village of Argyle Pecatonica River",
-        "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 05433000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Village of Argyle Pecatonica River"] },
+      { ...routeSources["USGS 05433000 monitoring location"] }
     ]
   },
   {
@@ -21133,21 +20903,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://milespaddled.com/pecatonica-river-east-branch-i/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "Village of Argyle Pecatonica River",
-        "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Village of Argyle Pecatonica River"] },
       {
         "label": "Travel Wisconsin Pecatonica and East Branch",
         "url": "https://www.travelwisconsin.com/outdoors/on-the-water/pecatonica-and-east-branch-of-the-pecatonica-river",
         "provider": "local"
       },
-      {
-        "label": "USGS 05433000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05433000 monitoring location"] }
     ]
   },
   {
@@ -21249,21 +21011,13 @@ export const wisconsinRoutes: River[] = [
         "url": "https://www.wisconsinrivertrips.com/segments/east-branch-of-the-pecatonica-river",
         "provider": "wisconsin_river_trips"
       },
-      {
-        "label": "Village of Argyle Pecatonica River",
-        "url": "https://www.argylewi.gov/directory/area-attractions/pecatonica-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Village of Argyle Pecatonica River"] },
       {
         "label": "Village of Argyle Blackhawk Memorial Park",
         "url": "https://www.argylewi.gov/directory/business/blackhawk-memorial-park/",
         "provider": "local"
       },
-      {
-        "label": "USGS 05433000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05433000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 05433000 monitoring location"] }
     ]
   },
   {
@@ -21830,31 +21584,19 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MRW Manitowoc River Water Trail access inventory",
-        "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
-        "provider": "local"
-      },
+      { ...routeSources["MRW Manitowoc River Water Trail access inventory"] },
       {
         "label": "City of Manitowoc Water Trail Plan",
         "url": "https://www.manitowoc.org/2378/Water-Trail-Plan",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips Manitowoc River",
-        "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Wisconsin River Trips Manitowoc River"] },
       {
         "label": "American Whitewater Manitowoc A",
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3471/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 04085427 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04085427 monitoring location"] }
     ]
   },
   {
@@ -21950,21 +21692,9 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MRW Manitowoc River Water Trail access inventory",
-        "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Manitowoc River",
-        "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
-        "provider": "wisconsin_river_trips"
-      },
-      {
-        "label": "USGS 04085427 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MRW Manitowoc River Water Trail access inventory"] },
+      { ...routeSources["Wisconsin River Trips Manitowoc River"] },
+      { ...routeSources["USGS 04085427 monitoring location"] }
     ]
   },
   {
@@ -22058,31 +21788,19 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MRW Manitowoc River Water Trail access inventory",
-        "url": "https://manitowocriverwatershed.org/water-trail/river-access/",
-        "provider": "local"
-      },
+      { ...routeSources["MRW Manitowoc River Water Trail access inventory"] },
       {
         "label": "Manitowoc County Manitowoc River Access",
         "url": "https://manitowoccountywi.gov/departments/parks/lake-access/manitowoc-river-access/",
         "provider": "local"
       },
-      {
-        "label": "Wisconsin River Trips Manitowoc River",
-        "url": "https://www.wisconsinrivertrips.com/segments/manitowoc-river",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Wisconsin River Trips Manitowoc River"] },
       {
         "label": "Miles Paddled Manitowoc River II",
         "url": "https://milespaddled.com/manitowoc-river-ii/",
         "provider": "miles_paddled"
       },
-      {
-        "label": "USGS 04085427 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-04085427/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 04085427 monitoring location"] }
     ]
   },
   {
@@ -22790,11 +22508,7 @@ export const wisconsinRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 0.5,
       "tooHigh": 2,
-      "thresholdSource": {
-        "label": "Village of Weston Eau Claire River water-trail stage guidance",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Village of Weston Eau Claire River water-trail stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -22838,16 +22552,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Village of Weston canoe/kayak launches",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Eau Claire River Marathon County",
-        "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Village of Weston canoe/kayak launches"] },
+      { ...routeSources["Wisconsin River Trips Eau Claire River Marathon County"] },
       {
         "label": "Wisconsin River Trips Edwin's Park to Ross Ave",
         "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county/weston",
@@ -22908,11 +22614,7 @@ export const wisconsinRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 0.5,
       "tooHigh": 2,
-      "thresholdSource": {
-        "label": "Village of Weston Eau Claire River water-trail stage guidance",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Village of Weston Eau Claire River water-trail stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -22956,16 +22658,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Village of Weston canoe/kayak launches",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Eau Claire River Marathon County",
-        "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Village of Weston canoe/kayak launches"] },
+      { ...routeSources["Wisconsin River Trips Eau Claire River Marathon County"] },
       {
         "label": "Wisconsin River Trips Clubhouse Road to Ross Road guest review",
         "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county/guest-review",
@@ -23026,11 +22720,7 @@ export const wisconsinRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 0.5,
       "tooHigh": 2,
-      "thresholdSource": {
-        "label": "Village of Weston Eau Claire River water-trail stage guidance",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Village of Weston Eau Claire River water-trail stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -23074,16 +22764,8 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Village of Weston canoe/kayak launches",
-        "url": "https://westonwi.gov/506/Canoe-Kayak-Launches",
-        "provider": "local"
-      },
-      {
-        "label": "Wisconsin River Trips Eau Claire River Marathon County",
-        "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county",
-        "provider": "wisconsin_river_trips"
-      },
+      { ...routeSources["Village of Weston canoe/kayak launches"] },
+      { ...routeSources["Wisconsin River Trips Eau Claire River Marathon County"] },
       {
         "label": "Wisconsin River Trips Clubhouse Road to Ross Road guest review",
         "url": "https://www.wisconsinrivertrips.com/segments/eau-claire-river-marathon-county/guest-review",

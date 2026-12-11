@@ -1,6 +1,304 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "NPS park brochure": {
+    "label": "NPS park brochure",
+    "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
+    "provider": "nps"
+  },
+  "USGS 07064533 Current River above Akers": {
+    "label": "USGS 07064533 Current River above Akers",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/",
+    "provider": "usgs"
+  },
+  "USGS 07064533 instant values": {
+    "label": "USGS 07064533 instant values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07064533&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Mapcarta Cedar Grove Boat Launch": {
+    "label": "Mapcarta Cedar Grove Boat Launch",
+    "url": "https://mapcarta.com/N12516648353",
+    "provider": "local"
+  },
+  "Mapcarta Pulltite Campground": {
+    "label": "Mapcarta Pulltite Campground",
+    "url": "https://mapcarta.com/21155320",
+    "provider": "local"
+  },
+  "NPS River Safety": {
+    "label": "NPS River Safety",
+    "url": "https://www.nps.gov/ozar/river-safety.htm",
+    "provider": "nps"
+  },
+  "Mapcarta Akers Lower": {
+    "label": "Mapcarta Akers Lower",
+    "url": "https://mapcarta.com/N1785576990",
+    "provider": "local"
+  },
+  "Mapcarta Round Spring Campground": {
+    "label": "Mapcarta Round Spring Campground",
+    "url": "https://mapcarta.com/N12663429799",
+    "provider": "local"
+  },
+  "USGS 07064533 legacy current conditions": {
+    "label": "USGS 07064533 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07064533",
+    "provider": "usgs"
+  },
+  "Rivers.MOHERP Jacks Fork Mountain View gauge": {
+    "label": "Rivers.MOHERP Jacks Fork Mountain View gauge",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
+    "provider": "local"
+  },
+  "USGS 07065200 monitoring location": {
+    "label": "USGS 07065200 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/",
+    "provider": "usgs"
+  },
+  "USGS 07065200 legacy current conditions": {
+    "label": "USGS 07065200 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065200",
+    "provider": "usgs"
+  },
+  "Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows": {
+    "label": "Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
+    "provider": "local"
+  },
+  "NPS Jacks Fork estimated float times": {
+    "label": "NPS Jacks Fork estimated float times",
+    "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
+    "provider": "nps"
+  },
+  "TopoQuest Bay Creek area features": {
+    "label": "TopoQuest Bay Creek area features",
+    "url": "https://topoquest.com/place-detail.php?id=713232",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows": {
+    "label": "Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Jacks Fork Alley Spring gauge": {
+    "label": "Rivers.MOHERP Jacks Fork Alley Spring gauge",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
+    "provider": "local"
+  },
+  "USGS 07065495 monitoring location": {
+    "label": "USGS 07065495 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/",
+    "provider": "usgs"
+  },
+  "USGS 07065495 legacy current conditions": {
+    "label": "USGS 07065495 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065495",
+    "provider": "usgs"
+  },
+  "NPS Ozark park alerts JSON": {
+    "label": "NPS Ozark park alerts JSON",
+    "url": "https://www.nps.gov/ozar/park-alerts-ozar.json",
+    "provider": "nps"
+  },
+  "Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows": {
+    "label": "Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
+    "provider": "local"
+  },
+  "MDC Joshua T. Chilton Memorial Landing": {
+    "label": "MDC Joshua T. Chilton Memorial Landing",
+    "url": "https://mdc.mo.gov/discover-nature/places/joshua-t-chilton-memorial-landing-eminence",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Jacks Fork Eminence gauge": {
+    "label": "Rivers.MOHERP Jacks Fork Eminence gauge",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
+    "provider": "local"
+  },
+  "USGS 07066000 monitoring location": {
+    "label": "USGS 07066000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/",
+    "provider": "usgs"
+  },
+  "USGS 07066000 legacy current conditions": {
+    "label": "USGS 07066000 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07066000",
+    "provider": "usgs"
+  },
+  "NPS Paddle the Lower Current River": {
+    "label": "NPS Paddle the Lower Current River",
+    "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
+    "provider": "nps"
+  },
+  "NPS Waymeyer access update": {
+    "label": "NPS Waymeyer access update",
+    "url": "https://home.nps.gov/ozar/learn/news/update-on-river-access-areas-at-waymeyer-chilton-boat-launch-and-pin-oak.htm",
+    "provider": "nps"
+  },
+  "Rivers.MOHERP Current River Van Buren gauge": {
+    "label": "Rivers.MOHERP Current River Van Buren gauge",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
+    "provider": "local"
+  },
+  "USGS 07067000 Current River at Van Buren": {
+    "label": "USGS 07067000 Current River at Van Buren",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
+    "provider": "usgs"
+  },
+  "USGS 07067000 legacy current conditions": {
+    "label": "USGS 07067000 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07067000",
+    "provider": "usgs"
+  },
+  "Paddling.com Waymeyer Access": {
+    "label": "Paddling.com Waymeyer Access",
+    "url": "https://paddling.com/paddle/locations/waymeyer-access",
+    "provider": "local"
+  },
+  "NPS Ozark park brochure": {
+    "label": "NPS Ozark park brochure",
+    "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
+    "provider": "nps"
+  },
+  "Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence": {
+    "label": "Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
+    "provider": "local"
+  },
+  "NPS Lower Current authorized-access operating plan": {
+    "label": "NPS Lower Current authorized-access operating plan",
+    "url": "https://www.nps.gov/subjects/concessions/upload/06-CC-OZAR012-27-Exhibit-A-Ops-Plan-with-Attachments.pdf",
+    "provider": "nps"
+  },
+  "NPS gravel-bar camping rules": {
+    "label": "NPS gravel-bar camping rules",
+    "url": "https://www.nps.gov/ozar/planyourvisit/gravel-bar-camping.htm",
+    "provider": "nps"
+  },
+  "Cataract Landing topo coordinate": {
+    "label": "Cataract Landing topo coordinate",
+    "url": "https://www.anyplaceamerica.com/directory/mo/carter-county-29035/locales/cataract-landing-741415/",
+    "provider": "local"
+  },
+  "Hawes Recreation Area topo coordinate": {
+    "label": "Hawes Recreation Area topo coordinate",
+    "url": "https://www.anyplaceamerica.com/directory/mo/ripley-county-29181/parks/hawes-recreation-area-758920/",
+    "provider": "local"
+  },
+  "Forest Service Thomasville River Access": {
+    "label": "Forest Service Thomasville River Access",
+    "url": "https://www.fs.usda.gov/r09/marktwain/recreation/thomasville-river-access",
+    "provider": "local"
+  },
+  "Forest Service Cane Bluff River Access": {
+    "label": "Forest Service Cane Bluff River Access",
+    "url": "https://www.fs.usda.gov/r09/marktwain/recreation/cane-bluff-river-access",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Eleven Point Bardley gauge": {
+    "label": "Rivers.MOHERP Eleven Point Bardley gauge",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
+    "provider": "local"
+  },
+  "USGS 07071500 legacy current conditions": {
+    "label": "USGS 07071500 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
+    "provider": "usgs"
+  },
+  "USGS 07071500 monitoring location": {
+    "label": "USGS 07071500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
+    "provider": "usgs"
+  },
+  "Forest Service Greer Crossing Recreation Area": {
+    "label": "Forest Service Greer Crossing Recreation Area",
+    "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
+    "provider": "local"
+  },
+  "MDC Eleven Point River prospects": {
+    "label": "MDC Eleven Point River prospects",
+    "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
+    "provider": "local"
+  },
+  "Forest Service Turner Mill South River Access": {
+    "label": "Forest Service Turner Mill South River Access",
+    "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
+    "provider": "local"
+  },
+  "Forest Service Whitten River Access": {
+    "label": "Forest Service Whitten River Access",
+    "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence": {
+    "label": "Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
+    "provider": "local"
+  },
+  "NPS Ozark float times": {
+    "label": "NPS Ozark float times",
+    "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
+    "provider": "nps"
+  },
+  "Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence": {
+    "label": "Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
+    "provider": "local"
+  },
+  "Forest Service Riverton East River Access": {
+    "label": "Forest Service Riverton East River Access",
+    "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
+    "provider": "local"
+  },
+  "Forest Service Highway 142 River Access": {
+    "label": "Forest Service Highway 142 River Access",
+    "url": "https://www.fs.usda.gov/r09/marktwain/recreation/highway-142-river-access",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence": {
+    "label": "Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
+    "provider": "local"
+  },
+  "MDC St. Louis Region southern small river accesses plan": {
+    "label": "MDC St. Louis Region southern small river accesses plan",
+    "url": "https://mdc.mo.gov/sites/default/files/2020-12/2016%20St.%20Louis%20Region%20Southern%20Small%20River%20Accesses%20Area%20Plan.pdf",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Sullivan gauge rating and Meramec trip logs": {
+    "label": "Rivers.MOHERP Sullivan gauge rating and Meramec trip logs",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
+    "provider": "local"
+  },
+  "Rivers.MOHERP Meramec Sullivan gauge": {
+    "label": "Rivers.MOHERP Meramec Sullivan gauge",
+    "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
+    "provider": "local"
+  },
+  "USGS 07014500 monitoring location": {
+    "label": "USGS 07014500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/",
+    "provider": "usgs"
+  },
+  "Rivers.MOHERP Big Piney River gauge bands at Big Piney": {
+    "label": "Rivers.MOHERP Big Piney River gauge bands at Big Piney",
+    "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
+    "provider": "local"
+  },
+  "USGS 06930000 monitoring location": {
+    "label": "USGS 06930000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/",
+    "provider": "usgs"
+  },
+  "USGS 06930000 legacy current conditions": {
+    "label": "USGS 06930000 legacy current conditions",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=06930000",
+    "provider": "usgs"
+  },
+} as const;
+
 export const missouriRoutes: River[] = [
   {
     "id": "current-river-cedar-grove-pulltite",
@@ -150,11 +448,7 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS park brochure"] },
       {
         "label": "NPS basic information and seasonal facility status",
         "url": "https://www.nps.gov/ozar/planyourvisit/basicinfo.htm",
@@ -165,26 +459,10 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=7064533&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 07064533 Current River above Akers",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07064533 instant values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07064533&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Mapcarta Cedar Grove Boat Launch",
-        "url": "https://mapcarta.com/N12516648353",
-        "provider": "local"
-      },
-      {
-        "label": "Mapcarta Pulltite Campground",
-        "url": "https://mapcarta.com/21155320",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 07064533 Current River above Akers"] },
+      { ...routeSources["USGS 07064533 instant values"] },
+      { ...routeSources["Mapcarta Cedar Grove Boat Launch"] },
+      { ...routeSources["Mapcarta Pulltite Campground"] }
     ]
   },
   {
@@ -334,11 +612,7 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/floating.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS River Safety",
-        "url": "https://www.nps.gov/ozar/river-safety.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS River Safety"] },
       {
         "label": "NPS Gravel Bar Camping",
         "url": "https://www.nps.gov/ozar/planyourvisit/gravel-bar-camping.htm",
@@ -364,36 +638,16 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/learn/news/2025-03-11-campground-repairs.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS park brochure"] },
       {
         "label": "Rivers.MOHERP Current River Akers gauge",
         "url": "https://rivers.moherp.org/gauge/?gauge=07064533&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 07064533 Current River above Akers",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07064533 instant values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07064533&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Mapcarta Akers Lower",
-        "url": "https://mapcarta.com/N1785576990",
-        "provider": "local"
-      },
-      {
-        "label": "Mapcarta Round Spring Campground",
-        "url": "https://mapcarta.com/N12663429799",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 07064533 Current River above Akers"] },
+      { ...routeSources["USGS 07064533 instant values"] },
+      { ...routeSources["Mapcarta Akers Lower"] },
+      { ...routeSources["Mapcarta Round Spring Campground"] }
     ]
   },
   {
@@ -541,21 +795,13 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS River Safety",
-        "url": "https://www.nps.gov/ozar/river-safety.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS River Safety"] },
       {
         "label": "NPS 2026 Pulltite facility status",
         "url": "https://www.nps.gov/ozar/planyourvisit/basicinfo.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS park brochure"] },
       {
         "label": "NPS 2025 campground and access repairs",
         "url": "https://www.nps.gov/ozar/learn/news/2025-03-11-campground-repairs.htm",
@@ -566,26 +812,10 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=07064533&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 07064533 Current River above Akers",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07064533 instant values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=07064533&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Mapcarta Cedar Grove Boat Launch",
-        "url": "https://mapcarta.com/N12516648353",
-        "provider": "local"
-      },
-      {
-        "label": "Mapcarta Round Spring Campground",
-        "url": "https://mapcarta.com/N12663429799",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 07064533 Current River above Akers"] },
+      { ...routeSources["USGS 07064533 instant values"] },
+      { ...routeSources["Mapcarta Cedar Grove Boat Launch"] },
+      { ...routeSources["Mapcarta Round Spring Campground"] }
     ]
   },
   {
@@ -731,26 +961,10 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=7064533&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 07064533 Current River above Akers",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07064533 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07064533",
-        "provider": "usgs"
-      },
-      {
-        "label": "Mapcarta Cedar Grove Boat Launch",
-        "url": "https://mapcarta.com/N12516648353",
-        "provider": "local"
-      },
-      {
-        "label": "Mapcarta Akers Lower",
-        "url": "https://mapcarta.com/N1785576990",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 07064533 Current River above Akers"] },
+      { ...routeSources["USGS 07064533 legacy current conditions"] },
+      { ...routeSources["Mapcarta Cedar Grove Boat Launch"] },
+      { ...routeSources["Mapcarta Akers Lower"] }
     ]
   },
   {
@@ -908,26 +1122,10 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=7064533&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 07064533 Current River above Akers",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07064533 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07064533",
-        "provider": "usgs"
-      },
-      {
-        "label": "Mapcarta Akers Lower",
-        "url": "https://mapcarta.com/N1785576990",
-        "provider": "local"
-      },
-      {
-        "label": "Mapcarta Pulltite Campground",
-        "url": "https://mapcarta.com/21155320",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 07064533 Current River above Akers"] },
+      { ...routeSources["USGS 07064533 legacy current conditions"] },
+      { ...routeSources["Mapcarta Akers Lower"] },
+      { ...routeSources["Mapcarta Pulltite Campground"] }
     ]
   },
   {
@@ -1060,11 +1258,7 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/thingstodo/paddle-the-upper-current-river.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS park brochure"] },
       {
         "label": "NPS Alerts and Conditions",
         "url": "https://www.nps.gov/ozar/planyourvisit/conditions.htm",
@@ -1075,36 +1269,16 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS River Safety",
-        "url": "https://www.nps.gov/ozar/river-safety.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS River Safety"] },
       {
         "label": "Rivers.MOHERP Current River Akers gauge",
         "url": "https://rivers.moherp.org/gauge/?gauge=07064533&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 07064533 Current River above Akers",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07064533/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07064533 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07064533",
-        "provider": "usgs"
-      },
-      {
-        "label": "Mapcarta Pulltite Campground",
-        "url": "https://mapcarta.com/21155320",
-        "provider": "local"
-      },
-      {
-        "label": "Mapcarta Round Spring Campground",
-        "url": "https://mapcarta.com/N12663429799",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 07064533 Current River above Akers"] },
+      { ...routeSources["USGS 07064533 legacy current conditions"] },
+      { ...routeSources["Mapcarta Pulltite Campground"] },
+      { ...routeSources["Mapcarta Round Spring Campground"] }
     ]
   },
   {
@@ -1230,21 +1404,9 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Mountain View gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065200 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065200",
-        "provider": "usgs"
-      },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Mountain View gauge"] },
+      { ...routeSources["USGS 07065200 monitoring location"] },
+      { ...routeSources["USGS 07065200 legacy current conditions"] },
       {
         "label": "Southwest Paddler Jacks Fork River guide",
         "url": "https://www.southwestpaddler.com/docs/current4.html",
@@ -1306,11 +1468,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1368,11 +1526,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -1388,21 +1542,9 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/blue-spring.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Mountain View gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065200 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065200",
-        "provider": "usgs"
-      },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Mountain View gauge"] },
+      { ...routeSources["USGS 07065200 monitoring location"] },
+      { ...routeSources["USGS 07065200 legacy current conditions"] },
       {
         "label": "TopoQuest Blue Spring area features",
         "url": "https://topoquest.com/place/missouri/channel/muck-forty-hole/737936",
@@ -1454,11 +1596,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1516,11 +1654,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -1531,26 +1665,10 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Mountain View gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065200 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065200",
-        "provider": "usgs"
-      },
-      {
-        "label": "TopoQuest Bay Creek area features",
-        "url": "https://topoquest.com/place-detail.php?id=713232",
-        "provider": "local"
-      }
+      { ...routeSources["Rivers.MOHERP Jacks Fork Mountain View gauge"] },
+      { ...routeSources["USGS 07065200 monitoring location"] },
+      { ...routeSources["USGS 07065200 legacy current conditions"] },
+      { ...routeSources["TopoQuest Bay Creek area features"] }
     ]
   },
   {
@@ -1669,21 +1787,9 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Mountain View gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065200 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065200",
-        "provider": "usgs"
-      },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Mountain View gauge"] },
+      { ...routeSources["USGS 07065200 monitoring location"] },
+      { ...routeSources["USGS 07065200 legacy current conditions"] },
       {
         "label": "TopoQuest Blue Spring area features",
         "url": "https://topoquest.com/place/missouri/valley/panther-hollow/723996",
@@ -1735,11 +1841,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Mountain View gauge rating and adjacent upper-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1797,11 +1899,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -1812,26 +1910,10 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Mountain View gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065200 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065200",
-        "provider": "usgs"
-      },
-      {
-        "label": "TopoQuest Bay Creek area features",
-        "url": "https://topoquest.com/place-detail.php?id=713232",
-        "provider": "local"
-      }
+      { ...routeSources["Rivers.MOHERP Jacks Fork Mountain View gauge"] },
+      { ...routeSources["USGS 07065200 monitoring location"] },
+      { ...routeSources["USGS 07065200 legacy current conditions"] },
+      { ...routeSources["TopoQuest Bay Creek area features"] }
     ]
   },
   {
@@ -1950,26 +2032,10 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Mountain View gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065200&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065200 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065200",
-        "provider": "usgs"
-      },
-      {
-        "label": "TopoQuest Bay Creek area features",
-        "url": "https://topoquest.com/place-detail.php?id=713232",
-        "provider": "local"
-      }
+      { ...routeSources["Rivers.MOHERP Jacks Fork Mountain View gauge"] },
+      { ...routeSources["USGS 07065200 monitoring location"] },
+      { ...routeSources["USGS 07065200 legacy current conditions"] },
+      { ...routeSources["TopoQuest Bay Creek area features"] }
     ]
   },
   {
@@ -2016,11 +2082,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2078,11 +2140,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -2093,21 +2151,9 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Alley Spring gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065495 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065495 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065495",
-        "provider": "usgs"
-      },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Alley Spring gauge"] },
+      { ...routeSources["USGS 07065495 monitoring location"] },
+      { ...routeSources["USGS 07065495 legacy current conditions"] },
       {
         "label": "TopoQuest Alley Spring area features",
         "url": "https://topoquest.com/place-detail.php?id=713232",
@@ -2159,11 +2205,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2227,11 +2269,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -2242,26 +2280,10 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park alerts JSON",
-        "url": "https://www.nps.gov/ozar/park-alerts-ozar.json",
-        "provider": "nps"
-      },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Alley Spring gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065495 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065495 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065495",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Ozark park alerts JSON"] },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Alley Spring gauge"] },
+      { ...routeSources["USGS 07065495 monitoring location"] },
+      { ...routeSources["USGS 07065495 legacy current conditions"] }
     ]
   },
   {
@@ -2308,11 +2330,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Alley Spring gauge rating and adjacent upper-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2370,11 +2388,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -2385,26 +2399,10 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park alerts JSON",
-        "url": "https://www.nps.gov/ozar/park-alerts-ozar.json",
-        "provider": "nps"
-      },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Alley Spring gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065495 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065495 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065495",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Ozark park alerts JSON"] },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Alley Spring gauge"] },
+      { ...routeSources["USGS 07065495 monitoring location"] },
+      { ...routeSources["USGS 07065495 legacy current conditions"] }
     ]
   },
   {
@@ -2541,21 +2539,9 @@ export const missouriRoutes: River[] = [
         "url": "https://home.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Alley Spring gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07065495&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07065495 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07065495/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07065495 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07065495",
-        "provider": "usgs"
-      },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Alley Spring gauge"] },
+      { ...routeSources["USGS 07065495 monitoring location"] },
+      { ...routeSources["USGS 07065495 legacy current conditions"] },
       {
         "label": "TopoQuest Alley Spring area features",
         "url": "https://topoquest.com/place-detail.php?id=713232",
@@ -2612,11 +2598,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2680,11 +2662,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -2695,31 +2673,11 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park alerts JSON",
-        "url": "https://www.nps.gov/ozar/park-alerts-ozar.json",
-        "provider": "nps"
-      },
-      {
-        "label": "MDC Joshua T. Chilton Memorial Landing",
-        "url": "https://mdc.mo.gov/discover-nature/places/joshua-t-chilton-memorial-landing-eminence",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Eminence gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07066000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07066000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07066000",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Ozark park alerts JSON"] },
+      { ...routeSources["MDC Joshua T. Chilton Memorial Landing"] },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Eminence gauge"] },
+      { ...routeSources["USGS 07066000 monitoring location"] },
+      { ...routeSources["USGS 07066000 legacy current conditions"] }
     ]
   },
   {
@@ -2766,11 +2724,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2834,11 +2788,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -2849,31 +2799,11 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park alerts JSON",
-        "url": "https://www.nps.gov/ozar/park-alerts-ozar.json",
-        "provider": "nps"
-      },
-      {
-        "label": "MDC Joshua T. Chilton Memorial Landing",
-        "url": "https://mdc.mo.gov/discover-nature/places/joshua-t-chilton-memorial-landing-eminence",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Eminence gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07066000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07066000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07066000",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Ozark park alerts JSON"] },
+      { ...routeSources["MDC Joshua T. Chilton Memorial Landing"] },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Eminence gauge"] },
+      { ...routeSources["USGS 07066000 monitoring location"] },
+      { ...routeSources["USGS 07066000 legacy current conditions"] }
     ]
   },
   {
@@ -2920,11 +2850,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2982,11 +2908,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -2997,31 +2919,11 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park alerts JSON",
-        "url": "https://www.nps.gov/ozar/park-alerts-ozar.json",
-        "provider": "nps"
-      },
-      {
-        "label": "MDC Joshua T. Chilton Memorial Landing",
-        "url": "https://mdc.mo.gov/discover-nature/places/joshua-t-chilton-memorial-landing-eminence",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Eminence gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07066000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07066000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07066000",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Ozark park alerts JSON"] },
+      { ...routeSources["MDC Joshua T. Chilton Memorial Landing"] },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Eminence gauge"] },
+      { ...routeSources["USGS 07066000 monitoring location"] },
+      { ...routeSources["USGS 07066000 legacy current conditions"] }
     ]
   },
   {
@@ -3068,11 +2970,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Eminence gauge rating and lower-Jacks trip rows"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -3130,11 +3028,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Jacks Fork estimated float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Jacks Fork estimated float times"] },
       {
         "label": "NPS Paddle Jacks Fork River",
         "url": "https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm",
@@ -3145,31 +3039,11 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park alerts JSON",
-        "url": "https://www.nps.gov/ozar/park-alerts-ozar.json",
-        "provider": "nps"
-      },
-      {
-        "label": "MDC Joshua T. Chilton Memorial Landing",
-        "url": "https://mdc.mo.gov/discover-nature/places/joshua-t-chilton-memorial-landing-eminence",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Eminence gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07066000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07066000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07066000",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Ozark park alerts JSON"] },
+      { ...routeSources["MDC Joshua T. Chilton Memorial Landing"] },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Eminence gauge"] },
+      { ...routeSources["USGS 07066000 monitoring location"] },
+      { ...routeSources["USGS 07066000 legacy current conditions"] }
     ]
   },
   {
@@ -3301,21 +3175,9 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
         "provider": "nps"
       },
-      {
-        "label": "MDC Joshua T. Chilton Memorial Landing",
-        "url": "https://mdc.mo.gov/discover-nature/places/joshua-t-chilton-memorial-landing-eminence",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Jacks Fork Eminence gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07066000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07066000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07066000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["MDC Joshua T. Chilton Memorial Landing"] },
+      { ...routeSources["Rivers.MOHERP Jacks Fork Eminence gauge"] },
+      { ...routeSources["USGS 07066000 monitoring location"] },
       {
         "label": "Southwest Paddler Jacks Fork River guide",
         "url": "https://www.southwestpaddler.com/docs/current4.html",
@@ -3446,16 +3308,8 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle the Lower Current River",
-        "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Waymeyer access update",
-        "url": "https://home.nps.gov/ozar/learn/news/update-on-river-access-areas-at-waymeyer-chilton-boat-launch-and-pin-oak.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle the Lower Current River"] },
+      { ...routeSources["NPS Waymeyer access update"] },
       {
         "label": "NPS Floating in the Ozarks",
         "url": "https://home.nps.gov/ozar/planyourvisit/floating.htm",
@@ -3476,26 +3330,10 @@ export const missouriRoutes: River[] = [
         "url": "https://mdc.mo.gov/media/80062",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07067000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07067000",
-        "provider": "usgs"
-      },
-      {
-        "label": "Paddling.com Waymeyer Access",
-        "url": "https://paddling.com/paddle/locations/waymeyer-access",
-        "provider": "local"
-      }
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["USGS 07067000 legacy current conditions"] },
+      { ...routeSources["Paddling.com Waymeyer Access"] }
     ]
   },
   {
@@ -3615,41 +3453,21 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle the Lower Current River",
-        "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle the Lower Current River"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark river safety",
         "url": "https://home.nps.gov/ozar/river-safety.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07067000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07067000",
-        "provider": "usgs"
-      },
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["USGS 07067000 legacy current conditions"] },
       {
         "label": "Big Spring River Access topo coordinate",
         "url": "https://www.anyplaceamerica.com/directory/mo/carter-county-29035/locales/big-spring-river-access-741420/",
@@ -3703,11 +3521,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -3788,11 +3602,7 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
@@ -3803,41 +3613,17 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/subjects/concessions/upload/06-CC-OZAR012-27-Exhibit-A-Ops-Plan-with-Attachments.pdf",
         "provider": "nps"
       },
-      {
-        "label": "NPS Lower Current authorized-access operating plan",
-        "url": "https://www.nps.gov/subjects/concessions/upload/06-CC-OZAR012-27-Exhibit-A-Ops-Plan-with-Attachments.pdf",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Lower Current authorized-access operating plan"] },
       {
         "label": "NPS Ozark river safety",
         "url": "https://www.nps.gov/ozar/river-safety.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS gravel-bar camping rules",
-        "url": "https://www.nps.gov/ozar/planyourvisit/gravel-bar-camping.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07067000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07067000",
-        "provider": "usgs"
-      },
-      {
-        "label": "Cataract Landing topo coordinate",
-        "url": "https://www.anyplaceamerica.com/directory/mo/carter-county-29035/locales/cataract-landing-741415/",
-        "provider": "local"
-      }
+      { ...routeSources["NPS gravel-bar camping rules"] },
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["USGS 07067000 legacy current conditions"] },
+      { ...routeSources["Cataract Landing topo coordinate"] }
     ]
   },
   {
@@ -3885,11 +3671,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -3958,11 +3740,7 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
@@ -3978,26 +3756,10 @@ export const missouriRoutes: River[] = [
         "url": "https://home.nps.gov/ozar/river-safety.htm",
         "provider": "nps"
       },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07067000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07067000",
-        "provider": "usgs"
-      },
-      {
-        "label": "Cataract Landing topo coordinate",
-        "url": "https://www.anyplaceamerica.com/directory/mo/carter-county-29035/locales/cataract-landing-741415/",
-        "provider": "local"
-      }
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["USGS 07067000 legacy current conditions"] },
+      { ...routeSources["Cataract Landing topo coordinate"] }
     ]
   },
   {
@@ -4132,16 +3894,8 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Paddle the Lower Current River",
-        "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Paddle the Lower Current River"] },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Gooseneck Campground",
         "url": "https://www.nps.gov/ozar/planyourvisit/gooseneck-campground.htm",
@@ -4152,41 +3906,17 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Lower Current authorized-access operating plan",
-        "url": "https://www.nps.gov/subjects/concessions/upload/06-CC-OZAR012-27-Exhibit-A-Ops-Plan-with-Attachments.pdf",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Lower Current authorized-access operating plan"] },
       {
         "label": "NPS Ozark river safety",
         "url": "https://www.nps.gov/ozar/river-safety.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS gravel-bar camping rules",
-        "url": "https://www.nps.gov/ozar/planyourvisit/gravel-bar-camping.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07067000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07067000",
-        "provider": "usgs"
-      },
-      {
-        "label": "Hawes Recreation Area topo coordinate",
-        "url": "https://www.anyplaceamerica.com/directory/mo/ripley-county-29181/parks/hawes-recreation-area-758920/",
-        "provider": "local"
-      }
+      { ...routeSources["NPS gravel-bar camping rules"] },
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["USGS 07067000 legacy current conditions"] },
+      { ...routeSources["Hawes Recreation Area topo coordinate"] }
     ]
   },
   {
@@ -4235,11 +3965,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Van Buren gauge rating and adjacent lower-Current trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4326,21 +4052,13 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Lower Current authorized-access operating plan",
-        "url": "https://www.nps.gov/subjects/concessions/upload/06-CC-OZAR012-27-Exhibit-A-Ops-Plan-with-Attachments.pdf",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Lower Current authorized-access operating plan"] },
       {
         "label": "NPS Ozark river safety",
         "url": "https://www.nps.gov/ozar/river-safety.htm",
@@ -4356,36 +4074,12 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nps.gov/ozar/index.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS gravel-bar camping rules",
-        "url": "https://www.nps.gov/ozar/planyourvisit/gravel-bar-camping.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07067000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07067000",
-        "provider": "usgs"
-      },
-      {
-        "label": "Cataract Landing topo coordinate",
-        "url": "https://www.anyplaceamerica.com/directory/mo/carter-county-29035/locales/cataract-landing-741415/",
-        "provider": "local"
-      },
-      {
-        "label": "Hawes Recreation Area topo coordinate",
-        "url": "https://www.anyplaceamerica.com/directory/mo/ripley-county-29181/parks/hawes-recreation-area-758920/",
-        "provider": "local"
-      }
+      { ...routeSources["NPS gravel-bar camping rules"] },
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["USGS 07067000 legacy current conditions"] },
+      { ...routeSources["Cataract Landing topo coordinate"] },
+      { ...routeSources["Hawes Recreation Area topo coordinate"] }
     ]
   },
   {
@@ -4489,36 +4183,16 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Thomasville River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/thomasville-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Cane Bluff River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/cane-bluff-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Thomasville River Access"] },
+      { ...routeSources["Forest Service Cane Bluff River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -4623,41 +4297,17 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Thomasville River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/thomasville-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Thomasville River Access"] },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -4767,46 +4417,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Thomasville River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/thomasville-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Thomasville River Access"] },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -4916,51 +4538,19 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Thomasville River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/thomasville-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Thomasville River Access"] },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -5002,11 +4592,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5070,46 +4656,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Ozark float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle the Lower Current River",
-        "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark float times"] },
+      { ...routeSources["NPS Paddle the Lower Current River"] },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Waymeyer access update",
-        "url": "https://home.nps.gov/ozar/learn/news/update-on-river-access-areas-at-waymeyer-chilton-boat-launch-and-pin-oak.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Paddling.com Waymeyer Access",
-        "url": "https://paddling.com/paddle/locations/waymeyer-access",
-        "provider": "local"
-      },
+      { ...routeSources["NPS Waymeyer access update"] },
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["Paddling.com Waymeyer Access"] },
       {
         "label": "Big Spring River Access topo coordinate",
         "url": "https://www.anyplaceamerica.com/directory/mo/carter-county-29035/locales/big-spring-river-access-741420/",
@@ -5156,11 +4714,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5224,46 +4778,22 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Ozark float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle the Lower Current River",
-        "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark float times"] },
+      { ...routeSources["NPS Paddle the Lower Current River"] },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Waymeyer access update",
-        "url": "https://home.nps.gov/ozar/learn/news/update-on-river-access-areas-at-waymeyer-chilton-boat-launch-and-pin-oak.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      { ...routeSources["NPS Waymeyer access update"] },
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
       {
         "label": "USGS 07067000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
         "provider": "usgs"
       },
-      {
-        "label": "Paddling.com Waymeyer Access",
-        "url": "https://paddling.com/paddle/locations/waymeyer-access",
-        "provider": "local"
-      },
+      { ...routeSources["Paddling.com Waymeyer Access"] },
       {
         "label": "AnyPlaceAmerica Cataract Landing",
         "url": "https://www.anyplaceamerica.com/directory/mo/carter-county-29035/locales/cataract-landing-741377/",
@@ -5310,11 +4840,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5384,21 +4910,9 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Ozark float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle the Lower Current River",
-        "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark float times"] },
+      { ...routeSources["NPS Paddle the Lower Current River"] },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
@@ -5414,21 +4928,9 @@ export const missouriRoutes: River[] = [
         "url": "https://www.recreation.gov/camping/poi/258899",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Hawes Recreation Area topo coordinate",
-        "url": "https://www.anyplaceamerica.com/directory/mo/ripley-county-29181/parks/hawes-recreation-area-758920/",
-        "provider": "local"
-      }
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["Hawes Recreation Area topo coordinate"] }
     ]
   },
   {
@@ -5470,11 +4972,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 700,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Van Buren gauge rating and lower-Current trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5538,56 +5036,24 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Ozark float times",
-        "url": "https://www.nps.gov/ozar/planyourvisit/floattimes.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Paddle the Lower Current River",
-        "url": "https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Ozark park brochure",
-        "url": "https://www.nps.gov/ozar/planyourvisit/park-brochure.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Ozark float times"] },
+      { ...routeSources["NPS Paddle the Lower Current River"] },
+      { ...routeSources["NPS Ozark park brochure"] },
       {
         "label": "NPS Ozark Superintendent Compendium",
         "url": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Waymeyer access update",
-        "url": "https://home.nps.gov/ozar/learn/news/update-on-river-access-areas-at-waymeyer-chilton-boat-launch-and-pin-oak.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Waymeyer access update"] },
       {
         "label": "Recreation.gov Hawes Campground",
         "url": "https://www.recreation.gov/camping/poi/258899",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Current River Van Buren gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07067000&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07067000 Current River at Van Buren",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07067000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Paddling.com Waymeyer Access",
-        "url": "https://paddling.com/paddle/locations/waymeyer-access",
-        "provider": "local"
-      },
-      {
-        "label": "Hawes Recreation Area topo coordinate",
-        "url": "https://www.anyplaceamerica.com/directory/mo/ripley-county-29181/parks/hawes-recreation-area-758920/",
-        "provider": "local"
-      }
+      { ...routeSources["Rivers.MOHERP Current River Van Buren gauge"] },
+      { ...routeSources["USGS 07067000 Current River at Van Buren"] },
+      { ...routeSources["Paddling.com Waymeyer Access"] },
+      { ...routeSources["Hawes Recreation Area topo coordinate"] }
     ]
   },
   {
@@ -5690,41 +5156,17 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Cane Bluff River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/cane-bluff-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Cane Bluff River Access"] },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -5832,46 +5274,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Cane Bluff River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/cane-bluff-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Cane Bluff River Access"] },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -5918,11 +5332,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5980,46 +5390,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Cane Bluff River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/cane-bluff-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Cane Bluff River Access"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -6066,11 +5448,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -6128,46 +5506,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Cane Bluff River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/cane-bluff-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Cane Bluff River Access"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -6214,11 +5564,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Bardley gauge rating and adjacent Eleven Point trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -6276,51 +5622,19 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Cane Bluff River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/cane-bluff-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Highway 142 River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/highway-142-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Cane Bluff River Access"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
+      { ...routeSources["Forest Service Highway 142 River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -6436,11 +5750,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
       {
         "label": "Forest Service Turner Mill North River Access",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-north-river-access",
@@ -6451,26 +5761,10 @@ export const missouriRoutes: River[] = [
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -6585,41 +5879,17 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -6729,46 +5999,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -6883,46 +6125,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -7032,41 +6246,17 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Greer Crossing Recreation Area",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/greer-crossing-recreation-area",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Highway 142 River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/highway-142-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Greer Crossing Recreation Area"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
+      { ...routeSources["Forest Service Highway 142 River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -7176,31 +6366,11 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -7247,11 +6417,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7309,46 +6475,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -7395,11 +6533,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7457,51 +6591,19 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Turner Mill South River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Highway 142 River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/highway-142-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Turner Mill South River Access"] },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
+      { ...routeSources["Forest Service Highway 142 River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -7607,36 +6709,20 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
       {
         "label": "American Whitewater Eleven Point",
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/3007/main",
         "provider": "american_whitewater"
       },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -7683,11 +6769,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Bardley gauge rating and adjacent lower Eleven Point trip evidence"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7745,46 +6827,18 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Whitten River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/whitten-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Highway 142 River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/highway-142-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Whitten River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
+      { ...routeSources["Forest Service Highway 142 River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
         "provider": "local"
       },
-      {
-        "label": "MDC Eleven Point River prospects",
-        "url": "https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["MDC Eleven Point River prospects"] },
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -7894,16 +6948,8 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Forest Service Highway 142 River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/highway-142-river-access",
-        "provider": "local"
-      },
-      {
-        "label": "Forest Service Riverton East River Access",
-        "url": "https://www.fs.usda.gov/r09/marktwain/recreation/riverton-east-river-access",
-        "provider": "local"
-      },
+      { ...routeSources["Forest Service Highway 142 River Access"] },
+      { ...routeSources["Forest Service Riverton East River Access"] },
       {
         "label": "Forest Service Eleven Point National Wild and Scenic River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/groups/eleven-point-national-wild-and-scenic-river",
@@ -7914,21 +6960,9 @@ export const missouriRoutes: River[] = [
         "url": "https://www.nationalriversproject.com/mo/eleven-point-river-riverton-east-to-narrows",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Eleven Point Bardley gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07071500&hours=168",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07071500 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07071500",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 07071500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07071500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Rivers.MOHERP Eleven Point Bardley gauge"] },
+      { ...routeSources["USGS 07071500 legacy current conditions"] },
+      { ...routeSources["USGS 07071500 monitoring location"] }
     ]
   },
   {
@@ -8593,11 +7627,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MDC St. Louis Region southern small river accesses plan",
-        "url": "https://mdc.mo.gov/sites/default/files/2020-12/2016%20St.%20Louis%20Region%20Southern%20Small%20River%20Accesses%20Area%20Plan.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["MDC St. Louis Region southern small river accesses plan"] },
       {
         "label": "MDC Scotts Ford Access",
         "url": "https://mdc.mo.gov/discover-nature/places/scotts-ford-access",
@@ -8685,11 +7715,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Sullivan gauge rating and Meramec trip logs",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Sullivan gauge rating and Meramec trip logs"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -8763,26 +7789,14 @@ export const missouriRoutes: River[] = [
         "url": "https://mostateparks.com/key-location/boat-launch-onondaga",
         "provider": "local"
       },
-      {
-        "label": "MDC St. Louis Region southern small river accesses plan",
-        "url": "https://mdc.mo.gov/sites/default/files/2020-12/2016%20St.%20Louis%20Region%20Southern%20Small%20River%20Accesses%20Area%20Plan.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["MDC St. Louis Region southern small river accesses plan"] },
       {
         "label": "MDC Campbell Bridge Access map",
         "url": "https://mdc.mo.gov/sites/default/files/mo_nature/downloads/conservation-areas/8402map.pdf",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Meramec Sullivan gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07014500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Rivers.MOHERP Meramec Sullivan gauge"] },
+      { ...routeSources["USGS 07014500 monitoring location"] }
     ]
   },
   {
@@ -8825,11 +7839,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Sullivan gauge rating and Meramec trip logs",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Sullivan gauge rating and Meramec trip logs"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -8893,11 +7903,7 @@ export const missouriRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MDC St. Louis Region southern small river accesses plan",
-        "url": "https://mdc.mo.gov/sites/default/files/2020-12/2016%20St.%20Louis%20Region%20Southern%20Small%20River%20Accesses%20Area%20Plan.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["MDC St. Louis Region southern small river accesses plan"] },
       {
         "label": "MDC Campbell Bridge Access map",
         "url": "https://mdc.mo.gov/sites/default/files/mo_nature/downloads/conservation-areas/8402map.pdf",
@@ -8908,16 +7914,8 @@ export const missouriRoutes: River[] = [
         "url": "https://mdc.mo.gov/discover-nature/places/sappington-bridge-access",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Meramec Sullivan gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07014500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Rivers.MOHERP Meramec Sullivan gauge"] },
+      { ...routeSources["USGS 07014500 monitoring location"] }
     ]
   },
   {
@@ -8960,11 +7958,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Sullivan gauge rating and Meramec trip logs",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Sullivan gauge rating and Meramec trip logs"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9033,11 +8027,7 @@ export const missouriRoutes: River[] = [
         "url": "https://mdc.mo.gov/discover-nature/places/sappington-bridge-access",
         "provider": "local"
       },
-      {
-        "label": "MDC St. Louis Region southern small river accesses plan",
-        "url": "https://mdc.mo.gov/sites/default/files/2020-12/2016%20St.%20Louis%20Region%20Southern%20Small%20River%20Accesses%20Area%20Plan.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["MDC St. Louis Region southern small river accesses plan"] },
       {
         "label": "Missouri State Parks Meramec boating",
         "url": "https://mostateparks.com/park/meramec-state-park/boating",
@@ -9053,16 +8043,8 @@ export const missouriRoutes: River[] = [
         "url": "https://mostateparks.com/key-location/boat-launch-meramec",
         "provider": "local"
       },
-      {
-        "label": "Rivers.MOHERP Meramec Sullivan gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 07014500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["Rivers.MOHERP Meramec Sullivan gauge"] },
+      { ...routeSources["USGS 07014500 monitoring location"] }
     ]
   },
   {
@@ -9105,11 +8087,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Sullivan gauge rating and Meramec trip logs",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Sullivan gauge rating and Meramec trip logs"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9188,26 +8166,14 @@ export const missouriRoutes: River[] = [
         "url": "https://mdc.mo.gov/discover-nature/places/sand-ford-access",
         "provider": "local"
       },
-      {
-        "label": "MDC St. Louis Region southern small river accesses plan",
-        "url": "https://mdc.mo.gov/sites/default/files/2020-12/2016%20St.%20Louis%20Region%20Southern%20Small%20River%20Accesses%20Area%20Plan.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Rivers.MOHERP Meramec Sullivan gauge",
-        "url": "https://rivers.moherp.org/gauge/?gauge=07014500&hours=0",
-        "provider": "local"
-      },
+      { ...routeSources["MDC St. Louis Region southern small river accesses plan"] },
+      { ...routeSources["Rivers.MOHERP Meramec Sullivan gauge"] },
       {
         "label": "USGS 07014500 legacy current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=07014500",
         "provider": "usgs"
       },
-      {
-        "label": "USGS 07014500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07014500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 07014500 monitoring location"] },
       {
         "label": "Sand Ford Access coordinate record",
         "url": "https://thepaddlinghub.com/directory/missouri/sand-ford-access-1",
@@ -9555,11 +8521,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Big Piney River gauge bands at Big Piney",
-        "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Big Piney River gauge bands at Big Piney"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9643,16 +8605,8 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 06930000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 06930000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=06930000",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 06930000 monitoring location"] },
+      { ...routeSources["USGS 06930000 legacy current conditions"] }
     ]
   },
   {
@@ -9699,11 +8653,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Big Piney River gauge bands at Big Piney",
-        "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Big Piney River gauge bands at Big Piney"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9793,16 +8743,8 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 06930000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 06930000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=06930000",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 06930000 monitoring location"] },
+      { ...routeSources["USGS 06930000 legacy current conditions"] },
       {
         "label": "Forest Service Big Piney River",
         "url": "https://www.fs.usda.gov/r09/marktwain/recreation/big-piney-river",
@@ -9863,11 +8805,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Big Piney River gauge bands at Big Piney",
-        "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Big Piney River gauge bands at Big Piney"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9973,16 +8911,8 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 06930000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 06930000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=06930000",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 06930000 monitoring location"] },
+      { ...routeSources["USGS 06930000 legacy current conditions"] },
       {
         "label": "Mason Bridge Access map coordinate",
         "url": "https://mapcarta.com/N5395506490",
@@ -10039,11 +8969,7 @@ export const missouriRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 309,
-      "thresholdSource": {
-        "label": "Rivers.MOHERP Big Piney River gauge bands at Big Piney",
-        "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Rivers.MOHERP Big Piney River gauge bands at Big Piney"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -10138,16 +9064,8 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 06930000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 06930000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=06930000",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 06930000 monitoring location"] },
+      { ...routeSources["USGS 06930000 legacy current conditions"] }
     ]
   },
   {
@@ -10293,16 +9211,8 @@ export const missouriRoutes: River[] = [
         "url": "https://rivers.moherp.org/gauge/?gauge=06930000&hours=168",
         "provider": "local"
       },
-      {
-        "label": "USGS 06930000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06930000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 06930000 legacy current conditions",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=06930000",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 06930000 monitoring location"] },
+      { ...routeSources["USGS 06930000 legacy current conditions"] },
       {
         "label": "Ross Access coordinate record",
         "url": "https://mapcarta.com/N12547066739",

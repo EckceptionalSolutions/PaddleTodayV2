@@ -1,6 +1,154 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "PFBC registration vs launch permit": {
+    "label": "PFBC registration vs launch permit",
+    "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
+    "provider": "local"
+  },
+  "PA DCNR Lehigh Gorge State Park flow rates": {
+    "label": "PA DCNR Lehigh Gorge State Park flow rates",
+    "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
+    "provider": "local"
+  },
+  "PA DCNR Lehigh Gorge whitewater boating": {
+    "label": "PA DCNR Lehigh Gorge whitewater boating",
+    "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
+    "provider": "local"
+  },
+  "PA DCNR Lehigh Gorge State Park access directions": {
+    "label": "PA DCNR Lehigh Gorge State Park access directions",
+    "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
+    "provider": "local"
+  },
+  "USGS 01447800 monitoring location": {
+    "label": "USGS 01447800 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
+    "provider": "usgs"
+  },
+  "USACE Lehigh Basin data summary": {
+    "label": "USACE Lehigh Basin data summary",
+    "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
+    "provider": "local"
+  },
+  "PFBC North Branch Susquehanna Section 1 Towanda stage guidance": {
+    "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
+    "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
+    "provider": "local"
+  },
+  "PFBC North Branch Susquehanna Section 1": {
+    "label": "PFBC North Branch Susquehanna Section 1",
+    "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
+    "provider": "local"
+  },
+  "USGS 01531500 monitoring location": {
+    "label": "USGS 01531500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
+    "provider": "usgs"
+  },
+  "PFBC launch permit vs boat registration": {
+    "label": "PFBC launch permit vs boat registration",
+    "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
+    "provider": "local"
+  },
+  "2021 North Branch Susquehanna guide": {
+    "label": "2021 North Branch Susquehanna guide",
+    "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
+    "provider": "local"
+  },
+  "USGS 01538700 monitoring location": {
+    "label": "USGS 01538700 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
+    "provider": "usgs"
+  },
+  "PFBC North Branch Susquehanna Section 4": {
+    "label": "PFBC North Branch Susquehanna Section 4",
+    "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
+    "provider": "local"
+  },
+  "USGS 01540500 monitoring location": {
+    "label": "USGS 01540500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
+    "provider": "usgs"
+  },
+  "2021 North Branch Susquehanna guide Danville stage guidance": {
+    "label": "2021 North Branch Susquehanna guide Danville stage guidance",
+    "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
+    "provider": "local"
+  },
+  "North Branch Susquehanna River Water Trail": {
+    "label": "North Branch Susquehanna River Water Trail",
+    "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
+    "provider": "local"
+  },
+  "PFBC lower Juniata guide": {
+    "label": "PFBC lower Juniata guide",
+    "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
+    "provider": "local"
+  },
+  "USGS 01567000 monitoring location": {
+    "label": "USGS 01567000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
+    "provider": "usgs"
+  },
+  "Cumberland County Water Trails Hogestown gauge guidance": {
+    "label": "Cumberland County Water Trails Hogestown gauge guidance",
+    "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
+    "provider": "local"
+  },
+  "Cumberland County Water Trails": {
+    "label": "Cumberland County Water Trails",
+    "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
+    "provider": "local"
+  },
+  "Conodoguinet Creek access table update": {
+    "label": "Conodoguinet Creek access table update",
+    "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
+    "provider": "local"
+  },
+  "USGS 01570000 monitoring location": {
+    "label": "USGS 01570000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
+    "provider": "usgs"
+  },
+  "USGS 01570000 Water Services current values": {
+    "label": "USGS 01570000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Cumberland County Yellow Breeches Camp Hill gauge guidance": {
+    "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
+    "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
+    "provider": "local"
+  },
+  "Yellow Breeches story map": {
+    "label": "Yellow Breeches story map",
+    "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
+    "provider": "local"
+  },
+  "PFBC Water Trail Guides and Maps": {
+    "label": "PFBC Water Trail Guides and Maps",
+    "url": "https://pfbc.pa.gov/WaterTrail.htm",
+    "provider": "local"
+  },
+  "USGS 01571500 monitoring location": {
+    "label": "USGS 01571500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
+    "provider": "usgs"
+  },
+  "USGS 01571500 Water Services current values": {
+    "label": "USGS 01571500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "French Creek Conservancy Paddling Guide water-level guidance": {
+    "label": "French Creek Conservancy Paddling Guide water-level guidance",
+    "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
+    "provider": "local"
+  },
+} as const;
+
 export const pennsylvaniaRoutes: River[] = [
   {
     "id": "two-lick-creek-waterworks-saylor-park",
@@ -419,11 +567,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03081500/",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -473,11 +617,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 250,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "PA DCNR Lehigh Gorge State Park flow rates",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PA DCNR Lehigh Gorge State Park flow rates"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -533,31 +673,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PA DCNR Lehigh Gorge whitewater boating",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
-      {
-        "label": "PA DCNR Lehigh Gorge State Park access directions",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01447800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USACE Lehigh Basin data summary",
-        "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PA DCNR Lehigh Gorge whitewater boating"] },
+      { ...routeSources["PA DCNR Lehigh Gorge State Park access directions"] },
+      { ...routeSources["USGS 01447800 monitoring location"] },
+      { ...routeSources["USACE Lehigh Basin data summary"] },
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -607,11 +727,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 250,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "PA DCNR Lehigh Gorge State Park flow rates",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PA DCNR Lehigh Gorge State Park flow rates"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -661,31 +777,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PA DCNR Lehigh Gorge whitewater boating",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
-      {
-        "label": "PA DCNR Lehigh Gorge State Park access directions",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01447800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USACE Lehigh Basin data summary",
-        "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PA DCNR Lehigh Gorge whitewater boating"] },
+      { ...routeSources["PA DCNR Lehigh Gorge State Park access directions"] },
+      { ...routeSources["USGS 01447800 monitoring location"] },
+      { ...routeSources["USACE Lehigh Basin data summary"] },
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -735,11 +831,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 1000,
       "tooLow": 250,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "PA DCNR Lehigh Gorge State Park flow rates",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PA DCNR Lehigh Gorge State Park flow rates"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -789,31 +881,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PA DCNR Lehigh Gorge whitewater boating",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park/whitewater-boating",
-        "provider": "local"
-      },
-      {
-        "label": "PA DCNR Lehigh Gorge State Park access directions",
-        "url": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/lehigh-gorge-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01447800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01447800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USACE Lehigh Basin data summary",
-        "url": "https://www.nap-wc.usace.army.mil/nap/lehipub.html",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC registration vs launch permit",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PA DCNR Lehigh Gorge whitewater boating"] },
+      { ...routeSources["PA DCNR Lehigh Gorge State Park access directions"] },
+      { ...routeSources["USGS 01447800 monitoring location"] },
+      { ...routeSources["USACE Lehigh Basin data summary"] },
+      { ...routeSources["PFBC registration vs launch permit"] }
     ]
   },
   {
@@ -860,11 +932,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -902,21 +970,9 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -964,11 +1020,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1018,26 +1070,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1085,11 +1121,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1139,26 +1171,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1206,11 +1222,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1260,26 +1272,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1327,11 +1323,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1381,26 +1373,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1448,11 +1424,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1502,26 +1474,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1569,11 +1525,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1623,26 +1575,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1689,11 +1625,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1743,21 +1675,9 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1804,11 +1724,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1858,26 +1774,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -1925,11 +1825,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1979,26 +1875,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2045,11 +1925,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": -0.5,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "PFBC North Branch Susquehanna Section 1 Towanda stage guidance",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["PFBC North Branch Susquehanna Section 1 Towanda stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2087,21 +1963,9 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 1",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 1"] },
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2200,16 +2064,8 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/01533400/",
         "provider": "usgs"
       },
-      {
-        "label": "USGS 01531500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01531500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 01531500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
 
@@ -2309,16 +2165,8 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/01536500/",
         "provider": "usgs"
       },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2407,26 +2255,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2472,11 +2304,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2526,26 +2354,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2592,11 +2404,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2646,26 +2454,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2712,11 +2504,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2754,26 +2542,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2879,21 +2651,9 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec3.pdf",
         "provider": "local"
       },
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -2999,26 +2759,10 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://susquehannagreenway.org/water-trails/pfbc-bloomsburg-to-danville-montgomery-park/",
         "provider": "local"
       },
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3119,26 +2863,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC North Branch Susquehanna Section 4",
-        "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
+      { ...routeSources["PFBC North Branch Susquehanna Section 4"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
       {
         "label": "USGS 01538700 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01538700&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      },
+      { ...routeSources["PFBC launch permit vs boat registration"] },
       {
         "label": "Indian Head Campground access context",
         "url": "https://pfbc.pa.gov/watertrails/susq_northbranch/nbranch_sec4.pdf",
@@ -3190,11 +2922,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 4,
       "tooLow": 2,
       "tooHigh": 7,
-      "thresholdSource": {
-        "label": "2021 North Branch Susquehanna guide Danville stage guidance",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["2021 North Branch Susquehanna guide Danville stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -3244,26 +2972,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "North Branch Susquehanna River Water Trail",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01538700 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01538700/",
-        "provider": "usgs"
-      },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["North Branch Susquehanna River Water Trail"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
+      { ...routeSources["USGS 01538700 monitoring location"] },
       {
         "label": "USGS 01540500 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01540500&parameterCd=00060,00065&siteStatus=all",
@@ -3274,11 +2986,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://www.dcnr.pa.gov/StateParks/FindAPark/ShikellamyStatePark/Pages/default.aspx",
         "provider": "local"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3375,16 +3083,8 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://susquehannagreenway.org/water-trails/riverside-to-shikellamy-state-park/",
         "provider": "local"
       },
-      {
-        "label": "2021 North Branch Susquehanna guide",
-        "url": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01540500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01540500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["2021 North Branch Susquehanna guide"] },
+      { ...routeSources["USGS 01540500 monitoring location"] },
       {
         "label": "USGS 01540500 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01540500&parameterCd=00060,00065&siteStatus=all",
@@ -3395,11 +3095,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://www.dcnr.pa.gov/StateParks/FindAPark/ShikellamyStatePark/Pages/default.aspx",
         "provider": "local"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3479,26 +3175,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
       {
         "label": "USGS 01567000 current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=01567000",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01567000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] },
+      { ...routeSources["USGS 01567000 monitoring location"] }
     ]
   },
   {
@@ -3603,26 +3287,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01567000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
+      { ...routeSources["USGS 01567000 monitoring location"] },
       {
         "label": "USGS 01567000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01567000&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3727,26 +3399,14 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01567000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/01567000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
+      { ...routeSources["USGS 01567000 monitoring location"] },
       {
         "label": "USGS 01567000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01567000&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3845,11 +3505,7 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "PFBC lower Juniata guide",
-        "url": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["PFBC lower Juniata guide"] },
       {
         "label": "USGS 01564895 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/01564895/",
@@ -3860,11 +3516,7 @@ export const pennsylvaniaRoutes: River[] = [
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01564895&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -3909,11 +3561,7 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -3970,26 +3618,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] }
     ]
   },
   {
@@ -4032,11 +3664,7 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4093,31 +3721,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -4162,11 +3770,7 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4217,31 +3821,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -4284,11 +3868,7 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4339,26 +3919,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] }
     ]
   },
   {
@@ -4403,11 +3967,7 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4458,31 +4018,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "PFBC launch permit vs boat registration",
-        "url": "https://www.pa.gov/agencies/fishandboat/boating/paddlesports/launch-permit-vs-boat-reg",
-        "provider": "local"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] },
+      { ...routeSources["PFBC launch permit vs boat registration"] }
     ]
   },
   {
@@ -4525,11 +4065,7 @@ export const pennsylvaniaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 1.7,
-      "thresholdSource": {
-        "label": "Cumberland County Water Trails Hogestown gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Water Trails Hogestown gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4586,26 +4122,10 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Conodoguinet Creek access table update",
-        "url": "https://www.cumberlandcountypa.gov/DocumentCenter/View/49065/CCWT-Guide-with-Updated-Table-2024",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01570000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01570000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01570000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01570000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Conodoguinet Creek access table update"] },
+      { ...routeSources["USGS 01570000 monitoring location"] },
+      { ...routeSources["USGS 01570000 Water Services current values"] }
     ]
   },
   {
@@ -4654,11 +4174,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4708,31 +4224,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -4781,11 +4277,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4835,31 +4327,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -4908,11 +4380,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4962,31 +4430,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5035,11 +4483,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -5089,31 +4533,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5162,11 +4586,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -5216,31 +4636,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5289,11 +4689,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -5343,31 +4739,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5416,11 +4792,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -5470,31 +4842,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5543,11 +4895,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -5591,31 +4939,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5664,11 +4992,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -5718,31 +5042,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -5791,11 +5095,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 2,
       "tooLow": 1.4,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "Cumberland County Yellow Breeches Camp Hill gauge guidance",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Cumberland County Yellow Breeches Camp Hill gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -5845,31 +5145,11 @@ export const pennsylvaniaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Cumberland County Water Trails",
-        "url": "https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails",
-        "provider": "local"
-      },
-      {
-        "label": "Yellow Breeches story map",
-        "url": "https://gis.ccpa.net/storymaps/yellowbreeches/",
-        "provider": "local"
-      },
-      {
-        "label": "PFBC Water Trail Guides and Maps",
-        "url": "https://pfbc.pa.gov/WaterTrail.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 01571500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01571500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 01571500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01571500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Cumberland County Water Trails"] },
+      { ...routeSources["Yellow Breeches story map"] },
+      { ...routeSources["PFBC Water Trail Guides and Maps"] },
+      { ...routeSources["USGS 01571500 monitoring location"] },
+      { ...routeSources["USGS 01571500 Water Services current values"] }
     ]
   },
   {
@@ -6571,11 +5851,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "French Creek Conservancy Paddling Guide water-level guidance",
-        "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["French Creek Conservancy Paddling Guide water-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -6635,11 +5911,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "French Creek Conservancy Paddling Guide water-level guidance",
-        "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["French Creek Conservancy Paddling Guide water-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -6700,11 +5972,7 @@ export const pennsylvaniaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "French Creek Conservancy Paddling Guide water-level guidance",
-        "url": "https://www.frenchcreekconservancy.org/wp-content/uploads/2025/06/250420-paddling-guide-625-final-proof.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["French Creek Conservancy Paddling Guide water-level guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],

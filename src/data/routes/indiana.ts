@@ -1,6 +1,43 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "Wells County Trails Wabash River kayaking stage guidance": {
+    "label": "Wells County Trails Wabash River kayaking stage guidance",
+    "url": "https://www.wellscountytrails.org/kayaking"
+  },
+  "Wells County Trails kayaking": {
+    "label": "Wells County Trails kayaking",
+    "url": "https://www.wellscountytrails.org/kayaking"
+  },
+  "Northeast Indiana Water Trails map": {
+    "label": "Northeast Indiana Water Trails map",
+    "url": "https://neiwatertrails.com/map"
+  },
+  "Indiana DNR Water Trails Guide": {
+    "label": "Indiana DNR Water Trails Guide",
+    "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
+  },
+  "USGS 03323000 monitoring location": {
+    "label": "USGS 03323000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
+  },
+  "USGS 03323000 Water Services current values": {
+    "label": "USGS 03323000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
+  },
+  "Canoe Country White River level guidance": {
+    "label": "Canoe Country White River level guidance",
+    "url": "https://canoeindiana.com/contact-2/",
+    "provider": "local"
+  },
+  "USGS 03347000 monitoring location": {
+    "label": "USGS 03347000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
+    "provider": "usgs"
+  },
+} as const;
+
 export const indianaRoutes: River[] = [
   {
     "id": "west-fork-white-river-henderson-ford-paragon",
@@ -911,10 +948,7 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -965,26 +999,11 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
-      {
-        "label": "Indiana DNR Water Trails Guide",
-        "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
-      },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
-      {
-        "label": "USGS 03323000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
-      }
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
+      { ...routeSources["Indiana DNR Water Trails Guide"] },
+      { ...routeSources["USGS 03323000 monitoring location"] },
+      { ...routeSources["USGS 03323000 Water Services current values"] }
     ]
   },
   {
@@ -1028,10 +1047,7 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1082,14 +1098,8 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
       {
         "label": "Northeast Indiana Water Trails Wabash River Challenge",
         "url": "https://neiwatertrails.com/get-involved/event-calendar/wabash-river-challenge"
@@ -1098,14 +1108,8 @@ export const indianaRoutes: River[] = [
         "label": "Bluffton Kehoe Park",
         "url": "https://blufftonindiana.net/380/Kehoe-Park"
       },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
-      {
-        "label": "USGS 03323000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
-      }
+      { ...routeSources["USGS 03323000 monitoring location"] },
+      { ...routeSources["USGS 03323000 Water Services current values"] }
     ]
   },
   {
@@ -1153,10 +1157,7 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1207,26 +1208,11 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
-      {
-        "label": "Indiana DNR Water Trails Guide",
-        "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
-      },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
-      {
-        "label": "USGS 03323000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03323000&parameterCd=00060,00065&siteStatus=all"
-      },
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
+      { ...routeSources["Indiana DNR Water Trails Guide"] },
+      { ...routeSources["USGS 03323000 monitoring location"] },
+      { ...routeSources["USGS 03323000 Water Services current values"] },
       {
         "label": "OpenStreetMap West Hale Street geometry",
         "url": "https://api.openstreetmap.org/api/0.6/way/17590121/full.json"
@@ -1273,10 +1259,7 @@ export const indianaRoutes: River[] = [
       "idealMax": 3,
       "tooLow": 1.5,
       "tooHigh": 3,
-      "thresholdSource": {
-        "label": "Wells County Trails Wabash River kayaking stage guidance",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
+      "thresholdSource": { ...routeSources["Wells County Trails Wabash River kayaking stage guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1327,22 +1310,10 @@ export const indianaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Wells County Trails kayaking",
-        "url": "https://www.wellscountytrails.org/kayaking"
-      },
-      {
-        "label": "Northeast Indiana Water Trails map",
-        "url": "https://neiwatertrails.com/map"
-      },
-      {
-        "label": "Indiana DNR Water Trails Guide",
-        "url": "https://www.in.gov/dnr/state-parks/recreation/water-trails/water-trails-guide"
-      },
-      {
-        "label": "USGS 03323000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03323000/"
-      },
+      { ...routeSources["Wells County Trails kayaking"] },
+      { ...routeSources["Northeast Indiana Water Trails map"] },
+      { ...routeSources["Indiana DNR Water Trails Guide"] },
+      { ...routeSources["USGS 03323000 monitoring location"] },
       {
         "label": "OpenStreetMap West Hale Street geometry",
         "url": "https://api.openstreetmap.org/api/0.6/way/17590121/full.json"
@@ -1395,11 +1366,7 @@ export const indianaRoutes: River[] = [
       "idealMax": 5.04,
       "tooLow": 4,
       "tooHigh": 5.5,
-      "thresholdSource": {
-        "label": "Canoe Country White River level guidance",
-        "url": "https://canoeindiana.com/contact-2/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1469,11 +1436,7 @@ export const indianaRoutes: River[] = [
         "url": "https://canoeindiana.com/contact-2/",
         "provider": "local"
       },
-      {
-        "label": "USGS 03347000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03347000 monitoring location"] },
       {
         "label": "Community Enhancement Projects Muncie dam removals",
         "url": "https://www.cepmuncie.org/portfolio/mccullough-park-dam-removal-indiana-steel-wire-kitselman-gateway-dam-removal/",
@@ -1526,11 +1489,7 @@ export const indianaRoutes: River[] = [
       "idealMax": 5.04,
       "tooLow": 4,
       "tooHigh": 5.5,
-      "thresholdSource": {
-        "label": "Canoe Country White River level guidance",
-        "url": "https://canoeindiana.com/contact-2/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1589,11 +1548,7 @@ export const indianaRoutes: River[] = [
         "url": "https://www.yorktownindiana.org/parks",
         "provider": "local"
       },
-      {
-        "label": "USGS 03347000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03347000 monitoring location"] }
     ]
   },
   {
@@ -1641,11 +1596,7 @@ export const indianaRoutes: River[] = [
       "idealMax": 5.04,
       "tooLow": 4,
       "tooHigh": 5.5,
-      "thresholdSource": {
-        "label": "Canoe Country White River level guidance",
-        "url": "https://canoeindiana.com/contact-2/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Canoe Country White River level guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1709,11 +1660,7 @@ export const indianaRoutes: River[] = [
         "url": "https://www.waterqualitydata.us/provider/STORET/INSTOR_WQX/INSTOR_WQX-2398/",
         "provider": "local"
       },
-      {
-        "label": "USGS 03347000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03347000/",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03347000 monitoring location"] }
     ]
   },
   {

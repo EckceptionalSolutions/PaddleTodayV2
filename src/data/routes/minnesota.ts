@@ -2,6 +2,259 @@
 import type { River } from '../../lib/types';
 import { minnesotaAccessPoints } from '../access-points/minnesota';
 
+const routeSources = {
+  "MN DNR river-level interpretation bands for Little Fork River at Littlefork": {
+    "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Little Fork River map 2 PDF": {
+    "label": "MN DNR Little Fork River map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
+  },
+  "MN DNR Littlefork gauge detail": {
+    "label": "MN DNR Littlefork gauge detail",
+    "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
+  },
+  "Koochiching State Forest": {
+    "label": "Koochiching State Forest",
+    "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
+  },
+  "MN DNR river-level interpretation bands for Big Fork River at Big Falls": {
+    "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Big Fork River map 2 PDF": {
+    "label": "MN DNR Big Fork River map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
+  },
+  "MN DNR Big Falls gauge detail": {
+    "label": "MN DNR Big Falls gauge detail",
+    "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
+  },
+  "MN DNR Little Fork River map 1 PDF": {
+    "label": "MN DNR Little Fork River map 1 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
+  },
+  "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65": {
+    "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Root River overview": {
+    "label": "MN DNR Root River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
+  },
+  "MN DNR Root River map PDF": {
+    "label": "MN DNR Root River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
+  },
+  "NPS lower St. Croix paddling guide PDF": {
+    "label": "NPS lower St. Croix paddling guide PDF",
+    "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
+  },
+  "USGS 05340500 monitoring location": {
+    "label": "USGS 05340500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
+  },
+  "USGS 05286000 monitoring location": {
+    "label": "USGS 05286000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
+  },
+  "Cold Spring Frogtown Park": {
+    "label": "Cold Spring Frogtown Park",
+    "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
+  },
+  "USGS 05270500 monitoring location": {
+    "label": "USGS 05270500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
+  },
+  "Stearns County Miller Landing": {
+    "label": "Stearns County Miller Landing",
+    "url": "https://www.stearnscountymn.gov/miller-landing"
+  },
+  "St. Cloud Knights of Columbus Park": {
+    "label": "St. Cloud Knights of Columbus Park",
+    "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
+  },
+  "MN DNR river-level interpretation bands for Snake River near Pine City": {
+    "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Snake River overview": {
+    "label": "MN DNR Snake River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
+  },
+  "Minnesota public water access dataset (GeoPackage zip)": {
+    "label": "Minnesota public water access dataset (GeoPackage zip)",
+    "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
+  },
+  "USGS 05338500 monitoring location": {
+    "label": "USGS 05338500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
+  },
+  "MN DNR Pine River map PDF": {
+    "label": "MN DNR Pine River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR Minnesota River overview": {
+    "label": "MN DNR Minnesota River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
+  },
+  "MN DNR river-level interpretation bands for Minnesota River at Morton": {
+    "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR river-level interpretation bands for Minnesota River near Jordan": {
+    "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Minnesota River map 6 PDF": {
+    "label": "MN DNR Minnesota River map 6 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
+  },
+  "MN DNR Mississippi River overview": {
+    "label": "MN DNR Mississippi River overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
+  },
+  "MN DNR North Fork Crow overview": {
+    "label": "MN DNR North Fork Crow overview",
+    "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
+  },
+  "MN DNR North Fork Crow Map 1 PDF": {
+    "label": "MN DNR North Fork Crow Map 1 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR river-level interpretation bands for Crow Wing River at Nimrod": {
+    "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Crow Wing River Map 2 PDF": {
+    "label": "MN DNR Crow Wing River Map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
+  },
+  "Wadena County Anderson's Crossing Campground": {
+    "label": "Wadena County Anderson's Crossing Campground",
+    "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
+  },
+  "Wadena County Cottingham Park Campground": {
+    "label": "Wadena County Cottingham Park Campground",
+    "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
+  },
+  "Wadena County Little White Dog Campground": {
+    "label": "Wadena County Little White Dog Campground",
+    "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
+  },
+  "Wadena County Stigman's Mound Park": {
+    "label": "Wadena County Stigman's Mound Park",
+    "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
+  },
+  "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie": {
+    "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Long Prairie River map PDF": {
+    "label": "MN DNR Long Prairie River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR Chippewa River map PDF": {
+    "label": "MN DNR Chippewa River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
+  },
+  "NPS St. Croix Map 7 PDF": {
+    "label": "NPS St. Croix Map 7 PDF",
+    "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River near Royalton": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR river-level interpretation bands for Vermilion River at Buyck": {
+    "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Vermilion River segments and maps": {
+    "label": "MN DNR Vermilion River segments and maps",
+    "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
+  },
+  "MN DNR Vermilion River map PDF": {
+    "label": "MN DNR Vermilion River map PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River at St. Cloud": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "USGS Mississippi River at St. Cloud": {
+    "label": "USGS Mississippi River at St. Cloud",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
+  },
+  "MN DNR river-level interpretation bands for St. Louis River at Floodwood": {
+    "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR St. Louis River map 2 PDF": {
+    "label": "MN DNR St. Louis River map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR river-level interpretation bands for Minnesota River at Montevideo": {
+    "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Red Lake River Map 2 PDF": {
+    "label": "MN DNR Red Lake River Map 2 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR river-level interpretation bands for Mississippi River at Aitkin": {
+    "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html"
+  },
+  "MN DNR Mississippi River Map 5 PDF": {
+    "label": "MN DNR Mississippi River Map 5 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
+    "provider": "mn_dnr"
+  },
+  "Mississippi Headwaters Board recreation routes": {
+    "label": "Mississippi Headwaters Board recreation routes",
+    "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
+  },
+  "MN DNR Mississippi River Map 1 PDF": {
+    "label": "MN DNR Mississippi River Map 1 PDF",
+    "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
+    "provider": "mn_dnr"
+  },
+  "MN DNR river-level interpretation bands for Cedar River near Austin": {
+    "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
+    "url": "https://www.dnr.state.mn.us/river_levels/index.html",
+    "provider": "mn_dnr"
+  },
+  "MN DNR recommended one-way routes PDF": {
+    "label": "MN DNR recommended one-way routes PDF",
+    "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
+    "provider": "mn_dnr"
+  },
+  "MN DNR recommended one-way sections": {
+    "label": "MN DNR recommended one-way sections",
+    "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
+    "provider": "mn_dnr"
+  },
+  "MN DNR Minnesota River State Water Trail": {
+    "label": "MN DNR Minnesota River State Water Trail",
+    "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
+  },
+  "American Whitewater upper Brule recommended flow": {
+    "label": "American Whitewater upper Brule recommended flow",
+    "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
+    "provider": "american_whitewater"
+  },
+} as const;
+
 export const minnesotaRoutes: River[] = [
   {
     "id": "big-fork-river-highway-6-south-north",
@@ -319,10 +572,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1500,
       "tooLow": 400,
       "tooHigh": 2100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River at Littlefork"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -386,22 +636,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
-      {
-        "label": "MN DNR Littlefork gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Littlefork gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "Koochiching State Forest",
-        "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
-      }
+      { ...routeSources["Koochiching State Forest"] }
     ]
   },
   {
@@ -447,10 +688,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1500,
       "tooLow": 400,
       "tooHigh": 2100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River at Littlefork"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -514,22 +752,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
-      {
-        "label": "MN DNR Littlefork gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Littlefork gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "Koochiching State Forest",
-        "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
-      }
+      { ...routeSources["Koochiching State Forest"] }
     ]
   },
   {
@@ -576,10 +805,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1500,
       "tooLow": 400,
       "tooHigh": 2100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River at Littlefork",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River at Littlefork"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -643,22 +869,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
-      {
-        "label": "MN DNR Littlefork gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=76090001"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Littlefork gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "Koochiching State Forest",
-        "url": "https://www.dnr.state.mn.us/state_forests/forest.html?id=sft00028#homepage"
-      }
+      { ...routeSources["Koochiching State Forest"] }
     ]
   },
   {
@@ -709,10 +926,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -776,14 +990,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -955,10 +1163,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1022,14 +1227,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1080,10 +1279,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1153,14 +1349,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1215,10 +1405,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 4.5,
       "tooLow": 1.5,
       "tooHigh": 6,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Big Fork River at Big Falls",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Big Fork River at Big Falls"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1282,14 +1469,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Big Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/bigforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Big Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/bigfork2.pdf"
-      },
-      {
-        "label": "MN DNR Big Falls gauge detail",
-        "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=77069001"
-      },
+      { ...routeSources["MN DNR Big Fork River map 2 PDF"] },
+      { ...routeSources["MN DNR Big Falls gauge detail"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1405,10 +1586,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      }
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] }
     ]
   },
   {
@@ -1509,10 +1687,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1617,10 +1792,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 2 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1670,10 +1842,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300.5,
       "tooLow": 400,
       "tooHigh": 2835,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1725,10 +1894,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1778,10 +1944,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300.5,
       "tooLow": 400,
       "tooHigh": 2835,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1833,10 +1996,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -1886,10 +2046,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300.5,
       "tooLow": 400,
       "tooHigh": 2835,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Little Fork River near Silverdale / MN 65"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1947,10 +2104,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Little Fork River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/littleforkriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Little Fork River map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf"
-      },
+      { ...routeSources["MN DNR Little Fork River map 1 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -2703,18 +2857,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MilesPaddled Root River I",
         "url": "https://milespaddled.com/root-river-i/"
       },
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Root River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
-      },
+      { ...routeSources["MN DNR Root River map PDF"] },
       {
         "label": "MN DNR Root River Hwy 16 Public Water Access",
         "url": "https://www.dnr.state.mn.us/water_access/site.html?id=WAS02189"
@@ -2821,10 +2969,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
@@ -3077,18 +3222,12 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Root River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
-      },
+      { ...routeSources["MN DNR Root River map PDF"] },
       {
         "label": "MN DNR Root River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root1.pdf"
@@ -3210,18 +3349,12 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Root River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/rootriver/index.html"
-      },
+      { ...routeSources["MN DNR Root River overview"] },
       {
         "label": "MN DNR Root River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rootriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Root River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root.pdf"
-      },
+      { ...routeSources["MN DNR Root River map PDF"] },
       {
         "label": "MN DNR Root River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/root1.pdf"
@@ -3338,10 +3471,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS lower St. Croix paddling guide PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
-      },
+      { ...routeSources["NPS lower St. Croix paddling guide PDF"] },
       {
         "label": "NPS Highway 8 to Osceola trip page",
         "url": "https://www.nps.gov/sacn/planyourvisit/8toosceola.htm"
@@ -3382,10 +3512,7 @@ export const minnesotaRoutes: River[] = [
         "label": "NPS Saint Croix current conditions",
         "url": "https://www.nps.gov/sacn/planyourvisit/current-conditions.htm"
       },
-      {
-        "label": "USGS 05340500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
-      }
+      { ...routeSources["USGS 05340500 monitoring location"] }
     ]
   },
   {
@@ -3479,10 +3606,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS lower St. Croix paddling guide PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
-      },
+      { ...routeSources["NPS lower St. Croix paddling guide PDF"] },
       {
         "label": "NPS St. Croix map 9 PDF",
         "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-9_St-Croix_Osceola-Landing-to-High-Bridge_2024_508.pdf"
@@ -3523,10 +3647,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MilesPaddled St. Croix River II",
         "url": "https://milespaddled.com/st-croix-river-ii/"
       },
-      {
-        "label": "USGS 05340500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
-      }
+      { ...routeSources["USGS 05340500 monitoring location"] }
     ]
   },
   {
@@ -3638,10 +3759,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS lower St. Croix paddling guide PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/lower-st-croix-pg-final.pdf"
-      },
+      { ...routeSources["NPS lower St. Croix paddling guide PDF"] },
       {
         "label": "NPS Saint Croix boating rules",
         "url": "https://www.nps.gov/sacn/planyourvisit/boating.htm"
@@ -3673,10 +3791,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0",
         "provider": "mn_dnr"
       },
-      {
-        "label": "USGS 05340500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05340500/"
-      }
+      { ...routeSources["USGS 05340500 monitoring location"] }
     ]
   },
   {
@@ -3791,10 +3906,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Rum River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/rumriver/segments-maps.html"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      },
+      { ...routeSources["USGS 05286000 monitoring location"] },
       {
         "label": "Anoka County Rum River North County Park",
         "url": "https://www.anokacountymn.gov/Facilities/Facility/Details/Rum-River-North-County-Park-15"
@@ -3938,10 +4050,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Anoka County Parks Rum River Central Regional Park",
         "url": "https://www.anokacountyparks.com/parks/rum-river-central-park"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -4079,10 +4188,7 @@ export const minnesotaRoutes: River[] = [
         "label": "City of Ramsey parks and trails amenities",
         "url": "https://www.cityoframseymn.gov/1119/Parks-and-Trails-Amenities"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -4232,10 +4338,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota DNR public water access GIS",
         "url": "https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/struc_water_access_sites/MapServer"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -4371,10 +4474,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Isanti County parks overview",
         "url": "https://www.co.isanti.mn.us/184/Parks-Recreation"
       },
-      {
-        "label": "USGS 05286000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05286000/"
-      }
+      { ...routeSources["USGS 05286000 monitoring location"] }
     ]
   },
   {
@@ -4492,18 +4592,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -4621,18 +4715,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "City of Rockville Eagle Park",
         "url": "https://rockvillemn.gov/eaglepark"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -4761,22 +4849,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["Stearns County Miller Landing"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -4900,22 +4979,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5043,14 +5113,8 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["Stearns County Miller Landing"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5177,14 +5241,8 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5317,10 +5375,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5452,10 +5507,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/389/Heims-Mill-Canoe-Access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5568,18 +5620,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/sauk-river/segments-maps.html"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      },
+      { ...routeSources["USGS 05270500 monitoring location"] },
       {
         "label": "City of Rockville Eagle Park",
         "url": "https://rockvillemn.gov/eaglepark"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      }
+      { ...routeSources["Stearns County Miller Landing"] }
     ]
   },
   {
@@ -5700,14 +5746,8 @@ export const minnesotaRoutes: River[] = [
         "label": "City of Rockville Eagle Park",
         "url": "https://www.rockvillecity.org/eaglepark"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5840,10 +5880,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -5975,10 +6012,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County St. Martin Canoe Access",
         "url": "https://www.stearnscountymn.gov/st-martin-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6093,18 +6127,12 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Spring Hill County Park",
         "url": "https://www.stearnscountymn.gov/399/Spring-Hill-County-Park"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6229,10 +6257,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/rockville-county-park"
@@ -6241,10 +6266,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/389/Heims-Mill-Canoe-Access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6359,18 +6381,12 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County St. Martin Canoe Access",
         "url": "https://www.stearnscountymn.gov/st-martin-canoe-access"
       },
-      {
-        "label": "Cold Spring Frogtown Park",
-        "url": "https://coldspringmn.gov/index.asp?SEC=70D61018-342B-4C4E-93F2-C0546E96A196"
-      },
+      { ...routeSources["Cold Spring Frogtown Park"] },
       {
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6489,10 +6505,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Stearns County Rockville County Park",
         "url": "https://www.stearnscountymn.gov/397/Rockville-County-Park"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6609,10 +6622,7 @@ export const minnesotaRoutes: River[] = [
         "label": "City of Rockville Eagle Park",
         "url": "https://www.rockvillecity.org/eaglepark"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6736,18 +6746,9 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["Stearns County Miller Landing"] },
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -6873,18 +6874,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "Stearns County Miller Landing",
-        "url": "https://www.stearnscountymn.gov/miller-landing"
-      },
+      { ...routeSources["Stearns County Miller Landing"] },
       {
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -7010,18 +7005,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Sauk River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf"
       },
-      {
-        "label": "St. Cloud Knights of Columbus Park",
-        "url": "https://www.ci.stcloud.mn.us/facilities/facility/details/Knights-of-Columbus-30"
-      },
+      { ...routeSources["St. Cloud Knights of Columbus Park"] },
       {
         "label": "Stearns County Heims Mill Canoe Access",
         "url": "https://www.stearnscountymn.gov/heims-mill-canoe-access"
       },
-      {
-        "label": "USGS 05270500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270500/"
-      }
+      { ...routeSources["USGS 05270500 monitoring location"] }
     ]
   },
   {
@@ -7076,10 +7065,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2.3,
       "tooHigh": 6.3,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Snake River near Pine City"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7144,10 +7130,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Snake River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
-      },
+      { ...routeSources["MN DNR Snake River overview"] },
       {
         "label": "MN DNR Snake River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/segments-maps.html"
@@ -7164,18 +7147,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR water-trail safety and rules",
         "url": "https://www.dnr.state.mn.us/state-water-trails/safety-rules.html"
       },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "City of Pine City recreation",
         "url": "https://pinecitymn.gov/recreation"
       },
-      {
-        "label": "USGS 05338500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
-      }
+      { ...routeSources["USGS 05338500 monitoring location"] }
     ]
   },
   {
@@ -7230,10 +7207,7 @@ export const minnesotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 2.3,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Snake River near Pine City"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7292,10 +7266,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Snake River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
-      },
+      { ...routeSources["MN DNR Snake River overview"] },
       {
         "label": "MN DNR Snake River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/segments-maps.html"
@@ -7304,18 +7275,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Snake River map PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/snake.pdf"
       },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "MN DNR Chengwatana State Forest map PDF",
         "url": "https://files.dnr.state.mn.us/maps/state_forests/sft00012.pdf"
       },
-      {
-        "label": "USGS 05338500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
-      }
+      { ...routeSources["USGS 05338500 monitoring location"] }
     ]
   },
   {
@@ -7680,11 +7645,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/watertrails/pineriver/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Pine River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Pine River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -7799,11 +7760,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/watertrails/pineriver/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Pine River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Pine River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -7918,11 +7875,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/watertrails/pineriver/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Pine River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/pine.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Pine River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -8037,18 +7990,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "City of Mankato Land of Memories Park",
         "url": "https://www.mankatomn.gov/about-mankato/parks-trails-and-recreation/community-parks/land-of-memories-park"
@@ -8237,10 +8184,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -8312,10 +8256,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
@@ -8390,10 +8331,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -8447,22 +8385,13 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
-      {
-        "label": "Minnesota public water access dataset (GeoPackage zip)",
-        "url": "https://resources.gisdata.mn.gov/pub/gdrs/data/pub/us_mn_state_dnr/struc_water_access_sites/gpkg_struc_water_access_sites.zip"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
+      { ...routeSources["Minnesota public water access dataset (GeoPackage zip)"] },
       {
         "label": "Le Sueur County Henderson Station River Access & Park",
         "url": "https://www.lesueurcounty.gov/Facilities/Facility/Details/Henderson-Station-River-Access-Park-6"
@@ -8513,10 +8442,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
@@ -8577,18 +8503,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -8643,10 +8563,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -8701,18 +8618,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -8763,10 +8674,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
@@ -8821,18 +8729,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -8883,10 +8785,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 12,
       "tooLow": 4,
       "tooHigh": 16,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River near Jordan",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River near Jordan"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -8935,18 +8834,12 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Minnesota River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River overview"] },
       {
         "label": "MN DNR Minnesota River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/minnesotariver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Minnesota River map 6 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota6.pdf"
-      },
+      { ...routeSources["MN DNR Minnesota River map 6 PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -9049,10 +8942,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/segments-maps.html"
@@ -9178,10 +9068,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/segments-maps.html"
@@ -9328,10 +9215,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR recommended paddling trip: East River Flats to Hidden Falls",
         "url": "https://www.dnr.state.mn.us/watertrails/recommended/miss1.html"
@@ -9469,10 +9353,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Mississippi River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/index.html"
-      },
+      { ...routeSources["MN DNR Mississippi River overview"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/mississippiriver/segments-maps.html"
@@ -9547,10 +9428,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 5,
       "tooLow": 2.3,
       "tooHigh": 6.3,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Snake River near Pine City",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Snake River near Pine City"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9603,10 +9481,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR Snake River overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/index.html"
-      },
+      { ...routeSources["MN DNR Snake River overview"] },
       {
         "label": "MN DNR Snake River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/snakeriver/segments-maps.html"
@@ -9627,10 +9502,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Vasaloppet Snake River Canoe Race",
         "url": "https://vasaloppet.us/snake-river-canoe-race/"
       },
-      {
-        "label": "USGS 05338500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05338500/"
-      }
+      { ...routeSources["USGS 05338500 monitoring location"] }
     ]
   },
   {
@@ -9732,10 +9604,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR North Fork Crow overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
-      },
+      { ...routeSources["MN DNR North Fork Crow overview"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/segments-maps.html"
@@ -9939,11 +9808,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -10098,11 +9963,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR North Fork Crow Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow2.pdf",
@@ -10239,10 +10100,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR North Fork Crow overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
-      },
+      { ...routeSources["MN DNR North Fork Crow overview"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/segments-maps.html"
@@ -10375,10 +10233,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
       },
-      {
-        "label": "MN DNR North Fork Crow overview",
-        "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/index.html"
-      },
+      { ...routeSources["MN DNR North Fork Crow overview"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowrivernorthfork/segments-maps.html"
@@ -11383,10 +11238,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11568,10 +11420,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11641,26 +11490,14 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
-      {
-        "label": "Wadena County Cottingham Park Campground",
-        "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
+      { ...routeSources["Wadena County Cottingham Park Campground"] },
       {
         "label": "Wadena County Knob Hill Campground",
         "url": "https://www.co.wadena.mn.us/224/Knob-Hill-Campground"
       },
-      {
-        "label": "Wadena County Little White Dog Campground",
-        "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
-      },
+      { ...routeSources["Wadena County Little White Dog Campground"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -11721,10 +11558,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11794,14 +11628,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
       {
         "label": "Wadena County Frame's Landing Campground",
         "url": "https://www.co.wadena.mn.us/221/Frames-Landing-Campground"
@@ -11866,10 +11694,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11939,14 +11764,8 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
-      {
-        "label": "Wadena County Stigman's Mound Park",
-        "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
-      },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
+      { ...routeSources["Wadena County Stigman's Mound Park"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -12011,10 +11830,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12084,26 +11900,14 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River Map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing1.pdf"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Anderson's Crossing Campground",
-        "url": "https://www.co.wadena.mn.us/218/Andersons-Crossing-Campground"
-      },
-      {
-        "label": "Wadena County Little White Dog Campground",
-        "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Anderson's Crossing Campground"] },
+      { ...routeSources["Wadena County Little White Dog Campground"] },
       {
         "label": "Wadena County Knob Hill Campground",
         "url": "https://www.co.wadena.mn.us/222/Knob-Hill-Campground"
       },
-      {
-        "label": "Wadena County Cottingham Park Campground",
-        "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
-      },
+      { ...routeSources["Wadena County Cottingham Park Campground"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -12164,10 +11968,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12227,18 +12028,9 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowwingriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Stigman's Mound Park",
-        "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
-      },
-      {
-        "label": "Wadena County Little White Dog Campground",
-        "url": "https://www.co.wadena.mn.us/223/Little-White-Dog-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Stigman's Mound Park"] },
+      { ...routeSources["Wadena County Little White Dog Campground"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -12303,10 +12095,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12372,18 +12161,9 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Crow Wing River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/crowwingriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
-      {
-        "label": "Wadena County Stigman's Mound Park",
-        "url": "https://www.co.wadena.mn.us/226/Stigmans-Mound-Park"
-      },
-      {
-        "label": "Wadena County Cottingham Park Campground",
-        "url": "https://www.co.wadena.mn.us/220/Cottingham-Park-Campground"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
+      { ...routeSources["Wadena County Stigman's Mound Park"] },
+      { ...routeSources["Wadena County Cottingham Park Campground"] },
       {
         "label": "Wadena County Knob Hill Campground",
         "url": "https://www.co.wadena.mn.us/222/Knob-Hill-Campground"
@@ -12981,10 +12761,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 500,
       "tooLow": 53,
       "tooHigh": 650,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Long Prairie River at Long Prairie"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13083,11 +12860,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/long-prairie-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Long Prairie River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Long Prairie River map PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -13141,10 +12914,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 500,
       "tooLow": 53,
       "tooHigh": 650,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Long Prairie River at Long Prairie"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13199,11 +12969,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Long Prairie River segments and maps",
         "url": "https://www.dnr.state.mn.us/watertrails/longprairieriver/segments-maps.html"
       },
-      {
-        "label": "MN DNR Long Prairie River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Long Prairie River map PDF"] },
       {
         "label": "MN DNR interactive gauge detail for Long Prairie site 89",
         "url": "https://www.dnr.state.mn.us/waters/csg/site.html?id=14051001"
@@ -13469,10 +13235,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Chippewa River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/chippewa-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR Chippewa River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
-      },
+      { ...routeSources["MN DNR Chippewa River map PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -13599,10 +13362,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Chippewa River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/chippewa-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR Chippewa River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
-      },
+      { ...routeSources["MN DNR Chippewa River map PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -13735,10 +13495,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Chippewa River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/chippewa-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR Chippewa River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/chippewa.pdf"
-      },
+      { ...routeSources["MN DNR Chippewa River map PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
@@ -13919,10 +13676,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS St. Croix Map 7 PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
-      },
+      { ...routeSources["NPS St. Croix Map 7 PDF"] },
       {
         "label": "NPS St. Croix Riverway maps",
         "url": "https://www.nps.gov/sacn/planyourvisit/maps.htm"
@@ -14087,10 +13841,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS St. Croix Map 7 PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
-      },
+      { ...routeSources["NPS St. Croix Map 7 PDF"] },
       {
         "label": "NPS St. Croix Riverway maps",
         "url": "https://www.nps.gov/sacn/planyourvisit/maps.htm"
@@ -14252,10 +14003,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS St. Croix Map 7 PDF",
-        "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-7_St-Croix_Highway-70-to-Highway-8_2024_508.pdf"
-      },
+      { ...routeSources["NPS St. Croix Map 7 PDF"] },
       {
         "label": "NPS St. Croix Map 8 PDF",
         "url": "https://www.nps.gov/sacn/planyourvisit/upload/Section-8_St-Croix_Highway-8-to-Osceola-Landing_2024_508.pdf"
@@ -14850,10 +14598,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -14902,10 +14647,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR Crow Wing River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-wing-river/segments-maps.html"
@@ -14964,10 +14706,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 800,
       "tooLow": 300,
       "tooHigh": 1100,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Crow Wing River at Nimrod",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Crow Wing River at Nimrod"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15010,10 +14749,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -15153,10 +14889,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR Crow Wing River overview",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-wing-river/index.html"
@@ -15311,10 +15044,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Crow Wing River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf"
-      },
+      { ...routeSources["MN DNR Crow Wing River Map 2 PDF"] },
       {
         "label": "MN DNR Crow Wing River overview",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-wing-river/index.html"
@@ -15491,10 +15221,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -15642,10 +15369,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
@@ -15949,10 +15673,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300,
       "tooLow": 70,
       "tooHigh": 1600,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Vermilion River at Buyck"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
@@ -16037,14 +15758,8 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Vermilion River segments and maps",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
-      },
-      {
-        "label": "MN DNR Vermilion River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
-      },
+      { ...routeSources["MN DNR Vermilion River segments and maps"] },
+      { ...routeSources["MN DNR Vermilion River map PDF"] },
       {
         "label": "MN DNR Vermilion River State Water Trail",
         "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/index.html"
@@ -16089,10 +15804,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300,
       "tooLow": 70,
       "tooHigh": 1600,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Vermilion River at Buyck"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
@@ -16164,14 +15876,8 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Vermilion River segments and maps",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
-      },
-      {
-        "label": "MN DNR Vermilion River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
-      },
+      { ...routeSources["MN DNR Vermilion River segments and maps"] },
+      { ...routeSources["MN DNR Vermilion River map PDF"] },
       {
         "label": "MN DNR recommended one-way routes",
         "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways"
@@ -16220,10 +15926,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1300,
       "tooLow": 70,
       "tooHigh": 1600,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Vermilion River at Buyck",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Vermilion River at Buyck"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "low",
       "windSensitivity": 1.2,
@@ -16294,14 +15997,8 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Vermilion River segments and maps",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/vermilion-river/segments-maps.html"
-      },
-      {
-        "label": "MN DNR Vermilion River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/vermilion.pdf"
-      },
+      { ...routeSources["MN DNR Vermilion River segments and maps"] },
+      { ...routeSources["MN DNR Vermilion River map PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -16356,10 +16053,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -16444,10 +16138,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "USGS Mississippi River at St. Cloud",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
-      }
+      { ...routeSources["USGS Mississippi River at St. Cloud"] }
     ]
   },
   {
@@ -16490,10 +16181,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
@@ -16578,10 +16266,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "USGS Mississippi River at St. Cloud",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
-      }
+      { ...routeSources["USGS Mississippi River at St. Cloud"] }
     ]
   },
   {
@@ -17569,10 +17254,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17628,10 +17310,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR St. Louis River map 1 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis1.pdf"
       },
-      {
-        "label": "MN DNR St. Louis River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
-      },
+      { ...routeSources["MN DNR St. Louis River map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -17689,10 +17368,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17744,10 +17420,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR St. Louis River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/st-louis-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR St. Louis River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
-      },
+      { ...routeSources["MN DNR St. Louis River map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -17805,10 +17478,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17860,10 +17530,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR St. Louis River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/st-louis-river/segments-maps.html"
       },
-      {
-        "label": "MN DNR St. Louis River map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/stlouis2.pdf"
-      },
+      { ...routeSources["MN DNR St. Louis River map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -17919,10 +17586,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
@@ -18791,10 +18455,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -18924,10 +18585,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -19074,10 +18732,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -19486,10 +19141,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9,
       "tooLow": 3,
       "tooHigh": 14,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Montevideo"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -19610,10 +19262,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -19931,11 +19580,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -20055,11 +19700,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR recommended one-way routes",
         "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
@@ -20111,10 +19752,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -20184,11 +19822,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Mississippi River Map 5 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 5 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -20235,10 +19869,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
@@ -20313,10 +19944,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MHB Palisade to Waldeck map",
         "url": "https://www.mississippiheadwaters.org/rivermaps/palisade_map.pdf"
@@ -20360,10 +19988,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
@@ -20438,10 +20063,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MHB Waldeck to Kimball map",
         "url": "https://www.mississippiheadwaters.org/rivermaps/waldeck_map.pdf"
@@ -20485,10 +20107,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -20563,10 +20182,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MHB Kimball to Aitkin map",
         "url": "https://www.mississippiheadwaters.org/rivermaps/kimball_map.pdf"
@@ -20682,20 +20298,13 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 5 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 5 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "Mississippi Headwaters Board recreation routes",
-        "url": "https://www.mississippiheadwaters.org/scenicrecreation.asp"
-      },
+      { ...routeSources["Mississippi Headwaters Board recreation routes"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -20871,10 +20480,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -21145,10 +20751,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River near Royalton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River near Royalton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
@@ -21473,11 +21076,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -21594,11 +21193,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -21841,11 +21436,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -22036,10 +21627,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1410,
       "tooLow": 30,
       "tooHigh": 1910,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Grand Rapids",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Grand Rapids"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.05,
@@ -22224,11 +21812,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 5 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi5.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 5 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -22396,10 +21980,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -22641,10 +22222,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 37,
       "tooLow": 24.4,
       "tooHigh": 42,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for St. Louis River at Floodwood",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for St. Louis River at Floodwood"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -23124,11 +22702,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -23577,10 +23151,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -23781,11 +23352,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -23939,11 +23506,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -24089,11 +23652,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -24250,11 +23809,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River Map 2 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi2.pdf",
@@ -24421,11 +23976,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR Mississippi River Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Mississippi River Map 1 PDF"] },
       {
         "label": "MN DNR Mississippi River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/mississippi-river/segments-maps.html",
@@ -25473,10 +25024,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
@@ -26021,11 +25569,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1290,
       "tooLow": 50,
       "tooHigh": 1670,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Cedar River near Austin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -26556,11 +26100,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1290,
       "tooLow": 50,
       "tooHigh": 1670,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Cedar River near Austin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -27212,11 +26752,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -27968,11 +27504,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/recommended-paddling.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR Cannon River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/cannon-river/segments-maps.html",
@@ -28102,11 +27634,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/recommended-paddling.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR Straight River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/straight-river/segments-maps.html",
@@ -28233,11 +27761,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/recommended-paddling.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR Minnesota River map 5 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota5.pdf",
@@ -28362,11 +27886,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk1.pdf",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -28487,11 +28007,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/ottertail2.pdf",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way routes PDF",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way routes PDF"] },
       {
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0",
@@ -29090,10 +28606,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9000,
       "tooLow": 2000,
       "tooHigh": 12000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at St. Cloud",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at St. Cloud"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -29178,10 +28691,7 @@ export const minnesotaRoutes: River[] = [
         "label": "Minnesota public water access feature service",
         "url": "https://arcgis.metc.state.mn.us/server/rest/services/GDRS/DNR_loc_water_access_sites_in_mn_ad/FeatureServer/0"
       },
-      {
-        "label": "USGS Mississippi River at St. Cloud",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05270700/"
-      }
+      { ...routeSources["USGS Mississippi River at St. Cloud"] }
     ]
   },
   {
@@ -29296,11 +28806,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR Cannon River segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/cannon-river/segments-maps.html",
@@ -29413,21 +28919,13 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR North Fork Crow segments and maps",
         "url": "https://www.dnr.state.mn.us/state-water-trails/crow-river-north-fork/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR North Fork Crow Map 1 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/northforkcrow1.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR North Fork Crow Map 1 PDF"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -29552,11 +29050,7 @@ export const minnesotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR Minnesota River Map 1 PDF including Pomme de Terre",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota1.pdf",
@@ -29608,11 +29102,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 1290,
       "tooLow": 50,
       "tooHigh": 1670,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Cedar River near Austin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html",
-        "provider": "mn_dnr"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Cedar River near Austin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -30194,11 +29684,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/sauk2.pdf",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -30239,10 +29725,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 500,
       "tooLow": 53,
       "tooHigh": 650,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Long Prairie River at Long Prairie",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Long Prairie River at Long Prairie"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.2,
@@ -30324,16 +29807,8 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/long-prairie-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Long Prairie River map PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/longprairie.pdf",
-        "provider": "mn_dnr"
-      },
-      {
-        "label": "MN DNR recommended one-way sections",
-        "url": "https://files.dnr.state.mn.us/destinations/water_trails/recommended-one-ways",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Long Prairie River map PDF"] },
+      { ...routeSources["MN DNR recommended one-way sections"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json",
@@ -30390,10 +29865,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9,
       "tooLow": 3,
       "tooHigh": 14,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Montevideo"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -30483,10 +29955,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 2",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota2.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -30540,10 +30009,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 3750,
       "tooLow": 307,
       "tooHigh": 10900,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Morton",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Morton"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -30633,10 +30099,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 4",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota4.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -30783,10 +30246,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 4",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota4.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html"
@@ -30826,10 +30286,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 6000,
       "tooLow": 712.3,
       "tooHigh": 8000,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Mississippi River at Aitkin",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Mississippi River at Aitkin"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.15,
@@ -31080,10 +30537,7 @@ export const minnesotaRoutes: River[] = [
       "idealMax": 9,
       "tooLow": 3,
       "tooHigh": 14,
-      "thresholdSource": {
-        "label": "MN DNR river-level interpretation bands for Minnesota River at Montevideo",
-        "url": "https://www.dnr.state.mn.us/river_levels/index.html"
-      },
+      "thresholdSource": { ...routeSources["MN DNR river-level interpretation bands for Minnesota River at Montevideo"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 1.1,
@@ -31158,10 +30612,7 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Minnesota River Map 3",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/minnesota3.pdf"
       },
-      {
-        "label": "MN DNR Minnesota River State Water Trail",
-        "url": "https://www.dnr.state.mn.us/state-water-trails/minnesota-river/index.html"
-      },
+      { ...routeSources["MN DNR Minnesota River State Water Trail"] },
       {
         "label": "MN DNR river-level site data",
         "url": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
@@ -31616,11 +31067,7 @@ export const minnesotaRoutes: River[] = [
         "url": "https://www.dnr.state.mn.us/state-water-trails/red-lake-river/segments-maps.html",
         "provider": "mn_dnr"
       },
-      {
-        "label": "MN DNR Red Lake River Map 2 PDF",
-        "url": "https://files.dnr.state.mn.us/maps/canoe_routes/redlake2.pdf",
-        "provider": "mn_dnr"
-      },
+      { ...routeSources["MN DNR Red Lake River Map 2 PDF"] },
       {
         "label": "MN DNR river levels",
         "url": "https://www.dnr.state.mn.us/river_levels/index.html",
@@ -31821,11 +31268,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 500,
       "tooLow": 500,
-      "thresholdSource": {
-        "label": "American Whitewater upper Brule recommended flow",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater upper Brule recommended flow"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 9, 10],
@@ -31899,11 +31342,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 500,
       "tooLow": 500,
-      "thresholdSource": {
-        "label": "American Whitewater upper Brule recommended flow",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater upper Brule recommended flow"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 9, 10],
@@ -31978,11 +31417,7 @@ export const minnesotaRoutes: River[] = [
       "thresholdModel": "minimum-only",
       "idealMin": 500,
       "tooLow": 500,
-      "thresholdSource": {
-        "label": "American Whitewater upper Brule recommended flow",
-        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/948/main",
-        "provider": "american_whitewater"
-      },
+      "thresholdSource": { ...routeSources["American Whitewater upper Brule recommended flow"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 9, 10],

@@ -1,6 +1,324 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "Brazos River Authority On The River": {
+    "label": "Brazos River Authority On The River",
+    "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
+    "provider": "local"
+  },
+  "Texas River Flows five-level Guadalupe / Cuero gauge table": {
+    "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "TPWD Guadalupe Valley Paddling Trail": {
+    "label": "TPWD Guadalupe Valley Paddling Trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
+    "provider": "local"
+  },
+  "TPWD Texas River/Stream Flow": {
+    "label": "TPWD Texas River/Stream Flow",
+    "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
+    "provider": "local"
+  },
+  "Texas River Flows for 5 Levels of Paddling": {
+    "label": "Texas River Flows for 5 Levels of Paddling",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "USGS 08175800 monitoring location": {
+    "label": "USGS 08175800 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association Upper Guadalupe flow guidance": {
+    "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association Guadalupe River": {
+    "label": "Texas Rivers Protection Association Guadalupe River",
+    "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association San Antonio River guidance": {
+    "label": "Texas Rivers Protection Association San Antonio River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
+    "provider": "local"
+  },
+  "SARA Current Conditions": {
+    "label": "SARA Current Conditions",
+    "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association San Antonio River": {
+    "label": "Texas Rivers Protection Association San Antonio River",
+    "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association Llano River guidance": {
+    "label": "Texas Rivers Protection Association Llano River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
+    "provider": "local"
+  },
+  "TRPA Llano River": {
+    "label": "TRPA Llano River",
+    "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
+    "provider": "local"
+  },
+  "Texas River Flows lower Colorado Austin-to-Bastrop table": {
+    "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "LCRA Paddle the Colorado": {
+    "label": "LCRA Paddle the Colorado",
+    "url": "https://lcraparks.com/paddle-the-colorado",
+    "provider": "local"
+  },
+  "USGS 08158000 monitoring location": {
+    "label": "USGS 08158000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
+    "provider": "usgs"
+  },
+  "Travis County Little Webberville Park": {
+    "label": "Travis County Little Webberville Park",
+    "url": "https://parks.traviscountytx.gov/parks/little-webberville",
+    "provider": "local"
+  },
+  "Texas River Flows lower Colorado table": {
+    "label": "Texas River Flows lower Colorado table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "USGS 08159200 monitoring location": {
+    "label": "USGS 08159200 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
+    "provider": "usgs"
+  },
+  "USGS 08159200 Water Services current values": {
+    "label": "USGS 08159200 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Brazos River Authority Stay Informed On The River": {
+    "label": "Brazos River Authority Stay Informed On The River",
+    "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
+    "provider": "local"
+  },
+  "Texas River Flows five-level Village Creek / Kountze gauge table": {
+    "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
+    "url": "https://theworld.com/~reichert/riverflo.htm",
+    "provider": "local"
+  },
+  "TPWD Village Creek Paddling Trail": {
+    "label": "TPWD Village Creek Paddling Trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
+    "provider": "local"
+  },
+  "NPS FM 418 Boat Launch": {
+    "label": "NPS FM 418 Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
+    "provider": "nps"
+  },
+  "NPS TX 327 Boat Launch": {
+    "label": "NPS TX 327 Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
+    "provider": "nps"
+  },
+  "TPWD Analysis of Texas Waterways - Village Creek": {
+    "label": "TPWD Analysis of Texas Waterways - Village Creek",
+    "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
+    "provider": "local"
+  },
+  "USGS 08041500 monitoring location": {
+    "label": "USGS 08041500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
+    "provider": "usgs"
+  },
+  "NPS Paddling Trails - Village Creek": {
+    "label": "NPS Paddling Trails - Village Creek",
+    "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
+    "provider": "nps"
+  },
+  "NPS Baby Galvez Road Boat Launch": {
+    "label": "NPS Baby Galvez Road Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
+    "provider": "nps"
+  },
+  "NPS US 96 Boat Launch": {
+    "label": "NPS US 96 Boat Launch",
+    "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
+    "provider": "nps"
+  },
+  "TPWD Village Creek State Park": {
+    "label": "TPWD Village Creek State Park",
+    "url": "https://tpwd.texas.gov/state-parks/village-creek",
+    "provider": "local"
+  },
+  "TPWD Village Creek State Park trails info": {
+    "label": "TPWD Village Creek State Park trails info",
+    "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association South Llano overview": {
+    "label": "Texas Rivers Protection Association South Llano overview",
+    "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
+    "provider": "local"
+  },
+  "TPWD South Llano paddling trail": {
+    "label": "TPWD South Llano paddling trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
+    "provider": "local"
+  },
+  "TPWD South Llano River State Park": {
+    "label": "TPWD South Llano River State Park",
+    "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
+    "provider": "local"
+  },
+  "USGS 08149900 monitoring location": {
+    "label": "USGS 08149900 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
+    "provider": "usgs"
+  },
+  "USGS 08149900 Water Services current values": {
+    "label": "USGS 08149900 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "TPWD Buffalo Bayou Paddling Trail": {
+    "label": "TPWD Buffalo Bayou Paddling Trail",
+    "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
+    "provider": "local"
+  },
+  "TPWD Buffalo Bayou Paddling Trail map": {
+    "label": "TPWD Buffalo Bayou Paddling Trail map",
+    "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
+    "provider": "local"
+  },
+  "Save Buffalo Bayou paddling guide": {
+    "label": "Save Buffalo Bayou paddling guide",
+    "url": "https://www.savebuffalobayou.org/?page_id=9823",
+    "provider": "local"
+  },
+  "City of Houston park rules": {
+    "label": "City of Houston park rules",
+    "url": "https://www.houstontx.gov/parks/parkrules.html",
+    "provider": "local"
+  },
+  "Texas Rivers Protection Association Elm Fork Trinity River guidance": {
+    "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
+    "provider": "local"
+  },
+  "Trinity Coalition paddling trail": {
+    "label": "Trinity Coalition paddling trail",
+    "url": "https://trinitycoalition.org/paddling-trail",
+    "provider": "local"
+  },
+  "TRPA Elm Fork Trinity River": {
+    "label": "TRPA Elm Fork Trinity River",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
+    "provider": "local"
+  },
+  "USGS 08055500 monitoring location": {
+    "label": "USGS 08055500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
+    "provider": "usgs"
+  },
+  "USGS 08055500 Water Services current values": {
+    "label": "USGS 08055500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association Clear Fork Trinity River guidance": {
+    "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
+    "provider": "local"
+  },
+  "TRPA Clear Fork Trinity River": {
+    "label": "TRPA Clear Fork Trinity River",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
+    "provider": "local"
+  },
+  "Trinity Coalition Clear and West Forks map": {
+    "label": "Trinity Coalition Clear and West Forks map",
+    "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
+    "provider": "local"
+  },
+  "Trinity Trails paddling guidance": {
+    "label": "Trinity Trails paddling guidance",
+    "url": "https://trinitytrailsfw.com/paddling/",
+    "provider": "local"
+  },
+  "Fort Worth park rules": {
+    "label": "Fort Worth park rules",
+    "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
+    "provider": "local"
+  },
+  "USGS 08047000 monitoring location": {
+    "label": "USGS 08047000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
+    "provider": "usgs"
+  },
+  "USGS 08047000 Water Services current values": {
+    "label": "USGS 08047000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association West Fork Trinity River guidance": {
+    "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
+    "provider": "local"
+  },
+  "TRPA West Fork Trinity River": {
+    "label": "TRPA West Fork Trinity River",
+    "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
+    "provider": "local"
+  },
+  "USGS 08048000 monitoring location": {
+    "label": "USGS 08048000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
+    "provider": "usgs"
+  },
+  "USGS 08048000 Water Services current values": {
+    "label": "USGS 08048000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "USGS 08375300 monitoring location": {
+    "label": "USGS 08375300 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
+    "provider": "usgs"
+  },
+  "Texas Rivers Protection Association Medina River guidance": {
+    "label": "Texas Rivers Protection Association Medina River guidance",
+    "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
+    "provider": "local"
+  },
+  "TRPA Medina River": {
+    "label": "TRPA Medina River",
+    "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
+    "provider": "local"
+  },
+  "USGS 0817887350 monitoring location": {
+    "label": "USGS 0817887350 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
+    "provider": "usgs"
+  },
+  "USGS 0817887350 Water Services current values": {
+    "label": "USGS 0817887350 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "USGS 08178880 monitoring location": {
+    "label": "USGS 08178880 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
+    "provider": "usgs"
+  },
+} as const;
+
 export const texasRoutes: River[] = [
   {
     "id": "brazos-river-hwy16-fm4-upper-middle",
@@ -282,11 +600,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.waco-texas.com/Departments/Parks-Recreation/River-Activities",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08096500 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08096500/",
@@ -606,11 +920,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Guadalupe / Cuero gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -665,26 +975,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Guadalupe Valley Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Texas River/Stream Flow",
-        "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08175800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Guadalupe Valley Paddling Trail"] },
+      { ...routeSources["TPWD Texas River/Stream Flow"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08175800 monitoring location"] }
     ]
   },
   {
@@ -730,11 +1024,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Guadalupe / Cuero gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -789,26 +1079,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Guadalupe Valley Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Texas River/Stream Flow",
-        "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08175800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Guadalupe Valley Paddling Trail"] },
+      { ...routeSources["TPWD Texas River/Stream Flow"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08175800 monitoring location"] }
     ]
   },
   {
@@ -856,11 +1130,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Guadalupe / Cuero gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Guadalupe / Cuero gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -915,26 +1185,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Guadalupe Valley Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Texas River/Stream Flow",
-        "url": "https://tpwd.texas.gov/landwater/water/habitats/rivers/river_flow/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08175800 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08175800/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Guadalupe Valley Paddling Trail"] },
+      { ...routeSources["TPWD Texas River/Stream Flow"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08175800 monitoring location"] }
     ]
   },
   {
@@ -987,11 +1241,7 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1052,11 +1302,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "TRPA Kreutzberg Canyon map link",
         "url": "https://goo.gl/maps/4HCP3qixmVjg6ZsG6",
@@ -1133,11 +1379,7 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1213,11 +1455,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/point-of-interest/access/104705",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "TPWD Guadalupe River State Park",
         "url": "https://tpwd.texas.gov/state-parks/guadalupe-river",
@@ -1279,11 +1517,7 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1349,11 +1583,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/guadalupe-river/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "TPWD Guadalupe River State Park campsites",
         "url": "https://tpwd.texas.gov/state-parks/guadalupe-river/fees-facilities/campsites",
@@ -1415,11 +1645,7 @@ export const texasRoutes: River[] = [
       "idealMax": 1200,
       "tooLow": 100,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Upper Guadalupe flow guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Upper Guadalupe flow guidance"] },
       "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1485,11 +1711,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/upper-guadalupe/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association Guadalupe River",
-        "url": "https://txrivers.org/discover-texas-rivers/guadalupe-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association Guadalupe River"] },
       {
         "label": "USGS 08167500 Guadalupe River near Spring Branch",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/",
@@ -1701,11 +1923,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1787,16 +2005,8 @@ export const texasRoutes: River[] = [
         "url": "https://www.sanantonio.gov/ParksAndRec/Programs-Classes-Fun/Fun-On-Your-Own/Paddling",
         "provider": "local"
       },
-      {
-        "label": "SARA Current Conditions",
-        "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["SARA Current Conditions"] },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "USGS 08178000 San Antonio River at San Antonio",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178000/",
@@ -1852,11 +2062,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1927,11 +2133,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/saspamco-paddling-trail/",
         "provider": "local"
       },
-      {
-        "label": "SARA Current Conditions",
-        "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
-        "provider": "local"
-      },
+      { ...routeSources["SARA Current Conditions"] },
       {
         "label": "SARA River Crossing Park",
         "url": "https://www.sariverauthority.org/parks-trails/river-crossing-park/",
@@ -1942,11 +2144,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/john-william-helton-san-antonio-river-nature-park/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "USGS 08181800 San Antonio River near Elmendorf",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/",
@@ -2002,11 +2200,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2077,11 +2271,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/saspamco-paddling-trail/",
         "provider": "local"
       },
-      {
-        "label": "SARA Current Conditions",
-        "url": "https://www.sariverauthority.org/parks-trails/current-conditions/",
-        "provider": "local"
-      },
+      { ...routeSources["SARA Current Conditions"] },
       {
         "label": "SARA Graytown Park",
         "url": "https://www.sariverauthority.org/parks-trails/graytown-park-on-the-san-antonio-river/",
@@ -2092,11 +2282,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.sariverauthority.org/parks-trails/john-william-helton-san-antonio-river-nature-park/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "USGS 08181800 San Antonio River near Elmendorf",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08181800/",
@@ -2153,11 +2339,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association San Antonio River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association San Antonio River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -2228,11 +2410,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/south-texas-plains/goliad/",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association San Antonio River",
-        "url": "https://txrivers.org/discover-texas-rivers/san-antonio-river/",
-        "provider": "local"
-      },
+      { ...routeSources["Texas Rivers Protection Association San Antonio River"] },
       {
         "label": "TPWD Goliad State Park",
         "url": "https://tpwd.texas.gov/state-parks/goliad",
@@ -2475,11 +2653,7 @@ export const texasRoutes: River[] = [
       "idealMin": 100,
       "idealMax": 500,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Llano River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Llano River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2540,11 +2714,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Llano River",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Llano River"] },
       {
         "label": "TRPA James River Crossing map",
         "url": "https://goo.gl/maps/rJ6RqxGRQBgQ1yGK8",
@@ -2616,11 +2786,7 @@ export const texasRoutes: River[] = [
       "idealMin": 100,
       "idealMax": 500,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Llano River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Llano River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2681,11 +2847,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Llano River",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Llano River"] },
       {
         "label": "TRPA Martin / Simonsville Crossing map",
         "url": "https://goo.gl/maps/GQDM1gk8QreebCLm6",
@@ -2764,11 +2926,7 @@ export const texasRoutes: River[] = [
       "idealMin": 100,
       "idealMax": 500,
       "tooHigh": 5000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Llano River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Llano River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2829,11 +2987,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Llano River",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Llano River"] },
       {
         "label": "TPWD Castell Crossing",
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/llano_castell.phtml",
@@ -3281,11 +3435,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/publications/pwdpubs/media/pwd_mp_t3200_1192.pdf",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
       {
         "label": "USGS 08172000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08172000/",
@@ -3341,11 +3491,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.35,
@@ -3412,21 +3558,9 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/riverschool.phtml",
         "provider": "local"
       },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&period=P1D&parameterCd=00060,00065&siteStatus=all",
@@ -3477,11 +3611,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.45,
@@ -3553,26 +3683,10 @@ export const texasRoutes: River[] = [
         "url": "https://texasriverschool.org/programs/campground-and-colorado-river-access/",
         "provider": "local"
       },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Travis County Little Webberville Park",
-        "url": "https://parks.traviscountytx.gov/parks/little-webberville",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Travis County Little Webberville Park"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&period=P1D&parameterCd=00060,00065&siteStatus=all",
@@ -3623,11 +3737,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.45,
@@ -3689,26 +3799,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Travis County Little Webberville Park",
-        "url": "https://parks.traviscountytx.gov/parks/little-webberville",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Travis County Little Webberville Park"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&period=P1D&parameterCd=00060,00065&siteStatus=all",
@@ -3759,11 +3853,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.3,
@@ -3825,31 +3915,15 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "Travis County Little Webberville Park",
-        "url": "https://parks.traviscountytx.gov/parks/little-webberville",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["Travis County Little Webberville Park"] },
       {
         "label": "Travis County Webberville Park",
         "url": "https://parks.traviscountytx.gov/parks/webberville",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=rdb&sites=08158000&parameterCd=00060,00065&siteStatus=all",
@@ -3900,11 +3974,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado Austin-to-Bastrop table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado Austin-to-Bastrop table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.4,
@@ -3966,11 +4036,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "Travis County Webberville Park",
         "url": "https://parks.traviscountytx.gov/parks/webberville",
@@ -3981,16 +4047,8 @@ export const texasRoutes: River[] = [
         "url": "https://txrivers.org/discover-texas-rivers/colorado-river-basin/",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08158000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08158000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08158000 monitoring location"] },
       {
         "label": "USGS 08158000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08158000&parameterCd=00060,00065&siteStatus=all",
@@ -4041,11 +4099,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.35,
@@ -4117,26 +4171,10 @@ export const texasRoutes: River[] = [
         "url": "https://tpwmagazine.com/adventure-recreation/texas-parks-and-wildlife-department-adds-river-access-sites-on-brazos-colorado/",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      }
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] },
+      { ...routeSources["LCRA Paddle the Colorado"] }
     ]
   },
   {
@@ -4182,11 +4220,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4251,26 +4285,10 @@ export const texasRoutes: River[] = [
         "url": "https://apps.mycitybikes.org/usa-tx/bastrop/water-trails-map-3.php",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["LCRA Paddle the Colorado"] },
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] },
       {
         "label": "TPWD Bastrop State Park",
         "url": "https://tpwd.texas.gov/state-parks/bastrop",
@@ -4390,21 +4408,9 @@ export const texasRoutes: River[] = [
         "url": "https://apps.mycitybikes.org/usa-tx/bastrop/water-trails-map-3.php",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] },
       {
         "label": "TPWD Bastrop State Park",
         "url": "https://tpwd.texas.gov/state-parks/bastrop",
@@ -4521,11 +4527,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "Explore Bastrop County Colorado River",
         "url": "https://explorebastropcounty.com/listings/colorado-river-in-bastrop-county/",
@@ -4546,16 +4548,8 @@ export const texasRoutes: River[] = [
         "url": "https://southwestpaddler.com/docs/colorado5.html",
         "provider": "local"
       },
-      {
-        "label": "USGS 08159200 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08159200/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08159200 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08159200 monitoring location"] },
+      { ...routeSources["USGS 08159200 Water Services current values"] }
     ]
   },
   {
@@ -4744,11 +4738,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows lower Colorado table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.3,
@@ -4809,11 +4799,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/columbus/",
         "provider": "local"
       },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
       {
         "label": "USGS 08161000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08161000/",
@@ -4946,11 +4932,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "LCRA Plum Park on the Colorado",
         "url": "https://lcraparks.com/parks/plum-park-on-the-colorado",
@@ -5092,11 +5074,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "LCRA Paddle the Colorado",
-        "url": "https://lcraparks.com/paddle-the-colorado",
-        "provider": "local"
-      },
+      { ...routeSources["LCRA Paddle the Colorado"] },
       {
         "label": "Visit Smithville Colorado River Access",
         "url": "https://www.visitsmithvilletx.org/colorado-river",
@@ -5247,11 +5225,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/spivey_crossing.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08093100 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/",
@@ -5403,11 +5377,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/server/rest/services/Inland/River_Access_and_Conservation_Areas/FeatureServer/0",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08093100 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08093100/",
@@ -5537,11 +5507,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/sandy_bottoms.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority Stay Informed On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority Stay Informed On The River"] },
       {
         "label": "USGS 08090800 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/",
@@ -5666,11 +5632,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/sandy_bottoms.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority Stay Informed On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority Stay Informed On The River"] },
       {
         "label": "USGS 08090800 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08090800/",
@@ -5814,11 +5776,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/brazos_milam.phtml",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority Stay Informed On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/stay-informed-on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority Stay Informed On The River"] },
       {
         "label": "USGS 08098290 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08098290/",
@@ -5952,11 +5910,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.brazoriacountytx.gov/departments/parks-department/brazos-river",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08116850 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/",
@@ -6080,11 +6034,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/stephen-f-austin-gulf-prairie-run/",
         "provider": "local"
       },
-      {
-        "label": "Brazos River Authority On The River",
-        "url": "https://brazos.org/about-us/news/news-room/resource-library/on-the-river",
-        "provider": "local"
-      },
+      { ...routeSources["Brazos River Authority On The River"] },
       {
         "label": "USGS 08116850 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08116850/",
@@ -6140,11 +6090,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6205,41 +6151,17 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
       {
         "label": "NPS Paddle Village Creek",
         "url": "https://home.nps.gov/thingstodo/paddle-village-creek.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS FM 418 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS TX 327 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS FM 418 Boat Launch"] },
+      { ...routeSources["NPS TX 327 Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6285,11 +6207,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6344,41 +6262,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS TX 327 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS TX 327 Boat Launch"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6424,11 +6314,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6483,41 +6369,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS FM 418 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS FM 418 Boat Launch"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6563,11 +6421,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6622,41 +6476,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "TPWD Analysis of Texas Waterways - Village Creek",
-        "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/11_e_tx_village_creek.phtml",
-        "provider": "local"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6702,11 +6528,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6761,41 +6583,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS TX 327 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-tx-327-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS TX 327 Boat Launch"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6841,11 +6635,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6900,41 +6690,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park trails info",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["TPWD Village Creek State Park"] },
+      { ...routeSources["TPWD Village Creek State Park trails info"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -6980,11 +6742,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7039,46 +6797,14 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park trails info",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Baby Galvez Road Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-baby-galvez-road-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS US 96 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-us-96-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["TPWD Village Creek State Park"] },
+      { ...routeSources["TPWD Village Creek State Park trails info"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
+      { ...routeSources["NPS US 96 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -7124,11 +6850,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 200,
-      "thresholdSource": {
-        "label": "Texas River Flows five-level Village Creek / Kountze gauge table",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas River Flows five-level Village Creek / Kountze gauge table"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7183,41 +6905,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Village Creek Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Village Creek State Park trails info",
-        "url": "https://tpwd.texas.gov/state-parks/village-creek/trails-info",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Paddling Trails - Village Creek",
-        "url": "https://www.nps.gov/bith/planyourvisit/paddling-trails.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS FM 418 Boat Launch",
-        "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "Texas River Flows for 5 Levels of Paddling",
-        "url": "https://theworld.com/~reichert/riverflo.htm",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08041500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08041500/",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["TPWD Village Creek State Park"] },
+      { ...routeSources["TPWD Village Creek State Park trails info"] },
+      { ...routeSources["NPS Paddling Trails - Village Creek"] },
+      { ...routeSources["NPS FM 418 Boat Launch"] },
+      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      { ...routeSources["USGS 08041500 monitoring location"] }
     ]
   },
   {
@@ -7263,11 +6957,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7350,36 +7040,16 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/index.phtml",
         "provider": "local"
       },
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
       {
         "label": "TPWD Texas waterway analysis for the Llano",
         "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/20_c_tx_llano.phtml",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7426,11 +7096,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7491,31 +7157,11 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7561,11 +7207,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7626,26 +7268,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7692,11 +7318,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7757,31 +7379,11 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -7828,11 +7430,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 65,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -7909,36 +7507,16 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/index.phtml",
         "provider": "local"
       },
-      {
-        "label": "TPWD South Llano paddling trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD South Llano River State Park",
-        "url": "https://tpwd.texas.gov/state-parks/south-llano-river",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD South Llano paddling trail"] },
+      { ...routeSources["TPWD South Llano River State Park"] },
       {
         "label": "TPWD Texas waterway analysis for the Llano",
         "url": "https://tpwd.texas.gov/publications/pwdpubs/pwd_rp_t3200_1047/20_c_tx_llano.phtml",
         "provider": "local"
       },
-      {
-        "label": "Texas Rivers Protection Association South Llano overview",
-        "url": "https://txrivers.org/discover-texas-rivers/south-llano/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08149900 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/08149900/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08149900 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08149900&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Texas Rivers Protection Association South Llano overview"] },
+      { ...routeSources["USGS 08149900 monitoring location"] },
+      { ...routeSources["USGS 08149900 Water Services current values"] }
     ]
   },
   {
@@ -8051,31 +7629,15 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
       {
         "label": "Harris County Terry Hershey Park",
         "url": "https://cp4.harriscountytx.gov/Explore/Parks/Precinct-4-Parks/terry-hershey-park",
         "provider": "local"
       },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08073500 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08073500/",
@@ -8210,26 +7772,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08073700 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08073700/",
@@ -8352,26 +7898,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08074000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/",
@@ -8494,26 +8024,10 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail",
-        "url": "https://tpwd.texas.gov/boating/paddling-trails/gulf-coast/buffalo-bayou/",
-        "provider": "local"
-      },
-      {
-        "label": "TPWD Buffalo Bayou Paddling Trail map",
-        "url": "https://tpwd.texas.gov/documents/513/Buffalo_Bayou_map.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Save Buffalo Bayou paddling guide",
-        "url": "https://www.savebuffalobayou.org/?page_id=9823",
-        "provider": "local"
-      },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail"] },
+      { ...routeSources["TPWD Buffalo Bayou Paddling Trail map"] },
+      { ...routeSources["Save Buffalo Bayou paddling guide"] },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08074000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08074000/",
@@ -8659,11 +8173,7 @@ export const texasRoutes: River[] = [
         "url": "https://thcc.clubexpress.com/content.aspx?club_id=496051&module_id=139482&page_id=22",
         "provider": "local"
       },
-      {
-        "label": "City of Houston park rules",
-        "url": "https://www.houstontx.gov/parks/parkrules.html",
-        "provider": "local"
-      },
+      { ...routeSources["City of Houston park rules"] },
       {
         "label": "USGS 08076000 monitoring location",
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08076000/",
@@ -8879,11 +8389,7 @@ export const texasRoutes: River[] = [
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8944,11 +8450,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition LLELA to McInnish map",
         "url": "https://clevermuttportal.com/_tnc_media/08_llelatomcinnish.pdf",
@@ -8959,26 +8461,14 @@ export const texasRoutes: River[] = [
         "url": "https://www.llela.org/visit/things-to-do-or-see/kayaking-and-canoeing",
         "provider": "local"
       },
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "Dallas County Elm Fork Preserve",
         "url": "https://www.dallascounty.org/departments/plandev/openspaces/locations/02-elm-fork.php",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08055500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08055500 monitoring location"] },
+      { ...routeSources["USGS 08055500 Water Services current values"] }
     ]
   },
   {
@@ -9028,11 +8518,7 @@ export const texasRoutes: River[] = [
       "idealMin": 150,
       "idealMax": 250,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Clear Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9093,41 +8579,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Clear Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Fort Worth park rules",
-        "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08047000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08047000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TRPA Clear Fork Trinity River"] },
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
+      { ...routeSources["Fort Worth park rules"] },
+      { ...routeSources["USGS 08047000 monitoring location"] },
+      { ...routeSources["USGS 08047000 Water Services current values"] }
     ]
   },
   {
@@ -9177,11 +8635,7 @@ export const texasRoutes: River[] = [
       "idealMin": 150,
       "idealMax": 250,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Clear Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9242,41 +8696,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Clear Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Fort Worth park rules",
-        "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08047000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08047000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["TRPA Clear Fork Trinity River"] },
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
+      { ...routeSources["Fort Worth park rules"] },
+      { ...routeSources["USGS 08047000 monitoring location"] },
+      { ...routeSources["USGS 08047000 Water Services current values"] }
     ]
   },
   {
@@ -9328,11 +8754,7 @@ export const texasRoutes: River[] = [
       "idealMin": 150,
       "idealMax": 250,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Clear Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Clear Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9393,41 +8815,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "TRPA Clear Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/clear-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Fort Worth park rules",
-        "url": "https://www.fortworthtexas.gov/departments/parks/parks-and-trails/park-rules",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08047000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08047000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08047000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08047000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
+      { ...routeSources["TRPA Clear Fork Trinity River"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
+      { ...routeSources["Fort Worth park rules"] },
+      { ...routeSources["USGS 08047000 monitoring location"] },
+      { ...routeSources["USGS 08047000 Water Services current values"] }
     ]
   },
   {
@@ -9478,11 +8872,7 @@ export const texasRoutes: River[] = [
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9543,21 +8933,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition McInnish to California Crossing map",
         "url": "https://clevermuttportal.com/_tnc_media/09_mcinnishtocalicrossing.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "City of Carrollton parks",
         "url": "https://www.cityofcarrollton.com/parks",
@@ -9568,16 +8950,8 @@ export const texasRoutes: River[] = [
         "url": "https://www.dallasparks.org/Facilities/Facility/Details/California-Crossing-434",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08055500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08055500 monitoring location"] },
+      { ...routeSources["USGS 08055500 Water Services current values"] }
     ]
   },
   {
@@ -9629,11 +9003,7 @@ export const texasRoutes: River[] = [
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9694,11 +9064,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition California Crossing to Trammell Crow map",
         "url": "https://clevermuttportal.com/_tnc_media/10_calicrossingtotrammell.pdf",
@@ -9714,26 +9080,14 @@ export const texasRoutes: River[] = [
         "url": "https://www.trinitycoalition.org/frasier-dam-recreation-area",
         "provider": "local"
       },
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "Dallas park rules and ordinances",
         "url": "https://www.dallasparks.org/115/Park-Rules-Ordinances",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08055500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08055500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08055500 monitoring location"] },
+      { ...routeSources["USGS 08055500 Water Services current values"] }
     ]
   },
   {
@@ -9784,11 +9138,7 @@ export const texasRoutes: River[] = [
       "idealMin": 200,
       "idealMax": 1000,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Elm Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Elm Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9855,21 +9205,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Elm Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/elm-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Elm Fork Trinity River"] },
       {
         "label": "Trinity Coalition new Trinity View launch",
         "url": "https://trinitycoalition.org/articles/new-kayak-launch-at-trinity-view-park",
         "provider": "local"
       },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Irving Trinity View Park",
         "url": "https://irvingtx.gov/index.php?project=73&projectsection=13&section=park-facilities",
@@ -9885,11 +9227,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.dallasparks.org/115/Park-Rules-Ordinances",
         "provider": "local"
       },
-      {
-        "label": "USGS 08055500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08055500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08055500 monitoring location"] },
       {
         "label": "USGS 08055500 legacy current values",
         "url": "https://waterdata.usgs.gov/nwis/uv?cb_00060=on&cb_00065=on&format=rdb&site_no=08055500&period=P1D&legacy=1",
@@ -9942,11 +9280,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10007,16 +9341,8 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Coalition Clear and West Forks map",
-        "url": "https://clevermuttportal.com/_tnc_media/02_clearwestforks.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
+      { ...routeSources["Trinity Coalition Clear and West Forks map"] },
       {
         "label": "TRWD Trinity Paddle Trail",
         "url": "https://www.trwd.com/trinity-paddle-trail/",
@@ -10027,26 +9353,14 @@ export const texasRoutes: River[] = [
         "url": "https://trinitytrailsfw.com/wp-content/uploads/2021/01/Fort-Worth-Padding-Launch-Guide.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
       {
         "label": "Fort Worth park hours ordinance",
         "url": "https://codelibrary.amlegal.com/codes/ftworth/latest/ftworth_tx/0-0-0-25702",
         "provider": "local"
       },
-      {
-        "label": "USGS 08048000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08048000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08048000 monitoring location"] },
+      { ...routeSources["USGS 08048000 Water Services current values"] }
     ]
   },
   {
@@ -10094,11 +9408,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10159,41 +9469,21 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition Panther to Handley map",
         "url": "https://clevermuttportal.com/_tnc_media/03_panthertohandley.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
-      {
-        "label": "Trinity Trails paddling guidance",
-        "url": "https://trinitytrailsfw.com/paddling/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
+      { ...routeSources["Trinity Trails paddling guidance"] },
       {
         "label": "Fort Worth park code",
         "url": "https://codelibrary.amlegal.com/codes/ftworth/latest/ftworth_tx/0-0-0-25702",
         "provider": "local"
       },
-      {
-        "label": "USGS 08048000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08048000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08048000 monitoring location"] },
+      { ...routeSources["USGS 08048000 Water Services current values"] }
     ]
   },
   {
@@ -10241,11 +9531,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10318,21 +9604,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition Handley to River Legacy map",
         "url": "https://clevermuttportal.com/_tnc_media/04_handleytoriverlegacy.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
       {
         "label": "TPWD River Legacy Parks Paddling Trail",
         "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/river-legacy-parks/",
@@ -10343,16 +9621,8 @@ export const texasRoutes: River[] = [
         "url": "https://riverlegacy.org/visit",
         "provider": "local"
       },
-      {
-        "label": "USGS 08048000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08048000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 08048000 monitoring location"] },
+      { ...routeSources["USGS 08048000 Water Services current values"] }
     ]
   },
   {
@@ -10473,11 +9743,7 @@ export const texasRoutes: River[] = [
         "url": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/dallas-trinity/",
         "provider": "local"
       },
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition Trammell to Loop 12 map",
         "url": "https://clevermuttportal.com/_tnc_media/07_trammeltoloop12.pdf",
@@ -10551,11 +9817,7 @@ export const texasRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association West Fork Trinity River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association West Fork Trinity River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10622,21 +9884,13 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Trinity Coalition paddling trail",
-        "url": "https://trinitycoalition.org/paddling-trail",
-        "provider": "local"
-      },
+      { ...routeSources["Trinity Coalition paddling trail"] },
       {
         "label": "Trinity Coalition River Legacy to Trammell Crow map",
         "url": "https://clevermuttportal.com/_tnc_media/05c06_riverlegacytotrammellcrow.pdf",
         "provider": "local"
       },
-      {
-        "label": "TRPA West Fork Trinity River",
-        "url": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA West Fork Trinity River"] },
       {
         "label": "River Legacy visit information",
         "url": "https://riverlegacy.org/visit",
@@ -10818,11 +10072,7 @@ export const texasRoutes: River[] = [
         "url": "https://txrivers.org/discover-texas-rivers/big-bend-trans-pecos/mariscal-canyon-talley-solis-10-miles/",
         "provider": "local"
       },
-      {
-        "label": "USGS 08375300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08375300 monitoring location"] },
       {
         "label": "USGS 08375300 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all",
@@ -11122,11 +10372,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.americanwhitewater.org/content/River/view/river-detail/point-of-interest/access/106693",
         "provider": "local"
       },
-      {
-        "label": "USGS 08375300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08375300 monitoring location"] },
       {
         "label": "USGS 08375300 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all",
@@ -11259,11 +10505,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.nps.gov/rigr/planyourvisit/riverregs.htm",
         "provider": "local"
       },
-      {
-        "label": "USGS 08375300 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08375300/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08375300 monitoring location"] },
       {
         "label": "USGS 08375300 legacy current values",
         "url": "https://nwis.waterdata.usgs.gov/tx/nwis/uv?cb_00060=on&cb_00065=on&format=rdb&site_no=08375300&period=P1D&legacy=1",
@@ -11321,11 +10563,7 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -11386,11 +10624,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA 3rd Crossing map link",
         "url": "https://goo.gl/maps/BbWtmumhsmS1VB2x5",
@@ -11401,16 +10635,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/fU2Nkd5gk9XZGo9X7",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 0817887350 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 0817887350 Water Services current values"] }
     ]
   },
   {
@@ -11461,11 +10687,7 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -11526,11 +10748,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Freeman Crossing map link",
         "url": "https://goo.gl/maps/fU2Nkd5gk9XZGo9X7",
@@ -11541,16 +10759,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/p3BBMx6Ue4M9Bc7U7",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 0817887350 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 0817887350 Water Services current values"] }
     ]
   },
   {
@@ -11600,11 +10810,7 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -11665,11 +10871,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Moffett Park map link",
         "url": "https://goo.gl/maps/p3BBMx6Ue4M9Bc7U7",
@@ -11680,16 +10882,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/wsx8FdYN8Tyeo9Vw6",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 0817887350 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 0817887350 Water Services current values"] }
     ]
   },
   {
@@ -11751,11 +10945,7 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -11816,11 +11006,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Bandina Camp Road map link",
         "url": "https://goo.gl/maps/wsx8FdYN8Tyeo9Vw6",
@@ -11831,16 +11017,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/DmfPYhf1dufnwZ7R6",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350,08178880&parameterCd=00060,00065&siteStatus=all",
@@ -11907,11 +11085,7 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -11972,11 +11146,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Peaceful Valley Road map link",
         "url": "https://goo.gl/maps/DmfPYhf1dufnwZ7R6",
@@ -11987,16 +11157,8 @@ export const texasRoutes: River[] = [
         "url": "https://goo.gl/maps/jMhjipXcZYmEC6qN7",
         "provider": "local"
       },
-      {
-        "label": "USGS 0817887350 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-0817887350/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 0817887350 monitoring location"] },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=0817887350,08178880&parameterCd=00060,00065&siteStatus=all",
@@ -12054,11 +11216,7 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -12139,16 +11297,8 @@ export const texasRoutes: River[] = [
         "url": "https://www.banderatx.gov/park",
         "provider": "local"
       },
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["TRPA Medina River"] },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina at Bandera current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08178880&parameterCd=00060,00065&siteStatus=all",
@@ -12205,11 +11355,7 @@ export const texasRoutes: River[] = [
       "idealMin": 300,
       "idealMax": 1500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "Texas Rivers Protection Association Medina River guidance",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Texas Rivers Protection Association Medina River guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -12270,11 +11416,7 @@ export const texasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "TRPA Medina River",
-        "url": "https://txrivers.org/discover-texas-rivers/medina-river/",
-        "provider": "local"
-      },
+      { ...routeSources["TRPA Medina River"] },
       {
         "label": "TRPA Bandera City Park Dam map link",
         "url": "https://goo.gl/maps/uF6gbjbcAdXYVKVf8",
@@ -12290,11 +11432,7 @@ export const texasRoutes: River[] = [
         "url": "https://www.banderatx.gov/park",
         "provider": "local"
       },
-      {
-        "label": "USGS 08178880 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08178880/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 08178880 monitoring location"] },
       {
         "label": "USGS Medina at Bandera current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08178880&parameterCd=00060,00065&siteStatus=all",

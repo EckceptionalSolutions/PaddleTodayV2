@@ -1,6 +1,29 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "RiverScout Kalamazoo River optimal estimate": {
+    "label": "RiverScout Kalamazoo River optimal estimate",
+    "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
+    "provider": "local"
+  },
+  "Clinton River Watershed Council Sterling Heights gauge warnings": {
+    "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
+    "url": "https://www.crwc.org/recreation/paddling",
+    "provider": "local"
+  },
+  "CRWC paddling and gauge warnings": {
+    "label": "CRWC paddling and gauge warnings",
+    "url": "https://www.crwc.org/recreation/paddling",
+    "provider": "local"
+  },
+  "Michigan Water Trails Clinton River Water Trail": {
+    "label": "Michigan Water Trails Clinton River Water Trail",
+    "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
+    "provider": "local"
+  },
+} as const;
+
 export const michiganRoutes: River[] = [
   {
     "id": "looking-glass-riverfront-riverside-dewitt",
@@ -110,11 +133,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -247,11 +266,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -316,11 +331,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -385,11 +396,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 3000,
       "tooLow": 500,
       "tooHigh": 3000,
-      "thresholdSource": {
-        "label": "RiverScout Kalamazoo River optimal estimate",
-        "url": "https://riverscout.app/rivers/michigan/kalamazoo-river",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["RiverScout Kalamazoo River optimal estimate"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
@@ -1040,11 +1047,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 10,
       "tooLow": 8,
       "tooHigh": 10,
-      "thresholdSource": {
-        "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1076,11 +1079,7 @@ export const michiganRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CRWC paddling and gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      { ...routeSources["CRWC paddling and gauge warnings"] },
       {
         "label": "2024 Clinton River Water Trail map PDF",
         "url": "https://static1.squarespace.com/static/64525a62c1226a7b4e5e5281/t/6645fc9f9ba06909adb2c097/1729861989526/2024%2BClinton%2BRiver%2BWatertrail%2BMap.pdf",
@@ -1091,11 +1090,7 @@ export const michiganRoutes: River[] = [
         "url": "https://www.michiganwatertrails.org/location.asp?aid=1893&ait=av",
         "provider": "local"
       },
-      {
-        "label": "Michigan Water Trails Clinton River Water Trail",
-        "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
-        "provider": "local"
-      },
+      { ...routeSources["Michigan Water Trails Clinton River Water Trail"] },
       {
         "label": "City of Sterling Heights canoe and kayak page",
         "url": "https://www.sterlingheights.gov/1434/Come-Explore-the-Clinton-River",
@@ -1164,11 +1159,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 10,
       "tooLow": 8,
       "tooHigh": 10,
-      "thresholdSource": {
-        "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1230,21 +1221,13 @@ export const michiganRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CRWC paddling and gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      { ...routeSources["CRWC paddling and gauge warnings"] },
       {
         "label": "2024 Clinton River Water Trail map PDF",
         "url": "https://static1.squarespace.com/static/64525a62c1226a7b4e5e5281/t/6645fc9f9ba06909adb2c097/1729861989526/2024%2BClinton%2BRiver%2BWatertrail%2BMap.pdf",
         "provider": "local"
       },
-      {
-        "label": "Michigan Water Trails Clinton River Water Trail",
-        "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
-        "provider": "local"
-      },
+      { ...routeSources["Michigan Water Trails Clinton River Water Trail"] },
       {
         "label": "Macomb County Clinton River overview",
         "url": "https://www.macombgov.org/make-macomb-your-home/outdoor-activities/water/clinton-river",
@@ -1303,11 +1286,7 @@ export const michiganRoutes: River[] = [
       "idealMax": 10,
       "tooLow": 8,
       "tooHigh": 10,
-      "thresholdSource": {
-        "label": "Clinton River Watershed Council Sterling Heights gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Clinton River Watershed Council Sterling Heights gauge warnings"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1351,11 +1330,7 @@ export const michiganRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "CRWC paddling and gauge warnings",
-        "url": "https://www.crwc.org/recreation/paddling",
-        "provider": "local"
-      },
+      { ...routeSources["CRWC paddling and gauge warnings"] },
       {
         "label": "2024 Clinton River Water Trail map PDF",
         "url": "https://pufferfish-dolphin-5bdb.squarespace.com/s/2024-Clinton-River-Watertrail-Map.pdf",
@@ -1376,11 +1351,7 @@ export const michiganRoutes: River[] = [
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=04161820&parameterCd=00060,00065&siteStatus=all",
         "provider": "usgs"
       },
-      {
-        "label": "Michigan Water Trails Clinton River Water Trail",
-        "url": "https://www.michiganwatertrails.org/trail.asp?ait=cv&cid=242",
-        "provider": "local"
-      }
+      { ...routeSources["Michigan Water Trails Clinton River Water Trail"] }
     ],
     "aliases": [
       "Clinton River - Shadyside Park to MacArthur Park",

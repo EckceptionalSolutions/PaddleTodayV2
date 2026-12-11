@@ -1,6 +1,64 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "South Dakota GFP paddling": {
+    "label": "South Dakota GFP paddling",
+    "url": "https://gfp.sd.gov/paddling/",
+    "provider": "local"
+  },
+  "South Dakota GFP Jay Heath Trail map PDF": {
+    "label": "South Dakota GFP Jay Heath Trail map PDF",
+    "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
+    "provider": "local"
+  },
+  "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance": {
+    "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
+    "url": "https://siouxempirepaddlers.org/river-flow-rates/",
+    "provider": "local"
+  },
+  "Jay Heath canoe trail launch sites FeatureServer": {
+    "label": "Jay Heath canoe trail launch sites FeatureServer",
+    "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
+    "provider": "local"
+  },
+  "USGS 06482020 Big Sioux River at North Cliff Avenue": {
+    "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
+    "provider": "usgs"
+  },
+  "Sioux Empire Paddlers river flow rates": {
+    "label": "Sioux Empire Paddlers river flow rates",
+    "url": "https://siouxempirepaddlers.org/river-flow-rates/",
+    "provider": "local"
+  },
+  "Sioux Empire Paddlers Big Sioux River Akron flow guidance": {
+    "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
+    "url": "https://siouxempirepaddlers.org/river-flow-rates/",
+    "provider": "local"
+  },
+  "Sioux Empire Paddlers Big Sioux Circuit": {
+    "label": "Sioux Empire Paddlers Big Sioux Circuit",
+    "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
+    "provider": "local"
+  },
+  "USGS 06485500 Big Sioux River at Akron": {
+    "label": "USGS 06485500 Big Sioux River at Akron",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
+    "provider": "usgs"
+  },
+  "Friends of the Big Sioux maps and resources": {
+    "label": "Friends of the Big Sioux maps and resources",
+    "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
+    "provider": "local"
+  },
+  "River's Bend Wildlife Area": {
+    "label": "River's Bend Wildlife Area",
+    "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
+    "provider": "local"
+  },
+} as const;
+
 export const southDakotaRoutes: River[] = [
   {
     "id": "skunk-creek-legacy-park-farm-field",
@@ -135,11 +193,7 @@ export const southDakotaRoutes: River[] = [
         "url": "https://www.siouxfalls.gov/resident-services/utilities-billing/water/water-quality/surface-water-quality",
         "provider": "local"
       },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["South Dakota GFP paddling"] }
     ]
   },
   {
@@ -271,16 +325,8 @@ export const southDakotaRoutes: River[] = [
         "url": "https://www.siouxfalls.gov/resident-services/utilities-billing/water/water-quality/surface-water-quality",
         "provider": "local"
       },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] }
     ]
   },
   {
@@ -324,11 +370,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -396,36 +438,16 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
       {
         "label": "Mary Jo Wegner Arboretum kayak and canoe launch",
         "url": "https://www.maryjowegnerarboretum.com/activities/canoe-launch.html",
         "provider": "local"
       },
-      {
-        "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 06482020 Big Sioux River at North Cliff Avenue"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "South Dakota DANR low-head dam safety",
         "url": "https://danr.sd.gov/OfficeOfWater/WaterRights/Dams/LowHeadDams.aspx",
@@ -474,11 +496,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -546,21 +564,9 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
       {
         "label": "Mary Jo Wegner Arboretum kayak and canoe launch",
         "url": "https://www.maryjowegnerarboretum.com/activities/canoe-launch.html",
@@ -571,16 +577,8 @@ export const southDakotaRoutes: River[] = [
         "url": "https://gfp.sd.gov/parks/detail/good-earth-state-park/",
         "provider": "local"
       },
-      {
-        "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["USGS 06482020 Big Sioux River at North Cliff Avenue"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "South Dakota DANR low-head dam safety",
         "url": "https://danr.sd.gov/OfficeOfWater/WaterRights/Dams/LowHeadDams.aspx",
@@ -629,11 +627,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Cliff Avenue south-of-Sioux-Falls flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -701,31 +695,11 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06482020 Big Sioux River at North Cliff Avenue",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06482020/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      }
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["USGS 06482020 Big Sioux River at North Cliff Avenue"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] }
     ]
   },
   {
@@ -769,11 +743,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -847,46 +817,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Oak Grove / Big Sioux Park",
         "url": "https://www.mycountyparks.com/county/sioux/Park/Oak-Grove-Big-Sioux-Park",
         "provider": "local"
       },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -930,11 +872,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1008,46 +946,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Oak Grove / Big Sioux Park canoeing and kayaking",
         "url": "https://www.mycountyparks.com/county/sioux/Park/Oak-Grove-Big-Sioux-Park/Activity/Canoeing-Kayaking",
         "provider": "local"
       },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1091,11 +1001,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1169,51 +1075,19 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Big Sioux Park boating",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Big-Sioux-Park/Activity/Boating",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1257,11 +1131,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1335,51 +1205,19 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers Big Sioux Circuit",
-        "url": "https://siouxempirepaddlers.org/big-sioux-circuit/",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers Big Sioux Circuit"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Big Sioux Park boating",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Big-Sioux-Park/Activity/Boating",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1423,11 +1261,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1501,46 +1335,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Ron Wilmot River Access",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Ron-Wilmot-River-Access",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {
@@ -1584,11 +1390,7 @@ export const southDakotaRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 400,
-      "thresholdSource": {
-        "label": "Sioux Empire Paddlers Big Sioux River Akron flow guidance",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Sioux Empire Paddlers Big Sioux River Akron flow guidance"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -1662,46 +1464,18 @@ export const southDakotaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "South Dakota GFP Jay Heath Trail map PDF",
-        "url": "https://gfp.sd.gov/userdocs/JayHeathTrail_85x11.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "South Dakota GFP paddling",
-        "url": "https://gfp.sd.gov/paddling/",
-        "provider": "local"
-      },
-      {
-        "label": "Jay Heath canoe trail launch sites FeatureServer",
-        "url": "https://services.arcgis.com/jWPBXspaQsJStWX8/arcgis/rest/services/CanoeTrails/FeatureServer/0",
-        "provider": "local"
-      },
-      {
-        "label": "Sioux Empire Paddlers river flow rates",
-        "url": "https://siouxempirepaddlers.org/river-flow-rates/",
-        "provider": "local"
-      },
+      { ...routeSources["South Dakota GFP Jay Heath Trail map PDF"] },
+      { ...routeSources["South Dakota GFP paddling"] },
+      { ...routeSources["Jay Heath canoe trail launch sites FeatureServer"] },
+      { ...routeSources["Sioux Empire Paddlers river flow rates"] },
       {
         "label": "Ron Wilmot River Access",
         "url": "https://www.mycountyparks.com/county/plymouth/Park/Ron-Wilmot-River-Access",
         "provider": "local"
       },
-      {
-        "label": "River's Bend Wildlife Area",
-        "url": "https://www.mycountyparks.com/county/plymouth/Park/Rivers-Bend-Wildlife-Area",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 06485500 Big Sioux River at Akron",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-06485500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "Friends of the Big Sioux maps and resources",
-        "url": "https://www.friendsofthebigsiouxriver.org/maps-resources",
-        "provider": "local"
-      }
+      { ...routeSources["River's Bend Wildlife Area"] },
+      { ...routeSources["USGS 06485500 Big Sioux River at Akron"] },
+      { ...routeSources["Friends of the Big Sioux maps and resources"] }
     ]
   },
   {

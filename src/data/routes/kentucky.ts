@@ -1,6 +1,664 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "Mammoth Cave NPS Green River skill-level stage guidance": {
+    "label": "Mammoth Cave NPS Green River skill-level stage guidance",
+    "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
+    "provider": "nps"
+  },
+  "KDFWR Pool 6 Green River": {
+    "label": "KDFWR Pool 6 Green River",
+    "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
+    "provider": "local"
+  },
+  "NPS River Safety and Regulations": {
+    "label": "NPS River Safety and Regulations",
+    "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
+    "provider": "nps"
+  },
+  "USGS 03309000 Green River at Mammoth Cave": {
+    "label": "USGS 03309000 Green River at Mammoth Cave",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
+    "provider": "usgs"
+  },
+  "USGS 03309000 Water Services current values": {
+    "label": "USGS 03309000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "NPS Green River Ferry to Houchin Ferry": {
+    "label": "NPS Green River Ferry to Houchin Ferry",
+    "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
+    "provider": "nps"
+  },
+  "NPS Canoeing, Kayaking and Boating": {
+    "label": "NPS Canoeing, Kayaking and Boating",
+    "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
+    "provider": "nps"
+  },
+  "KDFWR Green River Ferry": {
+    "label": "KDFWR Green River Ferry",
+    "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
+    "provider": "local"
+  },
+  "KDFWR Houchins Ferry access detail": {
+    "label": "KDFWR Houchins Ferry access detail",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Russell Creek near Columbia": {
+    "label": "KDFWR recommended river levels for Russell Creek near Columbia",
+    "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Russell Creek": {
+    "label": "KDFWR Russell Creek",
+    "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Russell Creek access records": {
+    "label": "KDFWR Russell Creek access records",
+    "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
+    "provider": "local"
+  },
+  "USGS 03307000 Russell Creek near Columbia": {
+    "label": "USGS 03307000 Russell Creek near Columbia",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
+    "provider": "usgs"
+  },
+  "USGS 03307000 Water Services current values": {
+    "label": "USGS 03307000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "USGS 03217000 Water Services current values": {
+    "label": "USGS 03217000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for Floyds Fork near Fisherville": {
+    "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
+    "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Floyds Fork": {
+    "label": "KDFWR Floyds Fork",
+    "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Fisherville Canoe Access": {
+    "label": "KDFWR Fisherville Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
+    "provider": "local"
+  },
+  "KDFWR Cane Run Canoe Access": {
+    "label": "KDFWR Cane Run Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
+    "provider": "local"
+  },
+  "USGS 03298000 Floyds Fork at Fisherville": {
+    "label": "USGS 03298000 Floyds Fork at Fisherville",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
+    "provider": "usgs"
+  },
+  "The Parklands Paddling the Fork safety sheet": {
+    "label": "The Parklands Paddling the Fork safety sheet",
+    "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
+    "provider": "local"
+  },
+  "KDFWR Floyd's Fork route feature": {
+    "label": "KDFWR Floyd's Fork route feature",
+    "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Seaton Valley Paddling Access": {
+    "label": "KDFWR Seaton Valley Paddling Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
+    "provider": "local"
+  },
+  "USGS 03298000 Water Services current values": {
+    "label": "USGS 03298000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "The Parklands paddling guidance": {
+    "label": "The Parklands paddling guidance",
+    "url": "https://theparklands.org/find-an-activity/paddling/",
+    "provider": "local"
+  },
+  "KDFWR North Beckley Canoe Access": {
+    "label": "KDFWR North Beckley Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
+    "provider": "local"
+  },
+  "KDFWR Creekside Canoe Access": {
+    "label": "KDFWR Creekside Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
+    "provider": "local"
+  },
+  "The Parklands paddling page": {
+    "label": "The Parklands paddling page",
+    "url": "https://theparklands.org/find-an-activity/paddling/",
+    "provider": "local"
+  },
+  "KDFWR Broad Run Valley Paddling Access": {
+    "label": "KDFWR Broad Run Valley Paddling Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
+    "provider": "local"
+  },
+  "KDFWR Floyds Fork lower-section PDF": {
+    "label": "KDFWR Floyds Fork lower-section PDF",
+    "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
+    "provider": "local"
+  },
+  "KDFWR Cliffside Paddling Access": {
+    "label": "KDFWR Cliffside Paddling Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Levisa Fork at Pikeville": {
+    "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
+    "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Levisa Fork": {
+    "label": "KDFWR Levisa Fork",
+    "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Levisa Fork education page": {
+    "label": "KDFWR Levisa Fork education page",
+    "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Levisa Fork detailed map": {
+    "label": "KDFWR Levisa Fork detailed map",
+    "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
+    "provider": "local"
+  },
+  "KDFWR Jubilee Christian Church Canoe Access": {
+    "label": "KDFWR Jubilee Christian Church Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
+    "provider": "local"
+  },
+  "USGS 03209500 Levisa Fork at Pikeville": {
+    "label": "USGS 03209500 Levisa Fork at Pikeville",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
+    "provider": "usgs"
+  },
+  "USGS 03209500 Water Services current values": {
+    "label": "USGS 03209500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Cedar Creek Canoe Access": {
+    "label": "KDFWR Cedar Creek Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
+    "provider": "local"
+  },
+  "KDFWR Thompson Road Canoe Access": {
+    "label": "KDFWR Thompson Road Canoe Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Levisa Fork at Prestonsburg": {
+    "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
+    "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Airport Ramp": {
+    "label": "KDFWR Airport Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
+    "provider": "local"
+  },
+  "USGS 03209800 Levisa Fork at Prestonsburg": {
+    "label": "USGS 03209800 Levisa Fork at Prestonsburg",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
+    "provider": "usgs"
+  },
+  "USGS 03209800 Water Services current values": {
+    "label": "USGS 03209800 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for Big South Fork at Stearns": {
+    "label": "KDFWR recommended river levels for Big South Fork at Stearns",
+    "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Big South Fork": {
+    "label": "KDFWR Big South Fork",
+    "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
+    "provider": "local"
+  },
+  "KDFWR Blue Heron Canoe Ramp": {
+    "label": "KDFWR Blue Heron Canoe Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
+    "provider": "local"
+  },
+  "USGS 03410500 monitoring location": {
+    "label": "USGS 03410500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
+    "provider": "usgs"
+  },
+  "USGS 03410500 Water Services current values": {
+    "label": "USGS 03410500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for North Fork Kentucky River at Hazard": {
+    "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
+    "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR North Fork Kentucky River": {
+    "label": "KDFWR North Fork Kentucky River",
+    "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
+    "provider": "local"
+  },
+  "USGS 03277500 North Fork Kentucky River at Hazard": {
+    "label": "USGS 03277500 North Fork Kentucky River at Hazard",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
+    "provider": "usgs"
+  },
+  "USGS 03277500 Water Services current values": {
+    "label": "USGS 03277500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR recommended river levels for Tradewater River at Providence": {
+    "label": "KDFWR recommended river levels for Tradewater River at Providence",
+    "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Tradewater River": {
+    "label": "KDFWR Tradewater River",
+    "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Bellville Road Access": {
+    "label": "KDFWR Bellville Road Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
+    "provider": "local"
+  },
+  "KDFWR Montezuma Bridge Ramp": {
+    "label": "KDFWR Montezuma Bridge Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
+    "provider": "local"
+  },
+  "USGS 03384100 monitoring location": {
+    "label": "USGS 03384100 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
+    "provider": "usgs"
+  },
+  "USGS 03384100 Water Services current values": {
+    "label": "USGS 03384100 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Wikimedia Commons Tradewater River image source": {
+    "label": "Wikimedia Commons Tradewater River image source",
+    "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
+    "provider": "local"
+  },
+  "KDFWR Fishtrap Bridge Ramp": {
+    "label": "KDFWR Fishtrap Bridge Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
+    "provider": "local"
+  },
+  "KDFWR VFW Bridge Ramp": {
+    "label": "KDFWR VFW Bridge Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy": {
+    "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
+    "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Granger Landing Ramp": {
+    "label": "KDFWR Granger Landing Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Barren River near Finney": {
+    "label": "KDFWR recommended river levels for Barren River near Finney",
+    "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Lower Barren River": {
+    "label": "KDFWR Lower Barren River",
+    "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Martinsville Ford / Claypool Ramp": {
+    "label": "KDFWR Martinsville Ford / Claypool Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
+    "provider": "local"
+  },
+  "USGS 03313000 Barren River near Finney": {
+    "label": "USGS 03313000 Barren River near Finney",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
+    "provider": "usgs"
+  },
+  "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville": {
+    "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
+    "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
+    "provider": "local"
+  },
+  "KDFWR Buck Creek": {
+    "label": "KDFWR Buck Creek",
+    "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Floating Buck Creek article": {
+    "label": "KDFWR Floating Buck Creek article",
+    "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
+    "provider": "local"
+  },
+  "KDFWR Rainey Road Fishing Access": {
+    "label": "KDFWR Rainey Road Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
+    "provider": "local"
+  },
+  "KDFWR KY-1675 Fishing Access": {
+    "label": "KDFWR KY-1675 Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
+    "provider": "local"
+  },
+  "USGS 03407500 monitoring location": {
+    "label": "USGS 03407500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
+    "provider": "usgs"
+  },
+  "USGS 03407500 Water Services current values": {
+    "label": "USGS 03407500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Buck Creek Outfitters same-gauge level guidance": {
+    "label": "Buck Creek Outfitters same-gauge level guidance",
+    "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
+    "provider": "local"
+  },
+  "KDFWR Bent Road Fishing Access": {
+    "label": "KDFWR Bent Road Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
+    "provider": "local"
+  },
+  "KDFWR Poplarville Road Fishing Access": {
+    "label": "KDFWR Poplarville Road Fishing Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Goose Creek at Manchester": {
+    "label": "KDFWR recommended river levels for Goose Creek at Manchester",
+    "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Goose Creek": {
+    "label": "KDFWR Goose Creek",
+    "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Jacks/Bowling Branch Bridge Access": {
+    "label": "KDFWR Jacks/Bowling Branch Bridge Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
+    "provider": "local"
+  },
+  "KDFWR Tobacco Road Bridge Access": {
+    "label": "KDFWR Tobacco Road Bridge Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
+    "provider": "local"
+  },
+  "USGS 03281100 Goose Creek at Manchester": {
+    "label": "USGS 03281100 Goose Creek at Manchester",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
+    "provider": "usgs"
+  },
+  "USGS 03281100 Water Services current values": {
+    "label": "USGS 03281100 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Dump Hollow Ford Road": {
+    "label": "KDFWR Dump Hollow Ford Road",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Green River at Greensburg": {
+    "label": "KDFWR recommended river levels for Green River at Greensburg",
+    "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Green River Lake Tailwater": {
+    "label": "KDFWR Green River Lake Tailwater",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
+    "provider": "local"
+  },
+  "USGS 03306500 Green River at Greensburg": {
+    "label": "USGS 03306500 Green River at Greensburg",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
+    "provider": "usgs"
+  },
+  "USGS 03306500 Water Services current values": {
+    "label": "USGS 03306500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Upper Green River": {
+    "label": "KDFWR Upper Green River",
+    "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR American Legion Park Ramp": {
+    "label": "KDFWR American Legion Park Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
+    "provider": "local"
+  },
+  "KDFWR Glenview Road Carrydown": {
+    "label": "KDFWR Glenview Road Carrydown",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
+    "provider": "local"
+  },
+  "KDFWR Lynn Camp Creek VPA #1": {
+    "label": "KDFWR Lynn Camp Creek VPA #1",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
+    "provider": "local"
+  },
+  "KDFWR recommended river levels for Green River at Munfordville": {
+    "label": "KDFWR recommended river levels for Green River at Munfordville",
+    "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
+    "provider": "local"
+  },
+  "USGS 03308500 Green River at Munfordville": {
+    "label": "USGS 03308500 Green River at Munfordville",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
+    "provider": "usgs"
+  },
+  "USGS 03308500 Water Services current values": {
+    "label": "USGS 03308500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Dennison Ferry Carrydown": {
+    "label": "KDFWR Dennison Ferry Carrydown",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
+    "provider": "local"
+  },
+  "KDFWR Green River Hart County": {
+    "label": "KDFWR Green River Hart County",
+    "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
+    "provider": "local"
+  },
+  "KDFWR Rio Carrydown Access": {
+    "label": "KDFWR Rio Carrydown Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
+    "provider": "local"
+  },
+  "KDFWR Stovall Park Ramp": {
+    "label": "KDFWR Stovall Park Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
+    "provider": "local"
+  },
+  "KDFWR Cumberland River recommended Williamsburg flow band": {
+    "label": "KDFWR Cumberland River recommended Williamsburg flow band",
+    "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Cumberland River": {
+    "label": "KDFWR Cumberland River",
+    "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
+    "provider": "local"
+  },
+  "KDFWR Cumberland River detailed map": {
+    "label": "KDFWR Cumberland River detailed map",
+    "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
+    "provider": "local"
+  },
+  "KDFWR Redbird Ramp": {
+    "label": "KDFWR Redbird Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
+    "provider": "local"
+  },
+  "KDFWR Thunderstruck Ramp": {
+    "label": "KDFWR Thunderstruck Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
+    "provider": "local"
+  },
+  "USGS 03404000 monitoring location": {
+    "label": "USGS 03404000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
+    "provider": "usgs"
+  },
+  "USGS 03404000 Water Services current values": {
+    "label": "USGS 03404000 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR Cumberland Falls Carrydown": {
+    "label": "KDFWR Cumberland Falls Carrydown",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
+    "provider": "local"
+  },
+  "KDFWR Long Bottom Access": {
+    "label": "KDFWR Long Bottom Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
+    "provider": "local"
+  },
+  "KDFWR Kinniconick Creek proxy gauge guidance": {
+    "label": "KDFWR Kinniconick Creek proxy gauge guidance",
+    "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Kinniconick Creek": {
+    "label": "KDFWR Kinniconick Creek",
+    "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
+    "provider": "local"
+  },
+  "KDFWR Leatherwood Branch Park Access": {
+    "label": "KDFWR Leatherwood Branch Park Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
+    "provider": "local"
+  },
+  "KDFWR McDowells Creek Park Access": {
+    "label": "KDFWR McDowells Creek Park Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
+    "provider": "local"
+  },
+  "USGS 03217000 monitoring location": {
+    "label": "USGS 03217000 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
+    "provider": "usgs"
+  },
+  "USGS 03217000 legacy current page": {
+    "label": "USGS 03217000 legacy current page",
+    "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
+    "provider": "usgs"
+  },
+  "KDFWR Mill Pond Creek Access": {
+    "label": "KDFWR Mill Pond Creek Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
+    "provider": "local"
+  },
+  "KDFWR Garrison Ramp": {
+    "label": "KDFWR Garrison Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
+    "provider": "local"
+  },
+  "KDFWR Upper Cumberland recommended Williamsburg flow band": {
+    "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
+    "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
+    "provider": "local"
+  },
+  "KDFWR Upper Cumberland River": {
+    "label": "KDFWR Upper Cumberland River",
+    "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
+    "provider": "local"
+  },
+  "KDFWR Varilla Ramp": {
+    "label": "KDFWR Varilla Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
+    "provider": "local"
+  },
+  "KDFWR 4 Mile Ramp": {
+    "label": "KDFWR 4 Mile Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
+    "provider": "local"
+  },
+  "KDFWR Artemus Rock Access": {
+    "label": "KDFWR Artemus Rock Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
+    "provider": "local"
+  },
+  "KDFWR Barbourville Ramp": {
+    "label": "KDFWR Barbourville Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
+    "provider": "local"
+  },
+  "KDFWR Williamsburg Ramp": {
+    "label": "KDFWR Williamsburg Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
+    "provider": "local"
+  },
+  "KDFWR recommended Bowling Green flow band": {
+    "label": "KDFWR recommended Bowling Green flow band",
+    "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
+    "provider": "local"
+  },
+  "USGS 03314500 monitoring location": {
+    "label": "USGS 03314500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
+    "provider": "usgs"
+  },
+  "USGS 03314500 Water Services current values": {
+    "label": "USGS 03314500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "KDFWR State Street Bridge Access": {
+    "label": "KDFWR State Street Bridge Access",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
+    "provider": "local"
+  },
+  "KDFWR Beech Bend Campground Ramp": {
+    "label": "KDFWR Beech Bend Campground Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
+    "provider": "local"
+  },
+  "KDFWR James R. Hines / Boat Landing Road Ramp": {
+    "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
+    "provider": "local"
+  },
+  "KDFWR Lonnie White Boat Ramp": {
+    "label": "KDFWR Lonnie White Boat Ramp",
+    "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
+    "provider": "local"
+  },
+} as const;
+
 const kentuckyRouteRecords: River[] = [
   {
     "id": "green-river-dennison-green-river-ferry",
@@ -48,11 +706,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -108,11 +762,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Dennison Ferry",
         "url": "https://fw.ky.gov/Fish/Pages/Dennison-Ferry-.aspx",
@@ -123,11 +773,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/thingstodo/dennison-ferry-to-green-river-ferry.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS River Safety and Regulations"] },
       {
         "label": "NPS Green River Ferry place",
         "url": "https://www.nps.gov/places/green-river-ferry.htm",
@@ -138,16 +784,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/maca/planyourvisit/conditions.htm",
         "provider": "nps"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -198,11 +836,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -252,51 +886,23 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "NPS Green River Ferry to Houchin Ferry",
-        "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Green River Ferry to Houchin Ferry"] },
       {
         "label": "NPS Houchin Ferry to Brownsville",
         "url": "https://www.nps.gov/thingstodo/houchin-ferry-to-brownsville.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Houchins Ferry access detail",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
-        "provider": "local"
-      },
+      { ...routeSources["NPS River Safety and Regulations"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["KDFWR Houchins Ferry access detail"] },
       {
         "label": "KDFWR Brownsville City Park access detail",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=153",
         "provider": "local"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -345,11 +951,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -405,46 +1007,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Houchins Ferry access detail",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Green River Ferry to Houchin Ferry",
-        "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["KDFWR Houchins Ferry access detail"] },
+      { ...routeSources["NPS Green River Ferry to Houchin Ferry"] },
+      { ...routeSources["NPS River Safety and Regulations"] },
       {
         "label": "NPS Houchin Ferry Campground",
         "url": "https://www.nps.gov/maca/planyourvisit/houchinferrycg.htm",
         "provider": "nps"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -493,11 +1067,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -549,26 +1119,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -617,11 +1171,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -673,26 +1223,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -741,11 +1275,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -797,26 +1327,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -864,11 +1378,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 350,
       "tooLow": 100,
       "tooHigh": 350,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Russell Creek near Columbia",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Russell Creek near Columbia"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -920,31 +1430,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Russell Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Russell Creek access records",
-        "url": "https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=499",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Russell Creek"] },
+      { ...routeSources["KDFWR Russell Creek access records"] },
       {
         "label": "KDFWR Green River-Russell Creek VPA detail",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=995",
         "provider": "local"
       },
-      {
-        "label": "USGS 03307000 Russell Creek near Columbia",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03307000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03307000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03307000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03307000 Russell Creek near Columbia"] },
+      { ...routeSources["USGS 03307000 Water Services current values"] }
     ]
   },
   {
@@ -1067,11 +1561,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03217000/",
         "provider": "usgs"
       },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -1121,11 +1611,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 50,
       "tooHigh": 300,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1195,41 +1681,21 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Floyds Fork"] },
       {
         "label": "KDFWR Blue Water Trail Floyds Fork map",
         "url": "https://fw.ky.gov/Education/Documents/BlueWaterTrailFloydsFork.pdf",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
       {
         "label": "USGS 03298000 legacy current conditions",
         "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03298000",
         "provider": "usgs"
       },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] },
       {
         "label": "The Parklands Floyds Fork route descriptions",
         "url": "https://theparklands.org/app/uploads/2020/11/Creek-Guide-and-Description_1.pdf",
@@ -1284,11 +1750,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1352,41 +1814,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -1436,11 +1870,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1504,41 +1934,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -1583,11 +1985,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1651,41 +2049,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -1730,11 +2100,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1798,41 +2164,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] }
     ]
   },
   {
@@ -1881,11 +2219,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -1949,41 +2283,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2032,11 +2338,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2100,46 +2402,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2188,11 +2458,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2256,41 +2522,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -2339,11 +2577,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2407,46 +2641,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2496,11 +2698,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2564,46 +2762,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
       {
         "label": "KDFWR Blue Water Trail Floyds Fork map",
         "url": "https://fw.ky.gov/Education/Documents/BlueWaterTrailFloydsFork.pdf",
         "provider": "local"
       },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] }
     ]
   },
   {
@@ -2652,11 +2822,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2720,46 +2886,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -2808,11 +2942,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -2870,41 +3000,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands Paddling the Fork safety sheet",
-        "url": "https://theparklands.org/app/uploads/2020/11/PaddlingTheFork_Final-11.11.16.pdf",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands Paddling the Fork safety sheet"] }
     ]
   },
   {
@@ -2953,11 +3055,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3021,46 +3119,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Seaton Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1141",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Seaton Valley Paddling Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3109,11 +3175,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3171,41 +3233,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling page",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling page"] }
     ]
   },
   {
@@ -3255,11 +3289,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3323,41 +3353,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3407,11 +3409,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3475,46 +3473,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3563,11 +3529,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3631,46 +3593,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Broad Run Valley Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1142",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Broad Run Valley Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3719,11 +3649,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3787,46 +3713,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fisherville Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=877",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Fisherville Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -3875,11 +3769,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -3943,46 +3833,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Creekside Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1091",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Creekside Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -4031,11 +3889,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4099,46 +3953,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cane Run Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1092",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR Cane Run Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -4188,11 +4010,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 300,
       "tooLow": 35,
       "tooHigh": 500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Floyds Fork near Fisherville",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Floyds Fork near Fisherville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -4256,46 +4074,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Floyds Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/floyds-fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyd's Fork route feature",
-        "url": "https://fw.ky.gov/Education/Pages/Floyd%27s-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR North Beckley Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=876",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cliffside Paddling Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1143",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floyds Fork lower-section PDF",
-        "url": "https://fw.ky.gov/More/Documents/KAsummer16floydsfork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03298000 Floyds Fork at Fisherville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03298000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03298000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03298000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "The Parklands paddling guidance",
-        "url": "https://theparklands.org/find-an-activity/paddling/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Floyds Fork"] },
+      { ...routeSources["KDFWR Floyd's Fork route feature"] },
+      { ...routeSources["KDFWR North Beckley Canoe Access"] },
+      { ...routeSources["KDFWR Cliffside Paddling Access"] },
+      { ...routeSources["KDFWR Floyds Fork lower-section PDF"] },
+      { ...routeSources["USGS 03298000 Floyds Fork at Fisherville"] },
+      { ...routeSources["USGS 03298000 Water Services current values"] },
+      { ...routeSources["The Parklands paddling guidance"] }
     ]
   },
   {
@@ -4484,11 +4270,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4550,41 +4332,17 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jubilee Christian Church Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
+      { ...routeSources["KDFWR Jubilee Christian Church Canoe Access"] },
       {
         "label": "KDFWR Island Creek Canoe Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1012",
         "provider": "local"
       },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -4633,11 +4391,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4693,36 +4447,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
       {
         "label": "KDFWR Island Creek Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1012",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -4772,11 +4506,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4832,26 +4562,10 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thompson Road Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["KDFWR Thompson Road Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
       {
         "label": "RiverApp Levisa Fork at Pikeville",
         "url": "https://www.riverapp.net/en/station/5452aa01e4b07179033c7664",
@@ -4910,11 +4624,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -4970,41 +4680,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jubilee Christian Church Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
+      { ...routeSources["KDFWR Jubilee Christian Church Canoe Access"] },
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -5053,11 +4735,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5113,46 +4791,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
       {
         "label": "KDFWR Island Creek Canoe Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1012",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Cedar Creek Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1011",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thompson Road Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cedar Creek Canoe Access"] },
+      { ...routeSources["KDFWR Thompson Road Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -5201,11 +4851,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1400,
       "tooLow": 800,
       "tooHigh": 1400,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Pikeville",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Pikeville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5267,41 +4913,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork education page",
-        "url": "https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Levisa Fork detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jubilee Christian Church Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1013",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thompson Road Canoe Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1010",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209500 Levisa Fork at Pikeville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Levisa Fork education page"] },
+      { ...routeSources["KDFWR Levisa Fork detailed map"] },
+      { ...routeSources["KDFWR Jubilee Christian Church Canoe Access"] },
+      { ...routeSources["KDFWR Thompson Road Canoe Access"] },
+      { ...routeSources["USGS 03209500 Levisa Fork at Pikeville"] },
+      { ...routeSources["USGS 03209500 Water Services current values"] }
     ]
   },
   {
@@ -5336,11 +4954,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1500,
       "tooLow": 800,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Prestonsburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5409,31 +5023,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
       {
         "label": "KDFWR Prestonsburg Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=175",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Airport Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03209800 Levisa Fork at Prestonsburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209800 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Airport Ramp"] },
+      { ...routeSources["USGS 03209800 Levisa Fork at Prestonsburg"] },
+      { ...routeSources["USGS 03209800 Water Services current values"] }
     ]
   },
   {
@@ -5482,11 +5080,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1500,
       "tooLow": 800,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Prestonsburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5542,31 +5136,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Airport Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
+      { ...routeSources["KDFWR Airport Ramp"] },
       {
         "label": "KDFWR Levisa Fork Boat Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=282",
         "provider": "local"
       },
-      {
-        "label": "USGS 03209800 Levisa Fork at Prestonsburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209800 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03209800 Levisa Fork at Prestonsburg"] },
+      { ...routeSources["USGS 03209800 Water Services current values"] }
     ]
   },
   {
@@ -5614,11 +5192,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1500,
       "tooLow": 800,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Levisa Fork at Prestonsburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Levisa Fork at Prestonsburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -5674,36 +5248,20 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Levisa Fork",
-        "url": "https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Levisa Fork"] },
       {
         "label": "KDFWR Prestonsburg Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=175",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Airport Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1182",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Airport Ramp"] },
       {
         "label": "KDFWR Levisa Fork Boat Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=282",
         "provider": "local"
       },
-      {
-        "label": "USGS 03209800 Levisa Fork at Prestonsburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03209800/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03209800 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03209800&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03209800 Levisa Fork at Prestonsburg"] },
+      { ...routeSources["USGS 03209800 Water Services current values"] }
     ]
   },
   {
@@ -6036,11 +5594,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6098,31 +5652,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Blue Heron Canoe Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
+      { ...routeSources["KDFWR Blue Heron Canoe Ramp"] },
       {
         "label": "KDFWR Yamacraw access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=367",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Big South Fork",
         "url": "https://www.nps.gov/biso/index.htm",
@@ -6177,11 +5715,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6239,31 +5773,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Blue Heron Canoe Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
+      { ...routeSources["KDFWR Blue Heron Canoe Ramp"] },
       {
         "label": "KDFWR Worley Canoe Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=921",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Big South Fork access points",
         "url": "https://www.nps.gov/biso/planyourvisit/riveraccesspoints.htm",
@@ -6317,11 +5835,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6379,11 +5893,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
       {
         "label": "KDFWR Yamacraw access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=367",
@@ -6394,16 +5904,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=368",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Alum Ford Campground",
         "url": "https://www.nps.gov/biso/planyourvisit/alumfordcampground.htm",
@@ -6458,11 +5960,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 500,
       "tooLow": 100,
       "tooHigh": 1500,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Big South Fork at Stearns",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Big South Fork at Stearns"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6520,31 +6018,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Big South Fork",
-        "url": "https://fw.ky.gov/Education/Pages/Big-South-Fork.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Blue Heron Canoe Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=366",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Big South Fork"] },
+      { ...routeSources["KDFWR Blue Heron Canoe Ramp"] },
       {
         "label": "KDFWR Alum Ford access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=368",
         "provider": "local"
       },
-      {
-        "label": "USGS 03410500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03410500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03410500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03410500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03410500 monitoring location"] },
+      { ...routeSources["USGS 03410500 Water Services current values"] },
       {
         "label": "NPS Big South Fork river run descriptions",
         "url": "https://www.nps.gov/biso/planyourvisit/riverrundescriptions.htm",
@@ -6599,11 +6081,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 5,
       "tooLow": 4.25,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for North Fork Kentucky River at Hazard"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6661,11 +6139,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Watts Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1126",
@@ -6676,16 +6150,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=952",
         "provider": "local"
       },
-      {
-        "label": "USGS 03277500 North Fork Kentucky River at Hazard",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03277500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03277500 North Fork Kentucky River at Hazard"] },
+      { ...routeSources["USGS 03277500 Water Services current values"] }
     ]
   },
   {
@@ -6734,11 +6200,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 5,
       "tooLow": 4.25,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for North Fork Kentucky River at Hazard"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -6796,11 +6258,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Hazard City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=952",
@@ -6816,16 +6274,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://perrycounty.ky.gov/Pages/The-North-Fork-River-Trail.aspx",
         "provider": "local"
       },
-      {
-        "label": "USGS 03277500 North Fork Kentucky River at Hazard",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03277500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03277500 North Fork Kentucky River at Hazard"] },
+      { ...routeSources["USGS 03277500 Water Services current values"] }
     ]
   },
   {
@@ -6936,11 +6386,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Douthitt Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=885",
@@ -7077,11 +6523,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Roy Spencer Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=884",
@@ -7151,11 +6593,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 5,
       "tooLow": 4.25,
       "tooHigh": 5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for North Fork Kentucky River at Hazard",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for North Fork Kentucky River at Hazard"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7213,11 +6651,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR North Fork Kentucky River",
-        "url": "https://fw.ky.gov/Fish/Pages/NF-Kentucky-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR North Fork Kentucky River"] },
       {
         "label": "KDFWR Watts Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1126",
@@ -7228,16 +6662,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=491",
         "provider": "local"
       },
-      {
-        "label": "USGS 03277500 North Fork Kentucky River at Hazard",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03277500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03277500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03277500&parameterCd=00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03277500 North Fork Kentucky River at Hazard"] },
+      { ...routeSources["USGS 03277500 Water Services current values"] }
     ]
   },
   {
@@ -7436,11 +6862,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7498,36 +6920,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bellville Road Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Bellville Road Access"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7576,11 +6974,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7638,36 +7032,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bellville Road Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Bellville Road Access"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7716,11 +7086,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7778,36 +7144,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bellville Road Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1202",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Bellville Road Access"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7856,11 +7198,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -7918,36 +7256,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -7996,11 +7310,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8058,36 +7368,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -8136,11 +7422,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8198,36 +7480,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Granger Landing Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Wikimedia Commons Tradewater River image source",
-        "url": "https://commons.wikimedia.org/wiki/File:Tradewater_River_4899.JPG",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["KDFWR Granger Landing Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] },
+      { ...routeSources["Wikimedia Commons Tradewater River image source"] }
     ]
   },
   {
@@ -8276,11 +7534,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8338,31 +7592,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR VFW Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=619",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["KDFWR VFW Bridge Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] }
     ]
   },
   {
@@ -8411,11 +7645,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence used as an upstream proxy"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8473,31 +7703,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Fishtrap Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1203",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Granger Landing Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Fishtrap Bridge Ramp"] },
+      { ...routeSources["KDFWR Granger Landing Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] }
     ]
   },
   {
@@ -8546,11 +7756,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 50,
       "tooLow": 5,
       "tooHigh": 50,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Tradewater River at Providence",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Tradewater River at Providence"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8608,31 +7814,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Tradewater River",
-        "url": "https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Montezuma Bridge Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=660",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Granger Landing Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=618",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03384100 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03384100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03384100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03384100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Tradewater River"] },
+      { ...routeSources["KDFWR Montezuma Bridge Ramp"] },
+      { ...routeSources["KDFWR Granger Landing Ramp"] },
+      { ...routeSources["USGS 03384100 monitoring location"] },
+      { ...routeSources["USGS 03384100 Water Services current values"] }
     ]
   },
   {
@@ -8681,11 +7867,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -8747,11 +7929,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Dennison Ferry",
         "url": "https://fw.ky.gov/Fish/Pages/Dennison-Ferry-.aspx",
@@ -8762,11 +7940,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://fw.ky.gov/Fish/Pages/Houchins-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
         "provider": "local"
       },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS River Safety and Regulations"] },
       {
         "label": "NPS Current Conditions",
         "url": "https://www.nps.gov/maca/planyourvisit/conditions.htm",
@@ -8777,21 +7951,9 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/maca/learn/news/green-river-ferry-reopens.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Green River Ferry to Houchin Ferry",
-        "url": "https://www.nps.gov/thingstodo/green-river-ferry-to-houchin-ferry.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["NPS Green River Ferry to Houchin Ferry"] },
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -8840,11 +8002,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 78.5,
       "tooLow": 78,
       "tooHigh": 78.5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Barren River near Finney",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Barren River near Finney"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -8902,26 +8060,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
       {
         "label": "KDFWR Barren River VPA #3",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=993",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Martinsville Ford / Claypool Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03313000 Barren River near Finney",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Martinsville Ford / Claypool Ramp"] },
+      { ...routeSources["USGS 03313000 Barren River near Finney"] },
       {
         "label": "USGS 03313000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03313000&parameterCd=00060,00065&siteStatus=all",
@@ -8975,11 +8121,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 78.5,
       "tooLow": 78,
       "tooHigh": 78.5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Barren River near Finney",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Barren River near Finney"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -9037,11 +8179,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
       {
         "label": "KDFWR Barren River VPA #3",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=993",
@@ -9052,11 +8190,7 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=628",
         "provider": "local"
       },
-      {
-        "label": "USGS 03313000 Barren River near Finney",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["USGS 03313000 Barren River near Finney"] },
       {
         "label": "USGS 03313000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03313000&parameterCd=00065&siteStatus=all",
@@ -9107,11 +8241,7 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9169,41 +8299,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rainey Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR KY-1675 Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Rainey Road Fishing Access"] },
+      { ...routeSources["KDFWR KY-1675 Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9249,11 +8351,7 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9311,41 +8409,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR KY-1675 Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bent Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR KY-1675 Fishing Access"] },
+      { ...routeSources["KDFWR Bent Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9391,11 +8461,7 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9453,41 +8519,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bent Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Poplarville Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Bent Road Fishing Access"] },
+      { ...routeSources["KDFWR Poplarville Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9533,11 +8571,7 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9595,41 +8629,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rainey Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Bent Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=522",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Rainey Road Fishing Access"] },
+      { ...routeSources["KDFWR Bent Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9675,11 +8681,7 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9737,41 +8739,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR KY-1675 Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1219",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Poplarville Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR KY-1675 Fishing Access"] },
+      { ...routeSources["KDFWR Poplarville Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -9817,11 +8791,7 @@ const kentuckyRouteRecords: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 100,
-      "thresholdSource": {
-        "label": "Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/photos/d41d8cd9/733125648816278/",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Buck Creek Outfitters same-gauge minimum for Buck Creek near Shopville"] },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -9879,41 +8849,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Buck Creek",
-        "url": "https://fw.ky.gov/Education/Pages/Buck-Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Floating Buck Creek article",
-        "url": "https://fw.ky.gov/Education/Documents/Buck-Creek.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rainey Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=521",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Poplarville Road Fishing Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=520",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03407500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03407500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03407500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03407500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Buck Creek Outfitters same-gauge level guidance",
-        "url": "https://www.facebook.com/BuckCreekOutfittersLLC/posts/if-you-are-kayaking-buck-creek-from-rainey-road-to-the-stab-fire-department-brid/866964780672912/",
-        "provider": "local"
-      }
+      { ...routeSources["KDFWR Buck Creek"] },
+      { ...routeSources["KDFWR Floating Buck Creek article"] },
+      { ...routeSources["KDFWR Rainey Road Fishing Access"] },
+      { ...routeSources["KDFWR Poplarville Road Fishing Access"] },
+      { ...routeSources["USGS 03407500 monitoring location"] },
+      { ...routeSources["USGS 03407500 Water Services current values"] },
+      { ...routeSources["Buck Creek Outfitters same-gauge level guidance"] }
     ]
   },
   {
@@ -10235,11 +9177,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 78.5,
       "tooLow": 78,
       "tooHigh": 78.5,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Barren River near Finney",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Barren River near Finney"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -10297,26 +9235,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
       {
         "label": "KDFWR Barren River Lake Tailwater",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=6",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Martinsville Ford / Claypool Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03313000 Barren River near Finney",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03313000/",
-        "provider": "usgs"
-      },
+      { ...routeSources["KDFWR Martinsville Ford / Claypool Ramp"] },
+      { ...routeSources["USGS 03313000 Barren River near Finney"] },
       {
         "label": "USGS 03313000 Water Services current values",
         "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03313000&parameterCd=00060,00065&siteStatus=all",
@@ -10371,11 +9297,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10433,31 +9355,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jacks/Bowling Branch Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Tobacco Road Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Jacks/Bowling Branch Bridge Access"] },
+      { ...routeSources["KDFWR Tobacco Road Bridge Access"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10507,11 +9409,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10569,31 +9467,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jacks/Bowling Branch Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Jacks/Bowling Branch Bridge Access"] },
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10642,11 +9520,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10704,31 +9578,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Tobacco Road Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Tobacco Road Bridge Access"] },
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10777,11 +9631,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10839,31 +9689,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
       {
         "label": "KDFWR Laurel Branch Road Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1198",
         "provider": "local"
       },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -10913,11 +9747,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 514,
       "tooLow": 175,
       "tooHigh": 514,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Goose Creek at Manchester",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Goose Creek at Manchester"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -10975,41 +9805,17 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Goose Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Goose_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Jacks/Bowling Branch Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1195",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Goose Creek"] },
+      { ...routeSources["KDFWR Jacks/Bowling Branch Bridge Access"] },
       {
         "label": "KDFWR Laurel Branch Road Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1198",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Dump Hollow Ford Road",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1197",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Tobacco Road Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1196",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03281100 Goose Creek at Manchester",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03281100/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03281100 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03281100&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Dump Hollow Ford Road"] },
+      { ...routeSources["KDFWR Tobacco Road Bridge Access"] },
+      { ...routeSources["USGS 03281100 Goose Creek at Manchester"] },
+      { ...routeSources["USGS 03281100 Water Services current values"] }
     ]
   },
   {
@@ -11326,11 +10132,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11388,31 +10190,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=221",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11462,11 +10248,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11524,36 +10306,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11603,11 +10361,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11665,36 +10419,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11743,11 +10477,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11805,16 +10535,8 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=221",
@@ -11825,16 +10547,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -11883,11 +10597,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -11945,36 +10655,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=221",
         "provider": "local"
       },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -12023,11 +10713,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12085,16 +10771,8 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://fw.ky.gov/Fish/Pages/Roachville-Ford.aspx",
@@ -12105,16 +10783,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ],
     "accessPoints": [
       {
@@ -12201,11 +10871,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12263,31 +10929,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
         "provider": "local"
       },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -12336,11 +10986,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12398,16 +11044,8 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=955",
@@ -12418,16 +11056,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ],
     "accessPoints": [
       {
@@ -12503,11 +11133,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12565,11 +11191,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Russell Ford Access",
         "url": "https://fw.ky.gov/Fish/Pages/Russell-Ford-Access.aspx",
@@ -12590,16 +11212,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://fw.ky.gov/Fish/Pages/Glenview-Ford-Access.aspx",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -12648,11 +11262,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12710,31 +11320,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ],
     "accessPoints": [
       {
@@ -12803,11 +11397,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -12865,36 +11455,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -12944,11 +11514,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.75,
@@ -13007,36 +11573,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13083,11 +11629,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.55,
@@ -13146,36 +11688,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR American Legion Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR American Legion Park Ramp"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13225,11 +11747,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.8,
@@ -13288,11 +11806,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR American Legion Park access",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=954",
@@ -13303,26 +11817,10 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13372,11 +11870,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.65,
@@ -13435,36 +11929,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Roachville Ford",
         "url": "https://fw.ky.gov/Fish/Pages/Roachville-Ford.aspx",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13514,11 +11988,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13576,36 +12046,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Upper Green River",
-        "url": "https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Lake Tailwater",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=588",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Upper Green River"] },
+      { ...routeSources["KDFWR Green River Lake Tailwater"] },
       {
         "label": "KDFWR Greensburg City Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=220",
         "provider": "local"
       },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13654,11 +12104,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1.75,
       "tooLow": 1,
       "tooHigh": 1.75,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Greensburg",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Greensburg"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13716,31 +12162,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Glenview Road Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1080",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03306500 Green River at Greensburg",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03306500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03306500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03306500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Glenview Road Carrydown"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
+      { ...routeSources["USGS 03306500 Green River at Greensburg"] },
+      { ...routeSources["USGS 03306500 Water Services current values"] }
     ]
   },
   {
@@ -13789,11 +12215,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13851,11 +12273,7 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
@@ -13866,16 +12284,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
         "provider": "local"
       },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -13925,11 +12335,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -13987,36 +12393,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14065,11 +12451,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -14127,36 +12509,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
         "provider": "local"
       },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14206,11 +12568,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -14274,46 +12632,14 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14362,11 +12688,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.6,
@@ -14425,36 +12747,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14503,11 +12801,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.6,
@@ -14572,36 +12866,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR Lynn Camp Creek Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Rio Carrydown Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1171",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Rio Carrydown Access"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14651,11 +12925,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.75,
@@ -14714,46 +12984,18 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=969",
         "provider": "local"
       },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -14803,11 +13045,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 15,
       "tooLow": 9,
       "tooHigh": 20,
-      "thresholdSource": {
-        "label": "Mammoth Cave NPS Green River skill-level stage guidance",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
+      "thresholdSource": { ...routeSources["Mammoth Cave NPS Green River skill-level stage guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -14868,21 +13106,9 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://www.nps.gov/thingstodo/houchin-ferry-to-brownsville.htm",
         "provider": "nps"
       },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "NPS River Safety and Regulations",
-        "url": "https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "KDFWR Houchins Ferry access detail",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=156",
-        "provider": "local"
-      },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["NPS River Safety and Regulations"] },
+      { ...routeSources["KDFWR Houchins Ferry access detail"] },
       {
         "label": "KDFWR Brownsville City Park access detail",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=153",
@@ -14893,16 +13119,8 @@ const kentuckyRouteRecords: River[] = [
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1166",
         "provider": "local"
       },
-      {
-        "label": "USGS 03309000 Green River at Mammoth Cave",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03309000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03309000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03309000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03309000 Green River at Mammoth Cave"] },
+      { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
   {
@@ -14952,11 +13170,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.7,
@@ -15015,41 +13229,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Ferry",
-        "url": "https://fw.ky.gov/Fish/Pages/Green-River-Ferry-%28Mammoth-Cave-National-Park%29.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["KDFWR Green River Ferry"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -15099,11 +13285,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "windSensitivity": 0.7,
@@ -15162,36 +13344,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Stovall Park Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=241",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Dennison Ferry Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1015",
-        "provider": "local"
-      },
-      {
-        "label": "NPS Canoeing, Kayaking and Boating",
-        "url": "https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm",
-        "provider": "nps"
-      },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Stovall Park Ramp"] },
+      { ...routeSources["KDFWR Dennison Ferry Carrydown"] },
+      { ...routeSources["NPS Canoeing, Kayaking and Boating"] },
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -15241,11 +13399,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 600,
       "tooLow": 300,
       "tooHigh": 600,
-      "thresholdSource": {
-        "label": "KDFWR recommended river levels for Green River at Munfordville",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended river levels for Green River at Munfordville"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -15303,36 +13457,16 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Pool 6 Green River",
-        "url": "https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Green River Hart County",
-        "url": "https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lynn Camp Creek VPA #1",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=968",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Pool 6 Green River"] },
+      { ...routeSources["KDFWR Green River Hart County"] },
+      { ...routeSources["KDFWR Lynn Camp Creek VPA #1"] },
       {
         "label": "KDFWR H.H. Wilson Park Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=240",
         "provider": "local"
       },
-      {
-        "label": "USGS 03308500 Green River at Munfordville",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03308500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03308500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03308500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03308500 Green River at Munfordville"] },
+      { ...routeSources["USGS 03308500 Water Services current values"] }
     ]
   },
   {
@@ -15383,11 +13517,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -15445,36 +13575,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15526,11 +13632,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -15588,36 +13690,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15668,11 +13746,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -15730,36 +13804,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15810,11 +13860,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -15872,36 +13918,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -15953,11 +13975,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16015,36 +14033,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -16096,11 +14090,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16164,36 +14154,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -16243,11 +14209,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16305,31 +14267,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Leatherwood Branch Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR McDowells Creek Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 legacy current page",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Leatherwood Branch Park Access"] },
+      { ...routeSources["KDFWR McDowells Creek Park Access"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 legacy current page"] }
     ]
   },
   {
@@ -16379,11 +14321,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16441,31 +14379,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Leatherwood Branch Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 legacy current page",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Leatherwood Branch Park Access"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 legacy current page"] }
     ]
   },
   {
@@ -16514,11 +14432,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16576,31 +14490,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR McDowells Creek Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR McDowells Creek Park Access"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -16649,11 +14543,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16711,31 +14601,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Garrison Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["KDFWR Garrison Ramp"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -16784,11 +14654,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16846,36 +14712,12 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR McDowells Creek Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1129",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Mill Pond Creek Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1128",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Garrison Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 legacy current page",
-        "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03217000",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR McDowells Creek Park Access"] },
+      { ...routeSources["KDFWR Mill Pond Creek Access"] },
+      { ...routeSources["KDFWR Garrison Ramp"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 legacy current page"] }
     ]
   },
   {
@@ -16925,11 +14767,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 3.5,
       "tooLow": 2.5,
       "tooHigh": 3.5,
-      "thresholdSource": {
-        "label": "KDFWR Kinniconick Creek proxy gauge guidance",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Kinniconick Creek proxy gauge guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -16987,31 +14825,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Kinniconick Creek",
-        "url": "https://fw.ky.gov/Fish/Pages/Kinniconick_Creek.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Leatherwood Branch Park Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1130",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Garrison Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=318",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03217000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03217000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03217000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03217000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Kinniconick Creek"] },
+      { ...routeSources["KDFWR Leatherwood Branch Park Access"] },
+      { ...routeSources["KDFWR Garrison Ramp"] },
+      { ...routeSources["USGS 03217000 monitoring location"] },
+      { ...routeSources["USGS 03217000 Water Services current values"] }
     ]
   },
   {
@@ -17062,11 +14880,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17124,31 +14938,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Varilla Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR 4 Mile Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Varilla Ramp"] },
+      { ...routeSources["KDFWR 4 Mile Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17197,11 +14991,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17259,31 +15049,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR 4 Mile Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Artemus Rock Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR 4 Mile Ramp"] },
+      { ...routeSources["KDFWR Artemus Rock Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17333,11 +15103,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17395,31 +15161,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Varilla Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Artemus Rock Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Varilla Ramp"] },
+      { ...routeSources["KDFWR Artemus Rock Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17469,11 +15215,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17531,31 +15273,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Varilla Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=895",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Barbourville Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Varilla Ramp"] },
+      { ...routeSources["KDFWR Barbourville Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17604,11 +15326,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17666,31 +15384,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Artemus Rock Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1184",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Barbourville Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Artemus Rock Access"] },
+      { ...routeSources["KDFWR Barbourville Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17739,11 +15437,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17801,31 +15495,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR 4 Mile Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=891",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Barbourville Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1067",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR 4 Mile Ramp"] },
+      { ...routeSources["KDFWR Barbourville Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -17874,11 +15548,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 300,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR Upper Cumberland recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Upper Cumberland recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -17936,31 +15606,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Redbird Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=904",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Redbird Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -18011,11 +15661,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -18073,41 +15719,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Long Bottom Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=665",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Long Bottom Access"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -18158,11 +15776,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -18220,41 +15834,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Thunderstruck Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=893",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Thunderstruck Ramp"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -18306,11 +15892,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 1100,
       "tooLow": 500,
       "tooHigh": 2000,
-      "thresholdSource": {
-        "label": "KDFWR Cumberland River recommended Williamsburg flow band",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR Cumberland River recommended Williamsburg flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -18368,41 +15950,13 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Upper Cumberland River",
-        "url": "https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River",
-        "url": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland River detailed map",
-        "url": "https://fw.ky.gov/Education/Documents/bluewatertrailcumberlandriver-1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Williamsburg Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=664",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Cumberland Falls Carrydown",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=987",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03404000 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03404000/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03404000 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03404000&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Upper Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River"] },
+      { ...routeSources["KDFWR Cumberland River detailed map"] },
+      { ...routeSources["KDFWR Williamsburg Ramp"] },
+      { ...routeSources["KDFWR Cumberland Falls Carrydown"] },
+      { ...routeSources["USGS 03404000 monitoring location"] },
+      { ...routeSources["USGS 03404000 Water Services current values"] }
     ]
   },
   {
@@ -18450,11 +16004,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -18512,31 +16062,15 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Martinsville Ford / Claypool Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=624",
-        "provider": "local"
-      },
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR Martinsville Ford / Claypool Ramp"] },
       {
         "label": "KDFWR Potter/Combs Ramp",
         "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=628",
         "provider": "local"
       },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18584,11 +16118,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -18646,31 +16176,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR State Street Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Beech Bend Campground Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR State Street Bridge Access"] },
+      { ...routeSources["KDFWR Beech Bend Campground Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18718,11 +16228,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -18780,31 +16286,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Beech Bend Campground Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR Beech Bend Campground Ramp"] },
+      { ...routeSources["KDFWR James R. Hines / Boat Landing Road Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18852,11 +16338,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -18914,31 +16396,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Beech Bend Campground Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=627",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lonnie White Boat Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR Beech Bend Campground Ramp"] },
+      { ...routeSources["KDFWR Lonnie White Boat Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -18986,11 +16448,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -19048,31 +16506,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR State Street Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR State Street Bridge Access"] },
+      { ...routeSources["KDFWR James R. Hines / Boat Landing Road Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -19120,11 +16558,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -19182,31 +16616,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR James R. Hines / Boat Landing Road Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=625",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lonnie White Boat Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR James R. Hines / Boat Landing Road Ramp"] },
+      { ...routeSources["KDFWR Lonnie White Boat Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   },
   {
@@ -19254,11 +16668,7 @@ const kentuckyRouteRecords: River[] = [
       "idealMax": 700,
       "tooLow": 350,
       "tooHigh": 700,
-      "thresholdSource": {
-        "label": "KDFWR recommended Bowling Green flow band",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["KDFWR recommended Bowling Green flow band"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "medium",
       "seasonMonths": [
@@ -19316,31 +16726,11 @@ const kentuckyRouteRecords: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "KDFWR Lower Barren River",
-        "url": "https://fw.ky.gov/Fish/Pages/Lower-Barren-River.aspx",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR State Street Bridge Access",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=1071",
-        "provider": "local"
-      },
-      {
-        "label": "KDFWR Lonnie White Boat Ramp",
-        "url": "https://app.fw.ky.gov/fisheries/accesssitedetail.aspx?asid=729",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03314500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/03314500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03314500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03314500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      }
+      { ...routeSources["KDFWR Lower Barren River"] },
+      { ...routeSources["KDFWR State Street Bridge Access"] },
+      { ...routeSources["KDFWR Lonnie White Boat Ramp"] },
+      { ...routeSources["USGS 03314500 monitoring location"] },
+      { ...routeSources["USGS 03314500 Water Services current values"] }
     ]
   }
 ];

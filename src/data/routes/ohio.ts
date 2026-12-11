@@ -1,6 +1,39 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+const routeSources = {
+  "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance": {
+    "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
+    "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
+    "provider": "local"
+  },
+  "Ohio River Water Trail map with Little Beaver Creek guide": {
+    "label": "Ohio River Water Trail map with Little Beaver Creek guide",
+    "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
+    "provider": "local"
+  },
+  "USGS 03109500 monitoring location": {
+    "label": "USGS 03109500 monitoring location",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
+    "provider": "usgs"
+  },
+  "USGS 03109500 Water Services current values": {
+    "label": "USGS 03109500 Water Services current values",
+    "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
+    "provider": "usgs"
+  },
+  "Ohio DNR Beaver Creek State Park": {
+    "label": "Ohio DNR Beaver Creek State Park",
+    "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
+    "provider": "local"
+  },
+  "Wikimedia Commons Little Beaver corridor image": {
+    "label": "Wikimedia Commons Little Beaver corridor image",
+    "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
+    "provider": "local"
+  },
+} as const;
+
 export const ohioRoutes: River[] = [
   {
     "id": "vermilion-river-schoepfle-mill-hollow",
@@ -607,11 +640,7 @@ export const ohioRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -667,36 +696,16 @@ export const ohioRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Ohio River Water Trail map with Little Beaver Creek guide",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03109500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03109500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Ohio DNR Beaver Creek State Park",
-        "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
-        "provider": "local"
-      },
+      { ...routeSources["Ohio River Water Trail map with Little Beaver Creek guide"] },
+      { ...routeSources["USGS 03109500 monitoring location"] },
+      { ...routeSources["USGS 03109500 Water Services current values"] },
+      { ...routeSources["Ohio DNR Beaver Creek State Park"] },
       {
         "label": "Ohio DNR Beaver Creek State Park Campground",
         "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park-campground",
         "provider": "local"
       },
-      {
-        "label": "Wikimedia Commons Little Beaver corridor image",
-        "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
-        "provider": "local"
-      }
+      { ...routeSources["Wikimedia Commons Little Beaver corridor image"] }
     ]
   },
   {
@@ -740,11 +749,7 @@ export const ohioRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -800,31 +805,11 @@ export const ohioRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Ohio River Water Trail map with Little Beaver Creek guide",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03109500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03109500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Ohio DNR Beaver Creek State Park",
-        "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
-        "provider": "local"
-      },
-      {
-        "label": "Wikimedia Commons Little Beaver corridor image",
-        "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
-        "provider": "local"
-      }
+      { ...routeSources["Ohio River Water Trail map with Little Beaver Creek guide"] },
+      { ...routeSources["USGS 03109500 monitoring location"] },
+      { ...routeSources["USGS 03109500 Water Services current values"] },
+      { ...routeSources["Ohio DNR Beaver Creek State Park"] },
+      { ...routeSources["Wikimedia Commons Little Beaver corridor image"] }
     ]
   },
   {
@@ -868,11 +853,7 @@ export const ohioRoutes: River[] = [
     "profile": {
       "thresholdModel": "minimum-only",
       "tooLow": 300,
-      "thresholdSource": {
-        "label": "Ohio River Water Trail / Little Beaver Creek minimum-flow guidance",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
+      "thresholdSource": { ...routeSources["Ohio River Water Trail / Little Beaver Creek minimum-flow guidance"] },
       "thresholdSourceStrength": "official",
       "rainfallSensitivity": "high",
       "seasonMonths": [
@@ -928,36 +909,16 @@ export const ohioRoutes: River[] = [
       }
     ],
     "sourceLinks": [
-      {
-        "label": "Ohio River Water Trail map with Little Beaver Creek guide",
-        "url": "https://pfbc.pa.gov/watertrails/ohio/Ohio-side1.pdf",
-        "provider": "local"
-      },
-      {
-        "label": "USGS 03109500 monitoring location",
-        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-03109500/",
-        "provider": "usgs"
-      },
-      {
-        "label": "USGS 03109500 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=03109500&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
-      },
-      {
-        "label": "Ohio DNR Beaver Creek State Park",
-        "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park",
-        "provider": "local"
-      },
+      { ...routeSources["Ohio River Water Trail map with Little Beaver Creek guide"] },
+      { ...routeSources["USGS 03109500 monitoring location"] },
+      { ...routeSources["USGS 03109500 Water Services current values"] },
+      { ...routeSources["Ohio DNR Beaver Creek State Park"] },
       {
         "label": "Ohio DNR Beaver Creek State Park Campground",
         "url": "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/beaver-creek-state-park-campground",
         "provider": "local"
       },
-      {
-        "label": "Wikimedia Commons Little Beaver corridor image",
-        "url": "https://commons.wikimedia.org/wiki/File:Kayaking_on_the_Ohio_River_Water_Trail_at_Little_Beaver_Creek,_Ohioville_Pa_Photo_Credit_Dr._Vincent_Troia.jpg",
-        "provider": "local"
-      }
+      { ...routeSources["Wikimedia Commons Little Beaver corridor image"] }
     ]
   },
   {
