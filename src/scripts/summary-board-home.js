@@ -114,7 +114,7 @@ import {
 } from './board-card-markup.js';
 import { createBoardPreferenceStorage } from './board-preference-storage.js';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
-import { createRoutePhotoPreviewController } from './route-photo-preview.js';
+import { createFeaturedPhotoRenderer } from './route-photo-preview.js';
 import {
   coverageCenterForRoutes,
   groupRoutesByConditionScore,
@@ -239,11 +239,13 @@ const featuredMapShell = document.querySelector('[data-featured-map-shell]');
 const featuredMap = document.querySelector('[data-featured-map]');
 const featuredMapStatus = document.querySelector('[data-featured-map-status]');
 const featuredMapCaption = document.querySelector('[data-featured-map-caption]');
-const featuredGallery = document.querySelector('[data-featured-gallery]');
-const featuredGalleryImage = document.querySelector('[data-featured-gallery-image]');
-const featuredGalleryPlaceholder = document.querySelector('[data-featured-gallery-placeholder]');
-const featuredGalleryFallback = document.querySelector('[data-featured-gallery-fallback]');
-const featuredGalleryContribute = document.querySelector('[data-featured-gallery-contribute]');
+const renderFeaturedPhoto = createFeaturedPhotoRenderer({
+  gallery: document.querySelector('[data-featured-gallery]'),
+  image: document.querySelector('[data-featured-gallery-image]'),
+  fallback: document.querySelector('[data-featured-gallery-fallback]'),
+  riverPhotoLabel: document.querySelector('[data-featured-gallery-placeholder]'),
+  contribute: document.querySelector('[data-featured-gallery-contribute]'),
+});
 const recommendationSection = document.querySelector('.decision-section--recommended');
 const exploreSection = document.querySelector('.decision-section--explore');
 const homeFreshnessNodes = Array.from(document.querySelectorAll('[data-home-freshness]'));
@@ -1374,54 +1376,6 @@ function supportingReasonList(item, nearbyReady) {
   return Array.from(new Set(reasons)).slice(0, 2);
 }
 
-const featuredPhotoController = createRoutePhotoPreviewController();
-
-featuredGalleryImage?.addEventListener('error', () => {
-  featuredGalleryImage.hidden = true;
-  featuredGalleryImage.removeAttribute('src');
-  featuredGallery?.classList.add('route-photo-preview--placeholder');
-  if (featuredGalleryFallback instanceof HTMLElement) featuredGalleryFallback.hidden = false;
-  if (featuredGalleryPlaceholder instanceof HTMLElement) featuredGalleryPlaceholder.hidden = true;
-});
-
-function updateFeaturedGallery(item) {
-  if (!(featuredGallery instanceof HTMLElement) || !(featuredGalleryImage instanceof HTMLImageElement)) {
-    return;
-  }
-
-  const river = item?.cardRoute?.river;
-  featuredPhotoController.cancel();
-  if (!river?.slug) {
-    featuredGallery.hidden = true;
-    featuredGalleryImage.removeAttribute('src');
-    featuredGalleryImage.alt = '';
-    if (featuredGalleryPlaceholder instanceof HTMLElement) {
-      featuredGalleryPlaceholder.hidden = true;
-    }
-    return;
-  }
-
-  featuredGallery.hidden = false;
-  featuredGalleryImage.removeAttribute('src');
-  featuredGalleryImage.hidden = true;
-  featuredGalleryImage.alt = '';
-  featuredGallery.classList.add('route-photo-preview--placeholder');
-  if (featuredGalleryFallback instanceof HTMLElement) featuredGalleryFallback.hidden = false;
-  if (featuredGalleryPlaceholder instanceof HTMLElement) featuredGalleryPlaceholder.hidden = true;
-  void featuredPhotoController.update(river.slug, photo => {
-    const placeholder = !photo || photo.isPlaceholder;
-    if (!placeholder) featuredGalleryImage.src = photo.src;
-    featuredGalleryImage.alt = photo?.alt || `${river.name} route photo`;
-    if (featuredGalleryPlaceholder instanceof HTMLElement) featuredGalleryPlaceholder.hidden = photo?.sourceKind !== 'river';
-    featuredGalleryImage.hidden = placeholder;
-    featuredGallery.classList.toggle('route-photo-preview--placeholder', placeholder);
-    if (featuredGalleryFallback instanceof HTMLElement) featuredGalleryFallback.hidden = !placeholder;
-  });
-  if (featuredGalleryContribute instanceof HTMLAnchorElement) {
-    featuredGalleryContribute.href = `/contribute/?riverSlug=${encodeURIComponent(river.slug)}`;
-  }
-}
-
 function currentExploreLayoutKey() {
   if (window.innerWidth <= 760) return 'mobile';
   if (window.innerWidth <= 1100) return 'tablet';
@@ -1609,7 +1563,7 @@ function updateFeaturedHero(nearbyItems, overallItems, unavailableState = null) 
       featuredPaddleTime.hidden = locationReady ? isChoiceSetAny(selectedHomePaddleTimes) : false;
     }
     updateFeaturedWeather(null);
-    updateFeaturedGallery(null);
+    renderFeaturedPhoto(null);
     setText(
       document,
       'featured-signal',
@@ -1710,7 +1664,7 @@ function updateFeaturedHero(nearbyItems, overallItems, unavailableState = null) 
     featuredDistance.hidden = false;
   }
   updateFeaturedWeather(item);
-  updateFeaturedGallery(item);
+  renderFeaturedPhoto(item?.cardRoute?.river);
   if (featuredSignal instanceof HTMLElement) {
     featuredSignal.innerHTML = signalRowMarkup(item);
   }
