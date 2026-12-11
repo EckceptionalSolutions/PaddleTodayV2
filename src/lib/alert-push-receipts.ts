@@ -10,7 +10,7 @@ export async function reconcileRiverAlertPushReceipts(options: ReceiptLookupOpti
   const { deactivated, ...stats } = await reconcileExpoPushReceipts(listRiverAlertEvents, options, {
     updateEvent: updateRiverAlertEvent,
     lookupError: 'Expo push receipt lookup failed',
-    formatError: error => String(error).trim().slice(0, 500) || 'push_delivery_failed',
+    formatError: error => String(error).trim().slice(0, 500).trimEnd() || 'push_delivery_failed',
     async deactivate(event, updatedAt) {
       const alert = await getRiverAlertById(event.alertId);
       if (!alert?.isActive) return false;

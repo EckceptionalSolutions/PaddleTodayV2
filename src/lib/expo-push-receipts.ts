@@ -53,7 +53,8 @@ export async function reconcileExpoPushReceipts<Event extends ReceiptEvent>(
   const maxAgeMs = options.maxAgeMs ?? DEFAULT_RECEIPT_MAX_AGE_MS;
   const events = await listEvents();
   const accepted = events.filter(
-    (event) => event.provider === 'expo' && event.deliveryStatus === 'accepted' && event.deliveryId
+    (event): event is Event & { deliveryId: string } =>
+      event.provider === 'expo' && event.deliveryStatus === 'accepted' && Boolean(event.deliveryId)
   );
   const stats = {
     pending: accepted.length,
@@ -86,7 +87,7 @@ export async function reconcileExpoPushReceipts<Event extends ReceiptEvent>(
 
   for (let offset = 0; offset < ready.length; offset += MAX_RECEIPTS_PER_REQUEST) {
     const batch = ready.slice(offset, offset + MAX_RECEIPTS_PER_REQUEST);
-    const ids = batch.map((event) => event.deliveryId).filter((id): id is string => Boolean(id));
+    const ids = batch.map((event) => event.deliveryId);
     const response = await fetchImpl(EXPO_PUSH_RECEIPTS_URL, {
       method: 'POST',
       headers: {
@@ -102,7 +103,7 @@ export async function reconcileExpoPushReceipts<Event extends ReceiptEvent>(
     }
 
     for (const event of batch) {
-      const receipt = event.deliveryId ? payload.data[event.deliveryId] : undefined;
+      const receipt = payload.data[event.deliveryId];
       if (!receipt) {
         stats.missing += 1;
         continue;
