@@ -119,9 +119,10 @@ function groupedHomeFixture() {
   return { ...summaryFixture, riverCount: 3, rivers: [...summaryFixture.rivers, second] };
 }
 
+const weekendGeneratedAt = new Date().toISOString();
 const weekendFixture: WeekendSummaryResponse = {
   requestId: 'weekend-map-interaction-contract',
-  generatedAt: summaryFixture.generatedAt,
+  generatedAt: weekendGeneratedAt,
   label: 'This weekend',
   riverCount: summaryFixture.rivers.length,
   withheldCount: 0,
@@ -142,7 +143,7 @@ const weekendFixture: WeekendSummaryResponse = {
       signalLine: item.summary.rawSignalLine,
     },
     liveData: item.liveData,
-    generatedAt: item.generatedAt,
+    generatedAt: weekendGeneratedAt,
   })),
 };
 
