@@ -28,11 +28,14 @@ async function matchingCatalog(client: QueryClient, scope: MobileRouteScope, cat
 export async function loadMobileSummary(client: QueryClient, scope: MobileRouteScope = {}, signal?: AbortSignal) {
   if (scope.slugs && scope.slugs.length > 100) {
     const slugs = [...new Set(scope.slugs)].sort();
+    const scopes: MobileRouteScope[] = [];
+    for (let index = 0; index < slugs.length; index += 100) scopes.push({ slugs: slugs.slice(index, index + 100) });
     const chunks = [];
-    for (let index = 0; index < slugs.length; index += 100) {
-      // Keep large saved collections bounded on the server and avoid starting
-      // a burst of catalog requests at once on a mobile connection.
-      chunks.push(await loadMobileSummaryChunk(client, { slugs: slugs.slice(index, index + 100) }, signal));
+    // Each scope can request both catalog and conditions; cap the cold burst at four requests.
+    for (let index = 0; index < scopes.length; index += 2) {
+      if (signal?.aborted) throw signal.reason ?? new Error('Saved route request cancelled.');
+      const pair = scopes.slice(index, index + 2);
+      chunks.push(...await Promise.all(pair.map(chunk => loadMobileSummaryChunk(client, chunk, signal))));
     }
     const revisions = new Set(chunks.map(chunk => chunk.catalogRevision));
     if (revisions.size !== 1) throw new Error('Route catalog changed. Refresh your saved routes.');

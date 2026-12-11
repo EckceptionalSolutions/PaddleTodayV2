@@ -118,12 +118,36 @@ describe('mobile metadata reuse', () => {
     });
     await expect(loadMobileWeekend(client())).rejects.toThrow('catalog changed');
   });
+  it('starts at most two saved-route scopes and skips later batches after cancellation', async () => {
+    const controller = new AbortController();
+    const slugs = Array.from({ length: 301 }, (_, i) => 'route-' + i);
+    const releases: (() => void)[] = [];
+    vi.mocked(apiClient.getMobileCatalog).mockImplementation(async selected => catalog('current', selected!.slugs));
+    vi.mocked(apiClient.getMobileSummary).mockImplementation(async selected => {
+      await new Promise<void>(resolve => releases.push(resolve));
+      return conditions('current', selected!.slugs);
+    });
+    const result = loadMobileSummary(client(), { slugs }, controller.signal);
+    await vi.waitFor(() => expect(releases).toHaveLength(2));
+    controller.abort();
+    releases.reverse().forEach(release => release());
+    await expect(result).rejects.toThrow();
+    expect(apiClient.getMobileSummary).toHaveBeenCalledTimes(2);
+  });
   it('batches saved collections without losing routes beyond the request limit', async () => {
     const slugs = Array.from({ length: 205 }, (_, index) => `route-${index}`);
     vi.mocked(apiClient.getMobileCatalog).mockImplementation(async selected => catalog('current', selected!.slugs));
-    vi.mocked(apiClient.getMobileSummary).mockImplementation(async selected => conditions('current', selected!.slugs));
+    vi.mocked(apiClient.getMobileSummary).mockImplementation(async selected => {
+      const first = selected!.slugs![0] === 'route-0';
+      if (first) await new Promise(resolve => setTimeout(resolve, 10));
+      return { ...conditions('current', selected!.slugs),
+        generatedAt: first ? '2026-10-05T12:00:00Z' : '2026-10-06T12:00:00Z',
+        snapshotStatus: first ? 'fresh' : 'stale' };
+    });
     const result = await loadMobileSummary(client(), { slugs });
-    expect(result.rivers.map(item => item.river.slug).sort()).toEqual([...slugs].sort());
+    expect(result.rivers.map(item => item.river.slug)).toEqual([...slugs].sort());
+    expect(result.generatedAt).toBe('2026-10-05T12:00:00Z');
+    expect(result.snapshotStatus).toBe('stale');
     expect(apiClient.getMobileSummary).toHaveBeenCalledTimes(3);
   });
 });

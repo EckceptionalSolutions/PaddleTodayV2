@@ -166,6 +166,9 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
   const baseline = baselineRaw ? JSON.parse(baselineRaw) as AccountSyncSnapshot : null;
   const remote = (await withBackupStage('read_cloud_snapshot', () => apiClient.getAccountSync(idToken))).snapshot;
   assertBackupOwner(uid);
+  const localIndex = backupIndex(localRoutes, localDrafts);
+  const cloudIndex = backupIndex(remote.routes, remote.drafts);
+  const baselineIndex = baseline && backupIndex(baseline.routes, baseline.drafts);
   const operations: AccountSyncOperation[] = [];
   let stagedOperations = await loadOutbox(uid);
   const conflictRecords = new Map((await listAccountConflicts(uid)).map((item) => [
@@ -175,7 +178,7 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
   const expiredOperations = stagedOperations.filter((operation) => operation.epoch !== remote.epoch);
   if (expiredOperations.length) {
     for (const operation of expiredOperations) {
-      const conflict = preserveExpiredOperation(uid, operation, localRoutes, localDrafts, remote);
+      const conflict = preserveExpiredOperation(uid, operation, localIndex, cloudIndex);
       if (conflict) conflictRecords.set(conflict[0], conflict[1]);
     }
     // Persist recoverable conflicts before removing old-epoch work from the
@@ -192,8 +195,8 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
   for (const route of localRoutes) {
     if (pendingRouteSlugs.has(route.slug)) continue;
     if (conflictRecords.has(routeConflictPrefix(uid) + encodeURIComponent(route.slug))) continue;
-    const cloud = remote.routes.find((item) => item.slug === route.slug) ?? null;
-    const old = baseline?.routes.find((item) => item.slug === route.slug) ?? null;
+    const cloud = cloudIndex.routes.get(route.slug) ?? null;
+    const old = baselineIndex?.routes.get(route.slug) ?? null;
     const localChanged = !same(old, route);
     const remoteChanged = baseline ? entityChanged(remote.entityRevisions.routes[route.slug], baseline.entityRevisions.routes[route.slug], !same(old, cloud)) : false;
     if (localChanged && !same(route, cloud) && ((remoteChanged) || (!baseline && cloud))) {
@@ -210,8 +213,8 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
     if (pendingDraftKeys.has(key)) continue;
     const revisionKey = key.slice(DRAFT_PREFIX.length);
     if (conflictRecords.has(draftConflictPrefix(uid) + hash(key))) continue;
-    const cloud = remote.drafts.find((item) => tripDraftKey(item.target) === key) ?? null;
-    const old = baseline?.drafts.find((item) => tripDraftKey(item.target) === key) ?? null;
+    const cloud = cloudIndex.drafts.get(key) ?? null;
+    const old = baselineIndex?.drafts.get(key) ?? null;
     const localChanged = !same(old, draft);
     const remoteChanged = baseline ? entityChanged(remote.entityRevisions.drafts[revisionKey], baseline.entityRevisions.drafts[revisionKey], !same(old, cloud)) : false;
     if (localChanged && !same(draft, cloud) && ((remoteChanged) || (!baseline && cloud))) {
@@ -225,14 +228,14 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
 
   if (baseline) {
     for (const route of baseline.routes) {
-      if (localRoutes.some((item) => item.slug === route.slug)) continue;
+      if (localIndex.routes.has(route.slug)) continue;
       if (pendingRouteSlugs.has(route.slug)) continue;
       if (conflictRecords.has(routeConflictPrefix(uid) + encodeURIComponent(route.slug))) continue;
       const revision = remote.entityRevisions.routes[route.slug];
       if (revision !== undefined && revision !== baseline.entityRevisions.routes[route.slug]) {
-        const cloud = remote.routes.find((item) => item.slug === route.slug);
+        const cloud = cloudIndex.routes.get(route.slug);
         if (cloud) conflictRecords.set(routeConflictPrefix(uid) + encodeURIComponent(route.slug), JSON.stringify({ kind: 'route-delete', local: null, cloud }));
-      } else if (revision !== undefined && remote.routes.some((item) => item.slug === route.slug)) {
+      } else if (revision !== undefined && cloudIndex.routes.has(route.slug)) {
         const operation = { epoch: remote.epoch, baseRevision: revision, type: 'delete-route' as const, slug: route.slug };
         operations.push({ ...operation, operationId: await deterministicOperationId(uid, operation) });
       }
@@ -241,13 +244,13 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
       const key = tripDraftKey(draft.target);
       const revisionKey = key.slice(DRAFT_PREFIX.length);
       if (pendingDraftKeys.has(key)) continue;
-      if (localDrafts.some((item) => tripDraftKey(item.target) === key)) continue;
+      if (localIndex.drafts.has(key)) continue;
       if (conflictRecords.has(draftConflictPrefix(uid) + hash(key))) continue;
       const revision = remote.entityRevisions.drafts[revisionKey];
       if (revision !== undefined && revision !== baseline.entityRevisions.drafts[revisionKey]) {
-        const cloud = remote.drafts.find((item) => tripDraftKey(item.target) === key);
+        const cloud = cloudIndex.drafts.get(key);
         if (cloud) conflictRecords.set(draftConflictPrefix(uid) + hash(key), JSON.stringify({ kind: 'draft-delete', local: null, cloud }));
-      } else if (revision !== undefined && remote.drafts.some((item) => tripDraftKey(item.target) === key)) {
+      } else if (revision !== undefined && cloudIndex.drafts.has(key)) {
         const operation = { epoch: remote.epoch, baseRevision: revision, type: 'delete-draft' as const, target: draft.target };
         operations.push({ ...operation, operationId: await deterministicOperationId(uid, operation) });
       }
@@ -364,18 +367,30 @@ async function saveOutbox(uid: string, operations: AccountSyncOperation[]) {
   else await AsyncStorage.removeItem(key);
 }
 
+function firstByKey<T>(rows: T[], keyFor: (row: T) => string) {
+  const index = new Map<string, T>();
+  for (const row of rows) {
+    const key = keyFor(row);
+    if (!index.has(key)) index.set(key, row);
+  }
+  return index;
+}
+
+function backupIndex(routes: SyncedRoute[], drafts: SyncedTripDraft[]) {
+  return { routes: firstByKey(routes, route => route.slug), drafts: firstByKey(drafts, draft => tripDraftKey(draft.target)) };
+}
+
 function preserveExpiredOperation(
   uid: string,
   operation: AccountSyncOperation,
-  localRoutes: SyncedRoute[],
-  localDrafts: SyncedTripDraft[],
-  remote: AccountSyncSnapshot,
+  localIndex: ReturnType<typeof backupIndex>,
+  cloudIndex: ReturnType<typeof backupIndex>,
 ): [string, string] | null {
   if (operation.type === 'put-route' || operation.type === 'delete-route') {
     const slug = operation.type === 'put-route' ? operation.value.slug : operation.slug;
-    const local = localRoutes.find((item) => item.slug === slug)
+    const local = localIndex.routes.get(slug)
       ?? (operation.type === 'put-route' ? operation.value : null);
-    const cloud = remote.routes.find((item) => item.slug === slug) ?? null;
+    const cloud = cloudIndex.routes.get(slug) ?? null;
     if (same(local, cloud)) return null;
     const kind: AccountConflict['kind'] = local ? 'route' : 'route-delete';
     return [routeConflictPrefix(uid) + encodeURIComponent(slug), JSON.stringify({ kind, local, cloud })];
@@ -383,9 +398,9 @@ function preserveExpiredOperation(
 
   const target = operation.type === 'put-draft' ? operation.value.target : operation.target;
   const key = tripDraftKey(target);
-  const local = localDrafts.find((item) => tripDraftKey(item.target) === key)
+  const local = localIndex.drafts.get(key)
     ?? (operation.type === 'put-draft' ? operation.value : null);
-  const cloud = remote.drafts.find((item) => tripDraftKey(item.target) === key) ?? null;
+  const cloud = cloudIndex.drafts.get(key) ?? null;
   if (same(local, cloud)) return null;
   const kind: AccountConflict['kind'] = local ? 'draft' : 'draft-delete';
   return [draftConflictPrefix(uid) + hash(key), JSON.stringify({ kind, local, cloud })];
