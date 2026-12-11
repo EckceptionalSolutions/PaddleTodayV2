@@ -1,6 +1,6 @@
 import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect } from '@playwright/test';
-import fixture from './fixtures/route-detail.json' with { type: 'json' };
+import { desktopBoardFixture } from '../visual/desktop-board-fixtures';
 
 const key = 'paddletoday:board-preferences';
 test.beforeEach(async ({ page }) => {
@@ -10,10 +10,12 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   const fulfillMobile = await installMobileBoardFixtures(page);
-  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [{
-    ...fixture.result, summary: { gaugeNow: 'QA', shortExplanation: 'QA' },
-    liveData: { overall: 'stale', summary: 'QA' },
-  }] } }));
+  const board = desktopBoardFixture('fresh', new Date());
+  const second = structuredClone(board.rivers[0]);
+  second.river = { ...second.river, name: 'Second river', slug: 'second-river', riverId: 'second-river' };
+  board.rivers.push(second);
+  board.riverCount = 2;
+  await page.route('**/api/mobile/summary.json**', route => fulfillMobile(route, { json: board }));
 });
 
 test('a late Today preference read cannot replace the chosen sort', async ({ page }) => {

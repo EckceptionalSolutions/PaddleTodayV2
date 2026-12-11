@@ -6,6 +6,7 @@ import {
   winterSuggestionAllowed,
   type RiverSummaryApiItem,
 } from '@paddletoday/api-contract';
+import { routeDecisionPresentation } from './map-decision';
 import {
   distanceMiles,
   distancePenalty,
@@ -21,11 +22,21 @@ export interface NearbyRiverPick extends RiverSummaryApiItem {
 
 export const HOME_NEARBY_DISTANCE_MILES = 100;
 
+function hasCurrentCall(row: RiverSummaryApiItem, now: number) {
+  return row.liveData.overall === 'live'
+    && (!row.winterValidUntil || Date.parse(row.winterValidUntil) > now);
+}
+
 export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrips = false, now = Date.now()) {
-  return row.rating !== 'No-go' && row.liveData.overall === 'live'
-    && (!row.winterValidUntil || Date.parse(row.winterValidUntil) > now)
-    && !['skip', 'withheld'].includes(row.readiness?.status)
+  const call = routeDecisionPresentation(row).call;
+  return (call === 'paddle' || call === 'watch') && hasCurrentCall(row, now)
     && winterSuggestionAllowed(row.winter, includeColdWaterTrips);
+}
+
+// The header can report a current Watch even when winter rules exclude the trip.
+export function selectWatchForConditions(routes: RiverSummaryApiItem[], now = Date.now()) {
+  const watches = routes.filter(row => hasCurrentCall(row, now) && routeDecisionPresentation(row).call === 'watch');
+  return selectBestNowPicks(watches, undefined, 1)[0] ?? null;
 }
 
 export function selectBestNowPicks(
