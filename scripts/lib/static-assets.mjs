@@ -32,18 +32,20 @@ export async function inventory(root, directories = assetDirectories) {
   return files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 }
 
-export async function prepareAssets({ source, staging, origin }) {
-  const files = await inventory(source);
-  if (!files.length) throw new Error('No static assets found.');
-  const release = createHash('sha256').update(JSON.stringify(files)).digest('hex');
-  const baseUrl = `${origin}/releases/${release}`;
+export async function prepareAssets({ source, staging, origin, generateAssets }) {
+  const sourceFiles = await inventory(source);
+  if (!sourceFiles.length) throw new Error('No static assets found.');
   // An existing staging tree could upload stale files; always require a fresh directory.
   await mkdir(staging, { recursive: false });
-  for (const file of files) {
+  for (const file of sourceFiles) {
     const destination = resolve(staging, file.path);
     await mkdir(resolve(destination, '..'), { recursive: true });
     await copyFile(resolve(source, file.path), destination);
   }
+  if (generateAssets) await generateAssets(staging, staging);
+  const files = generateAssets ? await inventory(staging) : sourceFiles;
+  const release = createHash('sha256').update(JSON.stringify(files)).digest('hex');
+  const baseUrl = `${origin}/releases/${release}`;
   return { release, baseUrl, files, bytes: files.reduce((sum, file) => sum + file.bytes, 0) };
 }
 

@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { buildGalleryVariants } from './build-gallery-variants.mjs';
 import { assetOrigin, prepareAssets, packageFrontend, verifyAssets } from './lib/static-assets.mjs';
 
 const directory = resolve('tmp/static-assets');
@@ -9,7 +10,7 @@ try {
   if (command === 'prepare') {
     await mkdir(directory, { recursive: true });
     const manifest = await prepareAssets({ source: resolve('public'), staging: resolve(directory, 'upload'),
-      origin: assetOrigin(process.env.AZURE_STORAGE_ACCOUNT, process.env.AZURE_ASSET_CONTAINER) });
+      generateAssets: buildGalleryVariants, origin: assetOrigin(process.env.AZURE_STORAGE_ACCOUNT, process.env.AZURE_ASSET_CONTAINER) });
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     if (process.env.GITHUB_ENV) await appendFile(process.env.GITHUB_ENV,
       `PUBLIC_ASSET_BASE_URL=${manifest.baseUrl}\nASSET_RELEASE=${manifest.release}\n`);
