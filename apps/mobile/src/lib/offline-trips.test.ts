@@ -62,6 +62,23 @@ describe('offline trip packets', () => {
     expect((await listOfflineTrips(storage)).records).toHaveLength(1);
   });
 
+  it('lists lightweight cards, upgrades revision-only pointers, and reads geometry on open', async () => {
+    const storage = memory();
+    const packet = await downloadOfflineTrip(storage, { detail, putIn: detail.river.putIn, takeOut: detail.river.takeOut, draft }, async () => geometry, signal());
+    const [key, raw] = [...storage.values.entries()].find(([key]) => key.startsWith('paddletoday:offline-trip:v1:'))!;
+    const { revision } = JSON.parse(raw);
+    storage.values.set(key, JSON.stringify({ revision }));
+    const first = await listOfflineTrips(storage);
+    expect(first.records[0]).toMatchObject({ target: packet.target, draft, missing: [], bytes: new TextEncoder().encode(JSON.stringify(packet)).length });
+    expect(first.records[0]).not.toHaveProperty('geometry');
+    storage.getItem.mockClear();
+    expect(await listOfflineTrips(storage)).toEqual(first);
+    expect(storage.getItem).toHaveBeenCalledExactlyOnceWith(key);
+    expect((await loadOfflineTrip(storage, packet.target))?.geometry).toEqual(packet.geometry);
+    storage.values.delete(revision);
+    expect(await listOfflineTrips(storage)).toEqual({ records: [], unreadable: 1 });
+  });
+
   it('keeps a prior complete packet when an update cannot download geometry', async () => {
     const storage = memory();
     const first = await downloadOfflineTrip(storage, { detail, putIn: detail.river.accessPoints![0], takeOut: detail.river.accessPoints![1], draft }, async () => geometry, signal());

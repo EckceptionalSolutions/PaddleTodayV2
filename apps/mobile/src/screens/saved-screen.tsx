@@ -88,7 +88,9 @@ export default function SavedScreen() {
   const createAlertMutation = useCreateRiverAlertMutation();
   const { savedRivers, isHydrated, hasLoadError, isSaved, toggleSavedRiver } = useSavedRivers();
   const { routeAlerts, recordRouteAlert, alertForRiver, isHydrated: alertsHydrated, loadError: alertsLoadError } = useAlertPreferences();
-  const conditionSlugs = [...new Set([...savedRivers.map(route => route.slug), ...routeAlerts.map(alert => alert.riverSlug)])];
+  const conditionSlugs = useMemo(() => [...new Set([
+    ...savedRivers.map(route => route.slug), ...routeAlerts.map(alert => alert.riverSlug),
+  ])], [savedRivers, routeAlerts]);
   const summaryQuery = useRiverSummaryQuery(isFocused && isHydrated && alertsHydrated, { slugs: conditionSlugs });
   const [alertStatus, setAlertStatus] = useState('You will get a phone notification when a route reaches your selected call.');
   const [pendingAlertKey, setPendingAlertKey] = useState<string | null>(null);
@@ -102,29 +104,33 @@ export default function SavedScreen() {
   const [notesRiver, setNotesRiver] = useState<SavedRiverRecord | null>(null);
 
   const rivers = useMemo(() => summaryQuery.data?.rivers ?? [], [summaryQuery.data?.rivers]);
-  const riverLookup = new Map(rivers.map((river) => [river.river.slug, river]));
-  const savedSummaries = savedRivers
+  const riverLookup = useMemo(() => new Map(rivers.map(river => [river.river.slug, river])), [rivers]);
+  const savedSummaries = useMemo(() => savedRivers
     .map((savedRiver) => riverLookup.get(savedRiver.slug))
-    .filter((river): river is NonNullable<typeof river> => Boolean(river));
-  const alertSlugs = [...new Set([...savedRivers.map(route => route.slug), ...routeAlerts.map(alert => alert.riverSlug)])];
-  const alertSummaries = alertSlugs.flatMap(slug => riverLookup.has(slug) ? [riverLookup.get(slug)!] : []);
-  const missingAlertSlugs = alertSlugs.filter(slug => !riverLookup.has(slug));
+    .filter((river): river is NonNullable<typeof river> => Boolean(river)), [savedRivers, riverLookup]);
+  const alertSummaries = useMemo(() => conditionSlugs.flatMap(slug => riverLookup.has(slug) ? [riverLookup.get(slug)!] : []), [conditionSlugs, riverLookup]);
+  const missingAlertSlugs = useMemo(() => conditionSlugs.filter(slug => !riverLookup.has(slug)), [conditionSlugs, riverLookup]);
   const savedAlertCount = useMemo(
     () => savedRivers.filter((river) => alertForRiver(river.slug)).length,
     [alertForRiver, savedRivers, routeAlerts]
   );
   const changes = useSavedRouteChanges(savedRivers, rivers, isHydrated && summaryQuery.isSuccess && !summaryQuery.isFetching && summaryQuery.data?.snapshotStatus !== 'stale');
-  const savedGroups = groupSavedRoutes(savedSummaries);
-  const searchTerms = normalizeSearchText(savedSearch).split(' ').filter(Boolean);
-  const filtering = activeTab === 'routes' && searchTerms.length > 0;
-  const visibleSavedRivers = searchTerms.length ? savedRivers.filter(record => {
+  const savedGroups = useMemo(() => groupSavedRoutes(savedSummaries), [savedSummaries]);
+  const searchIndex = useMemo(() => savedRivers.map(record => {
     const details = riverLookup.get(record.slug)?.river;
-    const searchable = normalizeSearchText([record.name, record.reach, record.notes, details?.state, details?.state ? stateAbbreviation(details.state) : '', details?.region].filter(Boolean).join(' '));
-    return searchTerms.every(term => searchable.includes(term));
-  }) : savedRivers;
-  const visibleSlugs = new Set(visibleSavedRivers.map(record => record.slug));
-  const visibleSummaries = savedSummaries.filter(route => visibleSlugs.has(route.river.slug));
-  const visibleGroups = groupSavedRoutes(visibleSummaries);
+    const text = normalizeSearchText([record.name, record.reach, record.notes, details?.state,
+      details?.state && stateAbbreviation(details.state), details?.region].filter(Boolean).join(' '));
+    return { record, text };
+  }), [savedRivers, riverLookup]);
+  const searchTerms = useMemo(() => normalizeSearchText(savedSearch).split(' ').filter(Boolean), [savedSearch]);
+  const filtering = activeTab === 'routes' && searchTerms.length > 0;
+  const visibleSavedRivers = useMemo(() => !filtering ? savedRivers : searchIndex
+    .filter(({ text }) => searchTerms.every(term => text.includes(term)))
+    .map(({ record }) => record), [filtering, savedRivers, searchIndex, searchTerms]);
+  const visibleGroups = useMemo(() => {
+    if (!filtering) return savedGroups;
+    return groupSavedRoutes(visibleSavedRivers.flatMap(record => riverLookup.get(record.slug) ?? []));
+  }, [filtering, savedGroups, visibleSavedRivers, riverLookup]);
 
   useEffect(() => {
     if (rivers.length === 0) return;
@@ -238,7 +244,7 @@ export default function SavedScreen() {
         <View style={styles.emptyActions}><Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => router.push('/')}><Text style={styles.primaryButtonText}>Find today's picks</Text></Pressable>
           <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => router.push('/explore')}><Text style={styles.secondaryButtonText}>Open map</Text></Pressable></View>
       </View> : null}
-      {visibleSummaries.length > 0 ? <View style={styles.statusBoard}>
+      {routeSections.length > 0 ? <View style={styles.statusBoard}>
         <StatusTile label="Paddle" value={visibleGroups.paddle.length} tone={styles.statusPaddle} /><StatusTile label="Watch" value={visibleGroups.watch.length} tone={styles.statusWatch} />
         <StatusTile label="No call" value={visibleGroups.unavailable.length} tone={styles.statusUnavailable} /><StatusTile label="Skip" value={visibleGroups.skip.length} tone={styles.statusSkip} />
       </View> : null}
@@ -345,7 +351,7 @@ export default function SavedScreen() {
           })}
         </SectionCard>
       ) : null}
-      {activeTab === 'alerts' && alertSlugs.length === 0 && alertsHydrated && !alertsLoadError && !hasLoadError ? <SectionCard
+      {activeTab === 'alerts' && conditionSlugs.length === 0 && alertsHydrated && !alertsLoadError && !hasLoadError ? <SectionCard
         title="No route alerts recorded" subtitle="Open a route to choose Good or Strong alerts. Nearby alerts are managed separately above.">
         <AppButton label="Browse routes for alerts" variant="secondary" onPress={() => router.push('/explore')} />
       </SectionCard> : null}

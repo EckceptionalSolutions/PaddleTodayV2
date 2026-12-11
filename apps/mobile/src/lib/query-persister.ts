@@ -2,15 +2,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PersistedClient, Persister } from '@tanstack/react-query-persist-client';
 import * as Files from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
-import { QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
+import { HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
 import { captureAppException } from './observability';
 
-import { createRouteCacheSerializer, MAX_CACHE_BYTES, shouldPersistRouteQuery } from './query-cache-serializer';
+import { createRouteCacheSerializer, isHomeBoard, MAX_CACHE_BYTES, MAX_HOME_CACHE_BYTES, shouldPersistRouteQuery } from './query-cache-serializer';
 export { createRouteCacheSerializer, serializeRouteCache, shouldPersistRouteQuery } from './query-cache-serializer';
 
-export function createRouteQueryPersister(): Persister {
+async function replaceFile(file: string, value: string) {
+  const temporary = file + '.tmp';
+  await Files.writeAsStringAsync(temporary, value);
+  await Files.moveAsync({ from: temporary, to: file });
+}
+
+export function createRouteQueryPersister(): Persister & {
+  restoreHome(buster: string, maxAge: number): Promise<PersistedClient | undefined>;
+} {
   const serialize = createRouteCacheSerializer();
   const file = Files.cacheDirectory ? Files.cacheDirectory + QUERY_CACHE_FILE_NAME : null;
+  const homeFile = Files.cacheDirectory ? Files.cacheDirectory + HOME_CACHE_FILE_NAME : null;
   let queue: Promise<unknown> = Promise.resolve();
   let reportedFailure = false;
   let pending: PersistedClient | null = null;
@@ -26,18 +35,34 @@ export function createRouteQueryPersister(): Persister {
   }
   async function write(client: PersistedClient) {
     try {
-      const value = serialize(client);
+      let home: string | undefined;
+      const value = serialize(client, Platform.OS === 'web' ? undefined : value => { home = value; });
       if (Platform.OS === 'web') await AsyncStorage.setItem(QUERY_CACHE_STORAGE_KEY, value);
       else {
         if (!file) throw new Error('Route cache directory is unavailable.');
-        const temporary = file + '.tmp';
-        await Files.writeAsStringAsync(temporary, value);
-        await Files.moveAsync({ from: temporary, to: file });
+        await replaceFile(file, value);
+        if (homeFile) {
+          if (home) await replaceFile(homeFile, home);
+          else await Files.deleteAsync(homeFile, { idempotent: true });
+        }
       }
       reportedFailure = false;
     } catch (error) { report(error); }
   }
   return {
+    async restoreHome(buster, maxAge) {
+      if (!homeFile || Platform.OS === 'web') return;
+      try {
+        const info = await Files.getInfoAsync(homeFile);
+        if (!info.exists || info.size > MAX_HOME_CACHE_BYTES) return;
+        const client: PersistedClient = JSON.parse(await Files.readAsStringAsync(homeFile));
+        const query = client.clientState?.queries?.[0];
+        if (client.buster === buster && Number.isFinite(client.timestamp) && Date.now() - client.timestamp <= maxAge
+          && client.clientState.queries.length === 1 && query && isHomeBoard(query) && shouldPersistRouteQuery(query)) {
+          return { ...client, clientState: { mutations: [], queries: [query] } };
+        }
+      } catch (error) { report(error); }
+    },
     persistClient(client) {
       pending = client;
       if (timer) return;
@@ -77,9 +102,9 @@ export function createRouteQueryPersister(): Persister {
       return serial(async () => {
         try {
           if (Platform.OS === 'web') await AsyncStorage.removeItem(QUERY_CACHE_STORAGE_KEY);
-          else if (file) {
-            await Files.deleteAsync(file, { idempotent: true });
-            await Files.deleteAsync(file + '.tmp', { idempotent: true });
+          else if (file && homeFile) {
+            await Promise.all([file, file + '.tmp', homeFile, homeFile + '.tmp'].map(path =>
+              Files.deleteAsync(path, { idempotent: true })));
           }
         } catch (error) { report(error); }
       });

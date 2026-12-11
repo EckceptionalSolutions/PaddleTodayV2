@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { recordFeedbackUsageEvent } from './feedback-usage';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
-import { QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
+import { HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
 
 type EventProperties = Record<string, boolean | number | string | null | undefined>;
 type FirebaseBridge = {
@@ -78,7 +78,8 @@ class RenderErrorBoundary extends Component<
     try {
       await AsyncStorage.removeItem(QUERY_CACHE_STORAGE_KEY);
       if (Files.cacheDirectory) {
-        await Files.deleteAsync(Files.cacheDirectory + QUERY_CACHE_FILE_NAME, { idempotent: true });
+        await Promise.all([QUERY_CACHE_FILE_NAME, HOME_CACHE_FILE_NAME].map(name =>
+          Files.deleteAsync(Files.cacheDirectory + name, { idempotent: true })));
       }
     } catch (error) {
       captureAppException(error, { name: 'render_error_cache_reset' });

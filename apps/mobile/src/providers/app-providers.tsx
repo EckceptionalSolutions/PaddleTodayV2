@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SNAPSHOT_MAX_AGE_MS } from '@paddletoday/api-contract';
 import Constants from 'expo-constants';
-import { focusManager, MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query';
+import { focusManager, hydrate, MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import type { PropsWithChildren } from 'react';
@@ -65,6 +65,17 @@ export function AppProviders({ children }: PropsWithChildren) {
       })
   );
 
+  const [persister] = useState(() => ({
+    ...queryPersister,
+    async restoreClient() {
+      if (Platform.OS !== 'web') {
+        const home = await queryPersister.restoreHome(QUERY_CACHE_BUSTER, SNAPSHOT_MAX_AGE_MS);
+        if (home) hydrate(queryClient, home.clientState);
+      }
+      return queryPersister.restoreClient();
+    },
+  }));
+
   useEffect(() => {
     trackAppEvent('app_opened');
 
@@ -101,7 +112,7 @@ export function AppProviders({ children }: PropsWithChildren) {
         if (online) {
           void syncTrips().catch(() => {});
           void flushAccountBackup();
-          void queryClient.refetchQueries({ type: 'active' }, { cancelRefetch: false });
+          void queryClient.refetchQueries({ type: 'active', stale: true }, { cancelRefetch: false });
         }
       },
     });
@@ -122,7 +133,7 @@ export function AppProviders({ children }: PropsWithChildren) {
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{
-        persister: queryPersister,
+        persister,
         buster: QUERY_CACHE_BUSTER,
         // Persisted route and board responses must not look current after a
         // full day offline; the API snapshot SLA is two hours.
