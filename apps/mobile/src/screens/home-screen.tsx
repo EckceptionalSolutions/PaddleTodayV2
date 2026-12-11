@@ -355,7 +355,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
         visible={searchOpen}
         query={routeQuery}
         results={search.results}
-        routeCounts={search.counts}
+        loadingDetails={search.loadingDetails}
         loading={search.loading}
         error={search.error ? 'Route search could not refresh. Try again to check the full catalog.' : undefined}
         onRetry={() => void search.retry()}
@@ -367,10 +367,12 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
           setSearchOpen(false);
           setRouteQuery('');
         }}
-        onOpenRiver={(river) => {
+        onOpenRiver={({ entry, details, routeCount }) => {
           setSearchOpen(false);
           setRouteQuery('');
-          openRiverGroup(river);
+          if (routeCount > 1) {
+            router.push({ pathname: '/river-hub/[riverId]', params: { riverId: details?.river.riverId ?? entry.group } });
+          } else router.push({ pathname: '/river/[slug]', params: { slug: entry.slug } });
         }}
         onExplore={() => {
           setSearchOpen(false);
@@ -401,15 +403,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
 
   function openBoardRoute(river: BoardItem) {
     router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug, source: 'today' } });
-  }
-
-  function openRiverGroup(river: BoardItem) {
-    if (river.river.riverId && routeGroupMetaForRoute(river, routeCounts).routeCount > 1) {
-      router.push({ pathname: '/river-hub/[riverId]', params: { riverId: river.river.riverId } });
-      return;
-    }
-
-    router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug } });
   }
 
   function openExploreIntent(intent: ExploreIntentId) {

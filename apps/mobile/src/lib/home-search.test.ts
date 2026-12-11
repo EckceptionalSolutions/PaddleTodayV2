@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { type MobileSearchEntry } from '@paddletoday/api-contract';
-import { homeSearchSlugs, prepareHomeSearch, tripSearchSlugs } from './home-search';
+import { prepareHomeSearch, rankRouteSearch } from './home-search';
+
+const homeSearchSlugs = (index: ReturnType<typeof prepareHomeSearch>, q: string) => rankRouteSearch(index, q, 'home').map(row => row.slug);
+const tripSearchSlugs = (index: ReturnType<typeof prepareHomeSearch>, q: string) => rankRouteSearch(index, q, 'trips').map(row => row.slug);
 
 const row: MobileSearchEntry = {
   slug: 'north', group: 'red', name: 'Red River', reach: 'Upper reach', region: 'North',

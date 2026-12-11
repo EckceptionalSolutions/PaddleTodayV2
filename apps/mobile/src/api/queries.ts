@@ -87,12 +87,14 @@ export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRout
   });
 }
 
+export const EXPLORE_STALE_TIME = 5 * 60_000;
+
 export function exploreCatalogQueryOptions(client: QueryClient, scope: MobileRouteScope = {}) {
   return queryOptions({
     queryKey: [...riverQueryKeys.explore, mobileScopeKey(scope)],
     queryFn: ({ signal }) => loadMobileExplore(client, scope, signal),
     retry: false,
-    staleTime: 5 * 60 * 1000,
+    staleTime: EXPLORE_STALE_TIME,
   });
 }
 

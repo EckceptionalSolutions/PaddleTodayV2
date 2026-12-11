@@ -27,38 +27,57 @@ function buildSearchIndex(entries: MobileSearchEntry[]) {
   });
 }
 
-export function homeSearchSlugs(index: ReturnType<typeof prepareHomeSearch>, input: string) {
-  const query = normalizeSearchText(input);
-  if (!query) return [];
-  const matches = index.filter(row => row.text.includes(query)).map(row => {
-    let rank = 5;
-    if (row.name === query) rank = 0;
-    else if (row.name.startsWith(query)) rank = 1;
-    else if (row.reach.startsWith(query)) rank = 2;
-    else if (row.region.startsWith(query) || row.state === query || row.abbreviation === query) rank = 3;
-    else if (row.access.includes(query)) rank = 4;
-    return { entry: row.entry, rank };
-  });
-  matches.sort((a, b) => a.rank - b.rank || b.entry.score - a.entry.score || compare(a.entry.name, b.entry.name));
-  const groups = new Set<string>();
-  const slugs: string[] = [];
-  for (const { entry } of matches) {
-    if (groups.has(entry.group)) continue;
-    groups.add(entry.group);
-    slugs.push(entry.slug);
-    if (slugs.length === 10) break;
-  }
-  return slugs;
+type SearchIndex = ReturnType<typeof prepareHomeSearch>;
+type RankedEntry = { entry: MobileSearchEntry; rank: number };
+const previousSearch = new WeakMap<SearchIndex, { query: string; rows: SearchIndex }>();
+
+function matchingRows(index: SearchIndex, query: string) {
+  const previous = previousSearch.get(index);
+  if (query === previous?.query) return previous.rows;
+  const candidates = previous && query.startsWith(previous.query) ? previous.rows : index;
+  const rows = candidates.filter(row => row.text.includes(query));
+  previousSearch.set(index, { query, rows });
+  return rows;
 }
 
-export function tripSearchSlugs(index: ReturnType<typeof prepareHomeSearch>, input: string) {
+function homeRank(row: SearchIndex[number], query: string) {
+  if (row.name === query) return 0;
+  if (row.name.startsWith(query)) return 1;
+  if (row.reach.startsWith(query)) return 2;
+  if (row.region.startsWith(query) || row.state === query || row.abbreviation === query) return 3;
+  return row.access.includes(query) ? 4 : 5;
+}
+
+function compareHome(a: RankedEntry, b: RankedEntry) {
+  return a.rank - b.rank || b.entry.score - a.entry.score || compare(a.entry.name, b.entry.name);
+}
+
+function compareTrip(a: RankedEntry, b: RankedEntry) {
+  return a.rank - b.rank || compare(a.entry.name, b.entry.name) || compare(a.entry.reach, b.entry.reach);
+}
+
+export function rankRouteSearch(index: SearchIndex, input: string, mode: 'home' | 'trips') {
   const query = normalizeSearchText(input);
   if (!query) return [];
-  const matches = index.filter(row => row.text.includes(query)).map(row => {
-    const rank = row.name === query ? 0 : row.name.startsWith(query) ? 1 : row.reach.startsWith(query) ? 2 : 3;
-    return { entry: row.entry, rank };
-  });
-  matches.sort((a, b) => a.rank - b.rank || compare(a.entry.name, b.entry.name)
-    || compare(a.entry.reach, b.entry.reach));
-  return matches.slice(0, 10).map(({ entry }) => entry.slug);
+  const top: RankedEntry[] = [];
+  const order = mode === 'home' ? compareHome : compareTrip;
+  for (const row of matchingRows(index, query)) {
+    const rank = mode === 'home' ? homeRank(row, query)
+      : row.name === query ? 0 : row.name.startsWith(query) ? 1 : row.reach.startsWith(query) ? 2 : 3;
+    const candidate = { entry: row.entry, rank };
+    if (top.length === 10 && order(candidate, top[9]) >= 0) continue;
+    if (mode === 'home') {
+      const sameRiver = top.findIndex(item => item.entry.group === row.entry.group);
+      if (sameRiver >= 0) {
+        if (order(candidate, top[sameRiver]) >= 0) continue;
+        top.splice(sameRiver, 1);
+      }
+    }
+    // Insert after tied entries to retain the catalog's stable ordering.
+    let at = top.length;
+    while (at > 0 && order(candidate, top[at - 1]) < 0) at--;
+    top.splice(at, 0, candidate);
+    if (top.length > 10) top.pop();
+  }
+  return top.map(item => item.entry);
 }

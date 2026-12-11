@@ -1,11 +1,45 @@
 import { PaddleTodayApiError } from '@paddletoday/api-client';
-import { mobileSearchEntry } from '@paddletoday/api-contract';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
-import { prepareHomeSearch, homeSearchSlugs, tripSearchSlugs } from '../lib/home-search';
+import { mobileSearchEntry, type MobileSearchEntry, type RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { prepareHomeSearch, rankRouteSearch } from '../lib/home-search';
 import { apiClient } from './client';
-import { catalogOptions } from './mobile-discovery';
-import { exploreCatalogQueryOptions, useExploreCatalogQuery } from './queries';
+import { catalogOptions, type loadMobileExplore, mobileScopeKey } from './mobile-discovery';
+import { EXPLORE_STALE_TIME, exploreCatalogQueryOptions, riverQueryKeys, useExploreCatalogQuery } from './queries';
+import { useFreshnessClock } from '../hooks/use-freshness-clock';
+import { useOnlineStatus } from '../hooks/use-online-status';
+import { currentExploreSnapshot } from '../lib/cached-snapshot';
+
+type Cards = Awaited<ReturnType<typeof loadMobileExplore>>;
+
+// Observe original cached queries so reconnects, expiry and offline projections
+// retain their original timestamps. Only the uncovered slugs need a new request.
+function searchScopes(client: QueryClient, slugs: string[], revision: string | undefined) {
+  if (!slugs.length) return [];
+  const exact = client.getQueryState([...riverQueryKeys.explore, mobileScopeKey({ slugs })]);
+  if (!revision || exact?.data || exact?.fetchStatus === 'fetching') return [slugs];
+  const missing = new Set(slugs);
+  const scopes: string[][] = [];
+  const cached = client.getQueryCache().findAll({ queryKey: riverQueryKeys.explore });
+  for (const query of cached.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)) {
+    const scope = query.queryKey[1] as { slugs?: string[] } | undefined;
+    const data = query.state.data as Cards | undefined;
+    if (!scope?.slugs?.length || scope.slugs.length > 10 || !data || data.catalogRevision !== revision ||
+        data.snapshotStatus === 'stale' || query.state.status !== 'success' || query.isStaleByTime(EXPLORE_STALE_TIME)) continue;
+    const previousSize = missing.size;
+    for (const row of data.rivers) missing.delete(row.river.slug);
+    if (missing.size !== previousSize) scopes.push(scope.slugs);
+    if (!missing.size) break;
+  }
+  if (missing.size) scopes.push([...missing]);
+  return scopes;
+}
+
+export type RouteSearchResult = {
+  entry: MobileSearchEntry;
+  details?: RiverSummaryApiItem;
+  routeCount: number;
+};
 
 export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'trips', knownStates?: string[]) {
   const client = useQueryClient();
@@ -36,25 +70,53 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
   });
   const entries = open && query ? index.data?.entries : undefined;
   const prepared = useMemo(() => entries ? prepareHomeSearch(entries) : [], [entries]);
-  const slugs = useMemo(() => mode === 'trips' ? tripSearchSlugs(prepared, settled) : homeSearchSlugs(prepared, settled), [mode, prepared, settled]);
+  const ranked = useMemo(() => rankRouteSearch(prepared, query, mode), [mode, prepared, query]);
+  const slugs = useMemo(() => ranked.map(entry => entry.slug), [ranked]);
   const ready = open && Boolean(query) && settled === query;
-  const matches = useExploreCatalogQuery(ready && slugs.length > 0, { slugs });
-  const results = useMemo(() => {
-    const bySlug = new Map(matches.data?.rivers.map(row => [row.river.slug, row]));
-    return slugs.flatMap(slug => bySlug.get(slug) ?? []);
-  }, [matches.data, slugs]);
-  const counts = useMemo(() => new Map(Object.entries(matches.data?.groupCounts ?? {})), [matches.data]);
+  const scopes = useMemo(() => ready ? searchScopes(client, slugs, index.data?.catalogRevision) : [],
+    [ready, client, slugs, index.data?.catalogRevision]);
+  const now = useFreshnessClock(ready);
+  const online = useOnlineStatus(ready);
+  const project = useCallback((data: Cards) => currentExploreSnapshot(data, now, online), [now, online]);
+  const parts = useQueries({
+    queries: scopes.map(part => ({ ...exploreCatalogQueryOptions(client, { slugs: part }), enabled: ready, select: project })),
+    subscribed: ready,
+  });
+  // A catalog deployment during a search can give the missing cards a newer
+  // revision. Fetch the exact set together before presenting their details.
+  const revisions = new Set(parts.flatMap(part => {
+    const data = part.data as Cards | undefined;
+    return data ? [data.catalogRevision] : [];
+  }));
+  const mixed = revisions.size > 1;
+  const full = useExploreCatalogQuery(ready && mixed, { slugs: mixed ? slugs : [] });
+  const matches = mixed ? [full] : parts;
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of entries ?? []) counts.set(entry.group, (counts.get(entry.group) ?? 0) + 1);
+    return counts;
+  }, [entries]);
+  const bySlug = new Map<string, { details: RiverSummaryApiItem; routeCount?: number }>();
+  for (const part of matches) {
+    for (const details of part.data?.rivers ?? []) {
+      const { slug, riverId } = details.river;
+      if (!bySlug.has(slug)) bySlug.set(slug, { details, routeCount: part.data?.groupCounts?.[riverId || slug] });
+    }
+  }
+  const results: RouteSearchResult[] = ranked.map(entry => {
+    const match = bySlug.get(entry.slug);
+    return { entry, details: match?.details, routeCount: match?.routeCount ?? groupCounts.get(entry.group) ?? 1 };
+  });
   const needsIndex = Boolean(query);
   const needsStates = !query && !knownStates?.length;
   const needsMatches = ready && slugs.length > 0;
-  const active = needsStates ? states : index.isError || !index.data ? index : matches;
+  const active = needsStates ? states : index.isError || !index.data ? index : undefined;
   return {
     states: knownStates?.length ? knownStates : states.data?.states ?? [],
-    results: ready ? results : [],
-    counts,
-    loading: (needsStates && states.isPending) || (needsIndex && (!ready || index.isPending))
-      || (needsMatches && matches.isPending),
-    error: (needsStates && states.isError) || (needsIndex && index.isError) || (needsMatches && matches.isError),
-    retry: () => active.refetch(),
+    results,
+    loading: (needsStates && states.isPending) || (needsIndex && index.isPending),
+    loadingDetails: !ready || matches.some(part => part.isFetching),
+    error: (needsStates && states.isError) || (needsIndex && index.isError) || (needsMatches && matches.some(part => part.isError)),
+    retry: () => active ? active.refetch() : Promise.all(matches.filter(part => part.isError).map(part => part.refetch())),
   };
 }

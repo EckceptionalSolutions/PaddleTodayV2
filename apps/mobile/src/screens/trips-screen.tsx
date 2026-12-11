@@ -670,7 +670,7 @@ export default function TripsScreen() {
     visible={routeSearchOpen}
     query={routeQuery}
     results={routeSearch.results}
-    routeCounts={routeSearch.counts}
+    loadingDetails={routeSearch.loadingDetails}
     states={routeSearch.states}
     topInset={Math.max(insets.top, 0)}
     bottomInset={bottomContentInset}
@@ -679,7 +679,7 @@ export default function TripsScreen() {
     onRetry={() => void routeSearch.retry()}
     onChange={setRouteQuery}
     onClose={() => { setRouteSearchOpen(false); setRouteQuery(''); }}
-    onOpenRiver={chooseRoute}
+    onOpenRiver={({ details }) => { if (details) chooseRoute(details); }}
     onCreateCustom={() => {
       const route = { slug: '', name: routeQuery.trim(), putInId: '', putInName: '', takeOutId: '', takeOutName: '' };
       updateEditingRoute(route); setLog(current => current ? { ...current, route } : null);
