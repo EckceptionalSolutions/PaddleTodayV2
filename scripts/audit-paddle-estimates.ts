@@ -5,11 +5,20 @@ import {
   boundedPaddleTimeHours, fitsPaddleTimeLimit, fullRouteDistanceMiles, parsePaddleTimeHours,
   routeAccessPoints, routeSelectionFacts, buildRouteSegments,
 } from '@paddletoday/api-contract';
-import { listAllRiversForAudit, listRivers } from '../src/lib/rivers';
+import { routeAccessReviewHolds } from '../src/data/route-access-review-holds';
+import { distanceReview } from '../src/lib/route-estimate-review';
+import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from '../src/lib/rivers';
 import { handleRiverTripPack } from '../src/server/routes/trip-pack';
 
 const source = new Map(listAllRiversForAudit().map(route => [route.slug, route]));
 const routes = listRivers();
+// Keep a withdrawn itinerary visible in the audit without adding it to public
+// denominators, segments, GPX samples or route recommendations.
+const withdrawn = [...distanceReview].filter(slug => WITHHELD_ROUTE_SLUGS.has(slug)).map(slug => {
+  assert.ok(!routes.some(route => route.slug === slug), slug);
+  assert.ok(source.has(slug) && routeAccessReviewHolds[slug], slug);
+  return { slug, reason: routeAccessReviewHolds[slug] };
+});
 const review = [];
 const unavailablePairs = [];
 const traceOnly = [];
@@ -92,4 +101,4 @@ for (const route of routes) {
     if (conflict) assert.ok(body.includes('Time unknown until mileage is verified'), route.slug);
   }
 }
-console.log(JSON.stringify({ totals, exportsByStatus, review, unavailablePairs, traceOnly }, null, 2));
+console.log(JSON.stringify({ totals, exportsByStatus, review, withdrawn, unavailablePairs, traceOnly }, null, 2));
