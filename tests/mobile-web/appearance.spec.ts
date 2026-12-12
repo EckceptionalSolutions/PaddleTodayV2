@@ -103,6 +103,8 @@ test('updates the open sheet and Today controls when switching between themes', 
   await page.screenshot({ path: 'tmp/appearance-dark-today.png' });
 
   const paddle = page.getByRole('button', { name: /^\d+ Paddle routes?$/ });
+  const sort = page.getByRole('button', { name: /^Sort routes:/ });
+  await sort.click();
   const recommended = page.getByRole('button', { name: 'Recommended', exact: true });
   const score = page.getByRole('button', { name: 'Score ranking', exact: true });
   await page.getByRole('button', { name: 'Find a different trip' }).click();
@@ -125,6 +127,8 @@ test('updates the open sheet and Today controls when switching between themes', 
   await expect(recommended).toBeInViewport({ ratio: 1 });
   await expect(evidence).toBeInViewport({ ratio: 1 });
   await score.click();
+  await expect(sort).toHaveAccessibleName('Sort routes: Score ranking');
+  await sort.click();
   await expect(score).toHaveCSS('background-color', 'rgb(47, 107, 89)');
   await expect(recommended).toHaveCSS('background-color', 'rgb(251, 248, 241)');
 });

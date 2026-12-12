@@ -41,11 +41,17 @@ test('Today can sort routes from a chosen city after GPS is denied', async ({ pa
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'City, state, or ZIP code', exact: true }).fill('Circle Pines');
   await dialog.getByRole('button', { name: 'Use this location', exact: true }).click();
-  const recommended = page.getByRole('button', { name: 'Recommended', exact: true });
-  await recommended.click();
-  await expect(recommended).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Evidence first', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Evidence first', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const sort = page.getByRole('button', { name: /^Sort routes:/ });
+  await expect(sort).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByText('Second river', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Closest', exact: true })).toHaveCount(0);
+  await sort.press('Enter');
+  await expect(sort).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Recommended', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Evidence first', exact: true }).press('Space');
+  await expect(sort).toHaveAccessibleName('Sort routes: Evidence first');
+  await expect(sort).toBeFocused();
+  await expect(sort).toHaveAttribute('aria-expanded', 'false');
   await page.screenshot({ path: `tmp/today-sort-recovery-${page.viewportSize()!.width}.png` });
 });
 
@@ -84,6 +90,7 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await shortcuts.click();
   await expect(hero.getByText('River to watch')).toBeVisible();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Watch routes$/ })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'See all 2 Watch routes' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check Weekend', exact: true })).toBeVisible();
   await expect(page.getByText('Sort today’s routes')).toHaveCount(0);

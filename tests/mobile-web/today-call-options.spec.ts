@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   }, fixture.result.river);
 });
 
-test('Today omits the no-call tile while keeping the other call shortcuts', async ({ page }) => {
+test('Today drops empty shortcuts but keeps a way to review routes without a call', async ({ page }) => {
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [{
@@ -18,10 +18,8 @@ test('Today omits the no-call tile while keeping the other call shortcuts', asyn
     liveData: { overall: 'offline', summary: 'Unavailable' },
   }] } }));
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /^0 Paddle routes$/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^0 Watch routes$/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^0 Skip routes$/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /[0-9]+ No call routes?$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Review routes without a call' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^0 (Paddle|Watch|Skip|No call) routes$/ })).toHaveCount(0);
 });
 
 for (const scenario of ['skip', 'unavailable'] as const) {
