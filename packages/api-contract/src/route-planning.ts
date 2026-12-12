@@ -83,6 +83,16 @@ function asRouteAccessPoint(
   };
 }
 
+export function tripGpxPath(slug: string, putin: string, takeout: string) {
+  const params = new URLSearchParams({ putin, takeout });
+  // This launch kept its public ID when the waypoint moved off Station Rapids.
+  // Give cached exports a new URL without breaking existing trip selections.
+  if (slug === 'bois-brule-river-winneboujou-bois-brule' && putin === 'winneboujou-landing-bois-brule') {
+    params.set('landing', 'winneboujou-202612');
+  }
+  return `/api/rivers/${encodeURIComponent(slug)}/trip.gpx?${params}`;
+}
+
 export function routeAccessPoints(river: RoutePlanningRiver): RiverRouteAccessPoint[] {
   const points = new Map<string, RiverRouteAccessPoint>();
 
