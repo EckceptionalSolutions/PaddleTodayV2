@@ -1,3 +1,4 @@
+import { workerPublicationJournal } from '../lib/snapshot-publication';
 import { appendFileSync } from 'node:fs';
 import { UsgsQuotaDeferred, usgsQuotaRemainingEstimate } from '../lib/usgs-quota';
 import { getUpstreamTelemetry } from '../lib/http';
@@ -9,13 +10,14 @@ import {
 } from '../lib/upstream-health';
 
 async function main() {
+  const publication = workerPublicationJournal(process.argv.slice(2), process.env);
   const scoreConcurrency = positiveInteger(process.env.RIVER_SCORE_CONCURRENCY, 24);
   const writeConcurrency = positiveInteger(process.env.RIVER_SNAPSHOT_WRITE_CONCURRENCY, 24);
   const results = await scoreRoutesForSnapshot(scoreConcurrency);
   const remaining = usgsQuotaRemainingEstimate();
   if (remaining !== undefined) console.log(`[snapshots] USGS quota remaining estimate=${remaining} after scoring`);
   assertUpstreamHealth();
-  const captured = await captureRiverSnapshots({ results, writeConcurrency });
+  const captured = await captureRiverSnapshots({ results, writeConcurrency, publication });
   const probeSlug = results[0].river.slug;
 
   if (process.env.RIVER_SNAPSHOT_CONTAINER_SAS_URL?.trim() && captured.storage !== 'blob') {

@@ -153,3 +153,38 @@ The threshold request timeout covers headers and body. Limit provider retention 
 Run the evaluator, adapter and receipt tests against synthetic inputs with the network disabled. The stalled-body case uses a fake clock and a second recipient whose evidence expires in 45 seconds. Check the second request starts after 10 seconds, no ambiguous send repeats, and a later eligible generation can retry a definite rejection. Check both channels with accepted, rejected and contradictory ticket fields. Before live use, validate actual provider receipts and installed devices with separate authorization.
 
 If send outcomes become uncertain, stop the affected sender, preserve reservations and receipt state, and reconcile before resuming. Do not drain the queue by clearing pending markers. Revert the two adapters and their common ticket check together if needed. Keep stale or unresolved sends suppressed.
+
+## Publisher timing and attempt recovery
+
+Default operation is unchanged. No schedule, credentials, automatic activation or delivery are added. The production snapshot worker and the manual API capture normally receive no journal. Do not count uninstrumented publishers as observed, infer coverage from workflow success or assume that one scheduled worker is the only publisher.
+
+### Reproduce locally
+
+Run from the repository root with the workspace dependencies available.
+
+~~~sh
+node --import tsx scripts/verify-snapshot-publication.ts
+node node_modules/vitest/vitest.mjs run src/lib/snapshot-publication.test.ts src/lib/alert-coverage.test.ts src/lib/alert-generation-owner.test.ts src/lib/snapshot-detail-batches.integration.test.ts
+~~~
+
+The first command uses a temporary directory, two synthetic July slots and one local subscriber per scored route. It calls the actual snapshot writer once per layout, then the local dry-run observer. Rice Creek has a synthetic crossing and stays above threshold. The other routes have missing inputs. Exactly one would-send and zero provider acceptances are required. The clock advances between slots and measures real elapsed work within each. The observer runs only on local snapshots with a local evidence store. This does not measure production latency, actual demand or device presentation.
+
+### Approval boundary
+
+After separate approval, an owner capable of issuing one explicit UTC slot per snapshot worker invocation can supply the argument `--publication-slot-ms=<epoch milliseconds>` and a distinct, private journal container in `RIVER_SNAPSHOT_JOURNAL_CONTAINER_SAS_URL`. Use a restricted credential through the deployment secret store. Never include a signed URL in command arguments, artifacts or logs. Keep the existing snapshot container separate. A persistent slot argument on a recurring job would corrupt assignment. Do not enable the option on a schedule that cannot supply the original 07 or 37 minute slot, including retries that cross the next interval.
+
+This option records metadata only. It needs read, create and conditional write access to its own ledger. It does not read subscribers, emit notifications or invoke a shadow reader in the deployed worker. It adds two conditional updates per successful publication. Before any live exercise, review retention, access, cost, all manual and scheduled writers, independent attempt and registration evidence, and the read-only consumer. A private container and separate deployment approval are prerequisites for a real trial.
+
+### Evidence and failure handling
+
+The worker reserves the generated timestamp and SHA-256 of the serialized summary in `producer/<slot>.json` before updating any details. Reservation failure stops the instrumented invocation before the first write. An unresolved attempt stays pending even if a subsequent attempt succeeds. The worker commits details, Weekend and Today in that order. After successful Today storage it invalidates the read cache and records the acknowledgment. The optional writeStarted field bounds the earliest possible commit. A slow acknowledgment must not give artificial credit toward the ten-minute goal. Older exports retain their historical clock. Producer evidence is unavailable while the ledger is open.
+
+The immutable source and scheduler exports must come from independently verified closed intervals. An extra command converts a frozen copy of the open ledger and a separate `scheduler/<slot>.json` to the inventory consumed by the existing importer. The scheduler record has slot, closedAt and attempts. Each attempt needs generated, summaryHash and activeRecipients. Use null for an unconfirmed count. An audience from the consumer cannot establish the producer count. Keep the source directory private and read-only.
+
+~~~sh
+node --import tsx scripts/close-snapshot-publication.ts ./frozen-evidence ./producer-export 1796429220000
+~~~
+
+Exit 0 confirms the join only. Exit 1 retains the publication with unknown population and prevents evaluation credit. Exit 2 requires investigation. Never fill a missing attempt with an empty list. An independently proven slot with no attempts uses the existing empty-slot protocol. Preserve the original immutable raw snapshots and independent audience exports for the next capture step. Stop if a late or manual publish makes a prior closure incomplete.
+
+On failure after a summary write, inspect the summary hash, journal, underlying storage versions and the original scheduler record before retrying. Do not republish or resend merely to repair missing evidence. A lost storage response can mean the summary was committed. Preserve the ledger and mark the period unknown until independently resolved. For rollback remove the per-invocation option, retain the evidence, restore the prior observation configuration and keep delivery ownership unchanged.

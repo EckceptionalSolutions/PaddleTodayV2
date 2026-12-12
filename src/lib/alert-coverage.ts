@@ -106,7 +106,9 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       const row = { slot, generated, producerMs: published - slot, evaluationMs: null as number | null };
       rows.push(row);
       if (row.producerMs > deadline) issue('producer_stalled');
-      const overdue = now - published > deadline;
+      // Include time awaiting storage acknowledgment. A slow response cannot improve coverage.
+      const earliestCommit = commit.writeStarted ?? published;
+      const overdue = now - earliestCommit > deadline;
       const bucket = Math.floor(published / hour);
       const prior = first.get(bucket);
       if (!prior || prior.published > published || prior.published === published && prior.generated > generated) first.set(bucket, commit);
@@ -157,7 +159,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
         if (overdue) issue('consumer_stalled');
         continue;
       }
-      row.evaluationMs = finished - published;
+      row.evaluationMs = finished - earliestCommit;
       if (row.evaluationMs <= deadline) timely++;
       else issue('consumer_stalled');
       checked++;

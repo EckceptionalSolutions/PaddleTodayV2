@@ -29,6 +29,7 @@ import { todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotRea
 import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
+import { beginPublication, type PublicationJournal } from './snapshot-publication';
 import { assertSnapshotQuality } from './snapshot-quality';
 import { readAlertCommit, readAreaAlertBoards } from './alert-publication';
 import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
@@ -166,6 +167,7 @@ export async function captureRiverSnapshots(args: {
   results: RiverScoreResult[];
   generatedAt?: string;
   writeConcurrency?: number;
+  publication?: PublicationJournal;
   detailLayout?: 'legacy' | typeof DETAIL_BATCH_FORMAT;
 }): Promise<{
   generatedAt: string;
@@ -194,12 +196,20 @@ export async function captureRiverSnapshots(args: {
   // Keep upstream/storage fan-out bounded so a refresh cannot starve normal API
   // traffic. Group responses are derived from the summary instead of writing a
   // duplicate collection for every river family. Publish summaries last.
+  const confirmation = args.publication
+    ? await beginPublication(args.publication, summary, storage, snapshotPrefix())
+    : undefined;
   await mapWithConcurrency(routeBlobs, args.writeConcurrency ?? 12, ({ name, payload }) => storage.writeJson(name, payload));
   await storage.writeJson(weekendSummaryBlobName(), weekendSummary);
+  const writeStarted = args.publication?.clock();
   await storage.writeJson(summaryBlobName(), summary);
   // The worker may share a process with an API in local/dev deployments. Never
   // let a just-published generation remain hidden behind a read cache.
   forgetCache('snapshot:', { prefix: true });
+  if (confirmation) {
+    try { await confirmation(writeStarted!); }
+    catch { throw new Error('Summary committed but publication evidence is incomplete'); }
+  }
 
   return {
     generatedAt,

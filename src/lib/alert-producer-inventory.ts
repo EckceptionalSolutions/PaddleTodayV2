@@ -6,6 +6,8 @@ import type { PublicationEvent } from './alert-coverage';
 export interface ProducerCommit {
   generated: number;
   published: number;
+  /** Earliest possible commit time, before waiting for the storage acknowledgment. */
+  writeStarted?: number;
   summaryHash: string;
   // Independent registration count at publication. Unknown must never become zero.
   activeRecipients: number | null;
@@ -37,13 +39,15 @@ export function producerCommit(
 }
 
 export function validProducerSlot(value: ProducerSlot | null, slot: number, now: number): value is ProducerSlot {
-  if (!value || !validSlot(slot) || value.slot !== slot || !timestamp(value.closedAt) ||
+  if (!value || typeof value !== 'object' || 'pending' in value || !validSlot(slot) || value.slot !== slot || !timestamp(value.closedAt) ||
     value.closedAt < slot || value.closedAt > now || !Array.isArray(value.commits) ||
     value.commitCount !== value.commits.length) return false;
   const unique = new Set<number>();
   for (const row of value.commits) {
     if (!row || !timestamp(row.generated) || row.generated < slot || !timestamp(row.published) ||
       row.published < row.generated || row.published > value.closedAt || unique.has(row.generated) ||
+      (row.writeStarted !== undefined && (!timestamp(row.writeStarted) || row.writeStarted < row.generated ||
+        row.writeStarted > row.published)) ||
       typeof row.summaryHash !== 'string' || !/^[a-f0-9]{64}$/.test(row.summaryHash)) return false;
     unique.add(row.generated);
   }
@@ -65,8 +69,8 @@ async function immutable(storage: JsonStorage, name: string, value: unknown) {
 export async function closeProducerSlot(storage: JsonStorage, record: ProducerSlot) {
   if (storage.kind !== 'local' || !validProducerSlot(record, record.slot, record.closedAt)) throw new Error('Invalid producer inventory');
   const { slot, closedAt, commitCount } = record;
-  const commits = record.commits.map(({ generated, published, summaryHash, activeRecipients }) => ({
-    generated, published, summaryHash,
+  const commits = record.commits.map(({ generated, published, summaryHash, activeRecipients, writeStarted }) => ({
+    generated, published, summaryHash, ...(writeStarted === undefined ? {} : { writeStarted }),
     activeRecipients: Number.isSafeInteger(activeRecipients) && activeRecipients !== null && activeRecipients >= 0
       ? activeRecipients : null,
   }))
