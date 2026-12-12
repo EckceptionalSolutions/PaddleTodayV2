@@ -208,11 +208,8 @@ const mulberryForkConsolidatedRouteSlugs = [
 
 const androscogginMaineConsolidatedRouteSlugs = [
   'androscoggin-river-hanover-bethel',
-  'androscoggin-river-mexico-rumford',
-  'androscoggin-river-hanover-mexico',
   'androscoggin-river-mexico-canton',
   'androscoggin-river-canton-turner',
-  'androscoggin-river-turner-durham',
   'androscoggin-river-durham-lewiston',
   'androscoggin-river-lewiston-auburn',
   'androscoggin-river-auburn-brunswick',
@@ -1012,14 +1009,10 @@ const penobscotConsolidatedRouteSlugs = [
   'penobscot-river-hampden-eddington',
   'penobscot-river-howland-passadumkeag',
   'penobscot-river-lincoln-howland',
-  'penobscot-river-medway-lincoln',
-  'penobscot-river-lincoln-passadumkeag',
-  'penobscot-river-medway-greenbush',
   'penobscot-river-milford-bangor',
   'penobscot-river-milford-orono',
   'penobscot-river-orono-brewer',
   'penobscot-river-passadumkeag-milford',
-  'penobscot-river-t3r11-medway',
   'penobscot-river-winn-lincoln',
   'penobscot-river-winn-greenbush',
 ] as const;

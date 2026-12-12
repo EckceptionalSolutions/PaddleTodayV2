@@ -3,6 +3,10 @@ export const routeGeometryReviewHolds = new Map([
   ['androscoggin-river-mexico-rumford', 'This trip is withdrawn. The old line omits required transfers at Rumford Falls. Do not follow the old route.'],
   ['androscoggin-river-turner-durham', 'This trip is withdrawn. The old line omits required transfers at Gulf Island, Deer Rips and Lewiston Falls. Do not follow the old route.'],
   ['penobscot-river-t3r11-medway', 'This trip is withdrawn. The old line omits required transfers at dams on the West Branch Penobscot. Do not follow the old route.'],
+  ['penobscot-river-medway-lincoln', 'The route omits the Mattaseunk Dam carry. Do not follow the old line.'],
+  ['penobscot-river-medway-greenbush', 'The old line omits the Mattaseunk and West Enfield dam transfers. Do not follow it.'],
+  ['penobscot-river-lincoln-passadumkeag', 'The route omits the West Enfield Dam carry. Do not follow the old line.'],
+  ['penobscot-river-lincoln-howland', 'The old line crosses West Enfield Dam. Verify the required carry from Merrill Brook before continuing to Howland. The line and GPX are unavailable.'],
   ['grass-river-pyrites-canton', 'This itinerary is withdrawn. The DEC launch is downstream of impassable falls in Canton. Do not use the old route line or take-out directions.'],
   ['cahaba-river-old-overton-highway-280', 'The route line and GPX download are unavailable while we correct the map. The old line went past the Highway 280 take-out toward the dam. The take-out marker shows the manager’s access location; identify the landing upstream of the dam before launch.'],
 ]);
