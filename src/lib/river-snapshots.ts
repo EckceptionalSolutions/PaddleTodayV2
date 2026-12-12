@@ -30,7 +30,7 @@ import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
 import { assertSnapshotQuality } from './snapshot-quality';
-import { readAlertCommit } from './alert-publication';
+import { readAlertCommit, readAreaAlertBoards } from './alert-publication';
 import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
 import { gaugeDisplayForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
@@ -653,6 +653,15 @@ export function openAlertCommit() {
   return readAlertCommit(snapshotStorage(), summaryBlobName(), {
     revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
   });
+}
+
+export async function openAreaAlertBoards(includeWeekend: boolean) {
+  const boards = await readAreaAlertBoards(snapshotStorage(), summaryBlobName(), weekendSummaryBlobName(), {
+    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
+  }, includeWeekend);
+  const eligible = (item: RiverSummaryApiItem | WeekendSummaryApiItem) =>
+    isCurrentScoreSnapshot(item.river) && !winterExpired(item);
+  return { ...boards, today: boards.today.filter(eligible), weekend: boards.weekend?.filter(eligible) ?? null };
 }
 
 function summaryBlobName() {

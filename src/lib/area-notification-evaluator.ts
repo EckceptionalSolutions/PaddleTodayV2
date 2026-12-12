@@ -1,4 +1,5 @@
-import { currentCallBlocker } from './alert-policy';
+import { currentCallBlocker, DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS } from './alert-policy';
+import { AlertNotSent } from './alert-delivery';
 import {
   distanceMiles,
   estimateTravelMinutes,
@@ -6,120 +7,160 @@ import {
   type WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 import {
-  appendAreaNotificationEvent,
-  isAreaNotificationsEnabled,
-  listAreaNotificationSubscriptions,
-  updateAreaNotificationSubscription,
-  type AreaNotificationSubscription,
+  appendAreaNotificationEvent, getAreaNotificationSubscription, isAreaNotificationsEnabled,
+  listAreaNotificationEvents, listAreaNotificationSubscriptions, sameAreaDecision,
+  updateAreaNotificationSubscription, type AreaAttempt, type AreaNotificationSubscription,
 } from './area-notifications';
 import { listRiverAlertEvents, listRiverAlerts } from './alerts';
-import { sendAreaNotificationPush } from './area-notification-push';
-import { getStoredRiverSummarySnapshot, getStoredWeekendSummarySnapshot } from './river-snapshots';
+import { areaDryRun, areaNotificationDeliveryKey, sendAreaNotificationPush } from './area-notification-push';
+import { openAreaAlertBoards } from './river-snapshots';
+
+type Boards = Awaited<ReturnType<typeof openAreaAlertBoards>>;
+type DeliveryWindow = { subscription: AreaNotificationSubscription; weekend: boolean; windowKey: string };
+type Stats = Awaited<ReturnType<typeof evaluateAreaNotifications>>;
+
+function deliveryWindow(subscription: AreaNotificationSubscription, weekend: boolean, now: Date) {
+  if (!subscription.isActive || !subscription.expoPushToken.trim()) return null;
+  const zone = subscription.timeZone;
+  if (weekend) {
+    if (!subscription.weekendEnabled || !isWeekendDeliveryWindow(now, zone)) return null;
+    const key = weekendKey(now, zone);
+    return subscription.lastWeekendKey === key ? null : key;
+  }
+  const hour = localHourFor(now, zone);
+  if (!subscription.todayEnabled || hour < 7 || hour >= 16) return null;
+  const key = localDateKey(now, zone);
+  return hasTodayNotificationForWindow(subscription, key) ? null : key;
+}
+
+function fresh(generatedAt: string, now: Date) {
+  const age = now.getTime() - Date.parse(generatedAt);
+  return age >= -300_000 && age <= DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS;
+}
+
+function save({ subscription, weekend }: DeliveryWindow, attempt: AreaAttempt, sentAt?: string) {
+  return updateAreaNotificationSubscription(subscription.id, weekend
+    ? { weekendAttempt: attempt, ...(sentAt && { lastWeekendSentAt: sentAt, lastWeekendKey: attempt.window }) }
+    : { todayAttempt: attempt, ...(sentAt && { lastTodaySentAt: sentAt }) },
+  new Date().toISOString(), subscription);
+}
 
 export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
-  if (!isAreaNotificationsEnabled()) {
-    return { enabled: false, evaluated: 0, sent: 0, failures: 0, skipped: 0 };
-  }
-
-  const now = args.now ?? new Date();
-  const [summary, weekend, routeAlerts, routeAlertEvents] = await Promise.all([
-    getStoredRiverSummarySnapshot(),
-    getStoredWeekendSummarySnapshot(),
-    listRiverAlerts(),
-    listRiverAlertEvents(),
-  ]);
+  const stats = { enabled: isAreaNotificationsEnabled(), evaluated: 0, sent: 0, accepted: 0,
+    simulated: 0, recovered: 0, uncertain: 0, unavailable: 0, failures: 0, skipped: 0 };
+  if (!stats.enabled) return stats;
+  const clock = () => args.now ?? new Date();
   const subscriptions = await listAreaNotificationSubscriptions({ activeOnly: true });
-  const stats = { enabled: true, evaluated: subscriptions.length, sent: 0, failures: 0, skipped: 0 };
-  const todayRoutes = summary?.rivers ?? [];
-  const weekendRoutes = weekend?.rivers ?? [];
-
+  stats.evaluated = subscriptions.length;
+  const windows: DeliveryWindow[] = [];
+  let events: ReturnType<typeof listAreaNotificationEvents> | undefined;
+  const dry = areaDryRun();
   for (const subscription of subscriptions) {
-    const todayEligible = eligibleTodayRoutes(todayRoutes, subscription, now);
-    const weekendEligible = eligibleWeekendRoutes(weekendRoutes, subscription);
-    const todayWindowKey = localDateKey(now, subscription.timeZone);
-    const weekendWindowKey = weekendKey(now, subscription.timeZone);
-    const localHour = localHourFor(now, subscription.timeZone);
-    const todayWindowOpen = localHour >= 7 && localHour < 16;
-    const weekendWindowOpen = isWeekendDeliveryWindow(now, subscription.timeZone);
-
-    try {
-      const todayTransition = subscription.todayEnabled
-        && todayEligible.length > 0
-        && todayWindowOpen
-        && !hasTodayNotificationForWindow(subscription, todayWindowKey)
-        && !hasRecentRouteAlert(subscription, todayEligible, routeAlerts, routeAlertEvents, now);
-      if (todayTransition) {
-        const message = todayMessage(subscription, todayEligible);
-        const delivery = await sendAreaNotificationPush({
-          subscription,
-          notificationType: 'nearby_today',
-          routeSlugs: todayEligible.map((route) => route.river.slug),
-          title: message.title,
-          body: message.body,
-          windowKey: todayWindowKey,
-        });
-        await appendAreaNotificationEvent({
-          subscriptionId: subscription.id,
-          notificationType: 'nearby_today',
-          routeSlugs: todayEligible.map((route) => route.river.slug),
-          title: message.title,
-          body: message.body,
-          sentAt: now.toISOString(),
-          provider: delivery.provider,
-          deliveryId: delivery.id,
-          deliveryKey: delivery.deliveryKey,
-          deliveryStatus: delivery.deliveryStatus,
-        });
-        await updateAreaNotificationSubscription(subscription.id, {
-          lastTodaySentAt: now.toISOString(),
-        });
-        stats.sent += 1;
+    for (const weekend of [false, true]) {
+      try {
+        const windowKey = deliveryWindow(subscription, weekend, clock());
+        if (!windowKey) continue;
+        const job = { subscription, weekend, windowKey };
+        const attempt = weekend ? subscription.weekendAttempt : subscription.todayAttempt;
+        if (attempt?.window === windowKey && attempt.state !== 'rejected') {
+          // A crash after Expo acceptance must never cause a second push. A
+          // durable ticket lets us finish the interrupted update without a send.
+          if (attempt.state === 'pending') {
+            events ??= listAreaNotificationEvents();
+            const event = (await events).find(e => e.subscriptionId === subscription.id &&
+              e.deliveryKey === attempt.key && e.provider === 'expo' && e.deliveryId);
+            if (!event) stats.uncertain++;
+            else if (!dry && await save(job, { ...attempt, state: 'recorded' }, event.sentAt)) stats.recovered++;
+          }
+          stats.skipped++;
+          continue;
+        }
+        windows.push(job);
+      } catch {
+        stats.failures++;
       }
-
-      const weekendTransition = subscription.weekendEnabled
-        && weekendEligible.length > 0
-        && subscription.lastWeekendKey !== weekendWindowKey
-        && weekendWindowOpen;
-      if (weekendTransition) {
-        const message = weekendMessage(subscription, weekendEligible);
-        const delivery = await sendAreaNotificationPush({
-          subscription,
-          notificationType: 'weekend_outlook',
-          routeSlugs: weekendEligible.map((route) => route.river.slug),
-          title: message.title,
-          body: message.body,
-          windowKey: weekendWindowKey,
-        });
-        await appendAreaNotificationEvent({
-          subscriptionId: subscription.id,
-          notificationType: 'weekend_outlook',
-          routeSlugs: weekendEligible.map((route) => route.river.slug),
-          title: message.title,
-          body: message.body,
-          sentAt: now.toISOString(),
-          provider: delivery.provider,
-          deliveryId: delivery.id,
-          deliveryKey: delivery.deliveryKey,
-          deliveryStatus: delivery.deliveryStatus,
-        });
-        await updateAreaNotificationSubscription(subscription.id, {
-          lastWeekendSentAt: now.toISOString(),
-          lastWeekendKey: weekendWindowKey,
-        });
-        stats.sent += 1;
-      }
-
-      // Eligibility can be observed outside the delivery window. Do not persist
-      // that observation as a sent/transition state; the successful send time
-      // above is the source of truth for one Today notification per local day.
-    } catch {
-      stats.failures += 1;
-      console.error('[area-notifications] evaluation failed');
     }
   }
-
-  if (!summary && !weekend) stats.skipped += subscriptions.length;
+  if (!windows.length) return stats;
+  const boards = await openAreaAlertBoards(windows.some(job => job.weekend));
+  const recent = windows.some(job => !job.weekend) ? await routeHistory() : null;
+  for (const job of windows) {
+    try {
+      await deliver(job, boards, recent, clock, stats, dry);
+    } catch {
+      stats.failures++;
+    }
+  }
   return stats;
+}
+
+async function routeHistory() {
+  const [alerts, events] = await Promise.all([listRiverAlerts(), listRiverAlertEvents()]);
+  return { alerts, events };
+}
+
+async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<ReturnType<typeof routeHistory>> | null,
+  clock: () => Date, stats: Stats, dry: boolean) {
+  const { subscription, weekend, windowKey } = job;
+  const { generatedAt } = boards;
+  const now = clock();
+  if (!fresh(generatedAt, now) || (weekend && !boards.weekend)) {
+    stats.unavailable++;
+    return;
+  }
+  const previous = weekend ? subscription.weekendAttempt : subscription.todayAttempt;
+  if (previous && (previous.window > windowKey || (previous.window === windowKey &&
+      Date.parse(previous.generatedAt) >= Date.parse(generatedAt)))) {
+    stats.skipped++;
+    return;
+  }
+  const today = weekend ? [] : eligibleTodayRoutes(boards.today, subscription, now);
+  const outlook = weekend ? eligibleWeekendRoutes(boards.weekend ?? [], subscription, windowKey, now) : [];
+  const routes = weekend ? outlook : today;
+  if (!routes.length || (!weekend && recent && hasRecentRouteAlert(subscription, today, recent.alerts, recent.events, now))) {
+    stats.skipped++;
+    return;
+  }
+  const notificationType = weekend ? 'weekend_outlook' as const : 'nearby_today' as const;
+  const key = areaNotificationDeliveryKey({ subscription, notificationType, windowKey });
+  const attempt: AreaAttempt = { key, window: windowKey, generatedAt, state: 'pending' };
+  const claimed = dry ? subscription : await save(job, attempt);
+  if (!claimed) { stats.skipped++; return; }
+  const reserved = { ...job, subscription: claimed };
+  const reject = () => dry ? undefined : save(reserved, { ...attempt, state: 'rejected' });
+  let handedOff = false;
+  try {
+    const history = weekend ? null : await routeHistory();
+    const current = await boards.current(weekend);
+    const latest = await getAreaNotificationSubscription(subscription.id);
+    const at = clock();
+    if (!current || !fresh(generatedAt, at) || !latest || !sameAreaDecision(claimed, latest, weekend) ||
+        !isAreaNotificationsEnabled() || deliveryWindow(latest, weekend, at) !== windowKey ||
+        today.some(row => currentCallBlocker(row, 'good', at)) ||
+        outlook.some(row => row.winterValidUntil != null && !(Date.parse(row.winterValidUntil) > at.getTime())) ||
+        (history && hasRecentRouteAlert(subscription, today, history.alerts, history.events, at))) {
+      stats.skipped++;
+      if (!current || !fresh(generatedAt, at)) stats.unavailable++;
+      await reject();
+      return;
+    }
+    if (dry) { stats.simulated++; return; }
+    const message = weekend ? weekendMessage(subscription, outlook) : todayMessage(subscription, today);
+    const routeSlugs = routes.map(route => route.river.slug);
+    handedOff = true;
+    const delivery = await sendAreaNotificationPush({ subscription, notificationType, windowKey, routeSlugs, ...message });
+    if (delivery.deliveryStatus === 'simulated') { await reject(); stats.simulated++; return; }
+    stats.accepted++;
+    const sentAt = at.toISOString();
+    await appendAreaNotificationEvent({ subscriptionId: subscription.id, registration: subscription.registration, notificationType, routeSlugs, ...message,
+      sentAt, provider: delivery.provider, deliveryId: delivery.id, deliveryKey: key, deliveryStatus: delivery.deliveryStatus });
+    stats.sent++;
+    if (!await save(reserved, { ...attempt, state: 'recorded' }, sentAt)) stats.failures++;
+  } catch (error) {
+    if (!handedOff || error instanceof AlertNotSent) await reject();
+    else stats.uncertain++;
+    throw error;
+  }
 }
 
 export function hasTodayNotificationForWindow(
@@ -144,7 +185,9 @@ function hasRecentRouteAlert(
   return alerts.some((alert) =>
     alert.isActive
     && alert.expoPushToken === subscription.expoPushToken
-    && recentEventIds.has(alert.id)
+    && alert.deliveryMethod === 'push'
+    && (recentEventIds.has(alert.id) || (alert.attempt?.state === 'pending' &&
+      Date.parse(alert.attempt.reservedAt) >= now.getTime() - 2 * 60 * 60 * 1000))
     && routes.some((route) => route.river.slug === alert.riverSlug)
   );
 }
@@ -160,12 +203,22 @@ export function eligibleTodayRoutes(rivers: RiverSummaryApiItem[], subscription:
     .map((item) => item.river);
 }
 
-export function eligibleWeekendRoutes(rivers: WeekendSummaryApiItem[], subscription: Pick<AreaNotificationSubscription, 'latitude' | 'longitude' | 'maxTravelMinutes'>) {
+function coversWeekend({ forecastStartDate: start, forecastEndDate: end }: WeekendSummaryApiItem['weekend'], target?: string) {
+  if (!start || !end || (target && start !== target)) return false;
+  const saturday = new Date(start + 'T00:00:00Z');
+  if (saturday.getUTCDay() !== 6 || saturday.toISOString().slice(0, 10) !== start) return false;
+  // The Sunday night forecast period may end on Monday morning.
+  return [1, 2].some(days => new Date(saturday.getTime() + days * 86_400_000).toISOString().slice(0, 10) === end);
+}
+
+export function eligibleWeekendRoutes(rivers: WeekendSummaryApiItem[], subscription: Pick<AreaNotificationSubscription, 'latitude' | 'longitude' | 'maxTravelMinutes'>, target?: string, now = new Date()) {
   return rivers
+    .filter(row => row.weekend && coversWeekend(row.weekend, target))
+    .filter(row => row.winterValidUntil == null || Date.parse(row.winterValidUntil) > now.getTime())
     .filter((river) => river.river.scoreEligibility !== 'planning')
     .filter((river) => river.weekend.rating === 'Strong' || river.weekend.rating === 'Good')
     .filter((river) => river.weekend.confidence === 'High' || river.weekend.confidence === 'Medium')
-    .filter((river) => river.liveData.overall === 'live')
+    .filter((river) => river.liveData?.overall === 'live')
     .map((river) => ({ river, travelMinutes: travelMinutesFor(subscription, river.river.latitude, river.river.longitude) }))
     .filter((item) => item.travelMinutes <= subscription.maxTravelMinutes)
     .sort((left, right) => left.river.weekend.score === right.river.weekend.score

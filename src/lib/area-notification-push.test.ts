@@ -27,7 +27,7 @@ describe('area notification push delivery', () => {
       windowKey: '2026-08-21',
     });
 
-    expect(result).toMatchObject({ provider: 'log', id: null, deliveryStatus: 'accepted' });
+    expect(result).toMatchObject({ provider: 'log', id: null, deliveryStatus: 'simulated' });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

@@ -13,8 +13,9 @@ export async function reconcileAreaNotificationPushReceipts(options: ReceiptLook
     formatError: error => String(error).slice(0, 500),
     async deactivate(event, updatedAt) {
       const subscription = await getAreaNotificationSubscription(event.subscriptionId);
-      if (!subscription?.isActive) return false;
-      await updateAreaNotificationSubscription(subscription.id, { isActive: false }, updatedAt);
+      if (!subscription?.isActive || event.registration !== subscription.registration) return false;
+      const updated = await updateAreaNotificationSubscription(subscription.id, { isActive: false }, updatedAt, subscription);
+      if (!updated) return false;
       return true;
     },
   });

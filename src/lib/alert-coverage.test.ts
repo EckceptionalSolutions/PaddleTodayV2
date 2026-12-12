@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectAlertCoverage, type PublicationEvent } from './alert-coverage';
-import { readAlertCommit, readAlertPublication, type LocalReader } from './alert-publication';
+import { readAreaAlertBoards, readAlertCommit, readAlertPublication, type LocalReader } from './alert-publication';
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { buildDetailBatches, DETAIL_BATCH_FORMAT } from './snapshot-detail-batches';
@@ -50,6 +50,41 @@ async function fixture(batched = false) {
 }
 
 describe('published generation at handoff', () => {
+  it('pins both area boards, isolates missing weekend data and rejects mixed generations', async () => {
+    const { summary, routes } = await fixture();
+    const row = { ...routes[0], current: { rating: routes[0].rating, score: routes[0].score } };
+    const forecast = { generatedAt: stamp, riverCount: 1, withheldCount: 1, rivers: [row] };
+    let version: string | null = 'w1';
+    const storage = {
+      async readJsonWithEtag<T>(name: string) {
+        return name === 'today' ? { value: structuredClone(summary) as T, etag: 's1' }
+          : { value: version ? structuredClone(forecast) as T : null, etag: version };
+      },
+      async readEtag(name: string) { return name === 'today' ? 's1' : version; },
+    };
+    const read = () => readAreaAlertBoards(storage, 'today', 'weekend', catalog, true);
+    const board = await read();
+    expect(board.weekend).toHaveLength(1);
+    expect(await board.current(true)).toBe(true);
+    version = null;
+    expect(await board.current(true)).toBe(false);
+    expect(await board.current(false)).toBe(true);
+    expect((await read()).weekend).toBeNull();
+    version = 'w2';
+    forecast.generatedAt = 'other';
+    expect((await read()).weekend).toBeNull();
+    forecast.generatedAt = stamp;
+    row.current.score++;
+    expect((await read()).weekend).toBeNull();
+    row.current.score--;
+    forecast.rivers.push(row);
+    forecast.riverCount++;
+    forecast.withheldCount--;
+    expect((await read()).weekend).toBeNull();
+    summary.rivers[0].generatedAt = 'other';
+    await expect(read()).rejects.toThrow('Mixed area alert generation');
+  });
+
   it('binds route identity, both timestamps, call fields, catalog and the commit version', async () => {
     const { summary, routes } = await fixture();
     let version: string | null = 'v1';

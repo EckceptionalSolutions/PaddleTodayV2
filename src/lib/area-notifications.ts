@@ -18,7 +18,19 @@ import type { AreaNotificationType } from '@paddletoday/api-contract';
 export const DEFAULT_AREA_NOTIFICATION_TRAVEL_MINUTES = 120;
 export const AREA_NOTIFICATION_TYPES: AreaNotificationType[] = ['nearby_today', 'weekend_outlook'];
 
+export interface AreaAttempt {
+  key: string;
+  window: string;
+  generatedAt: string;
+  state: 'pending' | 'rejected' | 'recorded';
+}
+
 export interface AreaNotificationSubscription {
+  // Absent is the original registration. Rotate on replacement or reactivation
+  // so a delayed receipt cannot deactivate a new destination.
+  registration?: string;
+  todayAttempt?: AreaAttempt;
+  weekendAttempt?: AreaAttempt;
   id: string;
   expoPushToken: string;
   managementToken: string;
@@ -39,6 +51,7 @@ export interface AreaNotificationSubscription {
 }
 
 export interface AreaNotificationEvent {
+  registration?: string;
   id: string;
   subscriptionId: string;
   notificationType: AreaNotificationType;
@@ -92,6 +105,7 @@ export async function createOrUpdateAreaNotificationSubscription(args: {
   await mutateJson({ storage, blobName: subscriptionsBlobName(), initial: { subscriptions: [] } as SubscriptionStore, mutate: (store) => {
     const existing = store.subscriptions.find((item) => item.expoPushToken === args.expoPushToken);
     if (existing) {
+      if (!existing.isActive) existing.registration = randomUUID();
       Object.assign(existing, normalizedSubscriptionFields(args), { isActive: true, updatedAt: now });
       result = { subscription: existing, created: false };
       return store;
@@ -116,19 +130,45 @@ export async function createOrUpdateAreaNotificationSubscription(args: {
   return result;
 }
 
+// The two windows can overlap. A Weekend claim must neither erase nor invalidate
+// a Today claim. Compare delivery inputs and only the affected window.
+export function sameAreaDecision(a: AreaNotificationSubscription, b: AreaNotificationSubscription, weekend: boolean) {
+  const left = weekend ? a.weekendAttempt : a.todayAttempt;
+  const right = weekend ? b.weekendAttempt : b.todayAttempt;
+  return a.id === b.id && a.registration === b.registration && a.expoPushToken === b.expoPushToken && a.isActive === b.isActive &&
+    a.timeZone === b.timeZone && a.latitude === b.latitude && a.longitude === b.longitude &&
+    a.locationLabel === b.locationLabel && a.maxTravelMinutes === b.maxTravelMinutes &&
+    left?.key === right?.key && left?.state === right?.state && left?.generatedAt === right?.generatedAt &&
+    (weekend ? a.weekendEnabled === b.weekendEnabled && a.lastWeekendKey === b.lastWeekendKey
+      : a.todayEnabled === b.todayEnabled && a.lastTodaySentAt === b.lastTodaySentAt);
+}
+
 export async function updateAreaNotificationSubscription(
   id: string,
-  patch: Partial<Pick<AreaNotificationSubscription, 'expoPushToken' | 'latitude' | 'longitude' | 'locationLabel' | 'maxTravelMinutes' | 'timeZone' | 'todayEnabled' | 'weekendEnabled' | 'isActive' | 'lastTodaySentAt' | 'lastWeekendSentAt' | 'lastTodayEligibleSlugs' | 'lastWeekendKey'>>,
+  patch: Partial<Pick<AreaNotificationSubscription, 'expoPushToken' | 'latitude' | 'longitude' | 'locationLabel' | 'maxTravelMinutes' | 'timeZone' | 'todayEnabled' | 'weekendEnabled' | 'isActive' | 'lastTodaySentAt' | 'lastWeekendSentAt' | 'lastTodayEligibleSlugs' | 'lastWeekendKey' | 'todayAttempt' | 'weekendAttempt'>>,
   now = new Date().toISOString(),
-) {
+  expected?: AreaNotificationSubscription,
+): Promise<AreaNotificationSubscription | null> {
   const storage = areaNotificationStorage();
   let result: AreaNotificationSubscription | null = null;
-  await mutateJson({ storage, blobName: subscriptionsBlobName(), initial: { subscriptions: [] } as SubscriptionStore, mutate: (store) => {
+  await mutateJson({ storage, blobName: subscriptionsBlobName(), skipUnchanged: true, initial: { subscriptions: [] } as SubscriptionStore, mutate: (store) => {
+    // A failed conditional write can retry against a different winner.
+    result = null;
     const subscription = store.subscriptions.find((item) => item.id === id);
-    if (subscription) {
-      Object.assign(subscription, patch, { updatedAt: now });
-      result = subscription;
+    if (!subscription) return store;
+    if (expected) {
+      const next = patch.weekendAttempt ?? patch.todayAttempt;
+      const current = patch.weekendAttempt ? subscription.weekendAttempt : subscription.todayAttempt;
+      // A known non-send can safely close our own pending claim even after an
+      // opt-out. Never apply a stale copy of the user's settings.
+      const closing = next?.state === 'rejected' && current?.state === 'pending' &&
+        current.key === next.key && current.generatedAt === next.generatedAt;
+      if (!closing && !sameAreaDecision(subscription, expected, !!patch.weekendAttempt)) return store;
     }
+    if ((patch.expoPushToken !== undefined && patch.expoPushToken !== subscription.expoPushToken) ||
+        (patch.isActive && !subscription.isActive)) subscription.registration = randomUUID();
+    Object.assign(subscription, patch, { updatedAt: now });
+    result = subscription;
     return store;
   }});
   return result;
@@ -232,10 +272,19 @@ function isEventStore(value: unknown): value is EventStore {
   return isRecord(value) && isArrayOf(value.events, isAreaNotificationEvent);
 }
 
+function validAttempt(value: unknown) {
+  return value === undefined || (isRecord(value) && isString(value.key) && !!value.key &&
+    isString(value.window) && /^\d{4}-\d{2}-\d{2}$/.test(value.window) &&
+    isString(value.generatedAt) && Number.isFinite(Date.parse(value.generatedAt)) &&
+    (value.state === 'pending' || value.state === 'rejected' || value.state === 'recorded'));
+}
+
 function isAreaNotificationSubscription(value: unknown): value is AreaNotificationSubscription {
   return (
     isRecord(value) &&
     isString(value.id) &&
+    (value.registration === undefined || isString(value.registration)) &&
+    validAttempt(value.todayAttempt) && validAttempt(value.weekendAttempt) &&
     isString(value.expoPushToken) &&
     isString(value.managementToken) &&
     isNumber(value.latitude) &&
@@ -260,6 +309,7 @@ function isAreaNotificationEvent(value: unknown): value is AreaNotificationEvent
   return (
     isRecord(value) &&
     isString(value.id) &&
+    (value.registration === undefined || isString(value.registration)) &&
     isString(value.subscriptionId) &&
     (value.notificationType === 'nearby_today' || value.notificationType === 'weekend_outlook') &&
     Array.isArray(value.routeSlugs) &&

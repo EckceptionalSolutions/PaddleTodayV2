@@ -2,8 +2,8 @@ import { evaluateAreaNotifications } from '../lib/area-notification-evaluator';
 
 evaluateAreaNotifications()
   .then((stats) => {
-    if (stats.failures) process.exitCode = 1;
-    console.log(`[area-notifications] evaluated ${stats.evaluated}, sent ${stats.sent}, failures ${stats.failures}, skipped ${stats.skipped}`);
+    if (stats.failures || stats.uncertain || stats.unavailable) process.exitCode = 1;
+    console.log('[area-notifications]', JSON.stringify(stats));
   })
   .catch(() => {
     console.error('[area-notifications] evaluation failed');

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { JsonStorage } from './blob-storage';
 import { assertScoredCatalogCoverage } from './catalog-coverage';
 import { DETAIL_BATCH_COUNT, DETAIL_BATCH_FORMAT, isRiverDetailBatch } from './snapshot-detail-batches';
-import type { RiverDetailSnapshot, RiverSummarySnapshot } from './river-snapshots';
+import type { RiverDetailSnapshot, RiverSummarySnapshot, WeekendSummarySnapshot } from './river-snapshots';
 
 export type LocalReader = Pick<JsonStorage, 'kind' | 'readJson'>;
 export type Catalog = { revision: string; slugs: string[] };
@@ -19,8 +19,15 @@ function callFields(row: Score) {
 // Pin the worker to the producer's last summary commit, not the latest detail
 // being written. Read the summary once per run, then check its version again
 // immediately before a handoff. No local fixture fallbacks are authoritative.
-export async function readAlertCommit(
-  storage: Pick<JsonStorage, 'readJsonWithEtag' | 'readEtag'>,
+type VersionedStorage = Pick<JsonStorage, 'readJsonWithEtag' | 'readEtag'>;
+
+async function unchanged(storage: VersionedStorage, name: string, version: string) {
+  const latest = storage.readEtag ? await storage.readEtag(name) : (await storage.readJsonWithEtag(name)).etag;
+  return latest === version;
+}
+
+async function readSummaryCommit(
+  storage: VersionedStorage,
   name: string,
   catalog: Catalog,
 ) {
@@ -31,18 +38,53 @@ export async function readAlertCommit(
     throw new Error('Invalid alert commit');
   }
   assertScoredCatalogCoverage(catalog.slugs, summary.rivers.map(row => row.river.slug));
-  const rows = new Map(summary.rivers.map(row => [row.river.slug, callFields(row)]));
   if (summary.detailLayout !== undefined && summary.detailLayout !== DETAIL_BATCH_FORMAT) throw new Error('Unknown snapshot layout');
+  return { summary, current: () => unchanged(storage, name, etag) };
+}
+
+// The public display can fall back to today's scores when the outlook is absent.
+// Only an actual weekend export from the committed generation may trigger a push.
+export async function readAreaAlertBoards(
+  storage: VersionedStorage, name: string, weekendName: string, catalog: Catalog, includeWeekend: boolean,
+) {
+  const { summary, current } = await readSummaryCommit(storage, name, catalog);
+  const { generatedAt, rivers: today } = summary;
+  if (today.some(row => row.generatedAt !== generatedAt)) throw new Error('Mixed area alert generation');
+  const todayOnly = { generatedAt, today, weekend: null, current: (weekend: boolean) => weekend ? Promise.resolve(false) : current() };
+  if (!includeWeekend) return todayOnly;
+  try {
+    const { value, etag } = await storage.readJsonWithEtag<WeekendSummarySnapshot>(weekendName);
+    const routes = new Map(today.map(row => [row.river.slug, row]));
+    if (!value || !etag || value.generatedAt !== generatedAt || value.rivers.length !== value.riverCount ||
+        value.riverCount + value.withheldCount !== today.length) return todayOnly;
+    for (const row of value.rivers) {
+      const source = routes.get(row.river.slug);
+      if (!source || row.generatedAt !== generatedAt || row.current.score !== source.score ||
+          row.current.rating !== source.rating || row.liveData.overall !== source.liveData.overall ||
+          row.river.latitude !== source.river.latitude || row.river.longitude !== source.river.longitude ||
+          row.winterValidUntil !== source.winterValidUntil) return todayOnly;
+      routes.delete(row.river.slug);
+    }
+    return {
+      generatedAt, today, weekend: value.rivers,
+      current: async (weekend: boolean) => (!weekend || await unchanged(storage, weekendName, etag)) && await current(),
+    };
+  } catch {
+    // Surface the missing board to the worker without dropping valid Today calls.
+    return todayOnly;
+  }
+}
+
+export async function readAlertCommit(storage: VersionedStorage, name: string, catalog: Catalog) {
+  const { summary, current } = await readSummaryCommit(storage, name, catalog);
+  const rows = new Map(summary.rivers.map(row => [row.river.slug, callFields(row)]));
   return {
     publication: { generatedAt: summary.generatedAt, detailLayout: summary.detailLayout },
     matches(slug: string, snapshot: RiverDetailSnapshot) {
       return snapshot.result.river.slug === slug && snapshot.generatedAt === summary.generatedAt &&
         snapshot.result.generatedAt === summary.generatedAt && rows.get(slug) === callFields(snapshot.result);
     },
-    async current() {
-      const latest = storage.readEtag ? await storage.readEtag(name) : (await storage.readJsonWithEtag(name)).etag;
-      return latest === etag;
-    },
+    current,
   };
 }
 
