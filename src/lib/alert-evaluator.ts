@@ -187,7 +187,7 @@ async function evaluateOnce(args: EvaluationOptions) {
         continue;
       }
       const delivery = alert.deliveryMethod === 'push'
-        ? await sendRiverAlertPush({ alert: current, snapshot: evaluation.snapshot, now: args.now })
+        ? await sendRiverAlertPush({ alert: current, snapshot: evaluation.snapshot, now: args.now, maxSnapshotAgeMs })
         : await sendRiverAlertEmail({ alert: current, snapshot: evaluation.snapshot, now: args.now });
       dispatched = true;
       // An observed ticket is still an acceptance if persisting it fails.

@@ -1,13 +1,9 @@
 import { createHash } from 'node:crypto';
-import { AlertNotSent } from './alert-delivery';
+import { expoAcceptanceId, AlertNotSent } from './alert-delivery';
 import type { AreaNotificationType } from '@paddletoday/api-contract';
 import type { AreaNotificationSubscription } from './area-notifications';
 
 const EXPO_PUSH_SEND_URL = 'https://exp.host/--/api/v2/push/send';
-
-interface ExpoPushResponse {
-  data?: { status?: 'ok' | 'error'; id?: string; message?: string; details?: { error?: string } };
-}
 
 export function areaDryRun() {
   return String(process.env.AREA_NOTIFICATIONS_DRY_RUN || '').trim().toLowerCase() === 'true';
@@ -57,11 +53,8 @@ export async function sendAreaNotificationPush(args: {
   });
   if (response.status === 429) throw new AlertNotSent('Expo rate limited area notification');
   if (!response.ok) throw new Error(`Expo area notification send failed: HTTP ${response.status}`);
-  const payload = (await response.json()) as ExpoPushResponse;
-  const ticket = payload.data;
-  if (ticket?.status === 'error') throw new AlertNotSent('Expo rejected area notification');
-  if (ticket?.status !== 'ok' || typeof ticket.id !== 'string' || !ticket.id.trim()) throw new Error('Expo area notification send failed: missing acceptance ticket id.');
-  return { provider: 'expo', id: ticket.id, deliveryKey, deliveryStatus: 'accepted' } as const;
+  const id = expoAcceptanceId(await response.json());
+  return { provider: 'expo', id, deliveryKey, deliveryStatus: 'accepted' } as const;
 }
 
 export function areaNotificationDeliveryKey(args: {

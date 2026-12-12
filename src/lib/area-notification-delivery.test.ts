@@ -255,8 +255,12 @@ describe('nearby delivery windows', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it.each([429, 503, 'rejected', 'missing', 'timeout'])('handles %s without a blind retry', async outcome => {
+  it.each([429, 503, 'rejected', 'contradictory', 'mixed', 'conflict', 'envelope', 'missing', 'timeout'])('handles %s without a blind retry', async outcome => {
     if (outcome === 'timeout') post.mockRejectedValueOnce(new Error(destination.expoPushToken));
+    else if (outcome === 'mixed') post.mockResolvedValueOnce(Response.json({ data: [{ status: 'error' }, { status: 'ok', id: 'maybe' }] }));
+    else if (outcome === 'conflict') post.mockResolvedValueOnce(Response.json({ data: { status: 'ok', id: 'maybe', details: { error: 'InvalidCredentials' } } }));
+    else if (outcome === 'envelope') post.mockResolvedValueOnce(Response.json({ errors: [{ code: 'UNKNOWN' }], data: { status: 'error' } }));
+    else if (outcome === 'contradictory') post.mockResolvedValueOnce(Response.json({ data: { status: 'error', id: 'maybe' } }));
     else if (typeof outcome === 'number') post.mockResolvedValueOnce(new Response(null, { status: outcome }));
     else post.mockResolvedValueOnce(Response.json({ data: { status: outcome === 'missing' ? 'ok' : 'error' } }));
     expect((await run()).failures).toBe(1);

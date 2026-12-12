@@ -11,7 +11,7 @@ import * as blob from './blob-storage';
 import * as alertStore from './alerts';
 import { sendAzureEmail } from './email-transport';
 import { updateRiverAlert, updateRiverAlertEvent, createRiverThresholdAlert, getRiverAlertById, listRiverAlertEvents, type RiverThresholdAlert } from './alerts';
-import { openAlertCommit, getStoredRiverDetailSnapshot, type RiverDetailSnapshot } from './river-snapshots';
+import { openAlertCommit, getStoredRiverDetailSnapshot } from './river-snapshots';
 import { initialAlertStateForSnapshot } from './alert-policy';
 import { evaluateAlertSnapshot, evaluateRiverAlerts } from './alert-evaluator';
 import { eligibleTodayRoutes } from './area-notification-evaluator';
@@ -36,9 +36,10 @@ const area = { ...river, maxTravelMinutes: 60 };
 const armed = { threshold: 'good', lastState: 'below_threshold', lastTriggeredAt: null } as RiverThresholdAlert;
 function fixture(change: Partial<WeatherSnapshot> = {}, route = river, waterTempF: number | null = null) {
   const { unit, id, provider } = route.gaugeSource;
-  const current = route.profile.thresholdModel === 'minimum-only'
-    ? (route.profile.idealMin ?? route.profile.tooLow) * 1.1
-    : (route.profile.idealMin + route.profile.idealMax) / 2;
+  const { thresholdModel, idealMin, idealMax, tooLow } = route.profile;
+  const minimum = thresholdModel === 'minimum-only' ? idealMin ?? tooLow : idealMin;
+  if (minimum == null || (thresholdModel !== 'minimum-only' && idealMax == null)) throw new Error('Incomplete fixture profile');
+  const current = thresholdModel === 'minimum-only' ? minimum * 1.1 : (minimum + idealMax!) / 2;
   const score = scoreRiverCondition({
     river: route, now, winterPolicy: true,
     gauge: {
@@ -55,7 +56,8 @@ function fixture(change: Partial<WeatherSnapshot> = {}, route = river, waterTemp
       rainTimingLabel: 'None', weatherSource: 'NWS forecast', rainfallSource: null, waterTempSource: null, ...change,
     },
   });
-  return { generatedAt, result: serializeDetailResult(score), summary: serializeSummaryResult(score) };
+  return { generatedAt, result: serializeDetailResult(score), summary: serializeSummaryResult(score),
+    snapshotStatus: 'fresh' as const, snapshotAgeSeconds: 0 };
 }
 
 afterEach(() => {
@@ -270,6 +272,74 @@ describe('durable threshold crossing reservations', () => {
     } finally { await dispose(); }
   });
 
+  it.each([
+    ['mixed tickets', [{ status: 'error' }, { status: 'ok', id: 'possibly-accepted' }]],
+    ['contradictory ticket', { status: 'error', id: 'possibly-accepted' }],
+    ['conflicting success', { status: 'ok', id: 'maybe', details: { error: 'InvalidCredentials' } }],
+    ['blank id', { status: 'ok', id: '  ' }],
+    ['non-string id', { status: 'ok', id: 123 }],
+  ] as const)('quarantines %s without a second push on a new generation', async (_, data) => {
+    const { run, post, alert, dispose } = await subscription();
+    try {
+      post.mockResolvedValueOnce(Response.json({ data }));
+      const first = await run();
+      await run(1);
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(first).toMatchObject({ triggered: 0, uncertain: 1, pushFailures: 1 });
+      expect(await listRiverAlertEvents()).toHaveLength(0);
+      expect(await getRiverAlertById(alert.id)).toMatchObject({ attempt: { state: 'pending' } });
+    } finally { await dispose(); }
+  });
+
+  it('limits the response body wait so a second crossing can still reach Expo before expiry', async () => {
+    const { run, post, alert, dispose } = await subscription();
+    try {
+      await createRiverThresholdAlert({
+        deliveryMethod: 'push', expoPushToken: 'ExponentPushToken[second]',
+        riverSlug: river.slug, riverName: river.name, riverReach: river.reach, threshold: 'good',
+        initialState: 'below_threshold', now: generatedAt,
+      });
+      const snapshot = fixture();
+      snapshot.result.winterValidUntil = new Date(+now + 45_000).toISOString();
+      vi.mocked(getStoredRiverDetailSnapshot).mockResolvedValue(snapshot);
+      vi.useFakeTimers({ now, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+      let reading!: () => void;
+      const started = new Promise<void>(resolve => { reading = resolve; });
+      let aborted = false;
+      post.mockImplementationOnce(async (...args: unknown[]) => {
+        const signal = (args[1] as RequestInit).signal!;
+        const response = Response.json({});
+        response.json = () => new Promise((resolve, reject) => {
+          reading();
+          const delayed = setTimeout(() => resolve({ data: { status: 'ok', id: 'late' } }), 120_000);
+          signal.addEventListener('abort', () => {
+            aborted = true;
+            clearTimeout(delayed);
+            reject(new Error('interrupted'));
+          });
+        });
+        return response;
+      });
+      const evaluation = evaluateRiverAlerts();
+      await started;
+      await vi.advanceTimersByTimeAsync(10_000);
+      if (!aborted) await vi.advanceTimersByTimeAsync(120_000);
+      const stats = await evaluation;
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(aborted).toBe(true);
+      expect(stats).toMatchObject({ evaluated: 2, triggered: 1, uncertain: 1, pushFailures: 1 });
+      expect(await getRiverAlertById(alert.id)).toMatchObject({ attempt: { state: 'pending' } });
+      const [event] = await listRiverAlertEvents();
+      expect(event.alertId).not.toBe(alert.id);
+      expect(event.sentAt).toBe(new Date(+now + 10_000).toISOString());
+      await run(1);
+      expect(post).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      await dispose();
+    }
+  });
+
   it.each(['quota', 'credentials'])('waits for a new generation after a definite %s rejection', async reason => {
     const { run, post, dispose } = await subscription();
     try {
@@ -393,7 +463,7 @@ describe('affirmative current alerts', () => {
         riverSlug: river.slug, riverName: river.name, riverReach: river.reach, threshold: 'good',
         initialState: initialAlertStateForSnapshot(blocked, 'good', now), now: generatedAt,
       });
-      async function run(snapshot: RiverDetailSnapshot | null, hours = 0) {
+      async function run(snapshot: ReturnType<typeof fixture> | null, hours = 0) {
         const date = new Date(now.getTime() + hours * 3600000);
         if (snapshot) {
           snapshot.generatedAt = snapshot.result.generatedAt = date.toISOString();
