@@ -7,7 +7,8 @@ import {
   type WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 import {
-  appendAreaNotificationEvent, getAreaNotificationSubscription, isAreaNotificationsEnabled,
+  appendAreaNotificationEvent, finishAreaDeliveries, getAreaNotificationSubscription, isAreaNotificationsEnabled,
+  type RecordedAreaDelivery,
   listAreaNotificationEvents, listAreaNotificationSubscriptions, sameAreaDecision,
   updateAreaNotificationSubscription, type AreaAttempt, type AreaNotificationSubscription,
 } from './area-notifications';
@@ -19,16 +20,27 @@ type Boards = Awaited<ReturnType<typeof openAreaAlertBoards>>;
 type DeliveryWindow = { subscription: AreaNotificationSubscription; weekend: boolean; windowKey: string };
 type Stats = Awaited<ReturnType<typeof evaluateAreaNotifications>>;
 
+const todayHours = { start: 7, end: 16 };
+const weekendHours = { Thu: { start: 15, end: 20 }, Fri: { start: 7, end: 12 } };
+
+function deliveryHours(weekend: boolean, now: Date, timeZone: string) {
+  if (!weekend) return todayHours;
+  const day = localWeekday(now, timeZone);
+  return day === 'Thu' || day === 'Fri' ? weekendHours[day] : null;
+}
+
 function deliveryWindow(subscription: AreaNotificationSubscription, weekend: boolean, now: Date) {
   if (!subscription.isActive || !subscription.expoPushToken.trim()) return null;
   const zone = subscription.timeZone;
+  if (weekend ? !subscription.weekendEnabled : !subscription.todayEnabled) return null;
+  const hours = deliveryHours(weekend, now, zone);
+  if (!hours) return null;
+  const hour = localHourFor(now, zone);
+  if (hour < hours.start || hour >= hours.end) return null;
   if (weekend) {
-    if (!subscription.weekendEnabled || !isWeekendDeliveryWindow(now, zone)) return null;
     const key = weekendKey(now, zone);
     return subscription.lastWeekendKey === key ? null : key;
   }
-  const hour = localHourFor(now, zone);
-  if (!subscription.todayEnabled || hour < 7 || hour >= 16) return null;
   const key = localDateKey(now, zone);
   return hasTodayNotificationForWindow(subscription, key) ? null : key;
 }
@@ -36,6 +48,24 @@ function deliveryWindow(subscription: AreaNotificationSubscription, weekend: boo
 function fresh(generatedAt: string, now: Date) {
   const age = now.getTime() - Date.parse(generatedAt);
   return age >= -300_000 && age <= DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS;
+}
+
+// The OS controls presentation. Bound provider retention by the shortest
+// remaining evidence lifetime, local sending window and 30 minutes.
+function providerExpiration(job: DeliveryWindow, at: Date, generatedAt: string, routes: Array<{ winterValidUntil?: string }>) {
+  const timeZone = job.subscription.timeZone;
+  const hours = deliveryHours(job.weekend, at, timeZone);
+  if (!hours) return 0;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23',
+    hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(at);
+  const part = (type: string) => Number(parts.find(p => p.type === type)?.value);
+  const remaining = (hours.end - part('hour')) * 3600 - part('minute') * 60 - part('second');
+  let expiry = Math.min(at.getTime() + 30 * 60_000, at.getTime() + remaining * 1000,
+    Date.parse(generatedAt) + DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS);
+  for (const row of routes) {
+    if (row.winterValidUntil != null) expiry = Math.min(expiry, Date.parse(row.winterValidUntil));
+  }
+  return Math.floor(expiry / 1000);
 }
 
 function save({ subscription, weekend }: DeliveryWindow, attempt: AreaAttempt, sentAt?: string) {
@@ -84,13 +114,27 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
   if (!windows.length) return stats;
   const boards = await openAreaAlertBoards(windows.some(job => job.weekend));
   const recent = windows.some(job => !job.weekend) ? await routeHistory() : null;
+  const completed: RecordedAreaDelivery[] = [];
+  async function flush() {
+    const batch = completed.splice(0);
+    if (!batch.length) return;
+    try {
+      stats.failures += await finishAreaDeliveries(batch);
+    } catch {
+      // Tickets are durable. A later evaluation can repair every failed row.
+      stats.failures += batch.length;
+    }
+  }
   for (const job of windows) {
     try {
-      await deliver(job, boards, recent, clock, stats, dry);
+      const recorded = await deliver(job, boards, recent, clock, stats, dry);
+      if (recorded) completed.push(recorded);
     } catch {
       stats.failures++;
     }
+    if (completed.length >= 25) await flush();
   }
+  await flush();
   return stats;
 }
 
@@ -144,18 +188,25 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
       await reject();
       return;
     }
+    const expiration = providerExpiration(job, at, generatedAt, routes);
+    if (!(expiration * 1000 > at.getTime())) {
+      stats.skipped++;
+      await reject();
+      return;
+    }
     if (dry) { stats.simulated++; return; }
     const message = weekend ? weekendMessage(subscription, outlook) : todayMessage(subscription, today);
     const routeSlugs = routes.map(route => route.river.slug);
     handedOff = true;
-    const delivery = await sendAreaNotificationPush({ subscription, notificationType, windowKey, routeSlugs, ...message });
+    const delivery = await sendAreaNotificationPush({ subscription, notificationType, windowKey, routeSlugs, expiration, ...message });
     if (delivery.deliveryStatus === 'simulated') { await reject(); stats.simulated++; return; }
     stats.accepted++;
     const sentAt = at.toISOString();
-    await appendAreaNotificationEvent({ subscriptionId: subscription.id, registration: subscription.registration, notificationType, routeSlugs, ...message,
+    await appendAreaNotificationEvent({ subscriptionId: subscription.id, registration: subscription.registration, notificationType,
+      generatedAt, routeCount: routeSlugs.length, routeSlugs: [], title: '', body: '',
       sentAt, provider: delivery.provider, deliveryId: delivery.id, deliveryKey: key, deliveryStatus: delivery.deliveryStatus });
     stats.sent++;
-    if (!await save(reserved, { ...attempt, state: 'recorded' }, sentAt)) stats.failures++;
+    return { subscription: claimed, weekend, sentAt };
   } catch (error) {
     if (!handedOff || error instanceof AlertNotSent) await reject();
     else stats.uncertain++;
@@ -265,10 +316,4 @@ function weekendKey(now: Date, timeZone: string) {
   const [year, month, day] = date.split('-').map(Number);
   const saturday = new Date(Date.UTC(year, month - 1, day + offsetToSaturday));
   return saturday.toISOString().slice(0, 10);
-}
-
-function isWeekendDeliveryWindow(now: Date, timeZone: string) {
-  const weekday = localWeekday(now, timeZone);
-  const hour = localHourFor(now, timeZone);
-  return (weekday === 'Thu' && hour >= 15) || (weekday === 'Fri' && hour < 12);
 }

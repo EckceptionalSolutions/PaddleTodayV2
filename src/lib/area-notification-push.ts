@@ -20,12 +20,14 @@ export async function sendAreaNotificationPush(args: {
   title: string;
   body: string;
   windowKey: string;
+  expiration: number;
 }) {
   const deliveryKey = areaNotificationDeliveryKey(args);
   if (areaDryRun()) {
     console.log('[area-notifications] dry run', { notificationType: args.notificationType, count: args.routeSlugs.length });
     return { provider: 'log', id: null, deliveryKey, deliveryStatus: 'simulated' } as const;
   }
+  if (!Number.isSafeInteger(args.expiration) || args.expiration <= 0) throw new AlertNotSent('Missing area push expiry');
   const url = args.routeSlugs.length === 1
     ? `/river/${args.routeSlugs[0]}`
     : args.notificationType === 'weekend_outlook' ? '/weekend' : '/';
@@ -39,6 +41,7 @@ export async function sendAreaNotificationPush(args: {
     },
     body: JSON.stringify({
       to: args.subscription.expoPushToken,
+      expiration: args.expiration,
       title: args.title,
       body: args.body,
       data: {

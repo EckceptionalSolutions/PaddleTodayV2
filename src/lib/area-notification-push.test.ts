@@ -24,6 +24,7 @@ describe('area notification push delivery', () => {
       routeSlugs: ['rice-creek-peltier-to-long-lake'],
       title: 'Rice Creek looks good today',
       body: 'Conditions are lining up nearby.',
+      expiration: 1_800_000_000,
       windowKey: '2026-08-21',
     });
 

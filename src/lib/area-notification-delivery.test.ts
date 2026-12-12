@@ -28,7 +28,8 @@ function publication(generatedAt = friday, slug = 'private-route') {
       forecastStartDate: '2026-08-22' as string | null, forecastEndDate: '2026-08-23' } }],
   };
 }
-const post = vi.fn(async () => Response.json({ data: { status: 'ok', id: 'fake-ticket' } }));
+const accept = async (_url: string, _init: RequestInit) => Response.json({ data: { status: 'ok', id: 'fake-ticket' } });
+const post = vi.fn(accept);
 let dir: string;
 let board: ReturnType<typeof publication>;
 let id: string;
@@ -58,6 +59,100 @@ afterEach(async () => {
 });
 
 describe('nearby delivery windows', () => {
+  it.each([
+    ['2026-08-20T19:59:00Z', 0], // Thursday 14:59 in Chicago
+    ['2026-08-20T20:00:00Z', 1],
+    ['2026-08-21T00:59:00Z', 1],
+    ['2026-08-21T01:00:00Z', 0],
+    ['2026-08-21T05:00:00Z', 0], // midnight
+    ['2026-08-21T11:59:00Z', 0],
+    ['2026-08-21T12:00:00Z', 1],
+    ['2026-08-21T16:59:00Z', 1],
+    ['2026-08-21T17:00:00Z', 0],
+  ] as const)('applies local weekend quiet hours at %s', async (stamp, expected) => {
+    await store.updateAreaNotificationSubscription(id, { todayEnabled: false, weekendEnabled: true });
+    board = publication(stamp);
+    expect((await run()).sent).toBe(expected);
+    expect(post).toHaveBeenCalledTimes(expected);
+    if (!expected) expect((await subscription())?.weekendAttempt).toBeUndefined();
+  });
+
+  it('re-evaluates a recovered forecast Friday morning without sending the overnight version', async () => {
+    await store.updateAreaNotificationSubscription(id, { todayEnabled: false, weekendEnabled: true });
+    board = publication('2026-08-21T05:00:00Z', 'old-overnight');
+    await run();
+    expect(post).not.toHaveBeenCalled();
+    expect((await subscription())?.lastWeekendKey).toBeNull();
+    expect((await run('2026-08-21T12:00:00Z')).unavailable).toBe(1);
+    board = publication('2026-08-21T12:01:00Z', 'fresh-morning');
+    await run();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(post.mock.calls)).toContain('fresh-morning');
+    expect(JSON.stringify(post.mock.calls)).not.toContain('old-overnight');
+  });
+
+  it.each([
+    ['2026-08-21T16:59:00Z', 'America/Chicago', '2026-08-21T17:00:00Z', true],
+    ['2026-08-20T14:12:00Z', 'Asia/Kathmandu', '2026-08-20T14:15:00Z', true],
+    ['2026-08-21T20:58:00Z', 'America/Chicago', '2026-08-21T21:00:00Z', false],
+    [friday, 'America/Chicago', '2026-08-21T14:30:00Z', false],
+  ] as const)('limits provider retention using the local cutoff at %s', async (stamp, timeZone, cutoff, weekend) => {
+    await store.updateAreaNotificationSubscription(id, { timeZone, todayEnabled: !weekend, weekendEnabled: weekend });
+    board = publication(stamp);
+    expect((await run()).sent).toBe(1);
+    expect(JSON.parse(String(post.mock.calls[0][1].body)).expiration).toBe(Date.parse(cutoff) / 1000);
+  });
+
+  it('never extends the publication or shortest winter deadline at the provider', async () => {
+    await enableWeekend();
+    board.today[0].winterValidUntil = '2026-08-21T15:57:00Z';
+    expect((await run('2026-08-21T15:55:00Z')).sent).toBe(2);
+    expect(post.mock.calls.map(([, args]) => JSON.parse(String(args.body)).expiration))
+      .toEqual([Date.parse('2026-08-21T15:57:00Z') / 1000, Date.parse('2026-08-21T16:00:00Z') / 1000]);
+  });
+
+  it('keeps private message contents out of new receipt records while retaining the actual push', async () => {
+    await run();
+    const event = (await store.listAreaNotificationEvents())[0];
+    expect(event).toMatchObject({ deliveryId: 'fake-ticket', routeCount: 1, generatedAt: friday });
+    for (const value of ['private-route', destination.locationLabel, destination.expoPushToken]) {
+      expect(JSON.stringify(post.mock.calls)).toContain(value);
+      expect(JSON.stringify(event)).not.toContain(value);
+    }
+  });
+
+  it('stores each ticket immediately and combines only the final updates for a burst', async () => {
+    for (let i = 1; i < 26; i++) {
+      await store.createOrUpdateAreaNotificationSubscription({ ...destination, expoPushToken: 'ExponentPushToken[test' + i + ']' });
+    }
+    let ticketWrites = 0;
+    let subscriptionWrites = 0;
+    const create = blob.createJsonStorage;
+    vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+      const storage = create(options);
+      return { ...storage, async writeJson(key, value, condition) {
+        if (key.endsWith('area-notifications/events.json')) ticketWrites++;
+        if (key.endsWith('area-notifications/subscriptions.json')) subscriptionWrites++;
+        return storage.writeJson(key, value, condition);
+      } };
+    });
+    const visible: number[] = [];
+    post.mockImplementation(async () => {
+      visible.push(ticketWrites);
+      return Response.json({ data: { status: 'ok', id: 'fake-' + visible.length } });
+    });
+    try {
+      expect(await run()).toMatchObject({ sent: 26, failures: 0 });
+      expect(visible).toEqual(Array.from({ length: 26 }, (_, i) => i));
+      expect(ticketWrites).toBe(26);
+      expect(subscriptionWrites).toBe(28);
+      expect((await store.listAreaNotificationSubscriptions()).every(s => s.lastTodaySentAt === friday)).toBe(true);
+      await run();
+      expect(subscriptionWrites).toBe(28);
+      expect(post).toHaveBeenCalledTimes(26);
+    } finally { post.mockImplementation(accept); }
+  });
+
   it('simulates both windows without identifying a subscriber or consuming a real send', async () => {
     await enableWeekend();
     const before = await subscription();
@@ -95,16 +190,50 @@ describe('nearby delivery windows', () => {
   });
 
   it('reconciles a saved ticket after an interrupted subscription update', async () => {
-    const update = store.updateAreaNotificationSubscription;
-    vi.spyOn(store, 'updateAreaNotificationSubscription').mockImplementation(async (...args) => {
-      if (args[1].lastTodaySentAt) throw new Error('update failed');
-      return update(...args);
-    });
+    vi.spyOn(store, 'finishAreaDeliveries').mockRejectedValueOnce(new Error('update failed'));
     expect((await run()).failures).toBe(1);
-    vi.mocked(store.updateAreaNotificationSubscription).mockRestore();
+    vi.mocked(store.finishAreaDeliveries).mockRestore();
     expect(await run()).toMatchObject({ recovered: 1, sent: 0 });
     expect((await subscription())?.lastTodaySentAt).toBe(friday);
     expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not overwrite newer preferences or a newer claim when a completion batch retries', async () => {
+    await enableWeekend();
+    const create = blob.createJsonStorage;
+    let raced = false;
+    vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+      const storage = create(options);
+      return { ...storage, async writeJson(key, value, condition) {
+        if (!raced && key.endsWith('/subscriptions.json') && JSON.stringify(value).includes('"recorded"')) {
+          raced = true;
+          const prior = await storage.readJson<{ subscriptions: store.AreaNotificationSubscription[] }>(key);
+          const [row] = prior!.subscriptions;
+          row.isActive = false;
+          row.locationLabel = 'Changed while sending';
+          row.todayAttempt = { ...row.todayAttempt!, generatedAt: '2026-08-22T14:00:00Z', window: '2026-08-22', key: 'later' };
+          await storage.writeJson(key, prior, condition);
+          throw new blob.BlobPreconditionError();
+        }
+        return storage.writeJson(key, value, condition);
+      } };
+    });
+    expect(await run()).toMatchObject({ sent: 2, failures: 1 });
+    expect(raced).toBe(true);
+    expect(await subscription()).toMatchObject({
+      isActive: false, locationLabel: 'Changed while sending', lastTodaySentAt: null,
+      todayAttempt: { key: 'later', state: 'pending' }, weekendAttempt: { state: 'recorded' },
+    });
+    expect(await store.listAreaNotificationEvents()).toHaveLength(2);
+  });
+
+  it('recovers both windows from tickets when an entire completion batch is lost', async () => {
+    await enableWeekend();
+    vi.spyOn(store, 'finishAreaDeliveries').mockRejectedValueOnce(new Error('lost batch'));
+    expect(await run()).toMatchObject({ failures: 2, sent: 2 });
+    expect(await run()).toMatchObject({ sent: 0, recovered: 2, failures: 0 });
+    expect(await subscription()).toMatchObject({ lastTodaySentAt: friday, lastWeekendKey: '2026-08-22' });
+    expect(post).toHaveBeenCalledTimes(2);
   });
 
   it('loses an ETag retry to the worker that already claimed the window', async () => {

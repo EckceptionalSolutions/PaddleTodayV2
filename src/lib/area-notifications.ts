@@ -55,6 +55,9 @@ export interface AreaNotificationEvent {
   id: string;
   subscriptionId: string;
   notificationType: AreaNotificationType;
+  // Legacy fields stay readable. New receipts keep only a count and generation.
+  routeCount?: number;
+  generatedAt?: string;
   routeSlugs: string[];
   title: string;
   body: string;
@@ -174,6 +177,49 @@ export async function updateAreaNotificationSubscription(
   return result;
 }
 
+export interface RecordedAreaDelivery {
+  subscription: AreaNotificationSubscription;
+  weekend: boolean;
+  sentAt: string;
+}
+
+// Only durable tickets reach this step. A crash before the write leaves each
+// pending claim recoverable from its own event. Do not replay user settings.
+export async function finishAreaDeliveries(deliveries: RecordedAreaDelivery[]) {
+  if (!deliveries.length) return 0;
+  let unresolved = 0;
+  await mutateJson({
+    storage: areaNotificationStorage(), blobName: subscriptionsBlobName(), skipUnchanged: true,
+    initial: { subscriptions: [] } as SubscriptionStore,
+    mutate(store) {
+      unresolved = 0;
+      const rows = new Map(store.subscriptions.map(row => [row.id, row]));
+      for (const { subscription, weekend, sentAt } of deliveries) {
+        const row = rows.get(subscription.id);
+        const expected = weekend ? subscription.weekendAttempt : subscription.todayAttempt;
+        const claim = weekend ? row?.weekendAttempt : row?.todayAttempt;
+        if (!row || !claim || !expected || expected.state !== 'pending' ||
+            claim.key !== expected.key || claim.generatedAt !== expected.generatedAt ||
+            claim.window !== expected.window || claim.state === 'rejected') {
+          unresolved++;
+          continue;
+        }
+        if (claim.state === 'recorded') continue; // A concurrent poll already repaired it.
+        claim.state = 'recorded';
+        if (weekend) {
+          row.lastWeekendKey = claim.window;
+          row.lastWeekendSentAt = sentAt;
+        } else {
+          row.lastTodaySentAt = sentAt;
+        }
+        row.updatedAt = new Date().toISOString();
+      }
+      return store;
+    },
+  });
+  return unresolved;
+}
+
 export function verifyAreaNotificationManagementToken(
   subscription: Pick<AreaNotificationSubscription, 'id' | 'managementToken'>,
   token: string,
@@ -253,6 +299,7 @@ function areaNotificationStorage(): JsonStorage {
     localDirectory: process.env.RIVER_ALERTS_DIR || '.local',
     validate: (value) => isSubscriptionStore(value) || isEventStore(value),
     label: 'area notification storage',
+    space: 0,
   });
 }
 
@@ -312,6 +359,8 @@ function isAreaNotificationEvent(value: unknown): value is AreaNotificationEvent
     (value.registration === undefined || isString(value.registration)) &&
     isString(value.subscriptionId) &&
     (value.notificationType === 'nearby_today' || value.notificationType === 'weekend_outlook') &&
+    (value.routeCount === undefined || (isNumber(value.routeCount) && Number.isSafeInteger(value.routeCount) && value.routeCount >= 0)) &&
+    (value.generatedAt === undefined || (isString(value.generatedAt) && Number.isFinite(Date.parse(value.generatedAt)))) &&
     Array.isArray(value.routeSlugs) &&
     value.routeSlugs.every(isString) &&
     isString(value.title) &&
