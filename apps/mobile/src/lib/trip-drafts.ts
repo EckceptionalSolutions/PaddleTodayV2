@@ -120,6 +120,28 @@ async function readTripDrafts(storage: DraftListStorage) {
   return { records, unreadable };
 }
 
+// Compare inside the same per-key queue as autosave and explicit removal.
+// A changed or unreadable record belongs to the device until the next backup.
+export async function applyTripDraftBackup(
+  storage: DraftStorage & { removeItem: (key: string) => Promise<void> },
+  key: string, observed: TripDraftRecord | undefined, replacement: TripDraftRecord | undefined,
+): Promise<{ applied: boolean; current: TripDraftRecord | null }> {
+  let applied = false;
+  let current: TripDraftRecord | null = null;
+  await enqueueWrite(storage, key, async () => {
+    const raw = await storage.getItem(key);
+    current = parseTripDraftRecord(raw);
+    if (raw !== null && (!current || tripDraftKey(current.target) !== key)) {
+      throw new Error('A trip draft could not be read. It has not been replaced.');
+    }
+    if (JSON.stringify(current) !== JSON.stringify(observed ?? null)) return;
+    if (replacement) await storage.setItem(key, JSON.stringify({ version: 1, ...replacement }));
+    else await storage.removeItem(key);
+    applied = true;
+  });
+  return { applied, current };
+}
+
 export function removeTripDraft(storage: DraftStorage & { removeItem: (key: string) => Promise<void> }, target: TripDraftTarget) {
   const key = tripDraftKey(target);
   return enqueueWrite(storage, key, () => storage.removeItem(key)).then(() => {

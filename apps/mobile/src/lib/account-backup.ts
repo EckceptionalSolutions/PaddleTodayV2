@@ -4,7 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
 import { notifySavedRoutesChanged } from './account-storage-events';
 import { accountLocalStateIsActive, activateAccountLocalState, deactivateAccountLocalState, grantGuestImportConsent, markGuestMigrationRecoveryAcknowledged } from './account-local-state';
-import { listTripDrafts, tripDraftKey } from './trip-drafts';
+import { applyTripDraftBackup, listTripDrafts, tripDraftKey } from './trip-drafts';
 import { apiClient } from '../api/client';
 import { setAccountBackupStatus } from './account-status';
 
@@ -20,6 +20,7 @@ const DRAFT_PREFIX = 'paddletoday:trip-draft:v1:';
 export interface AccountBackupSummary {
   routes: number;
   drafts: number;
+  localOnlyDrafts?: number;
   conflicts: number;
   updatedAt: string | null;
   lastSyncedAt: string | null;
@@ -59,10 +60,7 @@ export async function flushAccountBackup(): Promise<AccountBackupSummary | null>
     await prepareAccountLocalData(user.uid);
     assertBackupOwner(user.uid);
     const token = await user.getIdToken();
-    const summary = await syncAccountBackup(token, user.uid);
-    if (summary.pending) await AsyncStorage.setItem(pendingKey(user.uid), '1');
-    else await AsyncStorage.removeItem(pendingKey(user.uid));
-    return summary;
+    return syncAccountBackup(token, user.uid);
   })().catch(() => { setAccountBackupStatus(user.uid, 'attention'); return null; }).finally(() => { running = null; });
   return running;
 }
@@ -76,14 +74,17 @@ export function syncAccountBackup(idToken: string, uid: string): Promise<Account
   const next = syncQueue.then(async () => {
     const changeVersion = localChangeVersions.get(uid) ?? 0;
     const summary = await syncAccountBackupNow(idToken, uid);
+    if (summary.pending) await AsyncStorage.setItem(pendingKey(uid), '1');
+    else await AsyncStorage.removeItem(pendingKey(uid));
     if ((localChangeVersions.get(uid) ?? 0) !== changeVersion) {
+      await AsyncStorage.setItem(pendingKey(uid), '1');
       summary.pending = true;
       // The debounce may have fired while this request was still running.
       if (!pendingTimer && currentUserProvider?.()?.uid === uid) requestAccountBackup();
     }
     return summary;
   }).then(summary => {
-    setAccountBackupStatus(uid, summary.conflicts ? 'attention' : summary.pending ? 'pending' : 'complete');
+    setAccountBackupStatus(uid, summary.conflicts || summary.localOnlyDrafts ? 'attention' : summary.pending ? 'pending' : 'complete');
     return summary;
   }, error => { setAccountBackupStatus(uid, 'attention'); throw error; });
   syncQueue = next.then(() => undefined, () => undefined);
@@ -161,7 +162,9 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
   }
   const draftRead = await withBackupStage('read_trip_plans', () => listTripDrafts(AsyncStorage));
   if (draftRead.unreadable > 0) throw new Error('Some trip drafts could not be read. They have not been replaced.');
-  const localDrafts = draftRead.records.filter(isSyncedTripDraft);
+  // Local drafts may exceed the backup contract. They still exist, so they
+  // must participate in identity, conflict and deletion checks.
+  const localDrafts = draftRead.records;
   const baselineRaw = await AsyncStorage.getItem(baselineKey(uid));
   const baseline = baselineRaw ? JSON.parse(baselineRaw) as AccountSyncSnapshot : null;
   const remote = (await withBackupStage('read_cloud_snapshot', () => apiClient.getAccountSync(idToken))).snapshot;
@@ -187,6 +190,14 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
     stagedOperations = stagedOperations.filter((operation) => operation.epoch === remote.epoch);
     await saveOutbox(uid, stagedOperations);
   }
+  // A later device save supersedes a queued deletion or older write.
+  // Reconcile that draft against the current cloud revision below.
+  stagedOperations = stagedOperations.filter(operation => {
+    if (operation.type === 'delete-draft') return !localIndex.drafts.has(tripDraftKey(operation.target));
+    if (operation.type !== 'put-draft') return true;
+    const latest = localIndex.drafts.get(tripDraftKey(operation.value.target));
+    return !latest || same(operation.value, latest);
+  });
   const pendingRouteSlugs = new Set(stagedOperations.flatMap((operation) => operation.type === 'put-route'
     ? [operation.value.slug] : operation.type === 'delete-route' ? [operation.slug] : []));
   const pendingDraftKeys = new Set(stagedOperations.flatMap((operation) => operation.type === 'put-draft'
@@ -219,7 +230,7 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
     const remoteChanged = baseline ? entityChanged(remote.entityRevisions.drafts[revisionKey], baseline.entityRevisions.drafts[revisionKey], !same(old, cloud)) : false;
     if (localChanged && !same(draft, cloud) && ((remoteChanged) || (!baseline && cloud))) {
       conflictRecords.set(draftConflictPrefix(uid) + hash(key), JSON.stringify({ kind: 'draft', local: draft, cloud }));
-    } else if (localChanged && !same(draft, cloud) && !remoteChanged) {
+    } else if (localChanged && !same(draft, cloud) && !remoteChanged && isSyncedTripDraft(draft)) {
       const baseRevision = remote.entityRevisions.drafts[revisionKey] ?? 0;
       const operation = { epoch: remote.epoch, baseRevision, type: 'put-draft' as const, value: draft };
       operations.push({ ...operation, operationId: await deterministicOperationId(uid, operation) });
@@ -260,13 +271,14 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
   const allOperations = [...stagedOperations, ...operations];
   await saveOutbox(uid, allOperations);
   let snapshot = remote;
+  const acknowledged = new Set<string>();
   for (let offset = 0; offset < allOperations.length; offset += 10) {
     const batch = allOperations.slice(offset, offset + 10);
     const applied = await apiClient.applyAccountSync(idToken, {
       version: ACCOUNT_SYNC_VERSION, deviceId: await operationId(), epoch: remote.epoch, operations: batch,
     });
     snapshot = applied.snapshot;
-    const acknowledged = new Set(applied.receipts.map((receipt) => receipt.operationId));
+    for (const receipt of applied.receipts) acknowledged.add(receipt.operationId);
     const remaining = allOperations.filter((item) => !acknowledged.has(item.operationId));
     await saveOutbox(uid, remaining);
     for (const receipt of applied.receipts) {
@@ -296,36 +308,45 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
 
   const draftConflicts = new Set([...conflictRecords.keys()].filter((key) => key.startsWith(draftConflictPrefix(uid))).map((key) => key.slice(draftConflictPrefix(uid).length)));
   const cloudDrafts = new Map(snapshot.drafts.map((item) => [tripDraftKey(item.target), item]));
-  const latestDrafts = (await listTripDrafts(AsyncStorage)).records.filter(isSyncedTripDraft);
+  const latest = await withBackupStage('read_trip_plans', () => listTripDrafts(AsyncStorage));
+  if (latest.unreadable) throw new Error('Some trip drafts could not be read. They have not been replaced.');
+  const latestDrafts = latest.records;
+  const localOnlyDrafts = latestDrafts.filter(item => !isSyncedTripDraft(item)).length;
   const initialDrafts = new Map(localDrafts.map((item) => [tripDraftKey(item.target), item]));
-  const latestDraftIds = new Set(latestDrafts.map((item) => tripDraftKey(item.target)));
+  const observed = new Map(latestDrafts.map(item => [tripDraftKey(item.target), item]));
   for (const old of localDrafts) {
     const key = tripDraftKey(old.target);
-    if (!latestDraftIds.has(key) && !draftConflicts.has(hash(key))) cloudDrafts.delete(key);
+    if (!observed.has(key) && !draftConflicts.has(hash(key))) cloudDrafts.delete(key);
   }
   for (const local of latestDrafts) {
     const key = tripDraftKey(local.target);
-    if (!same(initialDrafts.get(key), local) || draftConflicts.has(hash(key)) || pendingDraftKeys.has(key)) cloudDrafts.set(key, local);
+    if (!isSyncedTripDraft(local) || !same(initialDrafts.get(key), local) || draftConflicts.has(hash(key)) || pendingDraftKeys.has(key)) cloudDrafts.set(key, local);
   }
   const latestRouteIds = new Set(latestRoutes.map((item) => item.slug));
   for (const old of localRoutes) if (!latestRouteIds.has(old.slug) && !routeConflicts.has(old.slug)) keptRoutes.delete(old.slug);
   await withBackupStage('write_saved_routes', () => AsyncStorage.setItem(SAVED_ROUTES_KEY, JSON.stringify([...keptRoutes.values()])));
   notifySavedRoutesChanged();
-  const storedKeys = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(DRAFT_PREFIX));
-  const nextKeys = new Set([...cloudDrafts.keys()].map((key) => DRAFT_PREFIX + key));
-  const removedDraftKeys = storedKeys.filter((key) => {
-    const target = parseStoredDraftKey(key);
-    return target !== null && !nextKeys.has(key) && !draftConflicts.has(hash(target));
-  });
-  if (removedDraftKeys.length) await AsyncStorage.multiRemove(removedDraftKeys);
-  const draftWrites: [string, string][] = [...cloudDrafts.values()].map((item) => [
-    DRAFT_PREFIX + JSON.stringify([item.target.routeSlug, item.target.putInId, item.target.takeOutId]),
-    JSON.stringify({ version: 1, ...item }),
-  ]);
-  if (draftWrites.length) await withBackupStage('write_trip_plans', () => AsyncStorage.multiSet(draftWrites));
+  // Never infer a deletion from a key first seen after our final read.
+  // Serialize only actual changes and recheck those keys before replacing them.
+  let draftChanged = false;
+  for (const key of new Set([...observed.keys(), ...cloudDrafts.keys()])) {
+    const before = observed.get(key), after = cloudDrafts.get(key);
+    if (same(before, after) || draftConflicts.has(hash(key))) continue;
+    const { applied, current } = await withBackupStage('write_trip_plans', () =>
+      applyTripDraftBackup(AsyncStorage, key, before, after));
+    if (!applied && !same(current, after ?? null)) {
+      // Both sides changed. Keep the local save and require a choice before
+      // allowing the next backup to overwrite a competing remote edit.
+      draftChanged = true;
+      const conflictKey = draftConflictPrefix(uid) + hash(key);
+      const conflict = JSON.stringify({ kind: current ? 'draft' : 'draft-delete', local: current, cloud: after ?? null });
+      await AsyncStorage.setItem(conflictKey, conflict);
+      conflictRecords.set(conflictKey, conflict);
+    }
+  }
   await AsyncStorage.setItem(baselineKey(uid), JSON.stringify(snapshot));
   const changesDuringSync = (localChangeVersions.get(uid) ?? 0) !== changeVersion;
-  const pending = (await loadOutbox(uid)).length > 0 || changesDuringSync;
+  const pending = (await loadOutbox(uid)).length > 0 || changesDuringSync || draftChanged || localOnlyDrafts > 0;
   const previousSync = await AsyncStorage.getItem(lastSuccessfulSyncKey(uid));
   let lastSyncedAt = previousSync && Number.isFinite(Date.parse(previousSync)) ? previousSync : null;
   if (!pending && conflictRecords.size === 0) {
@@ -333,7 +354,7 @@ async function syncAccountBackupNow(idToken: string, uid: string): Promise<Accou
     await AsyncStorage.setItem(lastSuccessfulSyncKey(uid), lastSyncedAt);
     await markGuestMigrationRecoveryAcknowledged(uid);
   }
-  return { routes: keptRoutes.size, drafts: cloudDrafts.size, conflicts: conflictRecords.size, updatedAt: snapshot.updatedAt, lastSyncedAt, pending };
+  return { routes: keptRoutes.size, drafts: cloudDrafts.size, localOnlyDrafts, conflicts: conflictRecords.size, updatedAt: snapshot.updatedAt, lastSyncedAt, pending };
 }
 
 async function withBackupStage<T>(stage: string, action: () => Promise<T>): Promise<T> {
@@ -466,12 +487,6 @@ function assertBackupOwner(uid: string) {
 }
 function same(left: unknown, right: unknown) {
   return JSON.stringify(left) === JSON.stringify(right);
-}
-function parseStoredDraftKey(key: string) {
-  try {
-    const target: unknown = JSON.parse(key.slice(DRAFT_PREFIX.length));
-    return Array.isArray(target) && target.length === 3 ? JSON.stringify(target) : null;
-  } catch { return null; }
 }
 async function operationId() { return Crypto.randomUUID(); }
 async function deterministicOperationId(uid: string, operation: unknown) {
