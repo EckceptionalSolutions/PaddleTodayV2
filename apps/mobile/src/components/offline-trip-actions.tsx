@@ -17,13 +17,14 @@ import { OfflineTripView, offlineStatus } from './offline-trip-view';
 const fetchGeometry = (slug: string, signal: AbortSignal) => apiClient.getRiverGeometry(slug, { signal });
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Offline trip could not be saved. Please try again.';
 
-export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveDraft, registerCancellation }: {
+export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveDraft, busy, setBusy, registerCancellation }: {
   detail: RiverDetailApiResult; putIn?: RiverAccessPoint; takeOut?: RiverAccessPoint; draft: TripDraft; ready: boolean;
+  busy: boolean; setBusy: (busy: boolean) => void;
   saveDraft: () => Promise<boolean>; registerCancellation: (cancel: (() => void) | null) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const [packet, setPacket] = useState<OfflineTrip | null>(null);
-  const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(true), [message, setMessage] = useState('');
   const request = useRef<AbortController | null>(null), epoch = useRef(0);
   const target = { routeSlug: detail.river.slug, putInId: putIn?.id ?? null, takeOutId: takeOut?.id ?? null };
   const id = offlineTripId(target);
@@ -39,8 +40,8 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     setPacket(null); void reload();
     const cancel = () => { request.current?.abort(); };
     registerCancellation(cancel);
-    return () => { cancel(); request.current = null; epoch.current++; registerCancellation(null); };
-  }, [reload, registerCancellation]);
+    return () => { cancel(); request.current = null; epoch.current++; setBusy(false); registerCancellation(null); };
+  }, [reload, registerCancellation, setBusy]);
   async function download() {
     if (!ready || request.current) return;
     const controller = new AbortController(); request.current = controller;
@@ -49,7 +50,7 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     try {
       if (!await saveDraft()) throw new Error('Your draft could not be saved. Retry saving the draft before downloading.');
       const saved = await downloadOfflineTrip(AsyncStorage, { detail, putIn, takeOut, draft }, fetchGeometry, controller.signal);
-      if (request.current === controller) { setPacket(saved); setMessage(saved.missing.length ? 'Available details saved. Download is incomplete; retry when connected.' : 'Trip downloaded. Open it from Saved, even without a connection.'); }
+      if (request.current === controller) { setPacket(saved); setMessage(saved.missing.length ? 'Available details saved. Download is incomplete. Retry when connected.' : 'Trip downloaded. Open it from Saved, even without a connection.'); }
     } catch (error) { if (request.current === controller) setMessage(controller.signal.aborted ? 'Download stopped or timed out. Your previous offline trip is unchanged. Retry when ready.' : errorMessage(error)); }
     finally { clearTimeout(timeout); if (request.current === controller) { request.current = null; setBusy(false); } }
   }
@@ -65,16 +66,16 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     finally { if (request.current === controller) { request.current = null; setBusy(false); } }
   }
   const draftFreshness = packet ? compareOfflineTripDraftValues(packet, draft) : null;
-  return <SectionCard title="Prepare for offline use" subtitle="Save your selected landings, route outline, timing, notes, and a dated conditions snapshot. Background maps and live updates are not included. Reopen it from Saved → Offline.">
+  return <SectionCard title="Prepare for offline use" subtitle="Save your selected landings, route outline, timing, notes, and a dated conditions snapshot. Background maps and live updates are not included. Reopen from Saved → Offline or Trips → Offline downloads.">
     {packet ? <OfflinePacketCard packet={packet} freshness={draftFreshness ?? undefined} disabled={busy || loading} onRemoved={() => setPacket(null)} onUpdated={setPacket} /> : null}
     {message ? <Text accessibilityLiveRegion="polite" style={styles.body}>{message}</Text> : null}
     {packet && draftFreshness?.state === 'differs' ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…"
       disabled={!ready} onPress={() => void updateDraftCopy()} /> : null}
-    {loading ? <Text style={styles.body}>Checking offline trip…</Text> : <AppButton label={packet ? 'Refresh offline download' : 'Download offline trip'} busy={busy} busyLabel="Downloading offline trip…"
+    {loading ? <Text style={styles.body}>Checking offline trip…</Text> : <AppButton label={packet ? 'Refresh offline download' : 'Download for offline use'} busy={busy} busyLabel="Downloading offline trip…"
       disabled={!ready || !mappedAccess(putIn) || !mappedAccess(takeOut) || putIn.id === takeOut.id} onPress={() => void download()} />}
     {!mappedAccess(putIn) || !mappedAccess(takeOut) ? <Text style={styles.body}>Choose mapped put-in and take-out points to download a trip.</Text> : null}
     {busy ? <AppButton label="Cancel offline operation" variant="secondary" onPress={() => request.current?.abort()} /> : null}
-    {message && !busy ? <AppButton label="Retry offline trip" variant="secondary" onPress={() => void reload()} /> : null}
+    {message && !busy && !packet ? <AppButton label="Retry offline trip" variant="secondary" onPress={() => void reload()} /> : null}
   </SectionCard>;
 }
 
@@ -126,7 +127,7 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
     <Text accessibilityRole="header" style={styles.label}>{packet.name}</Text>
     <Text style={styles.body}>{packet.putIn.name} to {packet.takeOut.name}</Text>
     <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(bytes / 1024)} KB</Text>
-    <Text style={styles.body}>Saved {new Date(packet.savedAt).toLocaleString()}</Text>
+    <Text style={styles.body}>On this device only · Saved {new Date(packet.savedAt).toLocaleString()}</Text>
     {freshness ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
     {packet.missing.length ? <Text style={styles.body}>Missing: {packet.missing.join(', ')}. Update from Prepare trip for missing logistics.</Text> : null}
     <AppButton label="Open offline trip" accessibilityLabel={`Open offline trip for ${label}`} disabled={disabled || busy} onPress={() => void openTrip()} />
@@ -160,7 +161,7 @@ export function SavedOfflineTrips() {
   useFocusEffect(useCallback(() => { void refresh(); return () => { epoch.current++; }; }, [refresh]));
   return <SectionCard title="Offline trips" subtitle="Open downloaded trip plans without a connection. Current conditions are unavailable in saved copies.">
     {loading ? <Text style={styles.body}>Loading offline trips…</Text> : null}
-    {!loading && !records.length && !error ? <><Text style={styles.body}>Open a route, choose your landings, then use Prepare trip → Download offline trip.</Text><AppButton label="Find a route" onPress={() => router.push('/explore')} /></> : null}
+    {!loading && !records.length && !error ? <><Text style={styles.body}>Open a route, choose your landings, then use Prepare trip → Download for offline use.</Text><AppButton label="Find a route" onPress={() => router.push('/explore')} /></> : null}
     {error ? <><Text accessibilityLiveRegion="polite" style={styles.body}>{error}</Text><AppButton label="Retry offline trips" busy={loading} variant="secondary" onPress={() => void refresh()} /></> : null}
     {records.map(packet => {
       const draft = draftsByTarget.get(offlineTripId(packet.target));

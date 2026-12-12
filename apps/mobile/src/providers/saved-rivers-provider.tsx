@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PropsWithChildren } from 'react';
@@ -7,7 +8,6 @@ import { trackAppEvent } from '../lib/observability';
 import { isRecord, parseJson } from '../lib/storage';
 import { requestAccountBackup } from '../lib/account-backup';
 import { subscribeSavedRoutesChanged } from '../lib/account-storage-events';
-import { requestAccountBackupInvitation } from '../lib/account-invitation';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 
@@ -47,7 +47,7 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
   const queue = useRef(Promise.resolve());
   const pendingSlugs = useRef(new Set<string>());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
-  const [feedback, setFeedback] = useState<{ message: string; removed?: SavedRiverRecord } | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; bookmarked?: boolean; removed?: SavedRiverRecord } | null>(null);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -113,10 +113,9 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
         requestAccountBackup();
         current.current = next;
         setSavedRivers(next);
-        if (!original && !restore) requestAccountBackupInvitation();
         setFeedback(restore ? { message: `${river.name} restored to Saved routes.` } : original
           ? { message: `${river.name} removed from Saved routes.`, removed: original }
-          : { message: `${river.name} saved.` });
+          : { message: `${river.name} saved.`, bookmarked: true });
         trackAppEvent('saved_river_toggled', { slug: river.slug, riverId: river.riverId, saved: restore ? true : !original });
       } catch {
         setFeedback({ message: 'Could not update Saved routes. Please try again.', removed: restore });
@@ -181,6 +180,13 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
               <Pressable accessibilityRole="button" disabled={pending.has(feedback.removed.slug)} aria-busy={pending.has(feedback.removed.slug)} accessibilityState={{ disabled: pending.has(feedback.removed.slug), busy: pending.has(feedback.removed.slug) }} style={feedbackStyles.button} onPress={() => void updateSavedRivers(feedback.removed!, feedback.removed)}>
                 <Text style={feedbackStyles.label}>{pending.has(feedback.removed.slug) ? 'Restoring…' : 'Undo'}</Text>
               </Pressable>
+            ) : feedback?.bookmarked ? (
+              <Pressable accessibilityRole="button" style={feedbackStyles.button} onPress={() => {
+                setFeedback(null);
+                router.push({ pathname: '/saved', params: { tab: 'routes' } });
+              }}>
+                <Text style={feedbackStyles.label}>Open Saved</Text>
+              </Pressable>
             ) : null}
             {!loadError ? <Pressable accessibilityRole="button" style={feedbackStyles.button} onPress={() => setFeedback(null)}>
               <Text style={feedbackStyles.label}>Dismiss</Text>
@@ -240,7 +246,7 @@ function uniqueSavedRiversBySlug(rivers: SavedRiverRecord[]) {
 const feedbackStyles = StyleSheet.create({
   panel: { position: 'absolute', left: 16, right: 16, zIndex: 100, backgroundColor: '#163a3a', borderRadius: 14, padding: 14, gap: 8, elevation: 8 },
   message: { color: '#ffffff', fontSize: 14, lineHeight: 20 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 12 },
   button: { minHeight: 44, minWidth: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   label: { color: '#ffffff', fontWeight: '700' },
 });

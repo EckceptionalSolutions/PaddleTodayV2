@@ -1,16 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { listTripDrafts, removeTripDraft, tripDraftKey, type TripDraftRecord } from '../lib/trip-drafts';
 import { parseTripTime } from '../lib/trip-time';
 import { spacing, typography, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
+import { AccountBackupInvitation } from './account-backup-invitation';
 import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
 
 export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<string, string>; onResume: (record: TripDraftRecord) => void }) {
   const styles = useThemedStyles(createStyles);
+  const isFocused = useIsFocused();
   const [records, setRecords] = useState<TripDraftRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -95,6 +97,7 @@ export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<s
     {records.length > 3 ? <AppButton label={expanded ? 'Show fewer trip drafts' : `Show all ${records.length} trip drafts`}
       variant="secondary" expanded={expanded} disabled={Boolean(removing) || loading || opening}
       onPress={() => { setExpanded(value => !value); setConfirmRemove(null); }} /> : null}
+    {isFocused && records.length > 0 && !loading && !error ? <AccountBackupInvitation returnTo="/saved?tab=offline" /> : null}
   </SectionCard>;
 }
 const createStyles = (colors: AppColors) => StyleSheet.create({

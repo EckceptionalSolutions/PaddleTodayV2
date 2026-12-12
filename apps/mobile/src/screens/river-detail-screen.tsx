@@ -21,6 +21,7 @@ import {
   buildScoreBreakdownViewModel,
   campingClassificationLabel,
   callStateForDecision,
+  winterSuggestionAllowed,
   routeAccessPoints,
   parsePaddleTimeHours,
   signedPoints,
@@ -73,7 +74,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HistoryBars } from '../components/history-bars';
 import { AppErrorState, AppRefreshNotice } from '../components/app-state';
-import { QualityPill, decisionColors, ratingColors } from '../components/rating-pill';
+import { decisionColors, ratingColors } from '../components/rating-pill';
 import { RoutePhotoCard } from '../components/route-photo-card';
 import { RiverCameraCard } from '../components/river-camera-card';
 import { RiverGaugeContextCard } from '../components/river-gauge-context-card';
@@ -154,11 +155,6 @@ export default function RiverDetailScreen() {
   const handledPrepareRequest = useRef<string | null>(null);
   const [draftResumeError, setDraftResumeError] = useState('');
   const routeSource = firstParamValue(params.source);
-  const recommendationSourceLabel = routeSource === 'today'
-    ? 'Recommended from Today'
-    : routeSource === 'hub-recommended'
-      ? 'Recommended from River Hub'
-      : null;
   const detailQuery = useRiverDetailQuery(slug);
   const online = useOnlineStatus();
   async function refreshRouteConditions() {
@@ -418,6 +414,11 @@ export default function RiverDetailScreen() {
   const decisionPresentation = routeDecisionPresentation({ ...detail, readiness: { ...detail.readiness, status: decisionReadiness } });
   const currentScoreUnavailable = isStaleSnapshot || decisionPresentation.score === null;
   const effectiveLiveData = readiness.effectiveLiveData;
+  const canRecommend = !currentScoreUnavailable && decisionPresentation.call === 'paddle'
+    && effectiveLiveData.overall === 'live' && winterSuggestionAllowed(detail.winter);
+  const recommendationSourceLabel = canRecommend && routeSource === 'today'
+    ? 'Recommended from Today'
+    : canRecommend && routeSource === 'hub-recommended' ? 'Recommended from River Hub' : null;
   const weatherView = currentWeatherView(detail.weather, isStaleSnapshot || effectiveLiveData.weather.state !== 'live');
   const riverSlug = detail.river.slug;
   function updatePlannerParams(putInId: string | null, takeOutId: string | null, distanceMiles: number | null) {
@@ -816,21 +817,22 @@ export default function RiverDetailScreen() {
               </View>
               {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
               <Text style={styles.heroVerdictTitle}>{isPlanningRoute ? 'Planning route' : readiness.verdictLabel}</Text>
-              <Text style={styles.subtitle}>{isPlanningRoute ? 'Not scored today' : currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
-              <Text style={styles.routeMetaLine} numberOfLines={3}>{routeHeroLine(detail)}</Text>
-              <View style={styles.heroMeta}>
-                {isPlanningRoute ? <Text style={styles.planningLabel}>Proxy gauge · verify local conditions</Text> : <QualityPill rating={detail.rating} readiness={decisionReadiness} />}
-                {!isPlanningRoute ? <StatusPill status={effectiveLiveData.overall} /> : null}
-              </View>
-              {shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
-              {shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
+              {isPlanningRoute ? <Text style={styles.planningLabel}>Proxy gauge · verify local conditions</Text> : null}
             </View>
           </View>
           {isPlanningRoute ? (
             <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />
-          ) : null}
-          {!isPlanningRoute ? <DecisionSummary detail={detail} stale={detailQuery.data?.snapshotStatus === 'stale'} /> : null}
+          ) : (
+            <DecisionSummary key={riverSlug} detail={detail} stale={isStaleSnapshot} />
+          )}
           <RouteSafetyPanel detail={detail} />
+          <View style={styles.heroMeta}>
+            <Text style={styles.subtitle}>{isPlanningRoute ? 'Not scored today' : currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
+            {!isPlanningRoute ? <StatusPill status={effectiveLiveData.overall} /> : null}
+          </View>
+          <Text style={styles.routeMetaLine}>{routeHeroLine(detail)}</Text>
+          {shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
+          {shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
           {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
             <View style={styles.heroFooter}>
               <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
@@ -891,7 +893,6 @@ export default function RiverDetailScreen() {
           >
             {!isPlanningRoute ? <View>
               <SectionCard title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
-                <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
                 <View style={styles.conditionList}>
                   <ConditionRow
                     icon="waves"
@@ -1345,7 +1346,7 @@ function decisionSummaryItems(detail: RiverDetailApiResult, styles: ReturnType<t
   const warnings = detail.checklist.filter((item) => item.status !== 'go');
   const working = detail.checklist.filter((item) => item.status === 'go');
   const firstWarning = warnings[0];
-  const primaryWorking = working[0] ?? detail.checklist[0];
+  const primaryWorking = working[0];
   const gatedReadiness = detail.readiness.status !== 'ready' ? detail.readiness : null;
   const conditionItem = gatedReadiness
     ? {
@@ -1365,14 +1366,12 @@ function decisionSummaryItems(detail: RiverDetailApiResult, styles: ReturnType<t
         tone: styles.conditionGood,
       };
 
-  return [
-    {
-      label: 'Pros',
-      text: normalizeApiText(primaryWorking?.detail ?? detail.explanation),
-      tone: conditionToneForStatus(primaryWorking?.status ?? 'watch', styles),
-    },
-    conditionItem,
-  ].filter((item) => item.text.trim().length > 0);
+  const items = [conditionItem];
+  const winterReason = normalizeApiText(detail.winter?.reason ?? '');
+  if (winterReason && !conditionItem.text.includes(winterReason)) {
+    items.push({ label: 'Winter conditions', text: winterReason, tone: styles.conditionWatch });
+  }
+  return { items: items.filter(item => item.text.trim()), positive: primaryWorking?.detail };
 }
 
 function conditionQuickFactText(
@@ -1499,20 +1498,21 @@ function conditionFreshnessText(detail: RiverDetailApiResult) {
 function DecisionSummary({ detail, stale = false }: { detail: RiverDetailApiResult; stale?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const [showPrevious, setShowPrevious] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   if (stale) return <View style={styles.decisionSummary}>
     <Text style={styles.decisionSummaryLabel}>Saved conditions</Text>
     <Text style={styles.decisionBulletText}>These observations are from an older snapshot. Refresh before relying on them.</Text>
     {detail.readiness.status === 'skip' || detail.readiness.status === 'verify' ? <Text style={styles.decisionBulletText}>Last recorded caution: {normalizeApiText(detail.readiness.reason)}</Text> : null}
+    <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrevious }} aria-expanded={showPrevious}
       style={styles.decisionDisclosure} onPress={() => setShowPrevious(current => !current)}>
       <Text style={styles.decisionBulletLabel}>{showPrevious ? 'Hide saved explanation' : 'Show saved explanation'}</Text>
     </Pressable>
     {showPrevious ? <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text> : null}
   </View>;
-  const items = decisionSummaryItems(detail, styles).slice(0, 2);
+  const { items, positive } = decisionSummaryItems(detail, styles);
   return (
-    <View style={styles.decisionSummary}>
-      <Text style={styles.decisionSummaryLabel}>Why this call</Text>
+    <View testID="route-decision-summary" style={styles.decisionSummary}>
       <View style={styles.decisionBulletList}>
         {items.map((item) => (
           <View key={item.label} style={styles.decisionBullet}>
@@ -1524,6 +1524,15 @@ function DecisionSummary({ detail, stale = false }: { detail: RiverDetailApiResu
           </View>
         ))}
       </View>
+      <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
+        style={styles.decisionDisclosure} onPress={() => setExpanded(current => !current)}>
+        <Text style={styles.decisionBulletLabel}>{expanded ? 'Hide explanation' : 'Why this call?'}</Text>
+      </Pressable>
+      {expanded ? <>
+        <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text>
+        {positive && !detail.explanation.includes(positive) ? <Text style={styles.decisionBulletText}>{normalizeApiText(positive)}</Text> : null}
+      </> : null}
     </View>
   );
 }

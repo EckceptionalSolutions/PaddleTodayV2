@@ -22,6 +22,6 @@ test('Home search and Explore discover planning routes absent from the scored su
   await expect(dialog.getByRole('button', { name: 'View Erie Canal: Fairport', exact: true })).toBeVisible();
   await page.goto('/explore');
   await page.getByRole('textbox', { name: 'Search routes', exact: true }).fill('Erie Canal');
-  await page.getByRole('button', { name: 'Show all matching calls', exact: true }).click();
+  await page.getByRole('button', { name: 'Show 1 route', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Erie Canal,/ })).toBeVisible();
 });

@@ -18,6 +18,7 @@ test('Weekend location supports keyboard retry, pending feedback, and clearing',
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/weekend.json**', route => fulfillMobile(route, { json: { rivers: [] } }));
   await page.goto('/weekend');
+  await page.getByRole('button', { name: 'Set weekend location', exact: true }).click();
   const use = page.getByRole('button', { name: 'Use location for weekend routes', exact: true });
   await use.press('Space');
   await expect(use).toBeDisabled();
@@ -33,9 +34,12 @@ test('Weekend location supports keyboard retry, pending feedback, and clearing',
   const clear = page.getByRole('button', { name: 'Clear weekend planning location', exact: true });
   await expect(clear).toBeVisible();
   expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByRole('radiogroup', { name: 'Weekend range', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Planning from / }).click();
   await clear.press('Space');
   await expect(use).toBeVisible();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByRole('radiogroup', { name: 'Weekend range', exact: true })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBeNull();
 });
@@ -52,6 +56,7 @@ test('Weekend can plan from a city after GPS permission is denied', async ({ pag
     { latitude: 45.1, longitude: -93.2, name: 'Circle Pines', admin1: 'Minnesota' },
   ] } }));
   await page.goto('/weekend');
+  await page.getByRole('button', { name: 'Set weekend location', exact: true }).click();
   await page.getByRole('button', { name: 'Use location for weekend routes', exact: true }).click();
   await expect(page.getByText('Location permission was denied. Choose a city below or allow location access and retry.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Choose a city or ZIP', exact: true }).click();
@@ -60,7 +65,9 @@ test('Weekend can plan from a city after GPS permission is denied', async ({ pag
   await dialog.getByRole('button', { name: 'Use this location', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Planning from Circle Pines, Minnesota', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByRole('radiogroup', { name: 'Weekend range', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Planning from / }).click();
   await page.screenshot({ path: `tmp/weekend-city-${page.viewportSize()!.width}.png` });
   const saved = await page.evaluate(() => localStorage.getItem('paddletoday:user-location'));
   await page.getByRole('button', { name: 'Change planning city', exact: true }).click();
@@ -68,5 +75,6 @@ test('Weekend can plan from a city after GPS permission is denied', async ({ pag
   await dialog.getByRole('button', { name: 'Close location search', exact: true }).click();
   expect(await page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBe(saved);
   await page.reload();
+  await page.getByRole('button', { name: 'Planning from Circle Pines, Minnesota' }).click();
   await expect(page.getByText('Planning from Circle Pines, Minnesota', { exact: true })).toBeVisible();
 });

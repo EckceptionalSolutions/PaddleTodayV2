@@ -31,6 +31,7 @@ for (const located of [false, true]) {
       rivers: [weekendRoute('Camping Pick', 'Good', true), weekendRoute('Watch Pick', 'Fair'), weekendRoute('Skip Pick', 'No-go')],
     } }));
     await page.goto('/weekend');
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
     const campingRoute = page.getByRole('button', { name: /^Camping Pick,.*?, score 80$/ });
     const watchRoute = page.getByRole('button', { name: /^Watch Pick,.*?, score 55$/ });
     await expect(campingRoute).toHaveCount(1);
@@ -62,6 +63,7 @@ test('Watch filter counts nearby routes when no Paddle options exist', async ({ 
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/weekend.json**', route => fulfillMobile(route, { json: { rivers: [weekendRoute('Watch Pick', 'Fair')] } }));
   await page.goto('/weekend');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByRole('tab', { name: 'Watch, 1 routes', exact: true }).press('Space');
   await expect(page.getByRole('button', { name: /^Watch Pick,.*?, score 55$/ })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'All, 1 routes', exact: true })).toBeVisible();
@@ -73,3 +75,38 @@ test('Watch filter counts nearby routes when no Paddle options exist', async ({ 
   await expect(page.getByText('No camping-friendly routes', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Watch Pick,.*?, score 55$/ })).toBeVisible();
 });
+
+for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+  test('Weekend shows the first call before filters at ' + size.width, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const route = weekendRoute('Rice Creek', 'Good');
+    route.weekend.confidence = 'Medium';
+    route.weekend.explanation = 'Winds could change before the weekend.';
+    await page.addInitScript(({ latitude, longitude }) => {
+      localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+      localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude, longitude, label: 'Minneapolis, MN', source: 'search' }));
+    }, route.river);
+    const fulfill = await installMobileBoardFixtures(page);
+    await page.route('**/api/mobile/weekend.json**', request => fulfill(request, { json: {
+      generatedAt: route.generatedAt, label: 'Weekend (Dec 12–Dec 13)', rivers: [route],
+    } }));
+    await page.goto('/weekend');
+    const card = page.getByRole('button', { name: /^Rice Creek,.*score 80$/ });
+    await expect(card.getByText('Rice Creek', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(card.getByText('Paddle', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(card.getByText('Recheck the forecast', { exact: true })).toBeVisible();
+    await expect(page.getByText('Weekend (Dec 12–Dec 13)')).toBeVisible();
+    await expect(page.getByRole('radiogroup')).toHaveCount(0);
+    await page.screenshot({ path: 'tmp/weekend-shortlist-' + size.width + '.png' });
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    await page.getByRole('radio', { name: 'Weekend range 100 mi', exact: true }).click();
+    await page.getByRole('tab', { name: 'Camping, 0 routes' }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByText('100 mi · 0 shortlisted camping-friendly routes')).toBeVisible();
+    await expect(page.getByText('No camping-friendly routes', { exact: true })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Reset weekend filters' }).click();
+    await expect(page.getByText('300 mi · 1 shortlisted weekend route')).toBeVisible();
+    await expect(card).toBeVisible();
+  });
+}

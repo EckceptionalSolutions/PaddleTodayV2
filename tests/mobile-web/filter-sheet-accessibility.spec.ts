@@ -12,7 +12,8 @@ test('state search explains no matches and cancel discards draft filters', async
     summary: { gaugeNow: 'QA', shortExplanation: 'QA fixture' }, liveData: { overall: 'stale', summary: 'QA' },
   }] } }));
   await page.goto('/explore?intent=no-call');
-  await page.getByRole('button', { name: '1 active filters', exact: true }).click();
+  await page.getByRole('button', { name: '1 active filter', exact: true }).click();
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
   for (const label of ['Any call', 'Paddle', 'Watch closely', 'Skip']) {
     await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
@@ -37,7 +38,8 @@ test('state search explains no matches and cancel discards draft filters', async
   await expect(page.getByText('Apply filters to load routes in this area.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel filters', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Filters', exact: true })).toBeHidden();
-  await page.getByRole('button', { name: '1 active filters', exact: true }).click();
+  await page.getByRole('button', { name: '1 active filter', exact: true }).click();
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
   await page.getByRole('button', { name: 'Choose state', exact: true }).click();
   await expect(page.getByRole('button', { name: 'All states', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const close = page.getByRole('button', { name: 'Close state picker', exact: true });

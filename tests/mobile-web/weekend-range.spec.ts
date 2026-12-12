@@ -16,6 +16,7 @@ test('Weekend range supports keyboard navigation and storage recovery', async ({
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/weekend.json**', route => fulfillMobile(route, { json: { rivers: [] } }));
   await page.goto('/weekend');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const options = page.getByRole('radio');
   await expect(options).toHaveCount(5);
   await options.first().press('Space');

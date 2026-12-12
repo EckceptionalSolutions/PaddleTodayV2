@@ -285,6 +285,7 @@ export function ExploreFilterSheet({
             contentContainerStyle={[styles.sheetContent, { paddingBottom: spacing.lg + bottomInset }]}
           >
             <FilterPanel
+              key={visible ? 'open' : 'closed'}
               filters={filters}
               states={states}
               locationReady={locationReady}
@@ -322,13 +323,11 @@ function FilterPanel({
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const [statePickerOpen, setStatePickerOpen] = useState(false);
+  const advancedLabels = advancedFilterLabels(filters, locationReady);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   return (
     <View style={styles.filterPanel}>
-      <View style={styles.filterPanelHeader}>
-        <Text style={styles.filterPanelTitle}>Quick filters</Text>
-      </View>
-
       <FilterGroup title="Quick picks">
         {presetOptions.map((preset) => (
           <PresetChip
@@ -351,103 +350,113 @@ function FilterPanel({
         ))}
       </FilterGroup>
 
-      <FilterGroup title="Difficulty">
-        {difficultyOptions.map((option) => (
-          <ChoiceChip
-            key={option.value}
-            label={option.label}
-            selected={filters.difficulty === option.value}
-            onPress={() => onChange({ ...filters, difficulty: option.value })}
-          />
-        ))}
-      </FilterGroup>
+      <Pressable accessibilityRole="button" accessibilityLabel="More filters" accessibilityState={{ expanded: advancedOpen }}
+        aria-expanded={advancedOpen} style={styles.filterPanelHeader} onPress={() => setAdvancedOpen(open => !open)}>
+        <View style={styles.selectorCopy}>
+          <Text style={styles.filterPanelTitle}>More filters</Text>
+          <Text style={styles.filterHint}>{advancedLabels.join(' · ') || 'Difficulty, type, time, length, state, camping and distance'}</Text>
+        </View>
+        <MaterialCommunityIcons name={advancedOpen ? 'chevron-up' : 'chevron-down'} size={22} color={colors.accent} />
+      </Pressable>
+      {advancedOpen ? <>
+        <FilterGroup title="Difficulty">
+          {difficultyOptions.map((option) => (
+            <ChoiceChip
+              key={option.value}
+              label={option.label}
+              selected={filters.difficulty === option.value}
+              onPress={() => onChange({ ...filters, difficulty: option.value })}
+            />
+          ))}
+        </FilterGroup>
 
-      <FilterGroup title="Route type">
-        {routeTypeOptions.map((option) => (
-          <ChoiceChip
-            key={option.value}
-            label={option.label}
-            selected={filters.routeType === option.value}
-            onPress={() => onChange({ ...filters, routeType: option.value })}
-          />
-        ))}
-      </FilterGroup>
+        <FilterGroup title="Route type">
+          {routeTypeOptions.map((option) => (
+            <ChoiceChip
+              key={option.value}
+              label={option.label}
+              selected={filters.routeType === option.value}
+              onPress={() => onChange({ ...filters, routeType: option.value })}
+            />
+          ))}
+        </FilterGroup>
 
-      <FilterGroup title="Paddle time">
-        {paddleTimeOptions.map((option) => (
-          <ChoiceChip
-            key={option.value}
-            label={option.label}
-            selected={filters.paddleTime === option.value}
-            onPress={() => onChange({ ...filters, paddleTime: option.value })}
-          />
-        ))}
-      </FilterGroup>
+        <FilterGroup title="Paddle time">
+          {paddleTimeOptions.map((option) => (
+            <ChoiceChip
+              key={option.value}
+              label={option.label}
+              selected={filters.paddleTime === option.value}
+              onPress={() => onChange({ ...filters, paddleTime: option.value })}
+            />
+          ))}
+        </FilterGroup>
 
-      <FilterGroup title="Paddle length">
-        {paddleLengthOptions.map((option) => (
-          <ChoiceChip
-            key={option.value}
-            label={option.label}
-            selected={filters.paddleLength === option.value}
-            onPress={() => onChange({ ...filters, paddleLength: option.value })}
-          />
-        ))}
-      </FilterGroup>
+        <FilterGroup title="Paddle length">
+          {paddleLengthOptions.map((option) => (
+            <ChoiceChip
+              key={option.value}
+              label={option.label}
+              selected={filters.paddleLength === option.value}
+              onPress={() => onChange({ ...filters, paddleLength: option.value })}
+            />
+          ))}
+        </FilterGroup>
 
-      <FilterGroup title="State" wrap={false}>
-        <Pressable
-          style={({ pressed }) => [styles.selectorRow, pressed ? styles.selectorRowPressed : null]}
-          onPress={() => setStatePickerOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Choose state"
-        >
-          <View style={styles.selectorCopy}>
-            <Text style={styles.selectorLabel}>State</Text>
-            <Text style={styles.selectorValue}>{filters.state || 'All states'}</Text>
-          </View>
-          <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={20} />
-        </Pressable>
-      </FilterGroup>
-
-      <StatePickerModal
-        visible={statePickerOpen}
-        selectedState={filters.state}
-        states={states}
-        onSelect={(state) => {
-          onChange({ ...filters, state });
-          setStatePickerOpen(false);
-        }}
-        onDismiss={() => setStatePickerOpen(false)}
-      />
-
-      <FilterGroup title="Camping">
-        {campingOptions.map((option) => (
-          <ChoiceChip
-            key={option.value}
-            label={option.label}
-            selected={filters.camping === option.value}
-            onPress={() => onChange({ ...filters, camping: option.value })}
-          />
-        ))}
-      </FilterGroup>
-
-      <FilterGroup title="Distance" wrap={false}>
-        {locationReady ? (
-          <DistanceSelector
-            value={filters.distance}
-            onChange={(distance) => onChange({ ...filters, distance })}
-          />
-        ) : (
-          <View style={styles.disabledSelectorRow}>
+        <FilterGroup title="State" wrap={false}>
+          <Pressable
+            style={({ pressed }) => [styles.selectorRow, pressed ? styles.selectorRowPressed : null]}
+            onPress={() => setStatePickerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Choose state"
+          >
             <View style={styles.selectorCopy}>
-              <Text style={styles.selectorLabel}>Drive range</Text>
-              <Text style={styles.selectorValue}>Use location on the map</Text>
+              <Text style={styles.selectorLabel}>State</Text>
+              <Text style={styles.selectorValue}>{filters.state || 'All states'}</Text>
             </View>
-            <MaterialCommunityIcons name="map-marker-radius-outline" color={colors.textMuted} size={20} />
-          </View>
-        )}
-      </FilterGroup>
+            <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={20} />
+          </Pressable>
+        </FilterGroup>
+
+        <StatePickerModal
+          visible={statePickerOpen}
+          selectedState={filters.state}
+          states={states}
+          onSelect={(state) => {
+            onChange({ ...filters, state });
+            setStatePickerOpen(false);
+          }}
+          onDismiss={() => setStatePickerOpen(false)}
+        />
+
+        <FilterGroup title="Camping">
+          {campingOptions.map((option) => (
+            <ChoiceChip
+              key={option.value}
+              label={option.label}
+              selected={filters.camping === option.value}
+              onPress={() => onChange({ ...filters, camping: option.value })}
+            />
+          ))}
+        </FilterGroup>
+
+        <FilterGroup title="Distance" wrap={false}>
+          {locationReady ? (
+            <DistanceSelector
+              value={filters.distance}
+              onChange={(distance) => onChange({ ...filters, distance })}
+            />
+          ) : (
+            <View style={styles.disabledSelectorRow}>
+              <View style={styles.selectorCopy}>
+                <Text style={styles.selectorLabel}>Drive range</Text>
+                <Text style={styles.selectorValue}>Use location on the map</Text>
+              </View>
+              <MaterialCommunityIcons name="map-marker-radius-outline" color={colors.textMuted} size={20} />
+            </View>
+          )}
+        </FilterGroup>
+      </> : null}
     </View>
   );
 }
@@ -602,16 +611,18 @@ function PresetChip({ label, selected, onPress }: { label: string; selected: boo
   );
 }
 
+// The search field and result count already describe the query and call.
+function advancedFilterLabels(filters: ExploreFilters, locationReady: boolean) {
+  return activeFilterLabels({ ...filters, query: '', status: 'any' }, locationReady);
+}
+
 export function ActiveFilterStrip({ filters, locationReady }: { filters: ExploreFilters; locationReady: boolean }) {
   const styles = useThemedStyles(createStyles);
-  const active = activeFilterLabels(filters, locationReady);
-  if (active.length === 0) {
-    return <Text style={styles.filterHint}>Default view shows Good and Strong routes. Routes are sorted by score.</Text>;
-  }
-
+  const active = advancedFilterLabels(filters, locationReady);
+  if (!active.length) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeFilters}>
-      {active.map((label) => (
+      {active.map(label => (
         <View key={label} style={styles.activeFilterPill}>
           <Text style={styles.activeFilterText}>{label}</Text>
         </View>
@@ -620,7 +631,8 @@ export function ActiveFilterStrip({ filters, locationReady }: { filters: Explore
   );
 }
 
-export function countActiveFilters(filters: ExploreFilters) {
+// Camera and preference hydration care about deviations from the initial Paddle view.
+export function countNonDefaultFilters(filters: ExploreFilters) {
   return [
     filters.query.trim(),
     filters.state,
@@ -652,6 +664,7 @@ export function activeFilterLabels(filters: ExploreFilters, locationReady: boole
   } else if (filters.difficulty !== 'any') {
     labels.push(capitalize(filters.difficulty));
   }
+  if (filters.routeType === 'non-whitewater') labels.push('Rec routes');
   if (filters.routeType === 'whitewater') labels.push('Whitewater');
   if (filters.paddleTime !== 'any') {
     labels.push(paddleTimeOptions.find((option) => option.value === filters.paddleTime)?.label ?? 'Paddle time');
@@ -926,6 +939,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.md,
   },
   filterPanelHeader: {
+    minHeight: 48,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

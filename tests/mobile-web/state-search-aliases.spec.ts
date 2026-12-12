@@ -36,6 +36,7 @@ test('postal state searches work in Today, Saved, Explore and the state picker',
   await expect(page.getByRole('button', { name: /^Open route: River 0,/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Open route: River 1,/ })).toHaveCount(0);
   await page.getByRole('button', { name: /active filters/ }).click();
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
   await page.getByRole('button', { name: 'Choose state', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search states', exact: true }).fill('NJ');
   await expect(page.getByRole('button', { name: 'New Jersey', exact: true })).toBeVisible();

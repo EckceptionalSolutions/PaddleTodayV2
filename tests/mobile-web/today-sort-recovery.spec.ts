@@ -1,5 +1,6 @@
 import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { desktopBoardFixture } from '../visual/desktop-board-fixtures';
+import fixture from './fixtures/route-detail.json' with { type: 'json' };
 import { test, expect } from '@playwright/test';
 
 test('Today can sort routes from a chosen city after GPS is denied', async ({ page }) => {
@@ -49,6 +50,7 @@ test('Today can sort routes from a chosen city after GPS is denied', async ({ pa
 });
 
 test('Today features a winter Watch before opt-in and keeps its warning after opt-in', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const board = desktopBoardFixture('cautious', new Date());
   const row = board.rivers[0];
   row.winter = { code: 'water', reason: 'Cold-water exposure at 54°F. A capsize can cause cold shock.',
@@ -68,6 +70,18 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   const option = page.getByRole('checkbox', { name: 'Include cold-water trips' });
   const hero = page.getByRole('button', { name: /^View conditions for Rice Creek/ });
   await expect(option).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Search for a river or route' })).toBeInViewport({ ratio: 1 });
+  await expect(hero.getByText(row.winter.reason)).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'tmp/today-watch.png' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole('button', { name: 'Search for a river or route' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'tmp/today-watch-320.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const shortcuts = page.getByRole('button', { name: 'Find a different trip' });
+  await shortcuts.click();
+  await expect(page.getByRole('button', { name: 'Camping', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Paddle now', exact: true })).toHaveCount(0);
+  await shortcuts.click();
   await expect(hero.getByText('River to watch')).toBeVisible();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
   await expect(page.getByRole('button', { name: 'See all 2 Watch routes' })).toBeVisible();
@@ -80,6 +94,60 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await expect(page.getByRole('button', { name: /^View Second river:/ })).toBeVisible();
   await option.click();
   await expect(page.getByRole('button', { name: /^View Second river:/ })).toHaveCount(0);
-  await hero.click();
-  await expect(page).toHaveURL(new RegExp('/river/' + row.river.slug));
+  const now = new Date().toISOString();
+  await page.clock.setFixedTime(new Date(now));
+  await page.route('**/api/rivers/' + row.river.slug + '.json**', route => route.fulfill({ json: {
+    ...fixture, generatedAt: now, result: {
+      ...fixture.result, generatedAt: now, winterValidUntil: new Date(Date.parse(now) + 60_000).toISOString(), rating: row.rating, score: row.score, winter: row.winter,
+      readiness: { status: 'verify', label: 'Verify', reason: row.winter!.reason },
+      gauge: { ...fixture.result.gauge, observedAt: now }, weather: { ...fixture.result.weather, observedAt: now },
+    },
+  } }));
+  const reason = row.winter.reason;
+  for (const enabled of [false, true]) {
+    if (enabled) {
+      await page.goto('/');
+      await option.click();
+      await expect(option).toBeChecked();
+    }
+    await hero.click();
+    await expect(page).toHaveURL(new RegExp('/river/' + row.river.slug));
+    const warning = page.getByTestId('route-decision-summary').getByText(reason, { exact: true });
+    await expect(warning).toBeVisible();
+    await expect(page.getByText(/Recommended from/)).toHaveCount(0);
+    await expect(page.getByText('Watch closely', { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(warning).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Why this call?' })).toHaveAttribute('aria-expanded', 'false');
+    if (!enabled) await page.screenshot({ path: 'tmp/watch-detail-390.png' });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(warning).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: 'tmp/watch-detail-' + (enabled ? 'on' : 'off') + '.png' });
+  }
+  await page.clock.setFixedTime(new Date(Date.parse(now) + 61_000));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Recommended from/)).toHaveCount(0);
+});
+
+test('a current Paddle recommendation disappears as soon as the open detail expires', async ({ page }) => {
+  const now = Date.now();
+  const generatedAt = new Date(now).toISOString();
+  await page.clock.setFixedTime(new Date(now));
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/rivers/' + fixture.result.river.slug + '.json**', route => route.fulfill({ json: {
+    ...fixture, generatedAt, result: {
+      ...fixture.result, generatedAt, rating: 'Strong', score: 95,
+      winterValidUntil: new Date(now + 60_000).toISOString(),
+      readiness: { status: 'ready', label: 'Ready', reason: 'Current reading' },
+      gauge: { ...fixture.result.gauge, observedAt: generatedAt },
+      weather: { ...fixture.result.weather, observedAt: generatedAt },
+    },
+  } }));
+  await page.goto('/river/' + fixture.result.river.slug + '?source=today');
+  const recommendation = page.getByText('Recommended from Today', { exact: true });
+  await expect(recommendation).toBeVisible();
+  await page.clock.setFixedTime(new Date(now + 61_000));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
+  await expect(recommendation).toHaveCount(0);
 });

@@ -60,7 +60,11 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
     ? resolveApiUrl(`/api/rivers/${detail.river.slug}/trip.gpx?${new URLSearchParams({ putin: putIn.id, takeout: takeOut.id })}`)
     : null;
   const [gpxPending, setGpxPending] = useState(false);
-  const [sharePending, setSharePending] = useState(false);
+  const [sharing, setSharePending] = useState(false);
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const [savingPlan, setSavingPlan] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const sharePending = sharing || savingPlan;
   const [shareFallback, setShareFallback] = useState<string | null>(null);
   const [shareFallbackType, setShareFallbackType] = useState<'float-plan' | 'trip-link'>('float-plan');
   const shareRequest = useRef<object | null>(null);
@@ -84,7 +88,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   }
 
   async function closeSheet() {
-    if (closingRequest.current) return;
+    if (closingRequest.current || savingPlan) return;
     // Stop external actions as soon as Close is requested, even if saving the
     // local draft is slow or fails and the sheet must remain open for recovery.
     cancelPendingRequests();
@@ -100,6 +104,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
 
   useEffect(() => {
     setStatus('');
+    setSaveError('');
     setValidationAttempted(false);
     setVerifiedGpxUrl(null);
     setShareFallback(null);
@@ -294,6 +299,44 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
     }
   }
 
+  async function saveTrip() {
+    setSaveError('');
+    if (offlineBusy || sharePending || closing || !validateForExport()) return;
+    setSavingPlan(true);
+    try {
+      if (!await draftSession.save()) {
+        setSaveError('Save the draft on this device before continuing.');
+        return;
+      }
+      const routeName = detail.river.reach && detail.river.reach.toLocaleLowerCase() !== detail.river.name.toLocaleLowerCase()
+        ? `${detail.river.name} · ${detail.river.reach}` : detail.river.name;
+      const plan = newTripPlan({ slug: detail.river.slug, name: routeName, putInId: putIn?.id || '', putInName: putIn?.name || '', takeOutId: takeOut?.id || '', takeOutName: takeOut?.name || '' });
+      const checkInDate = parseLocal(checkIn);
+      plan.preparation = {
+        checkInLocal: checkInDate ? localInput(checkInDate) : '',
+        groupSize: groupSize.trim() ? Number(groupSize) : null,
+        boatDescription: boat.trim(),
+        vehicleDescription: vehicle.trim(),
+        note: note.trim(),
+      };
+
+      const date = parseLocal(launch);
+      if (date) { const local = localInput(date); plan.date = local.slice(0, 10); plan.launch = local.slice(11, 16); }
+      const end = parseLocal(expected); if (end) plan.expected = localInput(end).slice(11, 16);
+      const repo = tripSession();
+      if (repo) {
+        const id = await repo.savePlan(plan); onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
+      } else {
+        await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan }));
+        await AsyncStorage.setItem(TRIP_RETURN_KEY, '/trips?'); onClose(); router.push('/account');
+      }
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not save this trip.');
+    } finally {
+      setSavingPlan(false);
+    }
+  }
+
   return (
     <Modal visible={visible} animationType={reducedMotion ? "none" : "slide"} presentationStyle="pageSheet"
       statusBarTranslucent navigationBarTranslucent onRequestClose={() => void closeSheet()}>
@@ -302,13 +345,14 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
           <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <View style={styles.header}>
               <View style={styles.headerCopy}><Text style={styles.kicker}>Prepare trip</Text><Text style={styles.title}>{detail.river.name}</Text><Text style={styles.subtitle}>{putIn?.name ?? 'Put-in'} to {takeOut?.name ?? 'take-out'} · {distanceMiles ? `${distanceMiles.toFixed(1)} mi` : 'distance unknown'}</Text></View>
-              <Pressable onPress={() => void closeSheet()} disabled={closing} accessibilityState={{ disabled: closing, busy: closing }} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Close prepare trip"><Text style={styles.close}>Close</Text></Pressable>
+              <Pressable onPress={() => void closeSheet()} disabled={closing || savingPlan} accessibilityState={{ disabled: closing || savingPlan, busy: closing }} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Close prepare trip"><Text style={styles.close}>Close</Text></Pressable>
             </View>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled">
               <TripDraftNotice state={draftState} session={draftSession} defaults={defaults} locked={closing || sharePending || calendarPending}
                 onClose={onClose} onReset={() => { setStatus(''); setShareFallback(null); }} />
               {visible && offlineFirst ? <PrepareOfflineTrip detail={detail} putIn={putIn} takeOut={takeOut} draft={draftState.draft}
-                ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save} registerCancellation={registerOfflineCancellation} /> : null}
+                ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save}
+                busy={offlineBusy} setBusy={setOfflineBusy} registerCancellation={registerOfflineCancellation} /> : null}
               <Text style={styles.sectionTitle}>Timing</Text>
               <Text style={styles.help}>Use local time. Shared with your calendar and group; PaddleToday does not monitor the trip.</Text>
               <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('launch')} label="Launch" manualLabel="Launch (YYYY-MM-DD HH:MM)" inputRef={launchRef} value={launch} onChange={setLaunch} />
@@ -321,7 +365,8 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
               <Field editable={draftReady && !sharePending && !closing} label="Vehicle / shuttle (optional)" value={vehicle} onChangeText={setVehicle} />
               <Field editable={draftReady && !sharePending && !closing} label="Note for your group (optional)" value={note} onChangeText={setNote} multiline />
               {visible && !offlineFirst ? <PrepareOfflineTrip detail={detail} putIn={putIn} takeOut={takeOut} draft={draftState.draft}
-                ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save} registerCancellation={registerOfflineCancellation} /> : null}
+                ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save}
+                busy={offlineBusy} setBusy={setOfflineBusy} registerCancellation={registerOfflineCancellation} /> : null}
               {validationError && !('field' in validationError) ? <Text accessibilityLiveRegion="polite" style={styles.status}>{validationError.message}</Text> : null}
               {status ? <Text accessibilityLiveRegion="polite" style={styles.status}>{status}</Text> : null}
               {shareFallback ? (
@@ -336,43 +381,23 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                 />
               ) : null}
               <View style={styles.actions}>
-                <ActionButton disabled={!draftReady || closing} pending={calendarPending} pendingLabel="Checking calendar…" label="Add to calendar" detail="Save launch and take-out times" onPress={() => void exportCalendar()} />
-                {gpxUrl && <ActionButton disabled={!draftReady || closing} pending={gpxPending}
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Calendar and navigation</Text>
+                <ActionButton disabled={!draftReady || closing || savingPlan} pending={calendarPending} pendingLabel="Checking calendar…" label="Add to calendar" detail="Save launch and take-out times" onPress={() => void exportCalendar()} />
+                {gpxUrl && <ActionButton disabled={!draftReady || closing || savingPlan} pending={gpxPending}
                   label={verifiedGpxUrl === gpxUrl ? 'Download GPX' : 'Check GPX availability'}
                   detail="Track your selected route in a map app" onPress={() => void exportGpx()} />}
-                <ActionButton disabled={!draftReady || closing || sharePending} pending={sharePending} pendingLabel="Saving trip…" label="Save to My trips" detail="Open across devices, invite friends, and log your paddle" primary onPress={() => {
-                  if (!validation.ok) { setValidationAttempted(true); return; }
-                  setSharePending(true);
-                  void (async () => {
-                    const routeName = detail.river.reach && detail.river.reach.toLocaleLowerCase() !== detail.river.name.toLocaleLowerCase()
-                      ? `${detail.river.name} · ${detail.river.reach}` : detail.river.name;
-                    const plan = newTripPlan({ slug: detail.river.slug, name: routeName, putInId: putIn?.id || '', putInName: putIn?.name || '', takeOutId: takeOut?.id || '', takeOutName: takeOut?.name || '' });
-                    const checkInDate = parseLocal(checkIn);
-                    plan.preparation = {
-                      checkInLocal: checkInDate ? localInput(checkInDate) : '',
-                      groupSize: groupSize.trim() ? Number(groupSize) : null,
-                      boatDescription: boat.trim(),
-                      vehicleDescription: vehicle.trim(),
-                      note: note.trim(),
-                    };
-
-                    const date = parseLocal(launch);
-                    if (date) { const local = localInput(date); plan.date = local.slice(0, 10); plan.launch = local.slice(11, 16); }
-                    const end = parseLocal(expected); if (end) plan.expected = localInput(end).slice(11, 16);
-                    const repo = tripSession();
-                    if (repo) {
-                      const id = await repo.savePlan(plan); onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
-                    } else {
-                      await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan }));
-                      await AsyncStorage.setItem(TRIP_RETURN_KEY, '/trips?'); onClose(); router.push('/account');
-                    }
-                  })().catch(e => setStatus(e instanceof Error ? e.message : 'Could not save this trip.')).finally(() => setSharePending(false));
-                }} />
-                <ActionButton disabled={!draftReady || closing} pending={sharePending} pendingLabel="Opening share sheet…" label="Share a snapshot" detail="A fixed copy of route, access, and launch time" onPress={() => void shareTripLink()} />
-                <ActionButton disabled={!draftReady || closing} pending={sharePending} pendingLabel="Opening share sheet…" label="Share full float plan" detail="Send timing and group details to your group" onPress={() => void shareFloatPlan()} />
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Share with your group</Text>
+                <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Share a snapshot" detail="A fixed copy of route, access, and launch time" onPress={() => void shareTripLink()} />
+                <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Share full float plan" detail="Send timing and group details to your group" onPress={() => void shareFloatPlan()} />
               </View>
               <Text style={styles.footer}>Confirm current gauge, weather, access, hazards, and an offline check-in plan before launching.</Text>
             </ScrollView>
+            <View style={styles.saveBar}>
+              {saveError ? <Text accessibilityLiveRegion="polite" style={styles.status}>{saveError}</Text> : null}
+              <ActionButton primary label="Save trip" detail={tripSession() ? 'Open in My trips' : 'Sign in for My trips. Closing keeps your draft on this device.'}
+                disabled={!draftReady || closing || sharing || calendarPending || gpxPending || offlineBusy}
+                pending={savingPlan} pendingLabel="Saving trip…" onPress={() => void saveTrip()} />
+            </View>
           </KeyboardAvoidingView>
         </SafeAreaView>
       </SafeAreaProvider>
@@ -388,7 +413,7 @@ function Field({ label, multiline, keyboardType, value, onChangeText, inputRef, 
 
 function ActionButton({ label, detail, onPress, primary, pending = false, pendingLabel = 'Checking GPX…', disabled = false }: { disabled?: boolean; pending?: boolean; pendingLabel?: string; label: string; detail: string; onPress: () => void; primary?: boolean }) {
   const styles = useThemedStyles(createStyles);
-  return <Pressable style={[styles.actionButton, primary ? styles.actionButtonPrimary : null]} disabled={disabled || pending} aria-busy={pending} accessibilityState={{ disabled: disabled || pending, busy: pending }} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}><Text style={[styles.actionLabel, primary ? styles.actionLabelPrimary : null]}>{pending ? pendingLabel : label}</Text><Text style={[styles.actionDetail, primary ? styles.actionDetailPrimary : null]}>{detail}</Text></Pressable>;
+  return <Pressable style={[styles.actionButton, primary ? styles.actionButtonPrimary : null]} disabled={disabled || pending} aria-busy={pending} accessibilityState={{ disabled: disabled || pending, busy: pending }} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={detail}><Text style={[styles.actionLabel, primary ? styles.actionLabelPrimary : null]}>{pending ? pendingLabel : label}</Text><Text style={[styles.actionDetail, primary ? styles.actionDetailPrimary : null]}>{detail}</Text></Pressable>;
 }
 
 function defaultTimes(durationMinutes: number) {
@@ -418,5 +443,6 @@ function hasCoordinates(point: RiverAccessPoint): point is RiverAccessPoint & { 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   closeButton: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
+  saveBar: { padding: spacing.sm, gap: spacing.xs, borderTopWidth: 1, borderColor: colors.border },
   screen: { flex: 1, backgroundColor: colors.canvas }, header: { width: '100%', maxWidth: 640, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }, headerCopy: { flex: 1, gap: 3 }, kicker: { color: colors.accent, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 }, title: { color: colors.text, fontSize: 22, fontWeight: '900' }, subtitle: { color: colors.textMuted, fontSize: 12 }, close: { color: colors.accent, fontWeight: '900', padding: spacing.xs }, content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xl * 2 }, sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '900', marginTop: spacing.sm }, help: { color: colors.textMuted, fontSize: 12, lineHeight: 17 }, field: { gap: 4 }, label: { color: colors.textMuted, fontSize: 11, fontWeight: '800' }, input: { minHeight: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.sm, color: colors.text, fontSize: 14 }, multiline: { minHeight: 72, paddingTop: spacing.sm, textAlignVertical: 'top' }, estimate: { color: colors.accentDeep, backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: spacing.sm, fontSize: 12, lineHeight: 17 }, status: { color: colors.noGo, fontSize: 12, fontWeight: '800' }, actions: { gap: spacing.sm, marginTop: spacing.sm }, actionButton: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: 3 }, actionButtonPrimary: { backgroundColor: colors.accent, borderColor: colors.accent }, actionLabel: { color: colors.text, fontSize: 14, fontWeight: '900' }, actionLabelPrimary: { color: colors.onAccent }, actionDetail: { color: colors.textMuted, fontSize: 12 }, actionDetailPrimary: { color: colors.onAccent }, footer: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: spacing.sm },
 });

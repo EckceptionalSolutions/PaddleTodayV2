@@ -45,6 +45,7 @@ test('location write and clear failures are visible and retry locally without an
   expect(searches).toBe(1);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!).label)).toBe('Milaca, Minnesota');
   await page.getByRole('tab', { name: 'Weekend', exact: true }).click();
+  await page.getByRole('button', { name: /^Planning from / }).click();
   await page.getByRole('button', { name: 'Clear weekend planning location', exact: true }).click();
   const failedClear = page.getByText('The location is cleared for this session, but could not be removed from this device. It may return after restarting.', { exact: true }).filter({ visible: true });
   await expect(failedClear).toBeVisible();
@@ -53,5 +54,6 @@ test('location write and clear failures are visible and retry locally without an
   await expect(failedClear).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBeNull();
   await page.reload();
+  await page.getByRole('button', { name: 'Set weekend location', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Use location for weekend routes', exact: true })).toBeVisible();
 });

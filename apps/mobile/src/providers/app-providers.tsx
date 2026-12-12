@@ -19,7 +19,6 @@ import { refreshFreshnessClock } from '../hooks/use-freshness-clock';
 import { createConnectivityMonitor } from '../lib/connectivity';
 import { deactivateAccountLocalData, flushAccountBackup, registerAccountBackupAuthProvider } from '../lib/account-backup';
 import { restoreGuestLocalState } from '../lib/account-local-state';
-import { AccountBackupInvitation } from '../components/account-backup-invitation';
 import { activateTripSession, syncTrips, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { router } from 'expo-router';
 import { WELCOME_COMPLETED_STORAGE_KEY } from '../lib/onboarding';
@@ -161,7 +160,7 @@ export function AppProviders({ children }: PropsWithChildren) {
       <AlertPreferencesProvider>
         <AreaNotificationPreferencesProvider>
           <StoredLocationProvider>
-            <SavedRiversProvider>{children}<AccountBackupInvitation /></SavedRiversProvider>
+            <SavedRiversProvider>{children}</SavedRiversProvider>
           </StoredLocationProvider>
         </AreaNotificationPreferencesProvider>
       </AlertPreferencesProvider>

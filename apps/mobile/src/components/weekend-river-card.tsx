@@ -80,13 +80,6 @@ export function WeekendRiverCard({
         </View>
       </View>
 
-      <View style={styles.metaRow}>
-        {weekendFactItems(river, travelLabel).map((fact) => (
-          <Text key={fact} style={styles.factChip}>{fact}</Text>
-        ))}
-      </View>
-
-      {river.river.estimatedPaddleTime && compactPaddleTime(river.river.estimatedPaddleTime) !== normalizeApiText(river.river.estimatedPaddleTime) ? <Text style={styles.paddleTimeNote}>Paddle time: {normalizeApiText(river.river.estimatedPaddleTime)}</Text> : null}
       {riskExplanation ? (
         <View style={[styles.riskPanel, !isStale && riskToneStyle(river, styles)]}>
           <Text style={styles.riskLabel}>{isStale ? 'Previous outlook' : planRiskLabel(river)}</Text>
@@ -94,6 +87,13 @@ export function WeekendRiverCard({
         </View>
       ) : null}
 
+      <View style={styles.metaRow}>
+        {weekendFactItems(river, travelLabel).map((fact) => (
+          <Text key={fact} style={styles.factChip}>{fact}</Text>
+        ))}
+      </View>
+
+      {river.river.estimatedPaddleTime && compactPaddleTime(river.river.estimatedPaddleTime) !== normalizeApiText(river.river.estimatedPaddleTime) ? <Text style={styles.paddleTimeNote}>Paddle time: {normalizeApiText(river.river.estimatedPaddleTime)}</Text> : null}
       <View style={styles.footer}>
         <Text style={styles.footerText} numberOfLines={1}>
           {[travelLabel, river.river.region].filter(Boolean).join(' - ')}
@@ -270,10 +270,10 @@ function planRiskLabel(river: WeekendSummaryApiItem) {
 
   const explanation = normalizeApiText(`${river.weekend.explanation} ${river.weekend.signalLine}`).toLowerCase();
   if (explanation.includes('rain') || explanation.includes('storm') || explanation.includes('wind') || explanation.includes('forecast')) {
-    return 'Forecast watch';
+    return 'Recheck the forecast';
   }
 
-  return river.weekend.confidence === 'Low' ? 'Gauge watch' : 'Recheck before launch';
+  return river.weekend.confidence === 'Low' ? 'Recheck the gauge' : 'Recheck before launch';
 }
 
 function cardRiskExplanation(river: WeekendSummaryApiItem) {
@@ -292,6 +292,6 @@ function cardRiskExplanation(river: WeekendSummaryApiItem) {
 function riskToneStyle(river: WeekendSummaryApiItem, styles: ReturnType<typeof createStyles>) {
   const label = planRiskLabel(river);
   if (label === 'Looks steady') return styles.riskStable;
-  if (label === 'Forecast watch' || label === 'Recheck before launch') return styles.riskWeather;
+  if (label === 'Recheck the forecast' || label === 'Recheck before launch') return styles.riskWeather;
   return styles.riskUncertain;
 }

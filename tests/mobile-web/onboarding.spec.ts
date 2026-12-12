@@ -50,3 +50,32 @@ for (const mode of ['analytics', 'progress']) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+  test('guest tabs and search remain usable at ' + size.width, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+    const row = { ...fixture.result, summary: { shortExplanation: 'QA', gaugeNow: 'QA' } };
+    const fulfill = await installMobileBoardFixtures(page, [row]);
+    await page.route('**/api/mobile/summary.json**', route => fulfill(route, { json: { rivers: [row] } }));
+    await page.route('**/api/rivers/' + row.river.slug + '.json**', route => route.fulfill({ json: fixture }));
+    await page.goto('/');
+    const search = page.getByRole('button', { name: 'Search for a river or route', exact: true });
+    await expect(search).toBeInViewport({ ratio: 1 });
+    for (const label of ['Today', 'Explore', 'Weekend', 'Saved', 'Trips', 'More']) {
+      const text = page.getByRole('tab').getByText(label, { exact: true });
+      await expect(text).toBeVisible();
+      expect(await text.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+    await page.screenshot({ path: 'tmp/guest-' + size.width + '.png' });
+    await search.click();
+    const input = page.getByRole('textbox', { name: 'Search rivers and routes' });
+    await input.fill('Rice Creek');
+    await page.getByRole('button', { name: /^View Rice Creek:/ }).click();
+    await expect(page.getByTestId('route-detail-title')).toBeVisible();
+    await page.goBack();
+    await search.click();
+    await expect(input).toHaveValue('Rice Creek');
+    expect(await page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBeNull();
+  });
+}

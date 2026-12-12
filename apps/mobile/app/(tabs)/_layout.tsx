@@ -10,7 +10,10 @@ export default function TabLayout() {
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const bottomInset = insets.bottom;
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
+  // Give the two longer labels room while preserving the six direct destinations.
+  const compact = width / fontScale < 380;
+  const item = (flex: number) => compact ? { flex } : undefined;
 
   return (
     <Tabs
@@ -29,6 +32,8 @@ export default function TabLayout() {
           paddingBottom: Math.max(bottomInset, 4),
         },
         tabBarLabelStyle: {
+          // Reclaim part of the tab button’s 5 dp padding for large labels.
+          marginHorizontal: compact ? -3 : 0,
           fontSize: 11,
           lineHeight: 14,
           flexShrink: 0,
@@ -39,6 +44,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Today',
+          tabBarItemStyle: item(0.94),
           tabBarAccessibilityLabel: 'Today',
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="kayaking" color={color} size={size} />
@@ -49,6 +55,7 @@ export default function TabLayout() {
         name="explore"
         options={{
           title: 'Explore',
+          tabBarItemStyle: item(1.12),
           tabBarAccessibilityLabel: 'Explore',
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="map-search-outline" color={color} size={size} />
@@ -59,6 +66,7 @@ export default function TabLayout() {
         name="weekend"
         options={{
           title: 'Weekend',
+          tabBarItemStyle: item(1.32),
           tabBarAccessibilityLabel: 'Weekend',
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="calendar-weekend-outline" color={color} size={size} />
@@ -69,6 +77,7 @@ export default function TabLayout() {
         name="saved"
         options={{
           title: 'Saved routes',
+          tabBarItemStyle: item(0.94),
           tabBarAccessibilityLabel: 'Saved routes',
           tabBarLabel: 'Saved',
           tabBarIcon: ({ color, size }) => (
@@ -76,11 +85,12 @@ export default function TabLayout() {
           ),
         }}
       />
-      <Tabs.Screen name="trips" options={{ title: 'My trips', tabBarLabel: 'Trips', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="calendar-check-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="trips" options={{ title: 'My trips', tabBarItemStyle: item(0.84), tabBarLabel: 'Trips', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="calendar-check-outline" color={color} size={size} /> }} />
       <Tabs.Screen
         name="more"
         options={{
           title: 'More',
+          tabBarItemStyle: item(0.84),
           tabBarAccessibilityLabel: 'More',
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="dots-horizontal-circle-outline" color={color} size={size} />
