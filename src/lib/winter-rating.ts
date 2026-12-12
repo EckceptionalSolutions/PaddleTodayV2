@@ -1,4 +1,4 @@
-import { assessWinterConditions, winterDayWindow, type WinterAssessment, type WinterWindow, type WinterTripEvidence } from '@paddletoday/api-contract';
+import { assessWinterConditions, winterDayWindow, winterWaterStatus, type WinterAssessment, type WinterWindow, type WinterTripEvidence } from '@paddletoday/api-contract';
 import { reviewedWaterStations, winterNotices } from '../data/winter-evidence';
 import { addDaysToDateKey, forecastDateKey, upcomingWeekendDateKeys } from './forecast-time';
 import type { GaugeReading, River, RiverOutlook, RiverScoreResult, WeatherSnapshot } from './types';
@@ -14,10 +14,36 @@ export type WinterInputs = {
   representative?: boolean; accessIds?: string[]; evidence?: WinterTripEvidence;
 };
 
-export function winterTripEvidence(args: WinterInputs): WinterTripEvidence {
+export function isReviewedWaterStation(river: River, sourceId: string) {
+  const station = river.gaugeSource;
+  if (station.provider !== 'usgs' || station.kind !== 'direct' || station.id !== sourceId
+    || !/^\d+$/.test(station.siteId) || reviewedWaterStations[river.slug] !== sourceId) return false;
+
+  // A stage series can have a local suffix. The USGS site number and reviewed
+  // series ID must both match. Never normalize a different series into the list.
+  const site = 'usgs-' + station.siteId;
+  return sourceId === site || (sourceId === site + '-stage'
+    && station.metric === 'gage_height_ft' && station.unit === 'ft');
+}
+
+// The independent feed is from the reviewed primary station, even if flow came
+// from another instrument. Cache timestamps can differ between these feeds.
+export function winterTripEvidence(args: WinterInputs, independent?: WinterTripEvidence['water']): WinterTripEvidence {
   const station = [args.river.gaugeSource, ...(args.river.fallbackGaugeSources ?? [])].find(source => source.id === args.gauge?.sourceId);
   const water = args.gauge && { waterTempF: args.gauge.waterTempF, waterTempObservedAt: args.gauge.waterTempObservedAt, waterTempSource: station?.detailUrl ?? args.gauge.waterTempSource };
-  return { water, representative: args.representative ?? (!!args.gauge && reviewedWaterStations[args.river.slug] === args.gauge.sourceId),
+  const representative = args.representative ?? (!!args.gauge && isReviewedWaterStation(args.river, args.gauge.sourceId));
+  const observed = (reading: WinterTripEvidence['water']) => {
+    if (!reading?.waterTempObservedAt) return -Infinity;
+    const status = winterWaterStatus(reading, true, args.now, args.now);
+    return status === 'fresh' || status === 'stale' ? Date.parse(reading.waterTempObservedAt) : -Infinity;
+  };
+  const cachedTime = representative ? observed(water) : -Infinity;
+  const independentTime = observed(independent ?? null);
+  // At the same observation time, never let a warmer copy erase a warning.
+  const preferred = independent && Number.isFinite(independentTime) &&
+    (independentTime > cachedTime || (independentTime === cachedTime &&
+      (independent.waterTempF ?? Infinity) < (water?.waterTempF ?? Infinity))) ? independent : null;
+  return { water: preferred ?? water, representative: representative || !!preferred,
     iceObservedAt: station?.kind === 'direct' ? args.gauge?.iceObservedAt : undefined,
     notices: winterNotices.filter(notice => notice.routes.includes(args.river.slug)) };
 }
@@ -80,14 +106,9 @@ function winterOutlook(args: WinterInputs, outlook: RiverOutlook): RiverOutlook 
     explanation: first.reason };
 }
 
-export function applyWinterRating(result: RiverScoreResult, independentWater?: WinterTripEvidence['water'], independentIce?: string): RiverScoreResult {
+export function applyWinterRating(result: RiverScoreResult, evidence: WinterTripEvidence, independentIce?: string): RiverScoreResult {
   const args = { river: result.river, gauge: result.gauge, weather: result.weather, now: Date.parse(result.generatedAt) };
-  const evidence = winterTripEvidence(args);
   if (independentIce && (!evidence.iceObservedAt || independentIce > evidence.iceObservedAt)) evidence.iceObservedAt = independentIce;
-  if (independentWater?.waterTempF != null) {
-    evidence.water = independentWater;
-    evidence.representative = true;
-  }
   const expiries = [args.now + 2 * 3_600_000];
   for (const time of [Date.parse(evidence.water?.waterTempObservedAt ?? '') + 24 * 3_600_000,
     Date.parse(evidence.water?.waterTempObservedAt ?? '') + 7 * 24 * 3_600_000,

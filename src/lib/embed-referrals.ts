@@ -22,6 +22,8 @@ export function incomingEmbedReferral(url: URL, now = Date.now()): EmbedReferral
   const partner = url.searchParams.get('utm_source');
   const routePath = url.pathname.match(/^\/rivers\/([^/]+)\/?$/);
   const sourceRoute = url.searchParams.get('utm_content') ?? routePath?.[1];
+  if (routePath && routePath[1] !== sourceRoute) return null;
+  if (['utm_campaign', 'utm_medium', 'utm_source', 'utm_content'].some(key => url.searchParams.getAll(key).length > 1)) return null;
   if (!validTag(partner) || !validRoute(sourceRoute) || (!routePath && url.pathname !== '/')) return null;
   return { partner: partner === 'route-card' ? 'unattributed' : partner, sourceRoute, entry: routePath ? 'route' : 'brand', startedAt: now };
 }

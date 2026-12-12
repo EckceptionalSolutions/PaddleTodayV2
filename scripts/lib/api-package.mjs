@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve, sep } from 'node:path';
 import { compressStaticHtml } from './static-compression.mjs';
 
-const externalDependencies = ['@azure/communication-email', '@azure/monitor-opentelemetry', 'firebase-admin', 'sharp'];
+const externalDependencies = ['@azure/communication-email', '@azure/monitor-opentelemetry-exporter', '@opentelemetry/api', '@opentelemetry/sdk-trace-base', 'firebase-admin', 'sharp'];
 export const apiRuntimeResources = [
   'docs/operations/state-registry.json', 'docs/operations/tasks.json', 'docs/operations/runs.json',
   'docs/operations/gauge-inventory.json', 'docs/operations/gauge-review-ledger.json',

@@ -21,9 +21,9 @@ it('looks up receipts at both window boundaries in batches of at most 1,000', as
   }, { updateEvent, deactivate: vi.fn(), formatError: String, lookupError: 'Lookup failed' });
 
   expect(requests).toEqual([ready.map(event => event.id), ['last']]);
-  expect(stats).toMatchObject({ pending: 1003, missing: 1001, expired: 1, failed: 1 });
+  expect(stats).toMatchObject({ pending: 1003, missing: 1001, expired: 1, failed: 0 });
   expect(updateEvent).toHaveBeenCalledTimes(1);
   expect(updateEvent).toHaveBeenCalledWith('old', {
-    deliveryStatus: 'failed', deliveryUpdatedAt: now.toISOString(), deliveryError: 'receipt_expired',
+    deliveryStatus: 'unresolved', deliveryUpdatedAt: now.toISOString(), deliveryError: 'receipt_expired',
   });
 });

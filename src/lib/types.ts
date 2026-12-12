@@ -89,6 +89,9 @@ export interface SourceLink {
 }
 
 export interface RiverGaugeSource {
+  /** Explicitly reviewed alternate name for the identical instrument series. */
+  sameSeriesAs?: string;
+  datum?: string;
   id: string;
   provider: GaugeProvider;
   siteId: string;
@@ -224,6 +227,7 @@ export interface GaugeReading {
 }
 
 export interface RiverScoreResult {
+  gaugeContext?: import('@paddletoday/api-contract').GaugeContext;
   winterValidUntil?: string;
   winterTrip?: import('@paddletoday/api-contract').WinterTripEvidence;
   winter?: import('@paddletoday/api-contract').WinterAssessment;

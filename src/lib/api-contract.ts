@@ -62,6 +62,7 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
 
   return {
     river: serializeSummaryRiver(result.river),
+    gaugeContext: result.gaugeContext,
     sources: summarySourceBadges(result),
     score: result.score,
     rating: result.rating,
@@ -164,7 +165,7 @@ export function serializeWeekendSummaryResult(result: RiverScoreResult): Weekend
 function summarySourceBadges(result: RiverScoreResult): RiverSummaryApiItem['sources'] {
   const thresholdAdapter = thresholdAdapterForSource(result.river.profile.thresholdSource);
   const badges: RiverSummaryApiItem['sources'] = [
-    gaugeProviderBadge(result),
+    ...(result.gaugeContext ? [] : [gaugeProviderBadge(result)]),
     {
       label: thresholdAdapter?.shortLabel ?? buildSourceStrengthViewModel(
         result.river.profile.thresholdSourceStrength,
@@ -258,6 +259,7 @@ export function serializeDetailResult(result: RiverScoreResult): RiverDetailApiR
     checklist: result.checklist,
     outlooks: result.outlooks,
     gauge: result.gauge,
+    gaugeContext: result.gaugeContext,
     weather: result.weather,
     generatedAt: result.generatedAt,
   };

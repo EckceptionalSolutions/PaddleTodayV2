@@ -63,8 +63,8 @@ describe('mobile river grouping', () => {
 
   it('summarizes readiness without turning it into a river-wide score', () => {
     const routes = [
-      { rating: 'Good' },
-      { rating: 'Strong' },
+      { rating: 'Good', readiness: { status: 'ready' } },
+      { rating: 'Strong', readiness: { status: 'ready' } },
       { rating: 'Fair' },
       { rating: 'No-go' },
     ] as RiverSummaryApiItem[];

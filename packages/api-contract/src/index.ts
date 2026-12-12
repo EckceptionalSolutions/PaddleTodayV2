@@ -543,7 +543,21 @@ export interface ExploreCatalogResponse {
   };
 }
 
+/** Display-only measurement. Never apply the route profile to this value. */
+export interface GaugeContext {
+  reason: 'incompatible' | 'stale' | 'invalid';
+  sourceId: string;
+  provider?: string;
+  siteId?: string;
+  siteName?: string;
+  metric?: string;
+  current: number;
+  unit: GaugeUnit;
+  observedAt: string;
+}
+
 export interface RiverSummaryApiItem {
+  gaugeContext?: GaugeContext;
   winterValidUntil?: string;
   winter?: import('./winter-conditions').WinterAssessment;
   river: {
@@ -666,6 +680,7 @@ export * from './route-planning';
 export * from './day-trip-agent';
 
 export interface RiverDetailApiResult {
+  gaugeContext?: GaugeContext;
   winterValidUntil?: string;
   winterTrip?: import('./winter-conditions').WinterTripEvidence;
   winter?: import('./winter-conditions').WinterAssessment;

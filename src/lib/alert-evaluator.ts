@@ -2,29 +2,35 @@ import {
   appendRiverAlertEvent,
   findRiverAlertEventByDeliveryKey,
   listRiverAlerts,
+  getRiverAlertById,
   updateRiverAlert,
-  type RiverAlertState,
   type RiverThresholdAlert,
 } from './alerts';
 import { sendRiverAlertEmail } from './alert-email';
 import { sendRiverAlertPush } from './alert-push';
 import {
   alertSnapshotIneligibility,
-  alertStateForRating,
   DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS,
 } from './alert-policy';
 import { getStoredRiverDetailSnapshot, type RiverDetailSnapshot } from './river-snapshots';
+import { withJsonStorageLock } from './blob-storage';
 import { riverAlertDeliveryKey } from './alert-delivery';
 
 const DEFAULT_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 export const DEFAULT_ALERT_REARM_MS = 2 * 60 * 60 * 1000;
 
-export async function evaluateRiverAlerts(args: {
+export function evaluateRiverAlerts(args: EvaluationOptions = {}) {
+  return withJsonStorageLock('river-alert-evaluation', () => evaluateOnce(args));
+}
+
+interface EvaluationOptions {
   now?: Date;
   maxSnapshotAgeMs?: number;
   cooldownMs?: number;
   rearmMs?: number;
-} = {}) {
+}
+
+async function evaluateOnce(args: EvaluationOptions) {
   const now = args.now ?? new Date();
   const maxSnapshotAgeMs = args.maxSnapshotAgeMs ?? DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS;
   const cooldownMs = args.cooldownMs ?? DEFAULT_COOLDOWN_MS;
@@ -36,7 +42,9 @@ export async function evaluateRiverAlerts(args: {
     triggered: 0,
     skipped: 0,
     emailsSent: 0,
+    simulated: 0,
     emailFailures: 0,
+    snapshotFailures: 0,
     pushesSent: 0,
     pushFailures: 0,
     resetToBelow: 0,
@@ -44,57 +52,34 @@ export async function evaluateRiverAlerts(args: {
     pendingRearm: 0,
   };
 
+  const snapshots = new Map<string, Promise<RiverDetailSnapshot | null>>();
   for (const alert of alerts) {
     stats.evaluated += 1;
     const evaluatedAt = now.toISOString();
-    const snapshot = await getStoredRiverDetailSnapshot(alert.riverSlug).catch((error) => {
-      console.error('[alerts] snapshot read failed', {
-        alertId: alert.id,
-        riverSlug: alert.riverSlug,
-        error,
-      });
-      return null;
-    });
-
+    if (!snapshots.has(alert.riverSlug)) {
+      snapshots.set(alert.riverSlug, getStoredRiverDetailSnapshot(alert.riverSlug).catch(() => null).then(snapshot => {
+        if (!snapshot) {
+          console.error('[alerts] snapshot unavailable');
+          stats.snapshotFailures++;
+        }
+        return snapshot;
+      }));
+    }
+    const snapshot = await snapshots.get(alert.riverSlug)!;
     const evaluation = evaluateAlertSnapshot(alert, snapshot, now, maxSnapshotAgeMs, cooldownMs, rearmMs);
-    console.log('[alerts] evaluated', {
-      alertId: alert.id,
-      riverSlug: alert.riverSlug,
-      threshold: alert.threshold,
-      status: evaluation.status,
-      reason: evaluation.reason,
-    });
 
-    if (evaluation.status === 'skip') {
-      await updateRiverAlert(alert.id, {
-        lastEvaluatedAt: evaluatedAt,
-      });
-      stats.skipped += 1;
-      continue;
-    }
-
-    if (evaluation.status === 'stay_below') {
-      await updateRiverAlert(alert.id, {
-        lastEvaluatedAt: evaluatedAt,
-      });
-      continue;
-    }
-
-    if (evaluation.status === 'stay_above') {
-      await updateRiverAlert(alert.id, {
-        belowSince: null,
-        lastEvaluatedAt: evaluatedAt,
-      });
-      stats.stayedAbove += 1;
+    if (evaluation.status === 'skip' || evaluation.status === 'stay_below' || evaluation.status === 'stay_above') {
+      if (alert.belowSince) await updateRiverAlert(alert.id, { belowSince: null, lastEvaluatedAt: evaluatedAt });
+      if (evaluation.status === 'skip') stats.skipped++;
+      if (evaluation.status === 'stay_above') stats.stayedAbove++;
       continue;
     }
 
     if (evaluation.status === 'pending_rearm') {
-      await updateRiverAlert(alert.id, {
-        belowSince: evaluation.belowSince,
-        lastEvaluatedAt: evaluatedAt,
-      });
-      stats.pendingRearm += 1;
+      if (alert.belowSince !== evaluation.belowSince) {
+        await updateRiverAlert(alert.id, { belowSince: evaluation.belowSince, lastEvaluatedAt: evaluatedAt });
+      }
+      stats.pendingRearm++;
       continue;
     }
 
@@ -122,7 +107,8 @@ export async function evaluateRiverAlerts(args: {
     try {
       const deliveryKey = riverAlertDeliveryKey(alert, evaluation.snapshot);
       const recordedDelivery = await findRiverAlertEventByDeliveryKey(deliveryKey);
-      if (recordedDelivery?.deliveryStatus === 'accepted' || recordedDelivery?.deliveryStatus === 'delivered') {
+      if (recordedDelivery?.deliveryStatus === 'accepted' || recordedDelivery?.deliveryStatus === 'delivered'
+          || recordedDelivery?.deliveryStatus === 'unresolved' || recordedDelivery?.deliveryStatus === 'simulated') {
         await updateRiverAlert(alert.id, {
           lastState: 'at_or_above_threshold',
           belowSince: null,
@@ -130,18 +116,19 @@ export async function evaluateRiverAlerts(args: {
           lastEvaluatedAt: evaluatedAt,
           updatedAt: evaluatedAt,
         });
-        console.warn('[alerts] recovered recorded delivery without resending', {
-          alertId: alert.id,
-          deliveryKey,
-          deliveryId: recordedDelivery.deliveryId,
-        });
+        console.warn('[alerts] recovered recorded delivery without resending');
         stats.skipped += 1;
         continue;
       }
 
+      const current = await getRiverAlertById(alert.id);
+      if (!current?.isActive || current.updatedAt !== alert.updatedAt || current.lastState !== alert.lastState) {
+        stats.skipped++;
+        continue;
+      }
       const delivery = alert.deliveryMethod === 'push'
-        ? await sendRiverAlertPush({ alert, snapshot: evaluation.snapshot })
-        : await sendRiverAlertEmail({ alert, snapshot: evaluation.snapshot });
+        ? await sendRiverAlertPush({ alert, snapshot: evaluation.snapshot, now: args.now })
+        : await sendRiverAlertEmail({ alert, snapshot: evaluation.snapshot, now: args.now });
       await appendRiverAlertEvent({
         alertId: alert.id,
         riverId: alert.riverId,
@@ -164,26 +151,19 @@ export async function evaluateRiverAlerts(args: {
         lastEvaluatedAt: evaluatedAt,
         updatedAt: evaluatedAt,
       });
-      console.log('[alerts] triggered', {
-        alertId: alert.id,
-        riverSlug: alert.riverSlug,
-        threshold: alert.threshold,
-        provider: delivery.provider,
-        deliveryId: delivery.id,
-      });
       stats.triggered += 1;
       if (alert.deliveryMethod === 'push') {
         stats.pushesSent += 1;
+      } else if (delivery.provider === 'log') {
+        stats.simulated++;
       } else {
         stats.emailsSent += 1;
       }
     } catch (error) {
       console.error('[alerts] delivery failed', {
-        alertId: alert.id,
-        riverSlug: alert.riverSlug,
-        threshold: alert.threshold,
         deliveryMethod: alert.deliveryMethod ?? 'email',
-        error,
+        category: error instanceof Error && error.message === 'push_configuration' ? 'push_configuration'
+          : error instanceof Error && error.message.includes('HTTP 429') ? 'rate_limited' : 'delivery_or_recording_failed',
       });
       if (alert.deliveryMethod === 'push') {
         stats.pushFailures += 1;
@@ -211,14 +191,12 @@ export function evaluateAlertSnapshot(
   | { status: 'reset_below'; reason: string }
   | { status: 'cooldown'; reason: string; snapshot: RiverDetailSnapshot }
   | { status: 'trigger'; reason: string; snapshot: RiverDetailSnapshot } {
-  const ineligibility = alertSnapshotIneligibility(snapshot, now, maxSnapshotAgeMs);
-  if (ineligibility || !snapshot) {
+  const ineligibility = alertSnapshotIneligibility(snapshot, now, maxSnapshotAgeMs, alert.threshold);
+  if ((ineligibility && ineligibility !== 'below_threshold') || !snapshot) {
     return { status: 'skip', reason: ineligibility ?? 'missing_snapshot' };
   }
 
-  const currentState: RiverAlertState = alertStateForRating(snapshot.result.rating, alert.threshold);
-
-  if (currentState === 'below_threshold') {
+  if (ineligibility === 'below_threshold') {
     if (alert.lastState === 'at_or_above_threshold') {
       const belowSince = validTimestamp(alert.belowSince) ?? now.getTime();
       if (now.getTime() - belowSince < rearmMs) {

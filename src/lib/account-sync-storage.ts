@@ -28,7 +28,8 @@ export interface SyncResult { snapshot: AccountSyncSnapshot; receipts: AccountSy
 export interface AccountDeletionDocument {
   uid: string;
   requestedAt: string;
-  status: 'requested' | 'completed';
+  status: 'requested' | 'processing' | 'retry-needed' | 'completed';
+  attemptedAt?: string;
   completedAt: string | null;
 }
 const MAX_STORED_RECEIPTS = 5000;
@@ -56,8 +57,13 @@ export function isAccountDocument(value: unknown): value is AccountDocument {
 }
 function isAccountDeletion(value: unknown): value is AccountDeletionDocument {
   return record(value) && typeof value.uid === 'string' && typeof value.requestedAt === 'string'
-    && (value.status === undefined || ['requested', 'completed'].includes(String(value.status)))
+    && (value.status === undefined || ['requested', 'processing', 'retry-needed', 'completed'].includes(String(value.status)))
     && (value.completedAt === undefined || value.completedAt === null || typeof value.completedAt === 'string');
+}
+
+type DeletionScan = { kind: 'deletion-scan'; cursor: string | null };
+function isDeletionScan(value: unknown): value is DeletionScan {
+  return record(value) && value.kind === 'deletion-scan' && (value.cursor === null || typeof value.cursor === 'string');
 }
 
 export class AccountGoneError extends Error {}
@@ -69,6 +75,7 @@ export class AccountSyncStorage {
   constructor(private readonly storage: JsonStorage) {}
 
   async read(uid: string) {
+    if (await this.isDeleted(uid)) throw new AccountGoneError();
     const result = await this.storage.readJsonWithEtag<AccountDocument>(accountBlobName(uid));
     const document = result.value ?? emptyAccountDocument(uid);
     if (document.uid !== uid || document.status !== 'active') throw new AccountGoneError();
@@ -76,6 +83,7 @@ export class AccountSyncStorage {
   }
 
   async sync(uid: string, epoch: number, operations: AccountSyncOperation[]): Promise<SyncResult> {
+    if (await this.isDeleted(uid)) throw new AccountGoneError();
     if (operations.length > ACCOUNT_SYNC_MAX_OPERATIONS) throw new RangeError('Too many sync operations.');
     const document = await mutateJson({
       storage: this.storage,
@@ -104,26 +112,71 @@ export class AccountSyncStorage {
     return { snapshot: toSnapshot(document), receipts: operations.flatMap((item) => document.receipts[item.operationId] ? [document.receipts[item.operationId]!] : []) };
   }
 
-  async deleteAccount(uid: string) {
-    const key = deletionBlobName(uid);
-    await mutateJson({
-      storage: this.storage,
-      blobName: accountBlobName(uid),
-      initial: emptyAccountDocument(uid),
-      mutate: (current) => {
+  // Persist intent first. A crash before the account wipe leaves a discoverable job.
+  async requestDeletion(uid: string) {
+    return mutateJson<AccountDeletionDocument>({
+      storage: this.storage, blobName: deletionBlobName(uid), skipUnchanged: true,
+      initial: { uid, requestedAt: '', status: 'requested', completedAt: null },
+      mutate: current => {
         if (current.uid !== uid) throw new AccountGoneError();
-        if (current.status === 'deleting') return current;
-        return { ...emptyAccountDocument(uid), status: 'deleting' as const, epoch: current.epoch + 1 };
+        return current.requestedAt ? current : { ...current, requestedAt: new Date().toISOString() };
       },
     });
+  }
+
+  async deleteAccount(uid: string) {
+    await this.requestDeletion(uid);
+    await this.tombstone(uid);
+  }
+
+  async tombstone(uid: string) {
     await mutateJson({
-      storage: this.storage, blobName: key,
-      initial: { uid, requestedAt: '', status: 'requested' as const, completedAt: null },
-      mutate: (current: AccountDeletionDocument) => current.uid === uid && current.requestedAt
-        ? current : { uid, requestedAt: new Date().toISOString(), status: 'requested' as const, completedAt: null },
+      storage: this.storage, blobName: accountBlobName(uid), skipUnchanged: true,
+      initial: emptyAccountDocument(uid),
+      mutate: current => {
+        if (current.uid !== uid) throw new AccountGoneError();
+        return current.status === 'deleting' ? current
+          : { ...emptyAccountDocument(uid), status: 'deleting' as const, epoch: current.epoch + 1 };
+      },
     });
-    // Keep the emptied account document as a tombstone. Removing it would let an
-    // in-flight sync that passed the deletion check recreate the account blob.
+  }
+
+  async deletion(uid: string) {
+    const value = await this.storage.readJson<AccountDeletionDocument>(deletionBlobName(uid));
+    if (!value) return null;
+    if (!isAccountDeletion(value) || value.uid !== uid || !value.requestedAt) throw new AccountStorageUnavailableError();
+    return value;
+  }
+
+  async progress(uid: string, status: 'processing' | 'retry-needed') {
+    return mutateJson<AccountDeletionDocument>({
+      storage: this.storage, blobName: deletionBlobName(uid), skipUnchanged: true,
+      initial: { uid, requestedAt: '', status: 'requested', completedAt: null },
+      mutate: current => {
+        if (current.uid !== uid || !current.requestedAt) throw new AccountGoneError();
+        if (current.status === 'completed') return current;
+        return { ...current, status, attemptedAt: new Date().toISOString() };
+      },
+    });
+  }
+
+  async scanDeletions(visit: (job: AccountDeletionDocument) => Promise<void>) {
+    const key = 'maintenance/account-deletion-scan.json';
+    const cursor = (await this.storage.readJson<DeletionScan>(key))?.cursor ?? null;
+    const page = await this.storage.listJsonPage('account-deletions/', cursor, 25);
+    let failures = 0;
+    for (const name of page.names) {
+      try {
+        const job = await this.storage.readJson<AccountDeletionDocument>(name);
+        if (!job || !isAccountDeletion(job) || !job.requestedAt || name !== deletionBlobName(job.uid)) throw new AccountStorageUnavailableError();
+        if (job.status !== 'completed') await visit(job);
+      } catch { failures++; }
+    }
+    await mutateJson<DeletionScan>({
+      storage: this.storage, blobName: key, initial: { kind: 'deletion-scan', cursor: null }, skipUnchanged: true,
+      mutate: current => current.cursor === cursor ? { ...current, cursor: page.nextCursor } : current,
+    });
+    return { scanned: page.names.length, failures, wrapped: !page.nextCursor };
   }
 
   async completeDeletion(uid: string) {
@@ -140,8 +193,7 @@ export class AccountSyncStorage {
   }
 
   async isDeleted(uid: string) {
-    const tombstone = await this.storage.readJson<AccountDeletionDocument>(deletionBlobName(uid));
-    return Boolean(tombstone && isAccountDeletion(tombstone) && tombstone.uid === uid && tombstone.requestedAt);
+    return Boolean(await this.deletion(uid));
   }
 }
 
@@ -204,7 +256,7 @@ export function accountSyncStorage() {
     }
   }
   instance = new AccountSyncStorage(createJsonStorage({
-    containerSasUrl: sas, localDirectory: '.local/account-data', validate: (value) => isAccountDocument(value) || isAccountDeletion(value),
+    containerSasUrl: sas, localDirectory: '.local/account-data', validate: (value) => isAccountDocument(value) || isAccountDeletion(value) || isDeletionScan(value),
     label: 'account data', space: 0, timeoutMs: 12_000,
   }));
   return instance;

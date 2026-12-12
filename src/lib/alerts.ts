@@ -49,7 +49,7 @@ export interface RiverAlertEvent {
   provider?: 'azure' | 'expo' | 'log';
   deliveryId?: string | null;
   deliveryKey?: string;
-  deliveryStatus?: 'accepted' | 'delivered' | 'failed';
+  deliveryStatus?: 'accepted' | 'delivered' | 'failed' | 'unresolved' | 'simulated';
   deliveryUpdatedAt?: string;
   deliveryError?: string | null;
 }
@@ -107,7 +107,7 @@ function isRiverAlertEvent(value: unknown): value is RiverAlertEvent {
     (value.provider === undefined || isOneOf(value.provider, ['azure', 'expo', 'log'] as const)) &&
     (value.deliveryId === undefined || isNullableString(value.deliveryId)) &&
     (value.deliveryKey === undefined || isString(value.deliveryKey)) &&
-    (value.deliveryStatus === undefined || isOneOf(value.deliveryStatus, ['accepted', 'delivered', 'failed'] as const)) &&
+    (value.deliveryStatus === undefined || isOneOf(value.deliveryStatus, ['accepted', 'delivered', 'failed', 'unresolved', 'simulated'] as const)) &&
     (value.deliveryUpdatedAt === undefined || isString(value.deliveryUpdatedAt)) &&
     (value.deliveryError === undefined || isNullableString(value.deliveryError))
   );
@@ -268,7 +268,7 @@ export async function appendRiverAlertEvent(args: {
   provider?: 'azure' | 'expo' | 'log';
   deliveryId?: string | null;
   deliveryKey?: string;
-  deliveryStatus?: 'accepted' | 'delivered' | 'failed';
+  deliveryStatus?: 'accepted' | 'delivered' | 'failed' | 'unresolved' | 'simulated';
 }): Promise<RiverAlertEvent> {
   const sentAt = args.sentAt ?? new Date().toISOString();
   const storage = alertsStorage();

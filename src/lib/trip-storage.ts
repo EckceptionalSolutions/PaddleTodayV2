@@ -79,11 +79,13 @@ export class TripStorage {
   async publicView(id: string, token: string): Promise<PublicTrip> {
     const doc = await this.storage.readJson<TripDocument>(tripKey(id));
     checkLink(doc, 'view', token);
+    await this.active(doc!.trip.ownerUid);
     return { ...publicTripPlan(doc!.trip), id, revision: doc!.trip.revision, status: doc!.trip.status, updatedAt: doc!.trip.updatedAt };
   }
   async invitation(id: string, token: string) {
     const doc = await this.storage.readJson<TripDocument>(tripKey(id));
     checkLink(doc, 'invite', token);
+    await this.active(doc!.trip.ownerUid);
     return { title: doc!.trip.title, date: doc!.trip.date, route: tripPlan(doc!.trip).route };
   }
   async list(uid: string, cursor = ''): Promise<TripList> {
@@ -118,7 +120,7 @@ export class TripStorage {
       if (doc.deleted) fail(410, 'trip_deleted', 'This trip was removed. Your pending changes have been kept for recovery.');
       if (!t.revision && c.type !== 'create') fail(404, 'trip_unavailable', 'This trip is unavailable.');
       if (c.type === 'remove-member' && c.uid === uid && receipt(doc.receipts, mutation.operationId, mutation).applied) return doc;
-      if (c.type === 'join') checkLink(doc, 'invite', c.token);
+      if (c.type === 'join') { checkLink(doc, 'invite', c.token); await this.active(doc.trip.ownerUid); }
       else if (t.revision) authorized(doc, uid);
       const seen = receipt(doc.receipts, mutation.operationId, mutation);
       if (seen.applied) return doc;
@@ -352,12 +354,14 @@ export class TripStorage {
       const previous = await this.storage.readJson<TripDocument>(tripKey(id));
       if (!previous) {
         const dateMatch = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(draft.draft.launch);
+        const returnDate = /^(\d{4}-\d{2}-\d{2})[ T]\d{2}:\d{2}/.exec(draft.draft.expected)?.[1];
         const plan: TripPlan = { title: draft.target.routeName || draft.target.routeSlug,
           route: { slug: draft.target.routeSlug, name: draft.target.routeName || draft.target.routeSlug, putInId: draft.target.putInId || '', putInName: draft.target.putInName || '', takeOutId: draft.target.takeOutId || '', takeOutName: draft.target.takeOutName || '' },
-          date: dateMatch?.[1] || '', launch: dateMatch?.[2] || '', expected: /[ T](\d{2}:\d{2})/.exec(draft.draft.expected)?.[1] || '', timeZone: 'UTC', itinerary: [] };
+          date: dateMatch?.[1] || '', launch: dateMatch?.[2] || '', expected: /[ T](\d{2}:\d{2})/.exec(draft.draft.expected)?.[1] || '',
+          expectedDate: dateMatch && returnDate !== dateMatch[1] ? returnDate || '' : '', timeZone: 'UTC', itinerary: [] };
         // Legacy drafts have no zone. Retain original details privately, never publish them in an itinerary.
         const valid: boolean = isTripPlan(plan);
-        if (!valid) { plan.date = ''; plan.launch = ''; plan.expected = ''; }
+        if (!valid) { plan.date = ''; plan.launch = ''; plan.expected = ''; plan.expectedDate = ''; }
         await this.mutate(uid, name, id, { operationId: id, baseRevision: 0, command: { type: 'create', plan } });
       }
       await this.index(uid, v => { v.migration[id] = JSON.stringify(draft); });
@@ -388,11 +392,12 @@ export class TripStorage {
 
       if (progress.stage === 'trips') {
         for (const name of page.names) {
-          await mutateJson({ storage: this.storage, blobName: name, initial: null as TripDocument | null, mutate: doc => {
+          await mutateJson({ storage: this.storage, blobName: name, skipUnchanged: true, initial: null as TripDocument | null, mutate: doc => {
             if (!doc) return doc;
-            if (doc.trip.ownerUid !== uid && !doc.trip.members.some(m => m.uid === uid) && doc.trip.updatedBy !== uid && !doc.trip.activity.some(a => a.actor === uid)) return doc;
-            if (doc.trip.ownerUid === uid) { doc.deleted = true; doc.links = {}; }
-            doc.pendingIndex = [...new Set([...doc.pendingIndex, ...doc.trip.members.map(m => m.uid)])];
+            if (doc.trip.ownerUid !== uid && !doc.trip.members.some(m => m.uid === uid) && doc.trip.updatedBy !== uid && !doc.trip.activity.some(a => a.actor === uid)
+              && !doc.pendingIndex.includes(uid) && !doc.trip.shuttle.some(v => v.driverUid === uid || v.passengers.includes(uid))) return doc;
+            if (doc.trip.ownerUid === uid) { doc.deleted = true; doc.links = {}; doc.receipts = {}; }
+            doc.pendingIndex = [...new Set([...doc.pendingIndex, ...doc.trip.members.map(m => m.uid)])].filter(id => id !== uid);
             doc.trip.members = doc.trip.members.filter(m => m.uid !== uid);
             doc.trip.shuttle = doc.trip.shuttle.filter(v => v.driverUid !== uid).map(v => ({ ...v, passengers: v.passengers.filter(p => p !== uid) }));
             doc.trip.activity = doc.trip.activity.map(a => ({ ...a, actor: a.actor === uid ? 'Deleted paddler' : a.actor }));

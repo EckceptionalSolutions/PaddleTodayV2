@@ -1,3 +1,4 @@
+import { accountDeletionMessage, type AccountDeletionResponse } from '@paddletoday/api-client';
 import auth, {
   AppleAuthProvider,
   onAuthStateChanged,
@@ -57,6 +58,7 @@ function AccountContent() {
   const [message, setMessage] = useState('');
   const [backup, setBackup] = useState<AccountBackupSummary | null>(null);
   const [conflicts, setConflicts] = useState<AccountConflict[]>([]);
+  const closingForDeletion = useRef(false);
   const [deletionPending, setDeletionPending] = useState(false);
   const lastAuthUid = useRef<string | null>(null);
   const normalizedEmail = email.trim().toLowerCase();
@@ -76,7 +78,7 @@ function AccountContent() {
   useEffect(() => onAuthStateChanged(auth(), (value) => {
     const nextUid = value?.uid ?? null;
     if (lastAuthUid.current !== nextUid) {
-      setBackup(null); setConflicts([]); setMessage(''); setEmail(''); setEmailSent(false); setSentEmail('');
+      setBackup(null); setConflicts([]); if (nextUid || !closingForDeletion.current) setMessage(''); setEmail(''); setEmailSent(false); setSentEmail('');
       setEmailEntryVisible(false);
       setCooldownEmail(''); setResendAvailableAt(0);
     }
@@ -84,6 +86,7 @@ function AccountContent() {
     setAuthChecked(true);
     setUser(value);
     if (value) {
+      closingForDeletion.current = false;
       if (pathname === '/account') {
         void inspectPendingDeletion(value).then((pending) => {
           if (!pending) { resumeAccountBackup(); void backupNow(); }
@@ -91,7 +94,7 @@ function AccountContent() {
       }
     } else {
       setDeletionPending(false);
-      if (pathname === '/account') router.replace({ pathname: '/sign-in', params: { returnTo: '/account' } } as never);
+      if (!closingForDeletion.current && pathname === '/account') router.replace({ pathname: '/sign-in', params: { returnTo: '/account' } } as never);
     }
   }), [pathname, router]);
 
@@ -216,6 +219,19 @@ function AccountContent() {
     ]);
   }
 
+  async function showDeletion(status: AccountDeletionResponse, uid: string) {
+    if (!status.deletionRequested || auth().currentUser?.uid !== uid) return;
+    closingForDeletion.current = true;
+    setDeletionPending(!status.deletionComplete);
+    let notice = accountDeletionMessage(status.deletionStatus);
+    try { await pauseAccountBackup(); } catch { /* Still clear local data. */ }
+    try { await deactivateAccountLocalData(); } catch { notice += ' Check local account storage.'; }
+    try { await clearAccountLocalData(uid); } catch { notice += ' Clear cached app data on this device.'; }
+    try { await signOut(auth()); } catch { notice += ' Please sign out of this device.'; }
+    setMessage(notice);
+    Alert.alert('Account deletion', notice);
+  }
+
   async function confirmDelete() {
     const activeUser = auth().currentUser;
     if (!activeUser) return;
@@ -238,36 +254,23 @@ function AccountContent() {
       }
       const token = await activeUser.getIdToken(true);
       deletionToken = token;
-      try { await apiClient.deleteAccount(token); }
-      catch (deleteError) {
-        const status = await apiClient.getAccountDeletion(token);
-        if (!status.deletionRequested) throw deleteError;
-        // Retry idempotently so a lost response after tombstoning cannot leave
-        // the Firebase identity active while this device clears its local data.
-        if (!status.deletionComplete) await apiClient.deleteAccount(token);
-      }
-      await deactivateAccountLocalData();
-      await clearAccountLocalData(activeUser.uid);
-      await signOut(auth());
-      setDeletionPending(false);
-      setMessage('Your account was deleted.');
+      const status = await apiClient.deleteAccount(token);
+      if (!status.deletionRequested) throw new Error('request_not_confirmed');
+      await showDeletion(status, activeUser.uid);
     } catch (error) {
-      let requestPending = false;
       if (deletionToken) {
         try {
           const status = await apiClient.getAccountDeletion(deletionToken);
-          setDeletionPending(status.deletionRequested && !status.deletionComplete);
-          requestPending = status.deletionRequested && !status.deletionComplete;
-          if (status.deletionComplete) {
-            await deactivateAccountLocalData();
-            await clearAccountLocalData(activeUser.uid);
-            await signOut(auth());
-            setMessage('Your account was deleted.');
+          if (status.deletionRequested) {
+            await showDeletion(status, activeUser.uid);
             return;
           }
-        } catch { /* The server keeps the deletion request for the next retry. */ }
+        } catch {
+          setMessage(accountDeletionMessage('none'));
+          return;
+        }
       }
-      if (!requestPending) resumeAccountBackup();
+      resumeAccountBackup();
       if ((error && typeof error === 'object' && 'code' in error && String(error.code) === 'recent_authentication_required')
         || (error instanceof Error && error.message === 'recent_authentication_required')) {
         setMessage('A recent sign-in is required. Sign in again, then retry account deletion.');
@@ -315,19 +318,11 @@ function AccountContent() {
     try {
       const token = await activeUser.getIdToken();
       const status = await apiClient.getAccountDeletion(token);
-      const pending = status.deletionRequested && !status.deletionComplete;
-      setDeletionPending(pending);
-      if (status.deletionComplete) {
-        await pauseAccountBackup();
-        await deactivateAccountLocalData();
-        await clearAccountLocalData(activeUser.uid);
-        await signOut(auth());
-        setMessage('Your account was deleted.');
-        return true;
-      }
-      if (pending) setMessage('Account deletion is still in progress. Continue deletion to finish it.');
-      return pending;
-    } catch { setDeletionPending(false); return false; }
+      if (auth().currentUser?.uid !== activeUser.uid) return true;
+      if (!status.deletionRequested) { setDeletionPending(false); return false; }
+      await showDeletion(status, activeUser.uid);
+      return true;
+    } catch { setMessage('Account status is unavailable. Try again before syncing.'); return true; }
   }
 
   async function signOutAndClear() {
@@ -399,7 +394,7 @@ function AccountContent() {
         </View>)}
         <AppButton label="Sign out" variant="secondary" disabled={busy} onPress={confirmSignOut} />
         <AppButton label={deletionPending ? 'Finish account deletion' : 'Delete account'} variant="secondary" disabled={busy} onPress={() => void deleteAccount()} />
-      </> : <ActivityIndicator accessibilityLabel="Opening sign in" color={colors.accent} />}
+      </> : closingForDeletion.current ? <AppButton label="Return home" onPress={() => router.replace('/')} /> : <ActivityIndicator accessibilityLabel="Opening sign in" color={colors.accent} />}
       {busy ? <ActivityIndicator color={colors.accent} /> : null}
       {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
       <Text style={styles.privacy}>Your account backs up only saved routes, personal notes, and trip plans.</Text>

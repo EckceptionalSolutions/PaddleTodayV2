@@ -364,6 +364,7 @@ async function readSummaryWeekendFallback(): Promise<WeekendSummarySnapshot | nu
   const rivers = summary.rivers
     .filter((item) => isCurrentScoreSnapshot(item.river))
     .map(normalizeSummarySnapshotItem)
+    .filter(item => !item.gaugeContext)
     .map((item) => ({
       river: {
         riverId: item.river.riverId,

@@ -47,8 +47,11 @@ function buildAlert() {
 
 function buildSnapshot() {
   return {
-    generatedAt: '2026-07-26T12:00:00.000Z',
+    generatedAt: new Date().toISOString(),
     result: {
+      readiness: { status: 'ready' },
+      liveData: { overall: 'live' },
+      confidence: { label: 'High' },
       score: 75,
       rating: 'Good',
       gaugeBandLabel: 'Good flow',

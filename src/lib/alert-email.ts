@@ -1,3 +1,4 @@
+import { requireAffirmativeAlert } from './alert-policy';
 import type { RiverAlertThreshold, RiverThresholdAlert } from './alerts';
 import { riverAlertManageUrl } from './alert-links';
 import { riverAlertDeliveryKey } from './alert-delivery';
@@ -8,6 +9,7 @@ import { routePageHref } from '../data/route-page-consolidations';
 export interface AlertEmailPayload {
   alert: RiverThresholdAlert;
   snapshot: RiverDetailSnapshot;
+  now?: Date;
 }
 
 export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
@@ -15,8 +17,9 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
   id: string;
   subject: string;
   deliveryKey: string;
-  deliveryStatus: 'delivered';
+  deliveryStatus: 'accepted' | 'simulated';
 }> {
+  requireAffirmativeAlert(args.snapshot, args.alert.threshold, args.now);
   const deliveryKey = riverAlertDeliveryKey(args.alert, args.snapshot);
   const subject = subjectForAlert(args.alert, args.snapshot);
   const text = textBody(args.alert, args.snapshot);
@@ -24,17 +27,13 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
   const provider = configuredProvider();
 
   if (provider === 'log') {
-    console.log('[alerts] email log delivery', {
-      to: args.alert.email,
-      subject,
-      text,
-    });
+    console.log('[alerts] simulated email only');
     return {
       provider: 'log',
       id: deliveryKey,
       subject,
       deliveryKey,
-      deliveryStatus: 'delivered',
+      deliveryStatus: 'simulated',
     };
   }
 
@@ -60,7 +59,7 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
     id: delivery.id,
     subject,
     deliveryKey,
-    deliveryStatus: 'delivered',
+    deliveryStatus: 'accepted',
   };
 }
 

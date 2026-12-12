@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const storage = vi.hoisted(() => ({ getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn(), multiRemove: vi.fn() }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: storage }));
-import { completeWelcome, consumeFirstRouteOpenPending, consumePendingLaunchTarget, migrateOnboardingStorage, savePendingLaunchTarget, WELCOME_CHOICE_STORAGE_KEY, WELCOME_COMPLETED_STORAGE_KEY } from './onboarding';
+import { completeWelcome, consumeAccountDestination, consumeFirstRouteOpenPending, consumePendingLaunchTarget, migrateOnboardingStorage, savePendingLaunchTarget, WELCOME_CHOICE_STORAGE_KEY, WELCOME_COMPLETED_STORAGE_KEY } from './onboarding';
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -13,6 +13,19 @@ beforeEach(() => {
 });
 
 describe('onboarding storage recovery', () => {
+  it('resumes only the validated trip after sign in, clearing stale or unsafe returns', async () => {
+    const next = '/trips?shared=10b14859-a740-49fc-997c-680ae621c3f8';
+    const legacy = '/trips?id=AuditTestTrip0001&view=' + 'x'.repeat(64);
+    storage.getItem.mockResolvedValueOnce(next).mockResolvedValueOnce(legacy);
+    await expect(consumeAccountDestination('/account')).resolves.toBe(next);
+    expect(storage.removeItem).toHaveBeenCalledTimes(2);
+    storage.getItem.mockResolvedValueOnce(null).mockResolvedValueOnce(next);
+    await expect(consumeAccountDestination('/account')).resolves.toBe(next);
+    storage.getItem.mockResolvedValueOnce(null).mockResolvedValueOnce(legacy);
+    await expect(consumeAccountDestination('/account')).resolves.toBe('/account');
+    await expect(consumeAccountDestination('/account')).resolves.toBe('/account');
+  });
+
   it('allows completion when only optional analytics storage fails', async () => {
     storage.setItem.mockImplementation((key) => key === WELCOME_COMPLETED_STORAGE_KEY
       ? Promise.resolve() : Promise.reject(new Error('Storage unavailable')));
@@ -44,6 +57,11 @@ describe('onboarding storage recovery', () => {
   it('rejects external or onboarding destinations as pending routes', async () => {
     await savePendingLaunchTarget('//example.com');
     await savePendingLaunchTarget('/welcome');
+    for (const target of ['/trips?id=test&view=secret', '/trips#invite=secret', '/trips?shared=secret', '/river/a?token=secret']) {
+      await savePendingLaunchTarget(target);
+      storage.getItem.mockResolvedValueOnce(target);
+      expect(await consumePendingLaunchTarget()).toBeNull();
+    }
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
