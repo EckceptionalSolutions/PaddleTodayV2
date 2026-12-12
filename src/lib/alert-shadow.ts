@@ -6,7 +6,7 @@ import type { RiverDetailSnapshot } from './river-snapshots';
 
 // Offline proposal. No transport, credentials, or production storage factory.
 // The published generation and detail must be immutable and share a timestamp.
-export type ShadowOutcome = 'receipt' | 'pending' | 'configuration' | '429' | 'crash-after-acceptance';
+export type ShadowOutcome = 'dry-run' | 'receipt' | 'pending' | 'configuration' | '429' | 'crash-after-acceptance';
 export type ShadowSubscriber = Pick<RiverThresholdAlert, 'id' | 'riverSlug' | 'threshold' | 'isActive' | 'lastState' | 'belowSince' | 'lastTriggeredAt'>;
 type Decision = ReturnType<typeof evaluateAlertSnapshot>;
 type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredAt'> & {
@@ -20,6 +20,7 @@ export interface ShadowCheckpoint {
   state: 'claimed' | 'checked' | 'expired' | 'superseded';
   evaluated: number;
   eligible: number;
+  wouldSend?: number;
   accepted: number;
   receipts: number;
   unresolved: number;
@@ -53,6 +54,8 @@ export async function shadowGeneration(args: {
   snapshots: Map<string, RiverDetailSnapshot>;
   manifest?: string;
   clock?: () => number;
+  current?: () => Promise<boolean>;
+  superseded?: boolean;
   outcome: (deliveryKey: string) => ShadowOutcome;
   stillActive: (id: string) => Promise<boolean>;
 }) {
@@ -73,28 +76,26 @@ export async function shadowGeneration(args: {
     if (!Number.isSafeInteger(current) || current < last) throw new Error('Invalid alert clock');
     return last = current;
   }
-  let claimed = false;
-  // The ETag retry must clear the local win flag if a competitor won.
-  await mutateJson<{ latest: number }>({
+  // Advancing the watermark does not claim work. If the process stops here,
+  // exactly one retry must still be able to create the generation record.
+  const watermark = await mutateJson<{ latest: number }>({
     storage, blobName: 'shadow/watermark.json', initial: { latest: -1 }, skipUnchanged: true,
-    mutate: current => {
-      claimed = published > current.latest;
-      return claimed ? { latest: published } : current;
-    },
+    mutate: current => published > current.latest ? { latest: published } : current,
   });
-  if (!claimed) {
-    const existing = await storage.readJson<ShadowCheckpoint>(key);
-    if (existing) {
-      if (existing.manifest !== args.manifest) throw new Error('Conflicting alert publication');
-      return existing;
-    }
-    const watermark = await storage.readJson<{ latest: number }>('shadow/watermark.json');
-    if (watermark?.latest === published) return record;
+  if (args.superseded || watermark.latest > published) {
     record.state = 'superseded';
     record.reasons.push('superseded');
-    return mutateJson({ storage, blobName: key, initial: record, skipUnchanged: true, mutate: current => current });
   }
-  await storage.writeJson(key, record, { ifNoneMatch: '*' });
+  let claimed = false;
+  const existing = await mutateJson<ShadowCheckpoint | null>({
+    storage, blobName: key, initial: null, skipUnchanged: true,
+    mutate(current) {
+      claimed = !current;
+      if (current && current.manifest !== args.manifest) throw new Error('Conflicting alert publication');
+      return current ?? record;
+    },
+  });
+  if (!claimed || record.state === 'superseded') return existing!;
   if (now - published > 30 * minute) {
     record.state = 'expired';
     record.reasons.push('outside_window');
@@ -131,14 +132,18 @@ export async function shadowGeneration(args: {
       const active = await args.stillActive(alert.id);
       const latest = await storage.readJson<{ latest: number }>('shadow/watermark.json');
       // The lookup can take us past winter expiry or the shorter advice window.
+      const pinned = latest?.latest === published && (!args.current || await args.current().catch(() => false));
+      if (!pinned) record.reasons.push('publication_changed');
       const attempted = clock();
       const current = attempted - published <= 30 * minute &&
         evaluateAlertSnapshot({ ...alert, ...previous }, decision.snapshot, new Date(attempted)).status === 'trigger';
       if (!current) record.reasons.push('eligibility_expired');
-      const outcome = active && current && latest?.latest === published ? args.outcome(deliveryKey) : 'cancelled';
+      const outcome = active && current && pinned ? args.outcome(deliveryKey) : 'cancelled';
       if (outcome === 'crash-after-acceptance') throw new Error('simulated_interruption');
       const accepted = outcome === 'pending' || outcome === 'receipt';
-      if (accepted) {
+      if (outcome === 'dry-run') {
+        record.wouldSend = (record.wouldSend ?? 0) + 1;
+      } else if (accepted) {
         record.accepted++;
         if (outcome === 'receipt') record.receipts++;
         else { record.unresolved++; record.reasons.push('receipt_pending'); }
@@ -146,7 +151,7 @@ export async function shadowGeneration(args: {
       else { record.failed++; record.reasons.push(outcome === '429' ? 'rate_limited' : 'provider_configuration'); }
       await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: current =>
         current.generation !== published || current.uncertain !== deliveryKey ? current
-          : accepted ? { ...current, uncertain: undefined, lastTriggeredAt: new Date(attempted).toISOString() }
+          : accepted || outcome === 'dry-run' ? { ...current, uncertain: undefined, lastTriggeredAt: new Date(attempted).toISOString() }
             : { ...previous, generation: published } });
     }
     record.state = 'checked';

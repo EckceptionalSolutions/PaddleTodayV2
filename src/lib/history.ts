@@ -1,4 +1,4 @@
-import type { RiverHistoryDaySummary, RiverHistorySnapshot } from '@paddletoday/api-contract';
+import type { RiverDetailApiResult, RiverHistoryDaySummary, RiverHistorySnapshot } from '@paddletoday/api-contract';
 import {
   cleanBlobPath as cleanPathSegment,
   createJsonStorage,
@@ -95,16 +95,27 @@ function isRiverHistoryDaySummaryArray(value: unknown): value is RiverHistoryDay
   return isArrayOf(value, isRiverHistoryDaySummary);
 }
 
+type HistoryInput = Pick<RiverScoreResult, 'score' | 'rating' | 'riverQuality' | 'scoreBreakdown' |
+  'gaugeBandLabel' | 'gauge' | 'weather'> & { river: { slug: string } };
+
 export async function captureHistorySnapshotForResults(args: {
   results: RiverScoreResult[];
   now?: Date;
   dailySummaryMode?: HistorySummaryMode;
   storageLayout?: HistoryStorageSelection;
-}): Promise<{ routeCount: number; date: string; hour: string; storage: 'local' | 'blob'; dailySummaryMode: HistorySummaryMode;
+}) {
+  return captureHistory(args, historyStorage(), historyPrefix());
+}
+
+async function captureHistory(args: {
+  results: HistoryInput[];
+  now?: Date;
+  dailySummaryMode?: HistorySummaryMode;
+  storageLayout?: HistoryStorageSelection;
+}, storage: JsonStorage, prefix: string): Promise<{ routeCount: number; date: string; hour: string; storage: 'local' | 'blob'; dailySummaryMode: HistorySummaryMode;
   dailySummaryWrites: number; finalizedDays: number; storageLayout: HistoryStorageSelection;
   hourlyBlobWrites: number; dailyBlobWrites: number; layoutControlBlobWrites: number; bucketReadbacks: number }> {
   const now = args.now ?? new Date();
-  const storage = historyStorage();
   const date = localDateKey(now);
   const hour = localHourKey(now);
   const writeConcurrency = positiveInteger(process.env.RIVER_HISTORY_WRITE_CONCURRENCY, 8);
@@ -120,11 +131,11 @@ export async function captureHistorySnapshotForResults(args: {
   if (!args.results.length) return { routeCount: 0, date, hour, storage: storage.kind, dailySummaryMode: mode,
     dailySummaryWrites, finalizedDays, storageLayout, ...writes };
 
-  await withJsonStorageLock(`history-capture:${historyPrefix()}`, () => withHistoryCaptureLease(storage,
-    `${historyPrefix()}/_capture-lease.json`, async assertOwned => {
-      const original = await storage.readJsonWithEtag<FinalizationCheckpoint>(checkpointBlobName());
+  await withJsonStorageLock(`history-capture:${prefix}`, () => withHistoryCaptureLease(storage,
+    `${prefix}/_capture-lease.json`, async assertOwned => {
+      const original = await storage.readJsonWithEtag<FinalizationCheckpoint>(checkpointBlobName(prefix));
       if (original.value !== null && !isFinalizationCheckpoint(original.value)) throw new Error('Invalid history finalization journal.');
-      const repository = await openHistoryRepository({ storage, prefix: historyPrefix(), validateBucket: validHistoryBucket,
+      const repository = await openHistoryRepository({ storage, prefix, validateBucket: validHistoryBucket,
         concurrency: writeConcurrency, writer: { selection, assertOwned, now } });
       storageLayout = repository.layout;
       // Register possible hourly objects before announcing the capture journal.
@@ -156,7 +167,7 @@ export async function captureHistorySnapshotForResults(args: {
       // remain discoverable to readers and retries, including removed routes.
       assertOwned();
       if (JSON.stringify(checkpoint) !== JSON.stringify(original.value)) {
-        await storage.writeJson(checkpointBlobName(), checkpoint, original.etag ? { ifMatch: original.etag } : { ifNoneMatch: '*' });
+        await storage.writeJson(checkpointBlobName(prefix), checkpoint, original.etag ? { ifMatch: original.etag } : { ifNoneMatch: '*' });
       }
       await drainHistoryWork(args.results, writeConcurrency, async result => {
         assertOwned();
@@ -192,7 +203,7 @@ export async function captureHistorySnapshotForResults(args: {
       const completed = { ...checkpoint, pending: Object.fromEntries([...pending].filter(([, routes]) => routes.size)
         .sort(([a], [b]) => a.localeCompare(b)).map(([day, routes]) => [day, [...routes].sort()])) };
       if (JSON.stringify(completed) !== JSON.stringify(checkpoint)) {
-        await mutateJson<FinalizationCheckpoint>({ storage, blobName: checkpointBlobName(), initial: checkpoint,
+        await mutateJson<FinalizationCheckpoint>({ storage, blobName: checkpointBlobName(prefix), initial: checkpoint,
           mutate: () => { assertOwned(); return completed; } });
       }
       writes = { ...repository.stats };
@@ -210,6 +221,32 @@ export async function captureHistorySnapshotForResults(args: {
     storageLayout,
     ...writes,
   };
+}
+
+// Local replay only. Reuse the same hourly repository and finalization logic,
+// without a second round of gauge or weather reads or any live history target.
+export async function captureLocalPublicationHistory(
+  storage: JsonStorage, details: RiverDetailApiResult[], published: number,
+) {
+  if (storage.kind !== 'local' || !details.length || !Number.isSafeInteger(published)) {
+    throw new Error('Invalid local history capture');
+  }
+  const now = new Date(published);
+  const date = localDateKey(now);
+  const hour = localHourKey(now);
+  const prefix = 'shadow/history-data';
+  const results = details.map(result => ({ ...result, riverQuality: result.scoreBreakdown.riverQuality }));
+  const expected = results.map(row => buildSnapshot(row, now, date, hour));
+  if (!isRiverHistorySnapshotArray(expected)) throw new Error('Incomplete history inputs');
+  const saved = await captureHistory({
+    results, now, dailySummaryMode: DAILY_HISTORY_SUMMARY_MODE, storageLayout: HISTORY_BUCKET_LAYOUT,
+  }, storage, prefix);
+  const reader = await openHistoryRepository({ storage, prefix, validateBucket: validHistoryBucket });
+  for (const snapshot of expected) {
+    const rows = await reader.readHourly(snapshot.slug, date);
+    if (!rows.some(row => JSON.stringify(row) === JSON.stringify(snapshot))) throw new Error('History readback mismatch');
+  }
+  return saved;
 }
 
 export async function getRiverHistory(args: {
@@ -272,7 +309,7 @@ export function summarizeSnapshots(
   };
 }
 
-function buildSnapshot(result: RiverScoreResult, now: Date, date: string, hour: string): RiverHistorySnapshot {
+function buildSnapshot(result: HistoryInput, now: Date, date: string, hour: string): RiverHistorySnapshot {
   return {
     slug: result.river.slug,
     capturedAt: now.toISOString(),
@@ -302,7 +339,7 @@ function upsertDailySummary(
   return mergeHistoryDays(existing, [next]);
 }
 
-function checkpointBlobName() { return `${historyPrefix()}/_daily-finalization.json`; }
+function checkpointBlobName(prefix = historyPrefix()) { return `${prefix}/_daily-finalization.json`; }
 
 export async function exportHistoryBucketsToLegacy() {
   const storage = historyStorage();

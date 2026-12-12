@@ -81,13 +81,31 @@ export async function captureAlertPublication(
   event: Omit<PublicationEvent, 'manifest'>,
 ) {
   const { slot, generated, published, recipients } = event;
-  if (storage.kind !== 'local' || source.kind !== 'local' || !validSlot(slot) || !timestamp(generated) ||
-      generated < slot || !timestamp(published) || published < generated ||
-      !Number.isSafeInteger(recipients) || recipients < 0) throw new Error('Invalid local capture');
+  if (storage.kind !== 'local' || source.kind !== 'local' || !validSlot(slot)) throw new Error('Invalid local capture');
   const inventory = await storage.readJson<ProducerSlot>(producerKey(slot));
   if (!inventory || !validProducerSlot(inventory, slot, inventory.closedAt)) throw new Error('Missing producer inventory');
   const commit = inventory.commits.find(row => row.generated === generated && row.published === published);
   if (!commit) throw new Error('Unconfirmed publication');
+  return archiveCommittedPublication(storage, source, catalog, slot, commit, recipients);
+}
+
+// The event consumer need not wait for the entire producer slot to close.
+// The independent audit still requires that closure, even for empty slots.
+export async function archiveCommittedPublication(
+  storage: JsonStorage, source: LocalReader, catalog: Catalog, slot: number, commit: ProducerCommit, recipients: number,
+) {
+  if (!Number.isSafeInteger(recipients) || recipients < 0) throw new Error('Invalid local capture');
+  const result = await archiveVerifiedDetails(storage, source, catalog, slot, commit);
+  await journalAlertPublication(storage, slot, commit, recipients, result.manifest);
+  return result;
+}
+
+export async function archiveVerifiedDetails(
+  storage: JsonStorage, source: LocalReader, catalog: Catalog, slot: number, commit: ProducerCommit,
+) {
+  const { generated, published } = commit;
+  if (storage.kind !== 'local' || source.kind !== 'local' || !validSlot(slot) || !timestamp(generated) ||
+      generated < slot || !timestamp(published) || published < generated) throw new Error('Invalid local capture');
   const raw = new Map<string, unknown>();
   const result = await readAlertPublication({
     kind: 'local',
@@ -103,7 +121,15 @@ export async function captureAlertPublication(
     if (name !== 'summary.json') await immutable(storage, prefix + name, value);
   }
   await immutable(storage, prefix + 'summary.json', raw.get('summary.json'));
-  const row = { slot, generated, published, recipients, manifest: result.manifest };
+  await immutable(storage, prefix + 'manifest.json', { slot, generated, published, manifest: result.manifest });
+  return result;
+}
+
+async function journalAlertPublication(
+  storage: JsonStorage, slot: number, commit: ProducerCommit, recipients: number, manifest: string,
+) {
+  const { generated, published } = commit;
+  const row = { slot, generated, published, recipients, manifest };
   await mutateJson<PublicationEvent[]>({
     storage, blobName: 'publications.json', initial: [], skipUnchanged: true,
     mutate(journal) {
@@ -115,5 +141,4 @@ export async function captureAlertPublication(
       return journal;
     },
   });
-  return result;
 }

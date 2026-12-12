@@ -18,13 +18,14 @@ function consistent(record: ShadowCheckpoint, event: PublicationEvent) {
     [record.evaluated, record.eligible, record.accepted, record.receipts, record.unresolved,
       record.failed, record.suppressed].every(count) && record.evaluated === event.recipients &&
     record.eligible <= record.evaluated && record.receipts + record.unresolved === record.accepted &&
-    record.accepted + record.suppressed + record.failed === record.eligible &&
+    (record.wouldSend === undefined || count(record.wouldSend)) &&
+    record.accepted + record.suppressed + record.failed + (record.wouldSend ?? 0) === record.eligible &&
     Array.isArray(record.reasons) && !record.reasons.includes('missing_generation_detail');
 }
 
-type History = { generated: number; recordedAt: number };
+type History = { generated: number; recordedAt: number; manifest?: string };
 type Issue = { slot: number; generated?: number; reason: string };
-const known = new Set(['provider_configuration', 'rate_limited', 'receipt_pending', 'eligibility_expired']);
+const known = new Set(['provider_configuration', 'rate_limited', 'receipt_pending', 'eligibility_expired', 'publication_changed']);
 
 // Audit only local copies. The producer journal, subscriber totals, checkpoints
 // and history confirmations must be independent exports, never inferred from
@@ -89,9 +90,10 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
     seen.set(event.generated, event);
   }
 
-  let verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
+  let wouldSend = 0, verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
   const totals = { evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0 };
   const first = new Map<number, ProducerCommit>();
+  const manifests = new Map<number, string>();
   for (const [slot, events] of slots) {
     if (!events) continue;
     if (!events.length && now - slot > deadline) issues.push({ slot, reason: 'producer_stalled' });
@@ -102,6 +104,9 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       rows.push(row);
       if (row.producerMs > deadline) issue('producer_stalled');
       const overdue = now - published > deadline;
+      const bucket = Math.floor(published / hour);
+      const prior = first.get(bucket);
+      if (!prior || prior.published > published || prior.published === published && prior.generated > generated) first.set(bucket, commit);
       if (conflicts.has(generated)) continue;
       const record = await reader.readJson<ShadowCheckpoint>(checkpointKey(generated)).catch(() => null);
       if (record?.state === 'claimed') issue('outcome_unknown');
@@ -109,21 +114,20 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       if (!event) {
         issue('capture_missing');
         if (overdue) issue('evaluation_unverified');
-        continue;
       }
       try {
         const source: LocalReader = { kind: 'local', readJson: path => reader.readJson('archive/' + generated + '/' + path) };
         const actual = await readAlertPublication(source, catalog, generated);
-        if (actual.manifest !== event.manifest || actual.summaryHash !== summaryHash) throw new Error('Digest mismatch');
+        if (actual.summaryHash !== summaryHash || (event && actual.manifest !== event.manifest)) throw new Error('Digest mismatch');
+        manifests.set(generated, actual.manifest);
+        if (!event) continue;
       } catch {
         issue('unverified_publication');
-        if (overdue) issue('evaluation_unverified');
+        if (event && overdue) issue('evaluation_unverified');
         continue;
       }
       verified++;
-      const bucket = Math.floor(published / hour);
-      const prior = first.get(bucket);
-      if (!prior || prior.published > published || prior.published === published && prior.generated > generated) first.set(bucket, commit);
+
       if (!count(event.recipients) || commit.activeRecipients === null || !count(commit.activeRecipients)) {
         issue('population_unknown');
         if (overdue) issue('evaluation_unverified');
@@ -149,6 +153,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       if (row.evaluationMs <= deadline) timely++;
       else issue('consumer_stalled');
       checked++;
+      wouldSend += record.wouldSend ?? 0;
       if (event.recipients === 0) zeroRecipients++;
       for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += record[key];
       for (const reason of record.reasons) issue(known.has(reason) ? reason : 'unclassified_failure');
@@ -162,6 +167,8 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
     const event = first.get(bucket);
     const history = await reader.readJson<History>('history/' + bucket + '.json').catch(() => null);
     if (history && event && history.generated === event.generated && count(history.recordedAt) &&
+      manifests.has(event.generated) && (history.manifest === undefined ? seen.has(event.generated) :
+        history.manifest === manifests.get(event.generated)) &&
       history.recordedAt >= event.published && history.recordedAt <= now) {
       historyHours++;
       if (history.recordedAt >= slot + hour) issues.push({ slot, reason: 'history_late' });
@@ -169,5 +176,5 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   }
   return { expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
     timelyPercent: inventoryKnown && committed.size ? timely * 100 / committed.size : null,
-    zeroRecipients, historyHours, totals: checked ? totals : null, devicePresentations: null, issues, rows };
+    zeroRecipients, historyHours, wouldSend: checked ? wouldSend : null, totals: checked ? totals : null, devicePresentations: null, issues, rows };
 }

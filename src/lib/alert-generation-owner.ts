@@ -1,0 +1,127 @@
+import { archiveCommittedPublication, archiveVerifiedDetails, producerCommit, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
+import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
+import { checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowSubscriber } from './alert-shadow';
+import { withJsonStorageLock, type JsonStorage } from './blob-storage';
+import { captureLocalPublicationHistory } from './history';
+import type { PublicationEvent } from './alert-coverage';
+import type { RiverSummarySnapshot } from './river-snapshots';
+
+const hour = 3_600_000;
+
+// This is an isolated, single-process rehearsal. The latest commit is read
+// separately from the immutable event source. There is no sender argument.
+export async function observeAlertCommit(args: {
+  storage: JsonStorage;
+  source: LocalReader;
+  latest: Pick<JsonStorage, 'kind' | 'readJsonWithEtag' | 'readEtag'>;
+  catalog: Catalog;
+  slot: number;
+  commit: ProducerCommit;
+  subscribers: ShadowSubscriber[];
+  stillActive: (id: string) => Promise<boolean>;
+  clock: () => number;
+}) {
+  const { storage, source, latest, catalog, slot, commit, clock } = args;
+  const { generated, published } = commit;
+  if ([storage, source, latest].some(store => store.kind !== 'local')) throw new Error('Local observation only');
+  return withJsonStorageLock('shadow:commit-owner', async () => {
+    const received = clock();
+    if (!Number.isSafeInteger(received) || received < published) throw new Error('Invalid observation time');
+    if (!Number.isSafeInteger(generated) || generated < 0 || generated > published) throw new Error('Invalid generation');
+    const subscribers = args.subscribers.filter(row => row.isActive === true);
+    const ids = new Set(subscribers.map(row => row.id));
+    const routes = new Set(catalog.slugs);
+    const invalid = ids.size !== subscribers.length || args.subscribers.some(row => typeof row.isActive !== 'boolean') ||
+      subscribers.some(row => typeof row.id !== 'string' || !/^[a-f0-9]{32}$/.test(row.id) ||
+        !routes.has(row.riverSlug) || !['good', 'strong'].includes(row.threshold));
+    if (invalid || commit.activeRecipients !== subscribers.length) {
+      await archiveVerifiedDetails(storage, source, catalog, slot, commit);
+      throw new Error(invalid ? 'Invalid shadow roster' : 'Unconfirmed shadow population');
+    }
+
+    const prior = await storage.readJson<ShadowCheckpoint>(checkpointKey(generated));
+    if (prior) {
+      const events = await storage.readJson<PublicationEvent[]>('publications.json');
+      const matches = events?.filter(event => event.generated === generated);
+      if (prior.published !== generated || !matches?.length || matches.some(event => event.slot !== slot || event.published !== published ||
+          event.recipients !== subscribers.length || event.manifest !== prior.manifest)) throw new Error('Conflicting shadow replay');
+      const archived = await storage.readJson<RiverSummarySnapshot>('archive/' + generated + '/summary.json');
+      if (!archived || producerCommit(archived, published, subscribers.length).summaryHash !== commit.summaryHash) {
+        throw new Error('Conflicting shadow commit');
+      }
+      return prior;
+    }
+
+    const publication = await archiveCommittedPublication(storage, source, catalog, slot, commit, subscribers.length);
+    const head = await latest.readJsonWithEtag<RiverSummarySnapshot>('summary.json');
+    const version = head.etag;
+    const matches = !!version && !!head.value && head.value.generatedAt === new Date(generated).toISOString()
+      && producerCommit(head.value, published, subscribers.length).summaryHash === commit.summaryHash;
+    const now = clock();
+    if (!Number.isSafeInteger(now) || now < received) throw new Error('Invalid observation clock');
+    return shadowGeneration({
+      storage, published: generated, now, clock, subscribers, ...publication,
+      stillActive: args.stillActive, superseded: !matches,
+      current: async () => matches && version === (latest.readEtag ? await latest.readEtag('summary.json')
+        : (await latest.readJsonWithEtag('summary.json')).etag),
+      outcome: () => 'dry-run',
+    });
+  });
+}
+
+// Drain independently of evaluation, even for zero subscribers. Never rescore
+// an hour or switch to a newer generation when its original archive is missing.
+export async function recordPublicationHour(
+  storage: JsonStorage, catalog: Catalog, utcHour: number, clock: () => number,
+) {
+  if (storage.kind !== 'local' || !Number.isSafeInteger(utcHour) || utcHour < 0) throw new Error('Invalid local history hour');
+  return withJsonStorageLock('shadow:history-owner', async () => {
+    const key = 'history/' + utcHour + '.json';
+    const now = clock();
+    if (!Number.isSafeInteger(now)) throw new Error('Invalid history clock');
+    // Select from the producer inventory. A missed consumer event must never
+    // promote the next archived sample to first place.
+    const due = utcHour * hour;
+    const slots = new Set<number>();
+    const candidates: (ProducerCommit & { slot: number })[] = [];
+    for (const name of await storage.listJsonNames('producer/')) {
+      const match = /^producer\/(\d+)\.json$/.exec(name);
+      if (!match) throw new Error('Invalid producer path');
+      const slot = Number(match[1]);
+      if (slot >= due + hour || slot > now) continue;
+      const source = await storage.readJson<ProducerSlot>(name);
+      if (!validProducerSlot(source, slot, now)) throw new Error('Invalid history inventory');
+      slots.add(slot);
+      for (const commit of source.commits) {
+        if (Math.floor(commit.published / hour) === utcHour) candidates.push({ ...commit, slot });
+      }
+    }
+    const first = candidates.sort((a, b) => a.published - b.published || a.generated - b.generated)[0];
+    if (!first) throw new Error('Missing history publication');
+    const { generated, published } = first;
+    for (let slot = due + 420_000; slot <= published; slot += 1_800_000) {
+      if (!slots.has(slot)) throw new Error('Incomplete history inventory');
+    }
+    const marker = await storage.readJson<Omit<PublicationEvent, 'recipients'>>('archive/' + generated + '/manifest.json');
+    if (!marker || marker.slot !== first.slot || marker.generated !== generated || marker.published !== published ||
+      candidates.some(c => c !== first && c.generated === generated)) throw new Error('Missing history archive');
+    const { manifest } = marker;
+    const existing = await storage.readJson<{ generated: number; recordedAt: number; manifest: string }>(key);
+    if (existing) {
+      if (existing.generated !== generated || existing.manifest !== manifest || !Number.isSafeInteger(existing.recordedAt)
+        || existing.recordedAt < published || existing.recordedAt > now) throw new Error('Conflicting history hour');
+      return existing;
+    }
+    const publication = await readAlertPublication({
+      kind: 'local', readJson: path => storage.readJson('archive/' + generated + '/' + path),
+    }, catalog, generated);
+    if (first.summaryHash !== publication.summaryHash || manifest !== publication.manifest) throw new Error('Changed history archive');
+    const results = [...publication.snapshots.values()].map(row => row.result);
+    const saved = await captureLocalPublicationHistory(storage, results, published);
+    const recordedAt = clock();
+    if (!Number.isSafeInteger(recordedAt) || recordedAt < now) throw new Error('Invalid history clock');
+    const confirmation = { generated, recordedAt, manifest, routes: saved.routeCount };
+    await storage.writeJson(key, confirmation, { ifNoneMatch: '*' });
+    return confirmation;
+  });
+}

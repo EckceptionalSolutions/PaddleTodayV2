@@ -37,6 +37,35 @@ afterEach(async () => {
 });
 
 describe('offline generation checks', () => {
+  it('recovers a watermark written before the first durable claim without duplicate attempts', async () => {
+    const args = fixture(storage);
+    const write = storage.writeJson.bind(storage);
+    const failure = vi.spyOn(storage, 'writeJson').mockImplementation(async (key, value, opts) => {
+      if (key.startsWith('shadow/generations/')) throw new Error('disk unavailable');
+      return write(key, value, opts);
+    });
+    await expect(shadowGeneration(args)).rejects.toThrow('disk unavailable');
+    expect(args.outcome).not.toHaveBeenCalled();
+    failure.mockRestore();
+    await Promise.all([shadowGeneration(args), shadowGeneration(args)]);
+    expect((await shadowGeneration(args)).state).toBe('checked');
+    expect(args.outcome).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a superseded publication even before the next generation has been evaluated', async () => {
+    const args = fixture(storage);
+    const current = vi.fn(async () => false);
+    const record = await shadowGeneration({ ...args, current });
+    expect(args.outcome).not.toHaveBeenCalled();
+    expect(record).toMatchObject({ suppressed: 1, reasons: ['publication_changed'] });
+  });
+
+  it('records dry-run crossings without inventing provider acceptance or receipts', async () => {
+    const args = fixture(storage);
+    const result = await shadowGeneration({ ...args, outcome: () => 'dry-run' as const });
+    expect(result).toMatchObject({ eligible: 1, wouldSend: 1, accepted: 0, failed: 0, receipts: 0 });
+  });
+
   it.each(['winter', 'advice'])('rechecks the %s expiry after a slow subscription lookup', async kind => {
     const args = fixture(storage);
     let time = args.now;
