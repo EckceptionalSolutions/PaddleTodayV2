@@ -74,8 +74,8 @@ beforeEach(async () => {
   vi.stubEnv('PADDLETODAY_PLANNER_LOCAL_DIR', directory);
   guest = issuePlannerGuest();
 });
-async function post(body: unknown, headers: Record<string, string> = { 'x-planner-guest': guest }) {
-  const stream = Object.assign(Readable.from([JSON.stringify(body)]), { headers, socket: { remoteAddress: 'test' } });
+async function post(body: unknown, headers: Record<string, string> = { 'x-planner-guest': guest }, localPort?: number) {
+  const stream = Object.assign(Readable.from([JSON.stringify(body)]), { headers, socket: { remoteAddress: 'test', localPort } });
   const response = { writeHead: vi.fn(), end: vi.fn() };
   await handleDayTripAgent(stream as unknown as IncomingMessage, response as unknown as ServerResponse, 'test', true);
   return { status: response.writeHead.mock.calls[0][0], body: JSON.parse(response.end.mock.calls[0][0].toString()) };
@@ -116,6 +116,31 @@ it('asks a typed clarification and discloses only planning context to the provid
   expect(url).toBe('https://api.openai.com/v1/responses');
   expect(JSON.parse(String(init.body))).toMatchObject({ tool_choice: 'required', store: false });
   expect(JSON.parse(JSON.parse(String(init.body)).input)).toEqual(turn);
+});
+
+it('removes a recommendation and its prose if the winter window has closed despite a fresh board', async () => {
+  const upstream = provider([]);
+  upstream.mockImplementation(async (url, init) => {
+    if (String(url).includes('/api/rivers/')) {
+      return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: 'fresh',
+        result: { river: { slug: chippewa }, rating: 'Good', readiness: { status: 'withheld' },
+          winterValidUntil: new Date(Date.now() - 1).toISOString() } });
+    }
+    const input = JSON.parse(JSON.parse(String(init.body)).input);
+    if (!input.observations.length) return Response.json({ status: 'completed', output: [call('read_routes', {
+      reads: [{ slug: chippewa, dataset: 'catalog', field: 'logistics', offset: 0, days: 7 }],
+    })] });
+    return Response.json({ status: 'completed', output: [call('present_exploration', {
+      answer: 'Go today on [[' + chippewa + ']].', requestedDateText: null,
+    })] });
+  });
+  const response = await post({ ...travel, message: 'Can I paddle the Chippewa today?',
+    settings: { ...travel.settings, includeColdWaterTrips: true }, exploration: { ...travel.exploration, homePicks: [chippewa] } }, undefined, 14322);
+  expect(response.status).toBe(200);
+  expect(upstream.mock.calls.filter(([url]) => String(url).includes('/api/rivers/'))).toHaveLength(1);
+  expect(response.body.exploration.answer).not.toContain('Go today');
+  expect(response.body.exploration.answer).toMatch(/recheck/i);
+  expect(response.body.exploration.routes).toEqual([]);
 });
 
 it('searches complete states, compares route evidence and returns only catalog-backed draft targets', async () => {

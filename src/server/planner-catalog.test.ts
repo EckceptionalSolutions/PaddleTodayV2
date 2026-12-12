@@ -8,7 +8,7 @@ import * as accountStore from '../lib/account-sync-storage';
 
 const chippewa = 'chippewa-river-county-d-highway-8';
 const base = { state: 'Wisconsin', area: '', text: '', difficulty: 'any', shuttleFree: false, offset: 0 };
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 it('distinguishes fresh, stale and unavailable route calls and reuses overnight evidence in the final answer', async () => {
   const cards = [chippewa, 'black-river-cormican-irving', 'st-croix-river-gordon-dam-riverside'].map(slug => plannerCard(getRiverBySlug(slug)!));
@@ -26,6 +26,38 @@ it('distinguishes fresh, stale and unavailable route calls and reuses overnight 
   expect(note).toContain('Black River: last rated No-go on 2026-11-25 (stale).');
   expect(note).toContain('St. Croix River: current conditions unverified.');
   expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it.each([false, true])('rechecks winter expiry on cached evidence with opt-in %s', async optIn => {
+  const now = Date.parse('2026-12-12T17:00:00Z');
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+  const fetch = vi.fn(async () => Response.json({
+    generatedAt: new Date(now).toISOString(), snapshotStatus: 'fresh',
+    result: { river: { slug: chippewa }, rating: 'Fair', readiness: { status: 'verify' },
+      winter: { exclude: true, allowColdWaterTrip: true, reason: 'Cold water' },
+      winterValidUntil: new Date(now + 1000).toISOString() },
+  }));
+  vi.stubGlobal('fetch', fetch);
+  const conditions = plannerConditions(14322, optIn);
+  const current = await conditions(chippewa);
+  expect(current.status).toBe('current');
+  expect(current.winterBlock).toBe(optIn ? undefined : 'Cold water');
+  expect(current.winterWarning).toBe('Cold water');
+  clock.mockReturnValue(now + 1000);
+  expect(await conditions(chippewa)).toMatchObject({ status: 'stale', winterBlock: expect.stringMatching(/recheck/i) });
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+it('rejects a missing winter deadline on an enabled route and a malformed deadline on any route', async () => {
+  vi.stubEnv('WINTER_CONDITIONS_ROUTES', chippewa);
+  const other = 'black-river-cormican-irving';
+  vi.stubGlobal('fetch', vi.fn(async (url: URL) => {
+    const slug = url.pathname.includes(chippewa) ? chippewa : other;
+    return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: 'fresh',
+      result: { river: { slug }, winterValidUntil: slug === other ? 'bad' : undefined, rating: 'Good', readiness: { status: 'ready' } } });
+  }));
+  const conditions = plannerConditions(14322, true);
+  for (const slug of [chippewa, other]) expect(await conditions(slug)).toMatchObject({ status: 'stale', winterBlock: expect.any(String) });
 });
 
 it('uses only the public route API for dynamic data and preserves source timestamps for individual fields', async () => {
@@ -71,6 +103,20 @@ it('ranks every eligible reach before paging and withholds stale or unfavorable 
   expect(seen.has(routes[0].slug)).toBe(false);
   expect(getRiverBySlug(chippewa)).toBeDefined();
   await expect(readPlannerTool('read_my_planning', { kind: 'saved', cursor: '', uid: 'client-supplied' }, seen, 4322)).rejects.toThrow();
+});
+
+it.each(['today', 'weekend'])('keeps missing and expired winter evidence out of %s search before ranking', async period => {
+  vi.stubEnv('WINTER_CONDITIONS_ROUTES', '*');
+  const routes = listRivers().filter(r => r.state === 'Wisconsin' && r.scoreEligibility !== 'planning').slice(0, 3);
+  const now = Date.now();
+  const rivers = routes.map(({ slug }, i) => ({
+    slug, rating: 'Good', score: 80, readiness: { status: 'ready' },
+    winterValidUntil: i === 0 ? undefined : new Date(i === 1 ? now - 1 : now + 60000).toISOString(),
+    ...(period === 'weekend' && { weekend: { rating: 'Good', score: 80, forecastStartDate: '2026-12-12', forecastEndDate: '2026-12-13' } }),
+  }));
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ generatedAt: new Date(now).toISOString(), snapshotStatus: 'fresh', rivers })));
+  const result = await catalogSearch({ ...base, period }, new Map(), 14322);
+  expect(result.routes?.map(route => route.slug)).toEqual([routes[2].slug]);
 });
 
 it('reads saved route summaries for the verified owner and keeps private notes out of the evidence', async () => {

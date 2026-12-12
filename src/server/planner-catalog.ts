@@ -1,5 +1,6 @@
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
 import { winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
+import { winterEvidenceExpired } from '../lib/winter-rating';
 import { listRivers, getRiverBySlug } from '../lib/rivers';
 import type { River } from '../lib/types';
 import { minnesotaPaddleGuideEntries } from '../data/minnesota-paddle-guide';
@@ -15,24 +16,40 @@ export type PlannerCard = PlannerExploration['routes'][number];
 // The public API allows twelve seconds for live scoring when a snapshot is missing.
 const routeApiTimeoutMs = 14_000;
 
-// Use the same reach snapshot as the mobile route page, including its freshness metadata.
+type PlannerReading = {
+  status: 'current' | 'stale' | 'unavailable';
+  noGo?: boolean;
+  winterBlock?: string;
+  winterWarning?: string;
+  date?: string;
+};
+
+// Cache the request, not the decision. Evidence can expire while a model or another route is pending.
 export function plannerConditions(port: number, includeColdWaterTrips = false) {
   const client = createPaddleTodayApiClient({ baseUrl: 'http://127.0.0.1:' + port, timeoutMs: routeApiTimeoutMs });
-  const cache = new Map<string, Promise<{ status: 'current' | 'stale' | 'unavailable'; noGo?: boolean; winterBlock?: string; winterWarning?: string; date?: string }>>();
-  return (slug: string) => {
-    const cached = cache.get(slug);
-    if (cached) return cached;
-    const request = client.getRiverDetail(slug).then(({ result, generatedAt, snapshotStatus }) => {
-      if (result.river.slug !== slug || result.river.scoreEligibility === 'planning' || result.readiness?.status === 'withheld'
-        || !Number.isFinite(Date.parse(generatedAt)) || !snapshotStatus) return { status: 'unavailable' } as const;
-      return { status: snapshotStatus === 'stale' ? 'stale' as const : 'current' as const,
-        winterBlock: result.winter && (!winterSuggestionAllowed(result.winter, includeColdWaterTrips)
-          || result.rating === 'No-go' || result.readiness?.status === 'skip') ? result.winter.reason : undefined,
-        winterWarning: result.winter?.reason,
-        noGo: result.rating === 'No-go' || result.readiness?.status === 'skip', date: generatedAt.slice(0, 10) };
-    }).catch(() => ({ status: 'unavailable' } as const));
-    cache.set(slug, request);
-    return request;
+  const cache = new Map<string, ReturnType<typeof client.getRiverDetail>>();
+  return async (slug: string): Promise<PlannerReading> => {
+    try {
+      const request = cache.get(slug) ?? client.getRiverDetail(slug);
+      cache.set(slug, request);
+      const { result, generatedAt, snapshotStatus } = await request;
+      if (result.river.slug !== slug || result.river.scoreEligibility === 'planning') return { status: 'unavailable' };
+      if (winterEvidenceExpired(slug, result.winterValidUntil) || (result.winter && !result.winterValidUntil)) {
+        return { status: 'stale', winterBlock: 'Recheck winter conditions. The previous assessment is no longer current.' };
+      }
+      if (result.readiness?.status === 'withheld' || !Number.isFinite(Date.parse(generatedAt)) || !snapshotStatus) {
+        return { status: 'unavailable' };
+      }
+      const noGo = result.rating === 'No-go' || result.readiness?.status === 'skip';
+      return {
+        status: snapshotStatus === 'stale' ? 'stale' : 'current',
+        winterBlock: snapshotStatus !== 'stale' && result.winter && (!winterSuggestionAllowed(result.winter, includeColdWaterTrips)
+          || noGo) ? result.winter.reason : undefined,
+        winterWarning: result.winter?.reason, noGo, date: generatedAt.slice(0, 10),
+      };
+    } catch {
+      return { status: 'unavailable' };
+    }
   };
 }
 
@@ -43,7 +60,7 @@ export async function plannerConditionsNote(routes: PlannerCard[], conditions: R
     const { name, reach } = routes[i];
     const label = routes.some((other, j) => j !== i && other.name === name) ? name + ' (' + reach + ')' : name;
     let warning: string;
-    if (reading.status === 'current' && reading.winterBlock) warning = reading.winterBlock;
+    if (reading.winterBlock) warning = reading.winterBlock;
     else if (reading.status === 'current' && reading.noGo) warning = 'currently rated No-go';
     else if (reading.status === 'current' && reading.winterWarning) warning = reading.winterWarning;
     else if (reading.status === 'stale' && reading.noGo) warning = 'last rated No-go on ' + reading.date + ' (stale)';
@@ -86,7 +103,7 @@ export async function catalogSearch(args: Record<string, unknown>, seen: Map<str
       if (!board.generatedAt || !['live', 'fresh'].includes(board.snapshotStatus ?? '')) throw new Error('Missing current board');
       generatedAt = board.generatedAt;
       for (const row of board.rivers) {
-        if (row.winterValidUntil && !(Date.parse(row.winterValidUntil) > Date.now())) continue;
+        if (winterEvidenceExpired(row.slug, row.winterValidUntil)) continue;
         if ('weekend' in row) {
           const w = row.weekend;
           if (w.forecastStartDate && w.forecastEndDate && (w.rating === 'Good' || w.rating === 'Strong')) {

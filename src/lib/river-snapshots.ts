@@ -1,4 +1,4 @@
-import { winterEnabled } from './winter-rating';
+import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -466,7 +466,7 @@ export function storedSnapshotMetadata(snapshot: { generatedAt: string }): Store
 }
 
 function winterExpired(item: { winterValidUntil?: string; river: { slug: string } }) {
-  return (item.winterValidUntil !== undefined || winterEnabled(item.river.slug)) && !(Date.parse(item.winterValidUntil ?? '') > Date.now());
+  return winterEvidenceExpired(item.river.slug, item.winterValidUntil);
 }
 
 function markSummarySnapshotItemStale(item: RiverSummaryApiItem): RiverSummaryApiItem {

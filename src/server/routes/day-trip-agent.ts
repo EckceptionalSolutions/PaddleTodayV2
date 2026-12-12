@@ -166,9 +166,11 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
       if (overnightPage) nextPages.push(overnightPage);
       while (nextPages.length && JSON.stringify(nextPages).length > 850) nextPages.shift();
       const answer = explorationAnswer(args, overnightCandidates ?? seen, turn.message, turn.exploration);
+      // Resolve all outstanding requests before checking the deadlines for the final answer.
+      await Promise.all(answer.routes.map(route => conditions(route.slug)));
       const winterBlocks = await Promise.all(answer.routes.map(async route => {
         const current = await conditions(route.slug);
-        return current.status === 'current' && current.winterBlock ? { slug: route.slug, reason: route.name + ' — ' + current.winterBlock } : null;
+        return current.winterBlock ? { slug: route.slug, reason: route.name + ' — ' + current.winterBlock } : null;
       }));
       if (winterBlocks.some(Boolean)) {
         const blocked = winterBlocks.filter(block => block !== null);
