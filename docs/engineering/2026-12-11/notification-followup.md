@@ -36,7 +36,37 @@ Synthetic tickets are ordinals scoped to an immutable generation. The local rece
 
 ## Before production
 
-1. Require a separately reviewed, approved read-only shadow collector with a complete publication manifest, independent expected-slot clock, tagged latency, hourly history gaps and isolated checkpoints. Keep the existing sender as sole owner and shadow sends disabled. Real event ingestion, the queue, production monitoring and identity mapping remain unimplemented.
+1. Review the local export observer below and require separate approval for a live read-only shadow collector with a complete publication manifest, independent expected-slot clock, tagged latency, hourly history gaps and isolated checkpoints. Keep the existing sender as sole owner and shadow sends disabled. Real event ingestion, the queue, production monitoring and identity mapping remain unimplemented.
 2. Measure seven complete days. Require at least 99% of published generations checked within ten minutes and no duplicate, stale or ineligible sends. Investigate missing publications, missing recipients, late checks, throttle failures and ambiguous claims independently. Include zero-recipient generations. Preserve evidence when observations are absent.
 3. Follow the [operator checklist](PROGRESS.md#5-notification-shadow) for separately approved device tests. Confirm provider project, entitlements, release identity, permission, foreground, background, cold start and routing. Separate provider ticket, receipt and observed presentation. Never record raw credentials or destinations.
 4. Require separate cutover approval and exactly one sender. On regression, pause the new owner, retain all watermarks, receipts and uncertain claims, and reconcile before restoring any sender. Never backfill expired advice. Reverting this offline change alone has no live effect.
+
+## Read-only publication audit · December 12
+
+The local observer now verifies every raw detail in an exported generation. It never reads the normalized API, writes checkpoints or calls a provider. Nothing invokes it on a schedule. It accepts two existing layouts, individual files or all 32 buckets, including empty ones. It checks the independent catalog revision and exact scored slug set, both generation stamps, route identity and the fields used by the positive-call guard. A second summary read must still match. The SHA-256 digest binds the serialized summary followed by each wrapped detail in slug order with newline separators. Preserve object key order on export. This detects mix-ups and changes and does not authenticate a publisher.
+
+### Inputs and operation
+
+Run from the matching catalog checkout. Use a private, read-only export directory with a journal scoped to the requested UTC hours. Times in records are Unix milliseconds. Supply an aligned starting hour, 1–168 hours and the observation clock. Do not include destinations, credentials, subscriber records or raw errors.
+
+- `publications.json` is an array of PublicationEvent from the producer. Each event names its expected slot at UTC minute 07 or 37, generation time, actual publication time, digest and independently counted active recipients. Distinct publications within one slot count separately. Repeated copies are deduplicated. A missing journal, impossible times or conflicting identities make the publication rate unavailable. A complete journal is a prerequisite. A truncated export cannot establish full coverage.
+- `archive/<generated>/` contains summary.json and details/<slug>.json or detail-buckets-v1/00.json through 31.json. Always retain the original files, never rebuild missing generations from latest. A reported publication with an unverifiable archive remains in the denominator.
+- `shadow/generations/<generated>.json` is the isolated ShadowCheckpoint. Its historical published field identifies the generation. The observer measures elapsed time from the separate journal publication to actual completion, including the whole evaluation. A record must match the digest, recipient count and outcome totals. A confirmed empty audience is valid. An unfinished claim remains unknown.
+- `history/<UTC-hour-number>.json` confirms the first verified publication in that UTC hour with generated and recordedAt. A missing or mismatched confirmation raises a separate signal. A very late publication belongs to the hour it actually reached storage. Retain adjacent-hour evidence when reviewing boundary delays.
+
+```sh
+node --import tsx scripts/audit-alert-publications.ts ./private-export 2026-12-05T00:00:00Z 168 2026-12-12T00:10:00Z
+node --import tsx scripts/simulate-alert-coverage.ts
+node node_modules/vitest/vitest.mjs run src/lib/alert src/lib/expo-push src/lib/river-snapshots src/lib/history-snapshot src/lib/snapshot-detail-batches
+npm run typecheck
+```
+
+Exit 1 means gaps, outstanding issues or incomplete observation. Exit 2 means invalid invocation or setup failure. A clean local report covers only the records supplied. Receipt counts are at evaluation time. Later settlement remains a separate ledger. Device presentation is always unknown in this report.
+
+### Evidence and limitations
+
+The observer independently reread the simulated week with one duplicate event, 334 complete archives, 332 completed checks, 331 timely, one zero-recipient checkpoint and 168 confirmed history hours. It found the same eight affected slots as the fault schedule. It performed 1,505 reads and zero writes. The original subscriber benchmarks exclude this additional observer I/O. Two new delay tests initially allowed the fake provider after advice or winter expiry during the subscription lookup. The final check now suppresses both and allows a new qualified generation. All 90 focused tests and type checks passed.
+
+A separate local replay rescored 1,393 archived December 10 inputs, serialized them through captureRiverSnapshots and verified both actual output layouts against the same synthetic audience, one armed Good subscription per route. Both produced eight fake pending acceptances. The raw generation read cost 1,395 reads and 34,934,296 compact JSON bytes for individual files versus 34 reads and 34,866,353 bytes for buckets. Both observer runs exited 1 as intended when given only one slot and no history confirmation. They flagged the missing publication, missing history and pending receipts. This benchmark measures offline logical reads and excludes transfer overhead. The comparison supports testing buckets for audit reads, without changing production layout.
+
+The current live publisher still overwrites files. It does not retain this journal or archives. A separately approved observation requires a trusted publisher manifest after durable commit, independent recipient and history exports, retention limits, isolated access and an external watchdog. Monitor failures of the collector itself. Preserve the existing single owner. Removing this offline tooling requires no production rollback.

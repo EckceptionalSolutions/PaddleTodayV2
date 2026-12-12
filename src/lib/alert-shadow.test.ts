@@ -37,6 +37,38 @@ afterEach(async () => {
 });
 
 describe('offline generation checks', () => {
+  it.each(['winter', 'advice'])('rechecks the %s expiry after a slow subscription lookup', async kind => {
+    const args = fixture(storage);
+    let time = args.now;
+    if (kind === 'winter') args.snapshots.get('test')!.result.winterValidUntil = new Date(published + 5 * minute).toISOString();
+    const record = await shadowGeneration({ ...args, clock: () => time,
+      stillActive: async () => { time = published + (kind === 'winter' ? 5 : 31) * minute; return true; } });
+    expect(args.outcome).not.toHaveBeenCalled();
+    expect(record).toMatchObject({ checked: time, suppressed: 1, accepted: 0, reasons: ['eligibility_expired'] });
+    const next = published + 32 * minute;
+    const retry = fixture(storage);
+    const snapshot = retry.snapshots.get('test')!;
+    snapshot.generatedAt = snapshot.result.generatedAt = new Date(next).toISOString();
+    expect((await shadowGeneration({ ...retry, published: next, now: next })).accepted).toBe(1);
+  });
+
+  it('retains the actual finish time and refuses different contents under the same timestamp', async () => {
+    const args = { ...fixture(storage), manifest: 'first', clock: () => published + 12 * minute };
+    const record = await shadowGeneration(args);
+    expect(record.checked).toBe(published + 12 * minute);
+    expect(auditInterval(published, published + 13 * minute, published, record)).toContain('consumer_stalled');
+    await expect(shadowGeneration({ ...args, manifest: 'replaced' })).rejects.toThrow('Conflicting alert publication');
+    expect(args.outcome).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an impossible finish time unconfirmed, including on retry', async () => {
+    const clock = vi.fn().mockReturnValueOnce(published + minute).mockReturnValueOnce(published);
+    const args = { ...fixture(storage), clock };
+    await expect(shadowGeneration(args)).rejects.toThrow('Invalid alert clock');
+    expect((await shadowGeneration(args)).state).toBe('claimed');
+    expect(args.outcome).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects a recent detail from a different publication even under a current wrapper', async () => {
     const args = fixture(storage, new Date(published - 30 * minute).toISOString());
     const checkpoint = await shadowGeneration(args);

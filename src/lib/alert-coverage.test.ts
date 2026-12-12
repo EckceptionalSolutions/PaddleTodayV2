@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { collectAlertCoverage, type PublicationEvent } from './alert-coverage';
+import { readAlertPublication, type LocalReader } from './alert-publication';
+import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
+import type { RiverDetailSnapshot } from './river-snapshots';
+import { buildDetailBatches, DETAIL_BATCH_FORMAT } from './snapshot-detail-batches';
+
+const minute = 60_000;
+const start = Date.parse('2026-12-10T15:00Z');
+const slot = start + 7 * minute;
+const generated = slot + minute;
+const published = generated + minute;
+const stamp = new Date(generated).toISOString();
+const catalog = { revision: 'abc', slugs: ['a', 'b'] };
+const prefix = 'archive/' + generated + '/';
+const history = 'history/' + start / 3_600_000 + '.json';
+
+async function fixture(batched = false) {
+  const files = new Map<string, unknown>();
+  const reader: LocalReader = {
+    kind: 'local',
+    async readJson<T>(name: string) { return structuredClone(files.get(name) ?? null) as T | null; },
+  };
+  const routes = catalog.slugs.map(slug => ({
+    generatedAt: stamp, river: { slug }, rating: 'Good', score: 88, readiness: { status: 'ready' },
+    liveData: { overall: 'live' }, confidence: { label: 'High' },
+  } as RiverDetailSnapshot['result']));
+  const summary = { generatedAt: stamp, riverCount: 2, rivers: structuredClone(routes),
+    catalog: { revision: 'abc', scoredRoutes: 2 }, detailLayout: batched ? DETAIL_BATCH_FORMAT : undefined };
+  files.set(prefix + 'summary.json', summary);
+  if (batched) {
+    for (const batch of buildDetailBatches(routes, stamp)) {
+      files.set(prefix + DETAIL_BATCH_FORMAT + '/' + String(batch.bucket).padStart(2, '0') + '.json', batch);
+    }
+  } else {
+    for (const result of routes) files.set(prefix + 'details/' + result.river.slug + '.json', { generatedAt: stamp, result });
+  }
+  const raw: LocalReader = { kind: 'local', readJson: name => reader.readJson(prefix + name) };
+  const { manifest } = await readAlertPublication(raw, catalog, generated);
+  const event: PublicationEvent = { slot, generated, published, manifest, recipients: 0 };
+  files.set('publications.json', [event]);
+  files.set(history, { generated, recordedAt: published });
+  const checkpoint: ShadowCheckpoint = {
+    published: generated, manifest, state: 'checked', checked: published + 10 * minute,
+    evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0, reasons: [],
+  };
+  files.set(checkpointKey(generated), checkpoint);
+  return { files, reader, raw, summary, event, checkpoint, routes,
+    audit: (now = start + 60 * minute) => collectAlertCoverage(reader, catalog, start, 1, now) };
+}
+
+describe('independent alert coverage observer', () => {
+  it.each([true, false])('accepts a complete zero-recipient checkpoint once, batched=%s', async batched => {
+    const { audit, files, event } = await fixture(batched);
+    files.set('publications.json', [event, { ...event }]);
+    const before = structuredClone(files);
+    expect(await audit()).toMatchObject({ expected: 2, published: 1, duplicates: 1, verified: 1, checked: 1,
+      timely: 1, timelyPercent: 100, historyHours: 1, zeroRecipients: 1, devicePresentations: null,
+      issues: [{ slot: slot + 30 * minute, reason: 'producer_stalled' }] });
+    expect(files).toEqual(before);
+  });
+
+  it('distinguishes a missing journal, a producer gap and a zero-recipient check', async () => {
+    const { audit, files } = await fixture();
+    files.clear();
+    expect(await audit()).toMatchObject({ published: null, totals: null, timelyPercent: null, historyHours: 0 });
+    files.set('publications.json', []);
+    const report = await audit();
+    expect(report).toMatchObject({ published: 0, totals: null, timelyPercent: null, zeroRecipients: 0 });
+    expect(report.issues.map(i => i.reason)).toEqual(['producer_stalled', 'producer_stalled', 'history_missing']);
+  });
+
+  it('retains the published denominator if the second detail is missing, stale, or changed after capture', async () => {
+    const { audit, routes, files } = await fixture();
+    routes[1].explanation = 'changed';
+    expect(await audit()).toMatchObject({ verified: 0, published: 1, checked: 0, timelyPercent: 0 });
+    routes[1].generatedAt = new Date(slot).toISOString();
+    expect((await audit()).issues[0].reason).toBe('unverified_publication');
+    files.delete(prefix + 'details/b.json');
+    expect((await audit()).checked).toBe(0);
+  });
+
+  it('compares with an independent catalog and checks the summary a second time', async () => {
+    const { raw, summary } = await fixture();
+    await expect(readAlertPublication(raw, { ...catalog, slugs: ['a', 'other'] }, generated)).rejects.toThrow();
+    let reads = 0;
+    await expect(readAlertPublication({ kind: 'local', readJson: key => {
+      if (key === 'summary.json' && ++reads === 2) summary.riverCount = 1;
+      return raw.readJson(key);
+    } }, catalog, generated)).rejects.toThrow('Summary changed');
+    await expect(readAlertPublication({ ...raw, kind: 'blob' }, catalog, generated)).rejects.toThrow('Local snapshots');
+  });
+
+  it('rejects a partial bucket export even when the omitted bucket has no subscribers', async () => {
+    const { audit, files } = await fixture(true);
+    files.delete(prefix + DETAIL_BATCH_FORMAT + '/30.json');
+    expect(await audit()).toMatchObject({ published: 1, verified: 0, checked: 0 });
+  });
+
+  it('cannot bind two conflicting manifests to the same generation', async () => {
+    const { audit, files, event } = await fixture();
+    files.set('publications.json', [event, { ...event, manifest: 'other' }]);
+    expect(await audit()).toMatchObject({ published: null, timelyPercent: null, checked: 0 });
+  });
+
+  it('counts a late producer and timely evaluation on separate clocks', async () => {
+    const { audit, event, checkpoint, files } = await fixture();
+    event.published = slot + 11 * minute;
+    checkpoint.checked = event.published + 10 * minute;
+    files.delete(history);
+    const report = await audit(checkpoint.checked);
+    expect(report).toMatchObject({ timely: 1, historyHours: 0, issues: [{ reason: 'producer_stalled' }] });
+    checkpoint.checked++;
+    expect((await audit()).issues.map(i => i.reason)).toContain('consumer_stalled');
+  });
+
+  it('does not report a successful check when the subscriber population or checkpoint is inconsistent', async () => {
+    const { audit, checkpoint, event } = await fixture();
+    event.recipients = 1;
+    expect((await audit()).checked).toBe(0);
+    checkpoint.evaluated = 1;
+    checkpoint.accepted = 1;
+    expect((await audit()).checked).toBe(0);
+    checkpoint.eligible = 1;
+    checkpoint.receipts = 1;
+    checkpoint.manifest = 'other';
+    expect((await audit()).checked).toBe(0);
+    checkpoint.manifest = event.manifest;
+    checkpoint.checked = generated;
+    expect((await audit()).checked).toBe(0);
+    checkpoint.checked = published + 70 * minute;
+    expect((await audit()).checked).toBe(0);
+  });
+
+  it('ignores future publications and distinguishes unconfirmed history from a completed hour', async () => {
+    const { audit, files, event } = await fixture();
+    files.set(history, { generated: generated + minute, recordedAt: published });
+    expect((await audit()).issues.map(i => i.reason)).toContain('history_mismatch');
+    event.published = start + 61 * minute;
+    expect(await audit()).toMatchObject({ checked: 0, published: null, timelyPercent: null });
+  });
+
+  it('does not emit arbitrary stored messages, endpoints or tokens in its report', async () => {
+    const { audit, checkpoint } = await fixture();
+    checkpoint.reasons.push('https://fixture.invalid/?token=secret');
+    const report = await audit();
+    expect(report.issues[0].reason).toBe('unclassified_failure');
+    expect(JSON.stringify(report)).not.toContain('secret');
+  });
+});

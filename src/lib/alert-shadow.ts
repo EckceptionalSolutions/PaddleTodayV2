@@ -14,6 +14,7 @@ type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredA
   uncertain?: string;
 };
 export interface ShadowCheckpoint {
+  manifest?: string;
   published: number;
   checked?: number;
   state: 'claimed' | 'checked' | 'expired' | 'superseded';
@@ -50,6 +51,8 @@ export async function shadowGeneration(args: {
   now: number;
   subscribers: ShadowSubscriber[];
   snapshots: Map<string, RiverDetailSnapshot>;
+  manifest?: string;
+  clock?: () => number;
   outcome: (deliveryKey: string) => ShadowOutcome;
   stillActive: (id: string) => Promise<boolean>;
 }) {
@@ -57,11 +60,18 @@ export async function shadowGeneration(args: {
   if (storage.kind !== 'local') throw new Error('Shadow simulation requires local storage');
   const key = checkpointKey(published);
   const record = empty(published);
+  if (args.manifest !== undefined) record.manifest = args.manifest;
   // An untrusted future timestamp must never advance the durable watermark.
   if (!Number.isFinite(now) || !Number.isFinite(published) || now < published) {
     record.state = 'expired';
     record.reasons.push('invalid_publication_time');
     return record;
+  }
+  let last = now;
+  function clock() {
+    const current = args.clock?.() ?? now;
+    if (!Number.isSafeInteger(current) || current < last) throw new Error('Invalid alert clock');
+    return last = current;
   }
   let claimed = false;
   // The ETag retry must clear the local win flag if a competitor won.
@@ -74,7 +84,10 @@ export async function shadowGeneration(args: {
   });
   if (!claimed) {
     const existing = await storage.readJson<ShadowCheckpoint>(key);
-    if (existing) return existing;
+    if (existing) {
+      if (existing.manifest !== args.manifest) throw new Error('Conflicting alert publication');
+      return existing;
+    }
     const watermark = await storage.readJson<{ latest: number }>('shadow/watermark.json');
     if (watermark?.latest === published) return record;
     record.state = 'superseded';
@@ -117,7 +130,12 @@ export async function shadowGeneration(args: {
       if (!reserved) { record.suppressed++; continue; }
       const active = await args.stillActive(alert.id);
       const latest = await storage.readJson<{ latest: number }>('shadow/watermark.json');
-      const outcome = active && latest?.latest === published ? args.outcome(deliveryKey) : 'cancelled';
+      // The lookup can take us past winter expiry or the shorter advice window.
+      const attempted = clock();
+      const current = attempted - published <= 30 * minute &&
+        evaluateAlertSnapshot({ ...alert, ...previous }, decision.snapshot, new Date(attempted)).status === 'trigger';
+      if (!current) record.reasons.push('eligibility_expired');
+      const outcome = active && current && latest?.latest === published ? args.outcome(deliveryKey) : 'cancelled';
       if (outcome === 'crash-after-acceptance') throw new Error('simulated_interruption');
       const accepted = outcome === 'pending' || outcome === 'receipt';
       if (accepted) {
@@ -128,10 +146,11 @@ export async function shadowGeneration(args: {
       else { record.failed++; record.reasons.push(outcome === '429' ? 'rate_limited' : 'provider_configuration'); }
       await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: current =>
         current.generation !== published || current.uncertain !== deliveryKey ? current
-          : accepted ? { ...current, uncertain: undefined } : { ...previous, generation: published } });
+          : accepted ? { ...current, uncertain: undefined, lastTriggeredAt: new Date(attempted).toISOString() }
+            : { ...previous, generation: published } });
     }
     record.state = 'checked';
-    record.checked = now;
+    record.checked = clock();
   }
   record.reasons = [...new Set(record.reasons)];
   await storage.writeJson(key, record);
