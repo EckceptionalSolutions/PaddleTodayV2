@@ -1,7 +1,12 @@
+import { decisionDayKey, decisionVisit } from '@paddletoday/api-contract';
 import { EMBED_REFERRAL_STORAGE_KEY, resolveEmbedReferral, embedReferralProperties } from '../lib/embed-referrals';
 
 const ANALYTICS_EVENT_ATTRIBUTE = 'data-analytics-event';
-const analyticsAllowed = document.body?.dataset.analyticsEnabled === 'true';
+function allowsAnalytics() {
+  if (document.body?.dataset.analyticsEnabled !== 'true' || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return false;
+  try { return !localStorage.getItem('umami.disabled'); } catch { return false; }
+}
+const analyticsAllowed = allowsAnalytics();
 let referral = null;
 async function loadReferral() {
   let stored = null;
@@ -52,6 +57,8 @@ window.addEventListener('pagehide', () => { clearTimeout(trackerTimer); pendingE
 
 const outcomeEvents = new Set([
   'route_save_added', 'route_save_removed', 'route_save_restored', 'route_save_failed',
+  'trip_share_cancelled', 'trip_share_handoff', 'trip_share_unavailable', 'trip_share_copied',
+  'decision_viewed', 'decision_return_28d', 'decision_recheck', 'decision_recheck_failed',
   'trip_prepared', 'trip_prepare_failed', 'decision_dated',
 ]);
 const allowedEvents = new Set([
@@ -140,6 +147,23 @@ function eventProperties(element) {
     live_data_overall: route?.routeLiveDataOverall,
     score_eligibility: route?.routeScoreEligibility,
   };
+}
+
+export async function recordDecisionView() {
+  if (!analyticsAllowed || !publicPath || !allowsAnalytics()) return;
+  trackEvent('decision_viewed');
+  const now = Date.now();
+  function recordDay() {
+    if (!allowsAnalytics()) return;
+    const visit = decisionVisit(localStorage.getItem(decisionDayKey), now);
+    if (!visit.changed) return;
+    localStorage.setItem(decisionDayKey, visit.day);
+    if (visit.returning) trackEvent('decision_return_28d');
+  }
+  try {
+    if (navigator.locks) await navigator.locks.request(decisionDayKey, recordDay);
+    else recordDay();
+  } catch { /* Storage or locking unavailable. Skip the return count. */ }
 }
 
 export function trackEvent(name, properties = {}) {

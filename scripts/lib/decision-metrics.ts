@@ -1,10 +1,16 @@
 // Aggregate only. Do not include route, identity, date, location or link fields.
 export const decisionLabels = {
+  decision_viewed: 'Current route decision displayed',
   decision_dated: 'Dated decision recorded',
   route_save_added: 'Route saved',
   route_save_removed: 'Route removed',
   route_save_restored: 'Removal undone',
   route_save_failed: 'Save change failed',
+  trip_share_handoff: 'Trip handed to system sharing',
+  trip_share_copied: 'Trip copied to clipboard',
+  trip_share_cancelled: 'Trip sharing cancelled',
+  trip_share_unavailable: 'Trip sharing unavailable',
+  trip_share_failed: 'Trip link preparation failed',
   trip_prepared: 'Trip plan saved',
   trip_guest_draft_saved: 'Guest draft retained for sign-in',
   trip_prepare_failed: 'Trip save failed',
@@ -13,9 +19,10 @@ export const decisionLabels = {
   shared_itinerary_rendered: 'Shared itinerary displayed',
   shared_itinerary_failed: 'Shared itinerary load failed',
   shared_itinerary_unavailable: 'Shared itinerary unavailable',
-  decision_wait: 'Chose to wait',
+  decision_wait: 'Saved to recheck later',
   decision_recheck: 'Rechecked a decision',
-  decision_abandoned: 'Explicitly left without a decision',
+  decision_recheck_failed: 'Manual recheck without a current call',
+  decision_abandoned: 'Discarded unsaved trip edits after a save error',
   decision_return_28d: 'Qualified return within 28 days',
 } as const;
 
@@ -54,6 +61,9 @@ export function decisionTable(
   return [
     '## Decision outcomes', '',
     'Counts are independent actions. A map handoff does not confirm arrival. A dash means no usable observation. Zero requires an explicit count.',
+    '',
+    'A return counts once per browser or app on a later UTC day, within 28 days of its previous current decision display. These counts cannot establish unique paddlers or a retention rate.',
+    'Waiting requires an explicit save for later. Only a confirmed discard after a draft save error counts as abandonment. Closing a retained draft does not count.',
     '',
     '| Outcome | Mobile | Web |', '|---|---:|---:|',
     ...decisionNames.map(name => {

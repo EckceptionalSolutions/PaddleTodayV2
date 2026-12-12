@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  getItem: vi.fn(), setItem: vi.fn(),
   analyticsEnabled: vi.fn(), crashEnabled: vi.fn(), attributes: vi.fn(), logEvent: vi.fn(), recordError: vi.fn(), recordFeedbackUsageEvent: vi.fn(),
 }));
-vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: mocks.getItem, setItem: mocks.setItem } }));
 vi.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'cache/' }));
 vi.mock('expo-constants', () => ({
   default: { executionEnvironment: 'standalone', expoConfig: { version: 'qa' } },
@@ -29,6 +30,32 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('optional diagnostics failure isolation', () => {
+  it('serializes simultaneous views, counting one return only after persisting the day', async () => {
+    let day = '20000';
+    mocks.getItem.mockImplementation(async () => day);
+    mocks.setItem.mockImplementation(async (_, value) => { day = value; });
+    const { recordDecisionView } = await import('./observability');
+    const now = 20028 * 86400000;
+    await Promise.all([recordDecisionView(now), recordDecisionView(now)]);
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(3));
+    expect(mocks.setItem).toHaveBeenCalledExactlyOnceWith('paddletoday:decision-day:v1', '20028');
+    expect(mocks.logEvent.mock.calls.filter(([, name]) => name === 'decision_return_28d')).toEqual([[{}, 'decision_return_28d', {}]]);
+    mocks.setItem.mockRejectedValueOnce(new Error('storage unavailable'));
+    await recordDecisionView(now + 86400000);
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(4));
+    expect(mocks.logEvent.mock.calls.filter(([, name]) => name === 'decision_return_28d')).toHaveLength(1);
+  });
+
+  it('skips decision storage and counters when diagnostics are off', async () => {
+    vi.stubEnv('EXPO_PUBLIC_DISABLE_DIAGNOSTICS', '1');
+    const { recordDecisionView } = await import('./observability');
+    await recordDecisionView();
+    expect(mocks.getItem).not.toHaveBeenCalled();
+    expect(mocks.setItem).not.toHaveBeenCalled();
+    expect(mocks.logEvent).not.toHaveBeenCalled();
+    expect(mocks.recordFeedbackUsageEvent).not.toHaveBeenCalled();
+  });
+
   it('overrides previously enabled native collection when the release switch is off', async () => {
     vi.stubEnv('EXPO_PUBLIC_DISABLE_DIAGNOSTICS', '1');
     const { initObservability, trackAppEvent } = await import('./observability');

@@ -28,6 +28,7 @@ interface SavedRiversContextValue {
   savedRivers: SavedRiverRecord[];
   isSaved: (slug: string) => boolean;
   isUpdatingSavedRiver: (slug: string) => boolean;
+  saveForLater: (river: Omit<SavedRiverRecord, 'savedAt'>) => Promise<void>;
   toggleSavedRiver: (river: Omit<SavedRiverRecord, 'savedAt'>) => Promise<void>;
   updateSavedRiverNotes: (slug: string, notes: string) => Promise<boolean>;
 }
@@ -95,7 +96,7 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
     }
   }
 
-  function updateSavedRivers(river: Omit<SavedRiverRecord, 'savedAt'>, restore?: SavedRiverRecord) {
+  function updateSavedRivers(river: Omit<SavedRiverRecord, 'savedAt'>, restore?: SavedRiverRecord, wait = false) {
     if (pendingSlugs.current.has(river.slug)) return queue.current;
     pendingSlugs.current.add(river.slug);
     setPending(new Set(pendingSlugs.current));
@@ -105,6 +106,7 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
         return;
       }
       const original = current.current.find((item) => item.slug === river.slug);
+      if (wait && original) return;
       const next = restore
         ? (original ? current.current : [...current.current, restore].sort(sortSavedRiversByRecency))
         : buildNextSavedRivers(current.current, river);
@@ -117,6 +119,7 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
           ? { message: `${river.name} removed from Saved routes.`, removed: original }
           : { message: `${river.name} saved.`, bookmarked: true });
         if (!restore || !original) {
+          if (wait) trackAppEvent('decision_wait');
           trackAppEvent('saved_river_toggled', { saved: restore ? true : !original });
           trackAppEvent(restore ? 'route_save_restored' : original ? 'route_save_removed' : 'route_save_added');
         }
@@ -162,6 +165,7 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
       savedRivers,
       isSaved: (slug) => savedSlugs.has(slug),
       isUpdatingSavedRiver: (slug) => pending.has(slug),
+      saveForLater: river => updateSavedRivers(river, undefined, true),
       toggleSavedRiver,
       updateSavedRiverNotes,
     }),

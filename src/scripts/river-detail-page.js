@@ -16,7 +16,7 @@ import { routeCallExplanation } from '../lib/route-call-explanation.js';
 } from './map-runtime.js';
 import { readCachedPayload, writeCachedPayload } from './client-cache.js';
 import { bindFavoriteButtons } from './favorites-ui.js';
-import { trackEvent } from './analytics.js';
+import { recordDecisionView, trackEvent } from './analytics.js';
 import { createLoadingFeedback } from './loading-feedback.js';
 
 import { isCurrentCallUnavailable } from '../lib/current-call-availability.js';
@@ -30,6 +30,7 @@ import {
 import { createRequestGuard, isAbortError } from './request-guard.js';
 import {
   gaugeBandDisplayLabel,
+  currentDecision,
   buildRiverReadinessViewModel,
   buildRiverWeatherViewModel,
   buildScoreBreakdownViewModel,
@@ -4729,7 +4730,18 @@ function updateDetailMapToggle() {
   }
 }
 
-async function loadDetail({ silent = false } = {}) {
+let viewedDecision = false;
+let pendingDecision;
+function recordVisibleDecision() {
+  if (viewedDecision || document.visibilityState !== 'visible' || !navigator.onLine
+    || !currentDecision(pendingDecision, slug)) return;
+  viewedDecision = true;
+  pendingDecision = undefined;
+  void recordDecisionView();
+}
+document.addEventListener('visibilitychange', recordVisibleDecision);
+
+async function loadDetail({ silent = false, userRecheck = false, initial = false } = {}) {
   const { requestId, controller } = detailRequestGuard.begin();
   const finishFeedback = detailLoadingFeedback.start({ refreshing: hasLoadedDetailOnce, silent });
 
@@ -4749,6 +4761,11 @@ async function loadDetail({ silent = false } = {}) {
     }
     writeCachedPayload(detailCacheKey, payload);
     renderDetailResult(result);
+    if (!viewedDecision && (initial || userRecheck || pendingDecision)) {
+      pendingDecision = payload;
+      recordVisibleDecision();
+    }
+    if (userRecheck) trackEvent(navigator.onLine && currentDecision(payload, slug) ? 'decision_recheck' : 'decision_recheck_failed');
     lastDetailSuccessAt = Date.now();
     hasLoadedDetailOnce = true;
     setDetailFetchBannerState('hidden');
@@ -4761,6 +4778,8 @@ async function loadDetail({ silent = false } = {}) {
     if (!detailRequestGuard.isCurrent(requestId)) {
       return;
     }
+    pendingDecision = undefined;
+    if (userRecheck) trackEvent('decision_recheck_failed');
     console.error('Failed to load river score on detail page.', error);
     setDetailLoadingState(false);
     if (hasLoadedDetailOnce) {
@@ -5191,12 +5210,12 @@ bindFavoriteButtons(document, {
 });
 if (detailRefreshButton instanceof HTMLButtonElement) {
   detailRefreshButton.addEventListener('click', () => {
-    loadDetail();
+    loadDetail({ userRecheck: true });
   });
 }
 if (detailFetchRetryButton instanceof HTMLButtonElement) {
   detailFetchRetryButton.addEventListener('click', () => {
-    loadDetail();
+    loadDetail({ userRecheck: true });
   });
 }
 if (detailMapToggle instanceof HTMLButtonElement) {
@@ -5265,7 +5284,7 @@ setDetailLoadingState(!hydratedDetail);
 hydrateHistoryFromCache();
 updateDetailMapToggle();
 if (window.location.hash === '#route-access-map') revealAccessMap();
-loadDetail({ silent: hydratedDetail });
+loadDetail({ silent: hydratedDetail, initial: true });
 window.setInterval(() => {
   loadDetail({ silent: true });
 }, AUTO_REFRESH_MS);

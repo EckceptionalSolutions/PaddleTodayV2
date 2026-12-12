@@ -10,6 +10,8 @@ const origin = 'http://127.0.0.1:4391';
 const slug = 'rice-creek-peltier-to-long-lake';
 const marker = 'private note/secret-941';
 const ref = 'utm_campaign=route-embed&utm_medium=referral&utm_source=sample-club&utm_content=' + slug;
+const fixture = require('../tests/mobile-web/fixtures/route-detail.json');
+const dayKey = 'paddletoday:decision-day:v1';
 const cases = [
   '/explore/?searchVersion=1&scope=nearby&distance=50&lat=46.781234&lng=-92.123456&place=Duluth',
   '/rivers/' + slug + '/?start=2026-12-12T09:00&end=2026-12-12T14:00&timeZone=America/Chicago&' + ref,
@@ -24,6 +26,12 @@ const cases = [
     for (const input of cases) {
       const page = await browser.newPage({ serviceWorkers: 'block' });
       const posts = [];
+      let stale = false;
+      let unavailable = false;
+      const today = Math.floor(Date.now() / 86400000);
+      await page.addInitScript(({ key, previous }) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, previous);
+      }, { key: dayKey, previous: String(today - 28) });
       const pathName = new URL(input, origin).pathname;
       await page.route('**/*', async route => {
         const req = route.request(), u = new URL(req.url());
@@ -33,6 +41,15 @@ const cases = [
         }
         if (u.href === 'https://cloud.umami.is/script.js') return route.fulfill({ body: script, contentType: 'application/javascript' });
         if (u.origin !== origin || req.method() !== 'GET') return route.abort();
+        if (u.pathname === '/api/rivers/' + slug + '.json') {
+          if (unavailable) return route.fulfill({ status: 503, json: {} });
+          const generatedAt = new Date().toISOString();
+          return route.fulfill({ json: {
+            ...fixture, generatedAt, snapshotStatus: stale ? 'stale' : 'fresh',
+            result: { ...fixture.result, generatedAt, gauge: { ...fixture.result.gauge, observedAt: generatedAt },
+              readiness: { status: 'verify', label: 'Watch', reason: 'Check conditions.' } },
+          } });
+        }
         const file = path.resolve(root, '.' + u.pathname, u.pathname.endsWith('/') ? 'index.html' : '');
         if (file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file });
         return route.fulfill({ status: 503, json: {} });
@@ -69,6 +86,43 @@ const cases = [
           const referral = posts.find(({ body }) => body.payload.name === 'Route card referral')?.body.payload.data;
           assert.equal(referral?.embed_partner, 'sample-club');
           assert.equal(referral?.embed_route, slug);
+          const count = name => posts.filter(({ body }) => body.payload.name === name).length;
+          const waitFor = async name => {
+            for (let i = 0; i < 50 && !count(name); i++) await page.waitForTimeout(100);
+            assert.equal(count(name), 1, name);
+          };
+          await waitFor('decision_viewed');
+          await waitFor('decision_return_28d');
+          assert.equal(await page.evaluate(key => localStorage.getItem(key), dayKey), String(today));
+          const retry = page.locator('[data-detail-fetch-retry]');
+          unavailable = true;
+          await page.reload();
+          await retry.waitFor({ timeout: 5000 });
+          await retry.click({ timeout: 5000 });
+          await waitFor('decision_recheck_failed');
+          unavailable = false;
+          await retry.click({ timeout: 5000 });
+          await waitFor('decision_recheck');
+          assert.equal(count('decision_viewed'), 2);
+          stale = true;
+          await page.reload();
+          await page.waitForTimeout(1200);
+          assert.equal(count('decision_viewed'), 2);
+          assert.equal(count('decision_return_28d'), 1);
+          stale = false;
+          for (const { body: { payload } } of posts) {
+            if (!payload.name?.startsWith('decision_')) continue;
+            assert.equal(payload.url, '/rivers/');
+            assert.deepEqual(payload.data, {});
+          }
+          await page.evaluate(key => {
+            localStorage.removeItem(key);
+            localStorage.setItem('umami.disabled', '1');
+          }, dayKey);
+          await page.reload();
+          await page.waitForTimeout(1200);
+          assert.equal(count('decision_viewed'), 2);
+          assert.equal(await page.evaluate(key => localStorage.getItem(key), dayKey), String(today - 28));
         }
       } else assert.equal(posts.length, 0);
       let wire = JSON.stringify(posts);

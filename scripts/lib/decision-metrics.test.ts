@@ -25,9 +25,17 @@ it('keeps absent cohorts and invalid denominators separate from observed zero re
 it('reconciles action totals independently across channels, including missing data', () => {
   const report = decisionTable({
     route_save_added: { events: 2 }, route_save_removed: { events: 1 },
+    decision_viewed: { events: 7 }, decision_wait: { events: 1 }, decision_abandoned: { events: 1 },
+    decision_recheck_failed: { events: 2 }, trip_share_cancelled: { events: 2 }, trip_share_unavailable: { events: 1 },
     trip_prepared: { events: 3 }, directions_opened: { events: 0 },
     directions_failed: { events: 1 }, private_token: { events: 901 },
   }, [{ name: 'shared_itinerary_rendered', events: 4 }, { name: 'directions_opened', events: null }]).join('\n');
+  expect(report).toContain('Current route decision displayed | 7 | —');
+  expect(report).toContain('Saved to recheck later | 1 | —');
+  expect(report).toContain('Discarded unsaved trip edits after a save error | 1 | —');
+  expect(report).toContain('Manual recheck without a current call | 2 | —');
+  expect(report).toContain('Trip sharing cancelled | 2 | —');
+  expect(report).toContain('Trip sharing unavailable | 1 | —');
   expect(report).toContain('Route saved | 2 | —');
   expect(report).toContain('Route removed | 1 | —');
   expect(report).toContain('Trip plan saved | 3 | —');

@@ -96,9 +96,13 @@ export function bindRouteTripPlan(root, { getContext, copyText, onShared }) {
     try {
       if (navigator.share) { await navigator.share({ title: `Float plan - ${context.name}`, text, url: planUrl(value) }); if (current()) message('Float plan shared.'); }
       else { if (!await copyText(text, current)) throw new Error('Clipboard unavailable'); if (current()) message('Float plan copied to your clipboard.'); }
-      if (current()) onShared?.();
+      if (current()) {
+        trackEvent(navigator.share ? 'trip_share_handoff' : 'trip_share_copied');
+        onShared?.();
+      }
     } catch (error) {
       if (!current()) return;
+      trackEvent(error?.name === 'AbortError' ? 'trip_share_cancelled' : 'trip_share_unavailable');
       if (error?.name === 'AbortError') message('Sharing cancelled.');
       else { manual.value = text; manual.hidden = false; manual.focus(); manual.select(); message('Sharing is unavailable. Copy the selected float plan.'); }
     } finally {

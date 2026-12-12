@@ -229,12 +229,18 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
     try {
       onAction?.('float_plan');
       const result = await Share.share({ title: `Float plan - ${detail.river.name}`, message });
-      if (shareRequest.current === request) setStatus(result?.action === Share.dismissedAction ? 'Sharing cancelled.' : 'Float plan ready to share.');
+      if (shareRequest.current === request) {
+        const cancelled = result?.action === Share.dismissedAction;
+        trackAppEvent(cancelled ? 'trip_share_cancelled' : 'trip_share_handoff');
+        setStatus(cancelled ? 'Sharing cancelled.' : 'Float plan ready to share.');
+      }
     } catch (error) {
       if (shareRequest.current !== request) return;
       if (error instanceof Error && error.name === 'AbortError') {
+        trackAppEvent('trip_share_cancelled');
         setStatus('Sharing cancelled.');
       } else {
+        trackAppEvent('trip_share_unavailable');
         setStatus('Sharing is unavailable. You can copy the float plan below.');
         setShareFallbackType('float-plan');
         setShareFallback(message);
@@ -282,10 +288,16 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
       message = `Trip plan: ${detail.river.name}\n${putIn.name} to ${takeOut.name}\nLaunch: ${launchLocal} (${timeZone})\n\nOpen the read-only plan: ${url}`;
       onAction?.('trip_share_link');
       const result = await Share.share({ title: `Trip plan - ${detail.river.name}`, message });
-      if (shareRequest.current === request) setStatus(result?.action === Share.dismissedAction ? 'Sharing cancelled.' : 'Trip link ready to share.');
+      if (shareRequest.current === request) {
+        const cancelled = result?.action === Share.dismissedAction;
+        trackAppEvent(cancelled ? 'trip_share_cancelled' : 'trip_share_handoff');
+        setStatus(cancelled ? 'Sharing cancelled.' : 'Trip link ready to share.');
+      }
     } catch (error) {
       if (shareRequest.current !== request) return;
-      if (error instanceof Error && error.name === 'AbortError') setStatus('Sharing cancelled.');
+      const cancelled = error instanceof Error && error.name === 'AbortError';
+      trackAppEvent(cancelled ? 'trip_share_cancelled' : message ? 'trip_share_unavailable' : 'trip_share_failed');
+      if (cancelled) setStatus('Sharing cancelled.');
       else if (!message) setStatus('This trip link could not be prepared. Review the route and access points, then try again.');
       else {
         setStatus('Sharing is unavailable. Copy the trip link below.');

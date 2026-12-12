@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { currentDecision, decisionVisit } from './decision-activity';
 import type { RiverDetailApiResult } from './index';
 import {
   buildRiverReadinessViewModel,
@@ -125,6 +126,39 @@ function detailFixture(overrides: Partial<RiverDetailApiResult> = {}): RiverDeta
     ...overrides,
   };
 }
+
+describe('decision activity', () => {
+  it('requires a matching scored live decision with usable timestamps', () => {
+    const result = detailFixture();
+    const payload = { result, generatedAt: result.generatedAt, requestId: 'test' };
+    const slug = result.river.slug;
+    expect(currentDecision(payload, slug, now)).toBe(true);
+    expect(currentDecision(payload, 'other', now)).toBe(false);
+    expect(currentDecision({ ...payload, snapshotStatus: 'stale' }, slug, now)).toBe(false);
+    for (const status of ['verify', 'skip', 'withheld'] as const) {
+      expect(currentDecision({ ...payload, result: { ...result, readiness: { ...result.readiness, status } } }, slug, now)).toBe(status !== 'withheld');
+    }
+    for (const changes of [
+      { generatedAt: 'invalid' }, { generatedAt: new Date(now + 360000).toISOString() },
+      { generatedAt: new Date(now - 7200001).toISOString() },
+      { winterValidUntil: new Date(now).toISOString() }, { score: NaN }, { score: -1 },
+      { liveData: { ...result.liveData, overall: 'degraded' as const } },
+      { river: { ...result.river, scoreEligibility: 'planning' as const } },
+      { gauge: { ...result.gauge!, observedAt: new Date(now - 21600001).toISOString() } },
+    ]) expect(currentDecision({ ...payload, result: { ...result, ...changes } }, slug, now)).toBe(false);
+  });
+
+  it('requires a prior UTC day within the inclusive window and never sends a date', () => {
+    const { day } = decisionVisit(null, now);
+    expect(decisionVisit(day, now)).toMatchObject({ changed: false, returning: false });
+    for (const delta of [-1, 0, 1, 28, 29]) {
+      expect(decisionVisit(day, now + delta * 86400000).returning).toBe(delta === 1 || delta === 28);
+    }
+    for (const invalid of [null, '', 'unknown', '1.5', '0' + String(Number(day) - 1)]) {
+      expect(decisionVisit(invalid, now)).toEqual({ changed: true, returning: false, day });
+    }
+  });
+});
 
 describe('river detail readiness view model', () => {
   it('builds one go-state model for live data, weather, and mapped access', () => {
