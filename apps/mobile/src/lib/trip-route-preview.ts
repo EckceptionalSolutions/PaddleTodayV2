@@ -1,6 +1,5 @@
-import { normalizeSearchText, type RiverAccessPoint, type RiverDetailApiResult, type RiverGeometryResponse, type TripRoute } from '@paddletoday/api-contract';
-import { estimateSegmentDurationMinutes, parseDistanceMiles } from '@paddletoday/trip-pack';
-import { clipOfflineSegmentGeometry, selectedSegmentDistance } from './offline-trip-segment';
+import { normalizeSearchText, routeSelectionFacts, routeAccessPoints, type RiverAccessPoint, type RiverDetailApiResult, type RiverGeometryResponse, type TripRoute } from '@paddletoday/api-contract';
+import { clipOfflineSegmentGeometry } from './offline-trip-segment';
 
 export type TripPreviewPoint = { latitude: number; longitude: number; name: string; kind: 'putIn' | 'takeOut' };
 type PreviewRiver = Pick<RiverDetailApiResult['river'], 'slug' | 'putIn' | 'takeOut' | 'accessPoints' | 'distanceLabel' | 'estimatedPaddleTime' | 'segmentEdges' | 'continuityStatus'>;
@@ -26,20 +25,12 @@ export function tripRoutePreview(route: TripRoute, detail: { river: PreviewRiver
   const matchesDefault = (point: RiverAccessPoint | undefined, original: RiverAccessPoint | undefined) => !!point && !!original
     && (point.id && original.id ? point.id === original.id : point.name === original.name && point.latitude === original.latitude && point.longitude === original.longitude);
   const fullRoute = matchesDefault(putIn, river.putIn) && matchesDefault(takeOut, river.takeOut);
-  const startIndex = river.accessPoints?.findIndex(p => p.id === putIn?.id) ?? -1;
-  const endIndex = river.accessPoints?.findIndex(p => p.id === takeOut?.id) ?? -1;
-  const ordered = startIndex >= 0 && endIndex > startIndex;
-  const verifiedLinks = river.segmentEdges ? ordered && river.accessPoints!.slice(startIndex, endIndex).every((point, i) =>
-    river.segmentEdges!.some(edge => edge.fromId === point.id && edge.toId === river.accessPoints![startIndex + i + 1]!.id && edge.status === 'verified')) : true;
-  const canEstimate = !!putIn && !!takeOut && verifiedLinks && river.continuityStatus !== 'condition-family';
-  const singleDistanceLabel = /^(?:about\s+|approximately\s+|~\s*)?\d+(?:\.\d+)?\s*(?:mi|miles?)\.?$/i.test(river.distanceLabel.trim());
-  const distanceMiles = canEstimate
-    ? selectedSegmentDistance(river.accessPoints, putIn, takeOut, singleDistanceLabel ? river.distanceLabel : null) ?? (fullRoute && singleDistanceLabel ? parseDistanceMiles(river.distanceLabel) : null)
-    : null;
-  const estimatedMinutes = distanceMiles && singleDistanceLabel ? estimateSegmentDurationMinutes(river.distanceLabel, river.estimatedPaddleTime, distanceMiles) : null;
+  const { connected, distanceMiles, minutes: estimatedMinutes } = routeSelectionFacts(
+    river, routeAccessPoints(river), putIn?.id, takeOut?.id,
+  );
   const rawLines = geometry?.routeId === route.slug ? geometry.geometry.type === 'LineString'
     ? [geometry.geometry.coordinates as number[][]] : geometry.geometry.coordinates as number[][][] : null;
-  const clipped = rawLines && points.length === 2 && putIn && takeOut && verifiedLinks
+  const clipped = rawLines && points.length === 2 && putIn && takeOut && connected
     ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut) : null;
   const lines = clipped?.lines.map(line => line.map(([longitude, latitude]) => ({ latitude: latitude!, longitude: longitude! }))) ?? [];
   return { points, lines, distanceMiles, estimatedMinutes, missingEndpoints: points.length < 2, fullRoute };

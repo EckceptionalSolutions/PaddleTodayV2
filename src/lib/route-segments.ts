@@ -29,6 +29,7 @@ function planningRiver(river: River): RoutePlanningRiver {
     putIn: river.putIn,
     takeOut: river.takeOut,
     accessPoints: river.accessPoints,
+    segmentEdges: river.segmentEdges,
     logistics: river.logistics,
   };
 }

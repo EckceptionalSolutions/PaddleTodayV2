@@ -40,7 +40,8 @@ test('shortened Explore route directions target the selected launch', async ({ p
   await expect(page.getByText('Selected distance', { exact: true })).toBeVisible();
   await expect(page.getByText('3.0 mi', { exact: true })).toBeVisible();
   await expect(page.getByText('Selected paddle time', { exact: true })).toBeVisible();
-  await expect(page.getByText('About 1 hr to 1.5 hr', { exact: true })).toBeVisible();
+  // The selected three miles use 3/13 of six published hours, or 84 minutes rounded for the drawer.
+  await expect(page.getByText('About 1.5 hr', { exact: true })).toBeVisible();
   await expect(page.getByText('13 mi', { exact: true })).toHaveCount(0);
   await expect(page.getByText('6 hours', { exact: true })).toHaveCount(0);
 });

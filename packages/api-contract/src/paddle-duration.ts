@@ -51,9 +51,27 @@ function orderedRange(first: number, second: number) {
     : null;
 }
 
-/** Match a hard time limit only when the published duration has an upper bound. */
+/** A published paddle estimate can exclude shuttle time. It cannot cap a longer possible paddle. */
+export function boundedPaddleTimeHours(label: string | null | undefined) {
+  if (!label || /\b(?:overnight|multi[- ]?day|days|at least|more than|minimum|or more|over|longer|more time|full day)\b|\d\s*\+|\b(?:hours?|hrs?|minutes?|mins?)\s*\+/i.test(label)) return null;
+  return parsePaddleTimeHours(label);
+}
+
+export function segmentPaddleMinutes(
+  hours: ReturnType<typeof boundedPaddleTimeHours>, fullMiles: number, selectedMiles: number,
+) {
+  if (!hours || !Number.isFinite(fullMiles) || !Number.isFinite(selectedMiles)
+    || selectedMiles <= 0 || selectedMiles > fullMiles) return null;
+  const ratio = selectedMiles / fullMiles;
+  return {
+    min: Math.max(1, Math.round(hours.min * ratio * 60)),
+    max: Math.max(1, Math.ceil(hours.max * ratio * 60 - 1e-9)),
+  };
+}
+
+/** A strict time budget also excludes known extra time outside the paddle estimate. */
 export function fitsPaddleTimeLimit(label: string, max: number) {
-  if (/\b(?:overnight|multi[- ]?day|days|at least|more than|minimum|or more|over)\b|\d\s*\+/i.test(label)) return false;
-  const hours = parsePaddleTimeHours(label);
+  if (/\b(?:plus|add (?:extra )?time|additional time|extra time)\b/i.test(label)) return false;
+  const hours = boundedPaddleTimeHours(label);
   return !!hours && hours.max <= max;
 }

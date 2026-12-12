@@ -1,3 +1,4 @@
+import { publishedMiles } from './route-planning';
 import { hasCampingSupport } from './camping';
 import { distanceMiles, distancePenalty, estimateTravelMinutes } from './location';
 import type { WeekendSummaryApiItem } from './index';
@@ -75,10 +76,10 @@ export function isLowerCommitmentWeekendRoute(river: RankedWeekendRoute) {
     return false;
   }
 
-  const routeDistance = Number.parseFloat(river.river.distanceLabel);
+  const routeDistance = publishedMiles(river.river.distanceLabel);
   return (
     river.river.difficulty === 'easy'
-    || (Number.isFinite(routeDistance) && routeDistance <= 8)
+    || (routeDistance !== null && routeDistance <= 8)
     || (river.travelMinutes !== null && river.travelMinutes <= 120)
   );
 }

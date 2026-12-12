@@ -1,6 +1,6 @@
 import type { RiverAccessPoint, RiverDetailApiResult, RiverGeometryResponse, RiverRouteAccessPoint } from '@paddletoday/api-contract';
 import { endpointSnappedRiverGeometry } from '@paddletoday/geo';
-import { estimateSegmentDurationMinutes, parseDistanceMiles } from '@paddletoday/trip-pack';
+import { routeSelectionFacts } from '@paddletoday/api-contract';
 
 export type OfflineSegmentGeometry = { lines: number[][][] };
 export type OfflineTripSegment = {
@@ -24,12 +24,7 @@ export function selectedSegmentDistance(
   takeOut: RiverAccessPoint | undefined,
   fullDistanceLabel: string | null | undefined,
 ): number | null {
-  const start = points?.find(point => point.id === putIn?.id);
-  const end = points?.find(point => point.id === takeOut?.id);
-  const measured = start && end ? end.mileFromStart - start.mileFromStart : null;
-  if (measured && Number.isFinite(measured) && measured > 0) return Number(measured.toFixed(1));
-  const fullRoute = start?.mileFromStart === 0 && end?.mileFromStart === Math.max(...(points ?? []).map(point => point.mileFromStart));
-  return fullRoute ? parseDistanceMiles(fullDistanceLabel) : null;
+  return routeSelectionFacts({ distanceLabel: fullDistanceLabel ?? undefined }, points ?? [], putIn?.id, takeOut?.id).distanceMiles;
 }
 
 export function buildOfflineTripSegment(args: {
@@ -39,10 +34,9 @@ export function buildOfflineTripSegment(args: {
   geometryResponse?: RiverGeometryResponse | null;
 }): OfflineTripSegment {
   const { detail, putIn, takeOut, geometryResponse } = args;
-  const distanceMiles = selectedSegmentDistance(detail.river.accessPoints, putIn, takeOut, detail.river.distanceLabel);
-  const estimatedPaddleMinutes = distanceMiles
-    ? estimateSegmentDurationMinutes(detail.river.distanceLabel, detail.river.estimatedPaddleTime, distanceMiles)
-    : null;
+  const { connected, distanceMiles, minutes: estimatedPaddleMinutes } = routeSelectionFacts(
+    detail.river, detail.river.accessPoints ?? [], putIn.id, takeOut.id,
+  );
   const missing: string[] = [];
   if (distanceMiles === null) missing.push('Selected segment distance');
   if (!estimatedPaddleMinutes) missing.push('Selected segment time estimate');
@@ -52,7 +46,7 @@ export function buildOfflineTripSegment(args: {
     : geometryResponse?.geometry?.type === 'MultiLineString'
       ? geometryResponse.geometry.coordinates as unknown as readonly (readonly (readonly number[])[])[]
       : null;
-  const geometry = rawLines ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut) : null;
+  const geometry = connected && rawLines ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut) : null;
   if (!geometry) missing.push('Selected segment geometry');
   return { distanceMiles, estimatedPaddleMinutes, geometry, missing };
 }

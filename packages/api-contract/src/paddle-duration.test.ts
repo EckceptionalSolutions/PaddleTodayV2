@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parsePaddleTimeHours } from './paddle-duration';
+import { parsePaddleTimeHours, fitsPaddleTimeLimit } from './paddle-duration';
 import { paddleTimeBucketForRoute } from './route-planning';
 
 it.each([
@@ -27,4 +27,22 @@ it.each([
 it('classifies minute-based route labels as short paddles', () => {
   expect(paddleTimeBucketForRoute({ estimatedPaddleTime: 'About 30–90 minutes including scouting' })).toBe('up-to-3');
   expect(paddleTimeBucketForRoute({ estimatedPaddleTime: 'About 2 hr 30 min to 4 hr' })).toBe('3-to-5');
+});
+
+it.each([
+  'About 2–3 hours, longer with low water or wood scouting',
+  '1–2 hours for the float. Allow more time for a difficult carry',
+  'At least 1 hour', '2 hours or longer', '2 hours plus scouting and shuttle',
+  '2–3 hours on the water. Add time for portages', '2 hours or a full day',
+])('keeps the stated hours but does not promise a strict deadline for %s', label => {
+  expect(parsePaddleTimeHours(label)).not.toBeNull();
+  expect(fitsPaddleTimeLimit(label, 3)).toBe(false);
+});
+
+it('distinguishes conditional water time from extra time and open ends', () => {
+  expect(fitsPaddleTimeLimit('2–3 hours depending on current', 3)).toBe(true);
+  expect(paddleTimeBucketForRoute({ estimatedPaddleTime: '2–3 hours plus shuttle' })).toBe('up-to-3');
+  expect(paddleTimeBucketForRoute({ estimatedPaddleTime: '2–3 hours, longer in low water' })).toBe('');
+  expect(paddleTimeBucketForRoute({ estimatedPaddleTime: '2–6 hours' })).toBe('5-to-7');
+  expect(paddleTimeBucketForRoute({ estimatedPaddleTime: '3–8 hours' })).toBe('7-plus');
 });

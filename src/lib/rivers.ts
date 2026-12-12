@@ -1,3 +1,4 @@
+import { qualifyRouteEstimate } from './route-estimate-review';
 import { gaugeAuthority, gaugeCacheKey } from './gauge-compatibility';
 import { distanceMiles } from '@paddletoday/api-contract';
 import { publicRivers, routeInventory } from '../data/rivers';
@@ -152,7 +153,7 @@ export function getRiverGroupById(riverId: string): RiverGroup | undefined {
 function getRouteIndexes(): RouteIndexes {
   if (routeIndexes) return routeIndexes;
 
-  const indexedRoutes = publicRivers.filter((river) => !WITHHELD_ROUTE_SLUGS.has(river.slug)).map(enrichRiver);
+  const indexedRoutes = publicRivers.filter((river) => !WITHHELD_ROUTE_SLUGS.has(river.slug)).map(enrichRiver).map(qualifyRouteEstimate);
   const bySlug = new Map(indexedRoutes.map((river) => [river.slug, river]));
   const routesByRiverId = new Map<string, River[]>();
   const routesByState = new Map<string, River[]>();

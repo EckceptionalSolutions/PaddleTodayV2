@@ -23,7 +23,7 @@ import {
   callStateForDecision,
   winterSuggestionAllowed,
   routeAccessPoints,
-  parsePaddleTimeHours,
+  routeSelectionFacts,
   signedPoints,
   type ApprovedCommunityPhoto,
   type ApprovedTripReport,
@@ -43,7 +43,6 @@ import {
   type ScoreBreakdown,
 } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { parseDistanceMiles } from '@paddletoday/trip-pack';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -2247,9 +2246,9 @@ function AccessPlanner({
 
   const selectedPutIn = points.find((point) => point.id === selectedPutInId) ?? points[0];
   const selectedTakeOut = points.find((point) => point.id === selectedTakeOutId) ?? points[points.length - 1];
-  const distance = Math.max(0, selectedTakeOut.mileFromStart - selectedPutIn.mileFromStart);
-  const distanceLabel = formatSegmentDistance(distance);
-  const paddleTime = estimateSegmentPaddleTime(detail, distance);
+  const { distanceMiles, minutes } = routeSelectionFacts(detail.river, points, selectedPutIn.id, selectedTakeOut.id);
+  const distanceLabel = distanceMiles ? formatSegmentDistance(distanceMiles) : 'Unknown';
+  const paddleTime = minutes ? formatPaddleTimeRange(minutes.min / 60, minutes.max / 60) : 'Time unknown';
   const takeOutOptions = points.filter((point) => point.mileFromStart > selectedPutIn.mileFromStart);
 
   return (
@@ -2438,21 +2437,6 @@ function formatSegmentDistance(distance: number) {
   return `${distance.toFixed(distance >= 10 ? 0 : 1).replace(/\.0$/, '')} mi`;
 }
 
-
-function estimateSegmentPaddleTime(detail: RiverDetailApiResult, distanceMiles: number) {
-  const fullDistance =
-    parseDistanceMiles(detail.river.distanceLabel) ??
-    routeAccessPoints(detail.river).at(-1)?.mileFromStart ??
-    null;
-  const fullTime = parsePaddleTimeHours(detail.river.estimatedPaddleTime);
-
-  if (!fullDistance || !fullTime || !Number.isFinite(distanceMiles) || distanceMiles <= 0) {
-    return detail.river.estimatedPaddleTime || 'Not tracked';
-  }
-
-  const ratio = Math.min(1, Math.max(0, distanceMiles / fullDistance));
-  return formatPaddleTimeRange(fullTime.min * ratio, fullTime.max * ratio);
-}
 
 function openGaugeSource(detail: RiverDetailApiResult, url: string, target: 'detail' | 'hydrograph') {
   trackAppEvent('gauge_source_opened', {

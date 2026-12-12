@@ -1,4 +1,4 @@
-import { parsePaddleTimeHours } from './paddle-duration';
+import { boundedPaddleTimeHours, segmentPaddleMinutes } from './paddle-duration';
 import type { CampingClassification, RiverAccessPoint, RiverRouteAccessPoint } from './index';
 
 export type PaddleLengthFilter = 'under-5' | '5-to-10' | '10-plus' | '';
@@ -34,7 +34,7 @@ export interface RouteSegment {
   estimatedHours: {
     min: number;
     max: number;
-  };
+  } | null;
   segmentKind: RiverRouteAccessPoint['segmentKind'];
 }
 
@@ -92,11 +92,13 @@ export function routeAccessPoints(river: RoutePlanningRiver): RiverRouteAccessPo
   }
 
   // Older catalog endpoints omit the ID even when the identical named point is in the verified chain.
-  const containsEndpoint = (endpoint: NonNullable<typeof river.putIn>) => points.has(accessPointKey(endpoint))
+  const containsEndpoint = (endpoint: NonNullable<typeof river.putIn>, boundary?: RiverRouteAccessPoint) => points.has(accessPointKey(endpoint))
+    || (!endpoint.id && boundary && river.segmentEdges?.length && Number.isFinite(endpoint.latitude)
+      && boundary.latitude === endpoint.latitude && boundary.longitude === endpoint.longitude)
     || (!endpoint.id && [...points.values()].some(point => point.name === endpoint.name
       && Number.isFinite(endpoint.latitude) && point.latitude === endpoint.latitude
       && Number.isFinite(endpoint.longitude) && point.longitude === endpoint.longitude));
-  if (river.putIn && !containsEndpoint(river.putIn)) {
+  if (river.putIn && !containsEndpoint(river.putIn, river.accessPoints?.[0])) {
     points.set(accessPointKey(river.putIn), asRouteAccessPoint(river.putIn, 0, 'transition'));
   }
 
@@ -105,11 +107,59 @@ export function routeAccessPoints(river: RoutePlanningRiver): RiverRouteAccessPo
     .filter(Number.isFinite)
     .reduce((max, value) => Math.max(max, value), 0);
 
-  if (river.takeOut && !containsEndpoint(river.takeOut)) {
+  if (river.takeOut && !containsEndpoint(river.takeOut, river.accessPoints?.at(-1))) {
     points.set(accessPointKey(river.takeOut), asRouteAccessPoint(river.takeOut, lastKnownMile, 'transition'));
   }
 
-  return [...points.values()].sort((left, right) => left.mileFromStart - right.mileFromStart);
+  const ordered = [...points.values()].sort((left, right) => left.mileFromStart - right.mileFromStart);
+  const { putIn, takeOut } = river;
+  const end = ordered.at(-1);
+  // A route returning to the launch may list an on-water turnaround as its
+  // final marker. It cannot stand in for a different landing or a return leg.
+  if (putIn && takeOut && end && Number.isFinite(putIn.latitude) && Number.isFinite(putIn.longitude)
+    && putIn.latitude === takeOut.latitude && putIn.longitude === takeOut.longitude
+    && (end.latitude !== takeOut.latitude || end.longitude !== takeOut.longitude)) {
+    return ordered.filter(point => point.latitude === putIn.latitude && point.longitude === putIn.longitude);
+  }
+  return ordered;
+}
+
+/** A single mileage, never the first number in a range, highway, or metric label. */
+export function publishedMiles(label: string | null | undefined) {
+  const match = label?.trim().match(/^(?:about\s+|approximately\s+|approx\.?\s+|~\s*)?(\d+(?:\.\d+)?)\s*(?:river\s+)?mi(?:les?)?\.?$/i);
+  return match && Number.isFinite(Number(match[1])) && Number(match[1]) > 0 ? Number(match[1]) : null;
+}
+
+/** Calculate only from the selected, ordered pair. The number of landings is not a distance. */
+export function routeSelectionFacts(
+  river: RoutePlanningRiver, points: RiverRouteAccessPoint[],
+  putInId: string | undefined, takeOutId: string | undefined,
+) {
+  const start = putInId ? points.findIndex(p => p.id === putInId) : -1;
+  const end = takeOutId ? points.findIndex(p => p.id === takeOutId) : -1;
+  const ordered = start >= 0 && end > start;
+  const fullRoute = ordered && start === 0 && end === points.length - 1;
+  // A grouping of related conditions is not evidence for joining different reaches.
+  // A named route can still have its own published start, end and GPX.
+  const edges = river.segmentEdges;
+  const adjacent = !edges?.length || points.slice(start, end).every((point, i) =>
+    edges.some(edge => edge.status === 'verified' && edge.fromId === point.id && edge.toId === points[start + i + 1].id));
+  const direct = edges?.some(edge => edge.status === 'verified' && edge.fromId === putInId && edge.toId === takeOutId)
+    && !edges.some(edge => edge.status !== 'verified');
+  const connected = ordered && (adjacent || !!direct) && (fullRoute
+    || (river.continuityStatus !== 'condition-family' && (!edges || edges.length > 0)));
+  const fullLabel = river.estimatedPaddleTime ?? river.logistics?.estimatedPaddleTime;
+  const fullMiles = points.length >= 2 ? points[points.length - 1].mileFromStart - points[0].mileFromStart : NaN;
+  const measured = connected ? points[end].mileFromStart - points[start].mileFromStart : NaN;
+  const fallback = publishedMiles(river.distanceLabel ?? river.logistics?.distanceLabel);
+  const distanceMiles = !Number.isFinite(measured) ? null
+    : measured > 0 ? Number(measured.toFixed(1)) : fullRoute && measured === 0 ? fallback : null;
+  const base = Number.isFinite(fullMiles) && fullMiles > 0 ? Number(fullMiles.toFixed(1)) : fallback;
+  const minutes = distanceMiles && base ? segmentPaddleMinutes(boundedPaddleTimeHours(fullLabel), base, distanceMiles) : null;
+  const timeLabel = !connected ? null : fullRoute ? fullLabel ?? null
+    : minutes ? 'About ' + (minutes.min === minutes.max ? minutes.min : minutes.min + '–' + minutes.max) + ' min for selected segment'
+    : fullLabel ? 'Full route: ' + fullLabel : null;
+  return { connected, fullRoute, distanceMiles, minutes, timeLabel };
 }
 
 export function fullRouteDistanceMiles(river: RoutePlanningRiver): number | null {
@@ -119,18 +169,17 @@ export function fullRouteDistanceMiles(river: RoutePlanningRiver): number | null
     if (Number.isFinite(distance) && distance > 0) return Number(distance.toFixed(1));
   }
 
-  const distanceLabel = river.distanceLabel ?? river.logistics?.distanceLabel ?? '';
-  const match = String(distanceLabel).match(/(\d+(?:\.\d+)?)/);
-  return match ? Number(match[1]) : null;
+  return publishedMiles(river.distanceLabel ?? river.logistics?.distanceLabel);
 }
 
 export function buildRouteSegments(river: RoutePlanningRiver): RouteSegment[] {
   const points = routeAccessPoints(river);
-  if (points.length < 3) return [];
+  if (points.length < 3 || river.continuityStatus === 'condition-family') return [];
 
   const fullDistance = fullRouteDistanceMiles(river);
   if (!fullDistance) return [];
 
+  const hours = boundedPaddleTimeHours(river.estimatedPaddleTime ?? river.logistics?.estimatedPaddleTime);
   const verified = river.segmentEdges && new Set(river.segmentEdges
     .filter(edge => edge.status === 'verified').map(edge => `${edge.fromId}->${edge.toId}`));
   const segments: RouteSegment[] = [];
@@ -143,16 +192,12 @@ export function buildRouteSegments(river: RoutePlanningRiver): RouteSegment[] {
       const distanceMiles = Number((takeOut.mileFromStart - putIn.mileFromStart).toFixed(1));
       if (!Number.isFinite(distanceMiles) || distanceMiles < 1 || distanceMiles >= fullDistance - 0.2) continue;
 
-      const minHours = Math.max(0.5, distanceMiles / 3);
-      const maxHours = Math.max(minHours + 0.25, distanceMiles / 2.2);
+      const minutes = segmentPaddleMinutes(hours, fullDistance, distanceMiles);
       segments.push({
         putIn,
         takeOut,
         distanceMiles,
-        estimatedHours: {
-          min: Number(minHours.toFixed(2)),
-          max: Number(maxHours.toFixed(2)),
-        },
+        estimatedHours: minutes ? { min: minutes.min / 60, max: minutes.max / 60 } : null,
         segmentKind: putIn.segmentKind === takeOut.segmentKind ? putIn.segmentKind : 'transition',
       });
     }
@@ -191,8 +236,10 @@ function rangeContainsValue(range: { min: number; max: number }, value: number) 
   return value >= range.min && value < range.max + 0.001;
 }
 
-function rangesOverlap(left: { min: number; max: number }, right: { min: number; max: number }) {
-  return left.min <= right.max && right.min <= left.max;
+function timeBucket(max: number): PaddleTimeFilter {
+  if (max <= 3) return 'up-to-3';
+  if (max <= 5) return '3-to-5';
+  return max <= 7 ? '5-to-7' : '7-plus';
 }
 
 function segmentMatchesFilters(segment: RouteSegment, filters: SegmentFilterSelection) {
@@ -203,24 +250,15 @@ function segmentMatchesFilters(segment: RouteSegment, filters: SegmentFilterSele
   }
 
   if (normalized.paddleTime.length > 0) {
-    const matchesTime = normalized.paddleTime.some((value) => {
-      const range = PADDLE_TIME_RANGES[value as Exclude<PaddleTimeFilter, ''>];
-      return range ? rangesOverlap(range, segment.estimatedHours) : false;
-    });
-    if (!matchesTime) return false;
+    if (!segment.estimatedHours || !normalized.paddleTime.includes(timeBucket(segment.estimatedHours.max))) return false;
   }
 
   return true;
 }
 
 export function paddleTimeBucketForRoute(river: RoutePlanningRiver): PaddleTimeFilter {
-  const range = parsePaddleTimeHours(river.estimatedPaddleTime ?? river.logistics?.estimatedPaddleTime ?? '');
-  if (!range) return '';
-  if (range.max <= 3) return 'up-to-3';
-  if (range.min >= 7) return '7-plus';
-  if (range.min >= 5) return '5-to-7';
-  if (range.min >= 3) return '3-to-5';
-  return range.max <= 5 ? '3-to-5' : '5-to-7';
+  const range = boundedPaddleTimeHours(river.estimatedPaddleTime ?? river.logistics?.estimatedPaddleTime);
+  return range ? timeBucket(range.max) : '';
 }
 
 function fullRouteMatchesFilters(river: RoutePlanningRiver, filters: SegmentFilterSelection) {
@@ -247,7 +285,7 @@ function segmentPreferenceScore(segment: RouteSegment, filters: SegmentFilterSel
     ? timeRanges.reduce((sum, range) => sum + (range.min + (Number.isFinite(range.max) ? range.max : range.min + 2)) / 2, 0) / timeRanges.length
     : null;
   const distanceScore = targetDistance === null ? 0 : Math.abs(segment.distanceMiles - targetDistance);
-  const hoursScore = targetHours === null ? 0 : Math.abs((segment.estimatedHours.min + segment.estimatedHours.max) / 2 - targetHours);
+  const hoursScore = targetHours === null || !segment.estimatedHours ? 0 : Math.abs((segment.estimatedHours.min + segment.estimatedHours.max) / 2 - targetHours);
   return distanceScore + hoursScore;
 }
 
