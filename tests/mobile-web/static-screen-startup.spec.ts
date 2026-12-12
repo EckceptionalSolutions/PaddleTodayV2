@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 for (const [path, heading] of [
   ['/notifications', 'Paddle alerts, your way'], ['/request-route', 'Request a route'],
-  ['/privacy', 'Privacy Policy'], ['/terms', 'Terms and Safety'], ['/more', 'Safety and app help'],
+  ['/privacy', 'Privacy Policy'], ['/terms', 'Terms and Safety'], ['/more', 'Settings and help'],
 ]) {
   test(`${path} opens directly without a hydration error or horizontal overflow`, async ({ page }) => {
     const errors: string[] = [];

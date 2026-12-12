@@ -14,6 +14,7 @@ test('a compact directory chooser searches postal aliases and keeps state select
     } })) } });
   });
   await page.goto('/more');
+  await page.getByRole('button', { name: 'Supported rivers', exact: true }).click();
   const trigger = page.getByRole('button', { name: /^Choose supported state,/ });
   await trigger.scrollIntoViewIfNeeded();
   expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(56);

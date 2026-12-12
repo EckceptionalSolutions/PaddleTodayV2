@@ -260,9 +260,16 @@ export default function TripsScreen() {
     setEditing(null); setPanel(null); setRoutePickerCustom(false); setRoutePickerKey(n => n + 1);
     });
   }
-  function startPlanning(route?: TripPlan['route']) {
+  function startPlanning(route?: TripPlan['route'], picker?: 'search' | 'custom') {
     if (tracking) { setMessage('Finish your current recording before planning another trip.'); return; }
-    withDraftGuard(() => { editingBaseline.current = undefined; setEditing({ ...newTripPlan(route), title: tripTitleForRoute(route?.name || '') }); setEditId(''); setPlanStep('route'); setLog(null); setPanel(null); setPlanSection(null); setRoutePickerCustom(false); setRoutePickerKey(n => n + 1); });
+    withDraftGuard(() => {
+      editingBaseline.current = undefined;
+      setEditing({ ...newTripPlan(route), title: tripTitleForRoute(route?.name || '') });
+      setEditId(''); setPlanStep('route'); setLog(null); setPanel(null); setPlanSection(null);
+      setRoutePickerCustom(picker === 'custom');
+      setRoutePickerKey(n => n + 1);
+      if (picker === 'search') { setRouteQuery(''); setRouteSearchOpen(true); }
+    });
   }
   function chooseRoute(item: RiverSummaryApiItem) {
     clearRouteValidation();
@@ -402,7 +409,7 @@ export default function TripsScreen() {
   const rows = !libraryVisible ? [] : tab === 'past' ? historyRows(filteredPaddleLogs, filteredPastTrips)
     : upcomingTripRows(filteredUpcoming, featuredTrip?.id, new Date(calendarNow));
   const header = <>
-    {overview ? <TripsHero compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : !params.view ? <TripScreenHeader
+    {overview ? <TripsHero guest={!repo} compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : !params.view ? <TripScreenHeader
       title={editing ? (editId ? 'Edit trip' : 'Plan a trip') : log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
       context={editing ? (editId ? trip?.title : undefined) : log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
       backLabel={log && tracking ? 'Close recording' : editing || log ? 'Save draft & close' : vehicleFormOpen ? 'Shuttle' : panel || (viewLogId && trip) ? 'Trip overview' : 'All trips'}
@@ -429,13 +436,13 @@ export default function TripsScreen() {
     {message ? <View style={styles.notice} accessibilityLiveRegion="polite"><MaterialCommunityIcons name="information-outline" size={18} color={colors.accentDeep} /><Text style={styles.noticeText}>{message}</Text></View> : null}
     {publicTrip ? <SectionCard title={publicTrip.title} subtitle="Shared trip plan"><Text>{publicTrip.route.name}</Text><Text>{publicTrip.route.putInName} → {publicTrip.route.takeOutName}</Text><Text>{publicTrip.date} {publicTrip.launch} ({publicTrip.timeZone})</Text>{publicTrip.itinerary.map(s => <Text key={s.id}>{s.time} {s.location}: {s.note}</Text>)}</SectionCard> : null}
     {!repo && overview ? <View style={styles.welcomeCard}>
-      <View style={styles.welcomeIcon}><MaterialCommunityIcons name="account-group-outline" size={26} color={colors.accentDeep} /></View>
-      <Text style={styles.welcomeTitle}>Bring your paddling crew together</Text>
-      <Text style={styles.welcomeCopy}>Sign in to sync trip plans across devices, or sketch out a trip on this one first.</Text>
+      <Text accessibilityRole="header" style={styles.welcomeTitle}>Plan a trip</Text>
+      <Text style={styles.welcomeCopy}>Start with a route. Your draft stays on this device.</Text>
       <View style={styles.welcomeActions}>
-        <AppButton label="Sign in" icon="account-arrow-right-outline" onPress={() => run(signIn)} style={styles.welcomeAction} />
-        <AppButton label="Choose a route" variant="secondary" onPress={() => startPlanning()} style={styles.welcomeAction} />
+        <AppButton label="Choose a route" icon="magnify" onPress={() => startPlanning(undefined, 'search')} style={styles.welcomeAction} />
+        <AppButton label="Custom route" variant="secondary" onPress={() => startPlanning(undefined, 'custom')} style={styles.welcomeAction} />
       </View>
+      <AppButton label="Sign in to sync trips" variant="secondary" icon="account-arrow-right-outline" onPress={() => run(signIn)} />
     </View> : null}
     {invitation && params.id ? <SectionCard title={invitePreview?.title || 'Trip invitation'} subtitle={invitePreview ? 'Joining lets you view and edit the shared itinerary.' : undefined}><Text style={styles.body}>{invitePreview ? `${invitePreview.route.name} · ${invitePreview.date || 'Date to be decided'}` : inviteError || 'Checking this invitation…'}</Text>{invitePreview && state?.trips[selected] ? <Text style={styles.hint}>You already have access to this trip.</Text> : repo && invitePreview ? <AppButton disabled={busy} label="Join trip" onPress={() => run(async () => { await command({ type: 'join', token: invitation }); if (repo.getSnapshot().trips[selected]) setInvitation(''); })} /> : !repo && invitePreview ? <Text style={styles.hint}>Sign in to join this trip.</Text> : null}</SectionCard> : null}
     {state?.pending.length ? <SectionCard title={`${state.pending.length} saved change${state.pending.length === 1 ? '' : 's'} waiting to sync`}><AppButton disabled={busy} label="Sync now" variant="secondary" onPress={() => run(sync)} />{state.pending.filter(p => p.error).map(p => <AppButton disabled={busy} key={p.key} label={`Review ${tripSyncRecovery(p).title.toLowerCase()}`} onPress={() => { setRecover(p); scrollToTop(true); }} variant="secondary" />)}</SectionCard> : null}
@@ -699,9 +706,10 @@ export default function TripsScreen() {
   />
   </>;
 }
-function TripsHero({ compact, showTitle = true, lastSync, pendingCount }: { compact: boolean; showTitle?: boolean; lastSync?: string | number | null; pendingCount: number }) {
+function TripsHero({ guest, compact, showTitle = true, lastSync, pendingCount }: { guest: boolean; compact: boolean; showTitle?: boolean; lastSync?: string | number | null; pendingCount: number }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  if (guest) return showTitle ? <Text accessibilityRole="header" style={styles.heroTitle}>My trips</Text> : null;
   const syncLabel = pendingCount
     ? `${pendingCount} saved change${pendingCount === 1 ? '' : 's'} waiting to sync`
     : lastSync
@@ -888,7 +896,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, padding: spacing.md, backgroundColor: colors.accentSoft, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   noticeText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 19 },
   welcomeCard: { padding: spacing.lg, gap: spacing.sm, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong, ...shadowForColors(colors) },
-  welcomeIcon: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: colors.accentSoft },
   welcomeTitle: { ...typography.section, color: colors.text, marginTop: 3 },
   welcomeCopy: { ...typography.supporting, color: colors.textMuted },
   welcomeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
