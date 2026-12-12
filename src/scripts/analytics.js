@@ -8,6 +8,7 @@ function allowsAnalytics() {
 }
 const analyticsAllowed = allowsAnalytics();
 let referral = null;
+let referralLookup;
 async function loadReferral() {
   let stored = null;
   try { stored = sessionStorage.getItem(EMBED_REFERRAL_STORAGE_KEY); } catch { /* Storage may be blocked. */ }
@@ -16,12 +17,24 @@ async function loadReferral() {
   const candidate = resolved.referral;
   if (!candidate) return;
   // Check both arrivals and previously stored attribution against the current build.
-  const response = await fetch('/embed-attribution.json', { credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (!response.ok) return;
-  const { routes, partners } = await response.json();
-  if (!Array.isArray(routes) || !routes.includes(candidate.sourceRoute) || !Array.isArray(partners)) return;
-  referral = { ...candidate, partner: partners.includes(candidate.partner) ? candidate.partner : 'unattributed' };
-  try { sessionStorage.setItem(EMBED_REFERRAL_STORAGE_KEY, JSON.stringify(referral)); } catch { /* Optional storage. */ }
+  const controller = new AbortController();
+  referralLookup = controller;
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const response = await fetch('/embed-attribution.json', {
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal,
+    });
+    if (!response.ok) return;
+    const { routes, partners } = await response.json();
+    if (controller.signal.aborted || !allowsAnalytics()) return;
+    if (!Array.isArray(routes) || !routes.includes(candidate.sourceRoute) || !Array.isArray(partners)) return;
+    referral = { ...candidate, partner: partners.includes(candidate.partner) ? candidate.partner : 'unattributed' };
+    try { sessionStorage.setItem(EMBED_REFERRAL_STORAGE_KEY, JSON.stringify(referral)); } catch { /* Optional storage. */ }
+  } finally {
+    clearTimeout(timeout);
+    referralLookup = undefined;
+    flushEvents();
+  }
   if (resolved.arrival) trackEvent('Route card referral');
 }
 
@@ -49,15 +62,22 @@ function flushEvents() {
     pendingEvents.length = 0;
     return;
   }
+  if (referralLookup) return; // Its finally block resumes the queue, including on timeout.
   if (analyticsEnabled()) {
-    for (const { name, properties } of pendingEvents.splice(0)) sendEvent(name, properties);
+    for (const { name, properties } of pendingEvents.splice(0)) {
+      sendEvent(name, name && !outcomeEvents.has(name) ? eventData(properties) : properties);
+    }
   } else if (pendingEvents.length && Date.now() < trackerDeadline) {
     trackerTimer = setTimeout(flushEvents, 250);
   } else pendingEvents.length = 0;
 }
 
 document.querySelector('script[data-website-id]')?.addEventListener('load', flushEvents, { once: true });
-window.addEventListener('pagehide', () => { clearTimeout(trackerTimer); pendingEvents.length = 0; });
+window.addEventListener('pagehide', () => {
+  referralLookup?.abort();
+  clearTimeout(trackerTimer);
+  pendingEvents.length = 0;
+});
 
 const outcomeEvents = new Set([
   'route_save_added', 'route_save_removed', 'route_save_restored', 'route_save_failed',
@@ -184,8 +204,12 @@ export function trackEvent(name, properties = {}) {
 function enqueueEvent(name, data) {
   try {
     if (!analyticsAllowed || !publicPath || !allowsAnalytics()) return;
-    if (analyticsEnabled()) { flushEvents(); sendEvent(name, data); }
-    else if (Date.now() < trackerDeadline && pendingEvents.length < 32) {
+    // A fast action can beat referral validation. Never delay the action itself
+    // or attach partner information to the separate anonymous outcome.
+    if (analyticsEnabled() && (!referralLookup || outcomeEvents.has(name))) {
+      flushEvents();
+      sendEvent(name, data);
+    } else if (Date.now() < trackerDeadline && pendingEvents.length < 32) {
       pendingEvents.push({ name, properties: data });
       if (!trackerTimer) flushEvents();
     }
