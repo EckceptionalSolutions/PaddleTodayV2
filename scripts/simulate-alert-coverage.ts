@@ -1,5 +1,6 @@
 // Offline only. Recreate the durable store from exported records to model a restart.
 import { captureAlertPublication, closeProducerSlot, producerCommit } from '../src/lib/alert-producer-inventory';
+import { captureLocalPublicationHistory } from '../src/lib/history';
 import { collectAlertCoverage, type PublicationEvent } from '../src/lib/alert-coverage';
 import assert from 'node:assert/strict';
 import { auditInterval, checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowOutcome } from '../src/lib/alert-shadow';
@@ -73,14 +74,15 @@ async function shadowWeek(workers: number) {
     totals.published++;
     stamps.set(i, published);
     const bucket = Math.floor(published / 3600000);
-    if (!history.has(bucket)) {
-      await data.storage.writeJson('history/' + bucket + '.json', { generated: published, recordedAt: published + minute }, { ifNoneMatch: '*' });
-      history.add(bucket);
-    }
     const ready = i % 48 < 10;
     const status = i === 3 ? 'skip' : i === 4 ? 'verify' : i === 5 ? 'unknown' : 'ready';
     const outcome = failures.get(i) ?? 'receipt';
     const detail = snapshot(published, ready ? 'Good' : 'Fair', status).get('fixture')!;
+    Object.assign(detail.result, {
+      scoreBreakdown: { riverQuality: detail.result.score, windAdjustment: 0, temperatureAdjustment: 0,
+        rainAdjustment: 0, comfortAdjustment: 0 },
+      gaugeBandLabel: 'Synthetic', gauge: null, weather: null,
+    });
     const summary = {
       catalog: { revision: catalog.revision, scoredRoutes: 1 }, generatedAt: detail.generatedAt,
       riverCount: 1, rivers: [detail.result],
@@ -96,6 +98,12 @@ async function shadowWeek(workers: number) {
     const publication = await captureAlertPublication(data.storage, raw.storage, catalog, {
       slot: published, generated: published, published, recipients: subscribers.length,
     });
+    if (!history.has(bucket)) {
+      const saved = await captureLocalPublicationHistory(data.storage, [detail.result], published);
+      await data.storage.writeJson('history/' + bucket + '.json', { generated: published, recordedAt: published + minute,
+        routes: saved.routeCount, manifest: publication.manifest }, { ifNoneMatch: '*' });
+      history.add(bucket);
+    }
     const args = {
       storage: data.storage, published, now: published + (i === 7 ? 14 : i === 17 ? 131 : 2) * minute,
       subscribers, ...publication,

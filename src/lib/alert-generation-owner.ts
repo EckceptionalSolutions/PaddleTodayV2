@@ -2,7 +2,7 @@ import { archiveCommittedPublication, archiveVerifiedDetails, producerCommit, va
 import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
 import { checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowSubscriber } from './alert-shadow';
 import { withJsonStorageLock, type JsonStorage } from './blob-storage';
-import { captureLocalPublicationHistory } from './history';
+import { captureLocalPublicationHistory, localHistoryVerifier } from './history';
 import type { PublicationEvent } from './alert-coverage';
 import type { RiverSummarySnapshot } from './river-snapshots';
 
@@ -106,17 +106,18 @@ export async function recordPublicationHour(
     if (!marker || marker.slot !== first.slot || marker.generated !== generated || marker.published !== published ||
       candidates.some(c => c !== first && c.generated === generated)) throw new Error('Missing history archive');
     const { manifest } = marker;
-    const existing = await storage.readJson<{ generated: number; recordedAt: number; manifest: string }>(key);
-    if (existing) {
-      if (existing.generated !== generated || existing.manifest !== manifest || !Number.isSafeInteger(existing.recordedAt)
-        || existing.recordedAt < published || existing.recordedAt > now) throw new Error('Conflicting history hour');
-      return existing;
-    }
+    const existing = await storage.readJson<{ generated: number; recordedAt: number; manifest: string; routes: number }>(key);
     const publication = await readAlertPublication({
       kind: 'local', readJson: path => storage.readJson('archive/' + generated + '/' + path),
     }, catalog, generated);
     if (first.summaryHash !== publication.summaryHash || manifest !== publication.manifest) throw new Error('Changed history archive');
     const results = [...publication.snapshots.values()].map(row => row.result);
+    if (existing) {
+      if (existing.routes !== results.length || existing.generated !== generated || existing.manifest !== manifest ||
+          !Number.isSafeInteger(existing.recordedAt) || existing.recordedAt < published || existing.recordedAt > now) throw new Error('Conflicting history hour');
+      await localHistoryVerifier(storage)(results, published);
+      return existing;
+    }
     const saved = await captureLocalPublicationHistory(storage, results, published);
     const recordedAt = clock();
     if (!Number.isSafeInteger(recordedAt) || recordedAt < now) throw new Error('Invalid history clock');

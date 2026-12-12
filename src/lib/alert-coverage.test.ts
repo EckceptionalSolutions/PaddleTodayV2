@@ -139,13 +139,13 @@ describe('independent alert coverage observer', () => {
     expect(result.issues).toContainEqual({ slot, reason: 'producer_inventory_unknown' });
   });
 
-  it.each([true, false])('accepts a complete zero-recipient checkpoint once, batched=%s', async batched => {
+  it.each([true, false])('accepts a zero-recipient check but withholds marker-only history, batched=%s', async batched => {
     const { audit, files, event } = await fixture(batched);
     files.set('publications.json', [event, { ...event }]);
     const before = structuredClone(files);
     expect(await audit()).toMatchObject({ expected: 2, published: 1, duplicates: 1, verified: 1, checked: 1,
-      timely: 1, timelyPercent: 100, historyHours: 1, zeroRecipients: 1, devicePresentations: null,
-      issues: [{ slot: slot + 30 * minute, reason: 'producer_stalled' }] });
+      timely: 1, timelyPercent: 100, historyHours: 0, zeroRecipients: 1, devicePresentations: null,
+      issues: [{ slot: slot + 30 * minute, reason: 'producer_stalled' }, { slot: start, reason: 'history_unverified' }] });
     expect(files).toEqual(before);
   });
 

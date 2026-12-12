@@ -182,3 +182,29 @@ it('keeps both UTC samples when the Chicago clock repeats an hour', async () => 
     { localHour: '01:00', capturedAt: '2026-11-01T07:07:01.000Z' },
   ] } });
 });
+
+it.each(['missing', 'altered', 'duplicated', 'unbound'])('does not credit %s history after confirmation', async fault => {
+  const first = await fixture();
+  await observeAlertCommit(first);
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [first.commit] });
+  const confirmation = await recordPublicationHour(storage, catalog, bucket, clock);
+  const [name] = (await storage.listJsonNames('shadow/history-data/')).filter(path => path.includes('/hourly/'));
+  const saved = await storage.readJson<{ routes: { sample: { score: number }[] } }>(name);
+  const damaged = structuredClone(saved!);
+  if (fault === 'missing') await storage.deleteJson(name);
+  else if (fault === 'unbound') await storage.writeJson('history/' + bucket + '.json', { ...confirmation, routes: 0 });
+  else {
+    if (fault === 'altered') damaged.routes.sample[0].score++;
+    else damaged.routes.sample.push(damaged.routes.sample[0]);
+    await storage.writeJson(name, damaged);
+  }
+  const write = vi.spyOn(storage, 'writeJson');
+  const report = await collectAlertCoverage(storage, catalog, start, 1, now);
+  expect(report).toMatchObject({ historyHours: 0, checked: 1, timely: 1, issues: [{ slot: start, reason: 'history_unverified' }] });
+  await expect(recordPublicationHour(storage, catalog, bucket, clock)).rejects.toThrow();
+  expect(write).not.toHaveBeenCalled();
+  await storage.writeJson(name, saved);
+  await storage.writeJson('history/' + bucket + '.json', confirmation);
+  expect(await recordPublicationHour(storage, catalog, bucket, clock)).toEqual(confirmation);
+  expect(await collectAlertCoverage(storage, catalog, start, 1, now)).toMatchObject({ historyHours: 1, issues: [] });
+});

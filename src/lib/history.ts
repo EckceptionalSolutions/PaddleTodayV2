@@ -12,7 +12,8 @@ import type { RiverScoreResult } from './types';
 import { forgetCache } from './server-cache';
 import { historyDatesThrough, isHistoryDate, previousHistoryDate } from './history-calendar';
 import { isHistoryCaptureLease, withHistoryCaptureLease } from './history-capture-lease';
-import { HISTORY_BUCKET_LAYOUT, isHistoryBucket, isHistoryStorageControl, mergeHistoryDays, type HistoryStorageSelection } from './history-buckets';
+import { historyBucketForSlug, historyBucketName, historyStorageControlName, type HourlyHistoryBucket,
+  HISTORY_BUCKET_LAYOUT, isHistoryBucket, isHistoryStorageControl, mergeHistoryDays, type HistoryStorageSelection } from './history-buckets';
 import { drainHistoryWork, openHistoryRepository } from './history-storage';
 
 const DEFAULT_HISTORY_DIR = '.local';
@@ -231,22 +232,65 @@ export async function captureLocalPublicationHistory(
   if (storage.kind !== 'local' || !details.length || !Number.isSafeInteger(published)) {
     throw new Error('Invalid local history capture');
   }
+  const { now, results, expected } = localHistoryInputs(details, published);
+  const saved = await captureHistory({
+    results, now, dailySummaryMode: DAILY_HISTORY_SUMMARY_MODE, storageLayout: HISTORY_BUCKET_LAYOUT,
+  }, storage, localHistoryPrefix);
+  await checkStoredSamples(storage, expected);
+  return saved;
+}
+
+const localHistoryPrefix = 'shadow/history-data';
+type HistoryReader = Pick<JsonStorage, 'kind' | 'readJson'>;
+
+function localHistoryInputs(details: RiverDetailApiResult[], published: number) {
   const now = new Date(published);
   const date = localDateKey(now);
   const hour = localHourKey(now);
-  const prefix = 'shadow/history-data';
   const results = details.map(result => ({ ...result, riverQuality: result.scoreBreakdown.riverQuality }));
   const expected = results.map(row => buildSnapshot(row, now, date, hour));
   if (!isRiverHistorySnapshotArray(expected)) throw new Error('Incomplete history inputs');
-  const saved = await captureHistory({
-    results, now, dailySummaryMode: DAILY_HISTORY_SUMMARY_MODE, storageLayout: HISTORY_BUCKET_LAYOUT,
-  }, storage, prefix);
-  const reader = await openHistoryRepository({ storage, prefix, validateBucket: validHistoryBucket });
+  return { now, results, expected };
+}
+
+// Confirmations attest to the original write. Recheck retained samples against
+// the first immutable publication before crediting an hour or accepting a replay.
+export function localHistoryVerifier(reader: HistoryReader) {
+  // Reuse a single day of validated buckets within an immutable audit export.
+  // Writers and individual retries always start with an empty cache.
+  const buckets = new Map<string, HourlyHistoryBucket>();
+  let previousDate: string | undefined;
+  return async (details: RiverDetailApiResult[], published: number) => {
+    if (reader.kind !== 'local' || !details.length || !Number.isSafeInteger(published)) throw new Error('Invalid history audit');
+    const { expected } = localHistoryInputs(details, published);
+    const date = expected[0].localDate;
+    if (date !== previousDate) buckets.clear();
+    previousDate = date;
+    await checkStoredSamples(reader, expected, buckets);
+  };
+}
+
+async function checkStoredSamples(
+  reader: HistoryReader, expected: RiverHistorySnapshot[], buckets = new Map<string, HourlyHistoryBucket>(),
+) {
+  const date = expected[0].localDate;
+  const control = await reader.readJson(historyStorageControlName(localHistoryPrefix));
+  if (!isHistoryStorageControl(control) || control.activeLayout !== HISTORY_BUCKET_LAYOUT ||
+      !control.hourlyDates.includes(date)) throw new Error('Missing local history layout');
   for (const snapshot of expected) {
-    const rows = await reader.readHourly(snapshot.slug, date);
-    if (!rows.some(row => JSON.stringify(row) === JSON.stringify(snapshot))) throw new Error('History readback mismatch');
+    const index = historyBucketForSlug(snapshot.slug);
+    const name = historyBucketName(localHistoryPrefix, control.generation, 'hourly', date, index);
+    let bucket = buckets.get(name);
+    if (!bucket) {
+      const data = await reader.readJson(name);
+      if (!isHistoryBucket(data, isRiverHistorySnapshotArray, isRiverHistoryDaySummaryArray) ||
+          data.kind !== 'hourly' || data.period !== date || data.bucket !== index) throw new Error('Invalid hourly history');
+      bucket = data;
+      buckets.set(name, bucket);
+    }
+    const rows = bucket.routes[snapshot.slug];
+    if (!rows?.some(row => JSON.stringify(row) === JSON.stringify(snapshot))) throw new Error('History readback mismatch');
   }
-  return saved;
 }
 
 export async function getRiverHistory(args: {

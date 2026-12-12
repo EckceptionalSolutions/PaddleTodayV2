@@ -1,6 +1,7 @@
 import { producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
+import { localHistoryVerifier } from './history';
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -23,7 +24,7 @@ function consistent(record: ShadowCheckpoint, event: PublicationEvent) {
     Array.isArray(record.reasons) && !record.reasons.includes('missing_generation_detail');
 }
 
-type History = { generated: number; recordedAt: number; manifest?: string };
+type History = { generated: number; recordedAt: number; manifest?: string; routes?: number };
 type Issue = { slot: number; generated?: number; reason: string };
 const known = new Set(['provider_configuration', 'rate_limited', 'receipt_pending', 'eligibility_expired', 'publication_changed']);
 
@@ -93,6 +94,8 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   let wouldSend = 0, verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
   const totals = { evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0 };
   const first = new Map<number, ProducerCommit>();
+  const verifyHistory = localHistoryVerifier(reader);
+  const retained = new Set<number>();
   const manifests = new Map<number, string>();
   for (const [slot, events] of slots) {
     if (!events) continue;
@@ -120,6 +123,11 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
         const actual = await readAlertPublication(source, catalog, generated);
         if (actual.summaryHash !== summaryHash || (event && actual.manifest !== event.manifest)) throw new Error('Digest mismatch');
         manifests.set(generated, actual.manifest);
+        if (first.get(bucket) === commit) {
+          const results = [...actual.snapshots.values()].map(row => row.result);
+          // Missing samples must not invalidate an independent threshold evaluation.
+          await verifyHistory(results, published).then(() => retained.add(generated), () => undefined);
+        }
         if (!event) continue;
       } catch {
         issue('unverified_publication');
@@ -170,7 +178,8 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       manifests.has(event.generated) && (history.manifest === undefined ? seen.has(event.generated) :
         history.manifest === manifests.get(event.generated)) &&
       history.recordedAt >= event.published && history.recordedAt <= now) {
-      historyHours++;
+      if (history.routes === catalog.slugs.length && history.manifest && retained.has(event.generated)) historyHours++;
+      else issues.push({ slot, reason: 'history_unverified' });
       if (history.recordedAt >= slot + hour) issues.push({ slot, reason: 'history_late' });
     } else if (history || now >= slot + hour) issues.push({ slot, reason: history ? 'history_mismatch' : 'history_missing' });
   }
