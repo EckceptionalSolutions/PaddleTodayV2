@@ -12,8 +12,6 @@ export const distanceReview = new Set([
   'west-fork-bruneau-rowland-indian-hot-springs',
   'kennebec-river-gardiner-bath',
   'penobscot-river-t3r11-medway',
-  'penobscot-river-winn-lincoln',
-  'penobscot-river-eddington-orrington',
   'androscoggin-river-hanover-mexico',
   'androscoggin-river-turner-durham',
   'saint-croix-river-calais-robbinston',
@@ -23,9 +21,7 @@ export const distanceReview = new Set([
 export function qualifyRouteEstimate(river: River & { riverId: string }) {
   if (!distanceReview.has(river.slug) || !river.logistics) return river;
   const warning = 'The listed mileage conflicts with the mapped endpoints. Verify the route and allow time for the shuttle before planning a trip.';
-  const cleaned = river.summary
-    .replace(/^(?:A distinct approximately |A )?(?:six|\d+(?:\.\d+)?)-mile /, '')
-    .replace(/^About 11 river miles from Winn .*?day trip\. /, 'Winn to Lincoln. ');
+  const cleaned = river.summary.replace(/^(?:A distinct approximately |A )?(?:six|\d+(?:\.\d+)?)-mile /, '');
   const summary = cleaned.charAt(0).toUpperCase() + cleaned.slice(1) + ' ' + warning;
   return {
     ...river,

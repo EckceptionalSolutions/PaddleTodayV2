@@ -1,5 +1,7 @@
+import type { ServerResponse } from 'node:http';
+import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { expect, it } from 'vitest';
-import { fullRouteDistanceMiles, paddleTimeBucketForRoute, routeAccessPoints, routeMatchesPaddleFilters } from '@paddletoday/api-contract';
+import { boundedPaddleTimeHours, fullRouteDistanceMiles, paddleTimeBucketForRoute, routeAccessPoints, routeMatchesPaddleFilters } from '@paddletoday/api-contract';
 import { routeAccessReviewHolds } from '../data/route-access-review-holds';
 import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 import { distanceReview } from './route-estimate-review';
@@ -7,16 +9,16 @@ import { distanceReview } from './route-estimate-review';
 it('retains conflicting source measurements for review without recommending them publicly', () => {
   const published = new Map(listRivers().map(route => [route.slug, route]));
   const conflicts = listAllRiversForAudit().filter(route => distanceReview.has(route.slug));
-  expect(conflicts).toHaveLength(15);
+  expect(conflicts).toHaveLength(13);
   for (const source of conflicts) {
     const route = published.get(source.slug);
     expect(source.accessPoints).toHaveLength(2);
     expect(source.scoreEligibility).toBe('planning');
     expect(fullRouteDistanceMiles(source)).toBeGreaterThan(0);
     if (WITHHELD_ROUTE_SLUGS.has(source.slug)) {
-      // The Canton access correction ships independently of the measurement holds.
-      expect(source.slug).toBe('grass-river-pyrites-canton');
-      expect(routeAccessReviewHolds[source.slug]).toContain('below the village');
+      // Access withdrawals can ship independently of the mileage corrections.
+      expect(routeAccessReviewHolds[source.slug]).toBeTruthy();
+      expect(source.safetyProfile?.reviewStatus).toBe('needs_review');
       expect(route).toBeUndefined();
       continue;
     }
@@ -28,6 +30,39 @@ it('retains conflicting source measurements for review without recommending them
     expect(route.summary).toContain('mapped endpoints');
     expect(route.summary).not.toMatch(/\d+(?:\.\d+)?[- ](?:river )?miles?\b/);
     expect(route.logistics?.distanceLabel).toBe('Distance under review');
+  }
+});
+
+it.each([
+  ['penobscot-river-winn-lincoln', 17, 30, 'South Lincoln Boat Launch', 45.34172, -68.56991],
+  ['penobscot-river-eddington-orrington', 71.2, 87, 'South Orrington Boat Launch', 44.69094, -68.81878],
+] as const)('uses the trail mile markers for the actual landing on %s and never invents a duration', async (slug, start, end, name, latitude, longitude) => {
+  const route = listRivers().find(r => r.slug === slug)!;
+  const miles = Number((end - start).toFixed(1));
+  expect(route.takeOut).toMatchObject({ name, latitude, longitude });
+  expect(routeAccessPoints(route).at(-1)).toMatchObject({ name, mileFromStart: miles });
+  expect(fullRouteDistanceMiles(route)).toBe(miles);
+  expect(route.logistics?.distanceLabel).toBe('About ' + miles + ' river miles');
+  expect(boundedPaddleTimeHours(route.logistics?.estimatedPaddleTime)).toBeNull();
+  expect(paddleTimeBucketForRoute(route)).toBe('');
+  expect(route.evidenceNotes[0].note).toContain('mile ' + start);
+  expect(route.evidenceNotes[0].note).toContain('mile ' + end);
+  expect(route.summary).toContain(name);
+  expect(route.scoreEligibility).toBe('planning');
+  const url = new URL('https://example.test/api/rivers/' + slug + '/trip.gpx');
+  url.searchParams.set('putin', slug + '-put-in');
+  url.searchParams.set('takeout', slug + '-take-out');
+  let status = 0, file = '';
+  const response = {
+    writeHead(code: number) { status = code; },
+    end(data: Buffer) { file = String(data); },
+  } as unknown as ServerResponse;
+  await handleRiverTripPack(url, response, 'fixture', true, slug, 'gpx');
+  expect(status).toBe(200);
+  expect(file).toContain('Take-out: ' + name + '. Planned distance: ' + miles.toFixed(1) + ' mi. Paddle time: Time unknown.');
+  if (slug.endsWith('orrington')) {
+    expect(route.safetyProfile?.hazards).toContain('whitewater');
+    expect(route.safetyProfile?.safetyNotes.join(' ')).toMatch(/Veazie.*Treat Falls/);
   }
 });
 

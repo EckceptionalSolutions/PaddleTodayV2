@@ -26,11 +26,19 @@ The December 11 test reproduced 15 conflicts. Each label is shorter than the gre
 
 ### Source checks and limits
 
-- All 16 Maine endpoint coordinate pairs matched the [state launch inventory](https://www.maine.gov/dacf/parks/water_activities/boating/public_boat_launches/boat_sites.shtml). The site IDs in table order are 11100/23020, 21842/19420, 19610/19380, 19180/19500, 17120/17190, 01120/01020, 29070/29380 and 03200/03610. This verifies an inventory match only. [Penobscot trail access](https://www.penobscotriverpaddlingtrail.org/index.php/campsites-and-access-points/) needs reconciliation with the specific Lincoln landing.
+- All 16 Maine endpoint coordinate pairs matched the [state launch inventory](https://www.maine.gov/dacf/parks/water_activities/boating/public_boat_launches/boat_sites.shtml). The site IDs in table order are 11100/23020, 21842/19420, 19610/19380, 19180/19500, 17120/17190, 01120/01020, 29070/29380 and 03200/03610. This verifies an inventory match only. [Penobscot trail access](https://www.penobscotriverpaddlingtrail.org/index.php/campsites-and-access-points/) is reconciled below for the two corrected reaches.
 - [New Hampshire access records](https://www.merrimackvalleypaddlers.com/access/public-access-2015.html) match the Intervale, Bow and Lambert coordinates. The list is historical. Recheck Sewalls Falls, route continuity and current access before clearing the holds.
 - [CanWePaddle](https://canwepaddle.com/rivers/new-york/grass-river-pyrites-to-canton/) supports the six-mile label. [New York DEC](https://dec.ny.gov/things-to-do/boating/launch-sites/st-lawrence-county) matches the mapped Canton access. Verify whether the named reach ends at another landing.
 - [Cloverdale](https://www.cloverdale.net/484/Trails-and-Open-Spaces) and [Sonoma County Tourism](https://www.sonomacounty.com/outdoor-activities/del-rio-woods/) identify the Russian River access context. Neither supplied a verified matching route trace.
 - [BLM Bruneau guide](https://www.blm.gov/sites/default/files/documents/files/Media-Center_Public-Room_Idaho_Bruneau-Jarbidge-Owyhee_BoaterGuide.pdf) and [Upper Salmon guide](https://www.blm.gov/sites/default/files/documents/files/Media-Center_Public-Room_Idaho_Upper-Salmon-river_BoaterGuide.pdf) did not establish these exact pair distances. Rough Creek to Yankee Fork needs a trace specific to the selected subsection. Rowland needs coordinate and access verification. No conclusion about present navigability follows from these checks.
+
+### December 12 follow-up on the Penobscot
+
+Two of the original 15 conflicts have published river mile markers at both mapped ramps. The table above records the original inputs. The corrections retain both route IDs, access IDs and coordinates. The other 13 remain flagged for review. Independent access withdrawals take precedence over displaying any route.
+
+- [Trail access points](https://www.penobscotriverpaddlingtrail.org/index.php/campsites-and-access-points/) place Winn at mile 17 and South Lincoln at mile 30. The [day trip guide](https://www.penobscotriverpaddlingtrail.org/index.php/elementor-1142/) also gives 13 miles. The previous 11 miles ends at the separate Lincoln ramp at mile 28.
+- Eddington Boat Launch at mile 71.2 to South Orrington at mile 87 gives 15.8 miles. [Map 9](https://www.penobscotriverpaddlingtrail.org/wp-content/uploads/2023/10/PRPT-map-9.pdf) identifies Veazie Rapids and Treat Falls. [Map 10](https://www.penobscotriverpaddlingtrail.org/wp-content/uploads/2023/10/PRPT-map-10.pdf) covers the tidal section and landing. The catalog conservatively classifies the reach as advanced. This is an editorial judgment.
+- Both times stay unknown. Tests check the landing coordinates, distance, duration filters and the selected-pair GPX description. These checks do not establish current access or a navigable GPS track.
 
 ## Timing
 
@@ -49,4 +57,4 @@ The selected-pair estimate uses the share of measured route mileage, rounded up 
 
 ## Release and recovery
 
-Review the 15 holds and the excluded combinations with route owners. Refresh catalogs, generated pages, snapshots and cached exports together after approval. Recheck default links, selection, unavailable times, calendar validation and preexisting offline packets on installed clients. Stop promotion if old and new clients disagree. Keep disputed measurements withheld while reverting affected projections or fixing the source data. Recheck exact landings and a route trace before removing any hold.
+Review the remaining 13 holds and the excluded combinations with route owners. Refresh catalogs, generated pages, snapshots and cached exports together after approval. Recheck default links, selection, unavailable times, calendar validation and preexisting offline packets on installed clients. Stop promotion if old and new clients disagree. Keep disputed measurements withheld while reverting affected projections or fixing the source data. Recheck exact landings and a route trace before removing any hold.
