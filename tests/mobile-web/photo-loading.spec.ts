@@ -47,8 +47,9 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
       }
       return;
     }
-    await expect(page.getByText('Photo unavailable', { exact: true }).first()).toBeVisible();
-    expect(imagesRequested).toBeGreaterThan(0);
+    await expect.poll(() => imagesRequested).toBeGreaterThan(0);
+    if (path.startsWith('/river/')) await expect(page.getByText('Photo unavailable', { exact: true }).first()).toBeVisible();
+    else await expect(page.getByText('Photo unavailable', { exact: true })).toHaveCount(0);
     await expect(page.getByText('No photo yet', { exact: true })).toBeHidden();
     if (path === '/saved') {
       await expect(page.getByRole('button', { name: 'Open route: Rice Creek, Peltier Lake to Long Lake', exact: true })).toBeVisible();

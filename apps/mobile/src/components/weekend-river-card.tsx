@@ -3,13 +3,11 @@ import { formatRouteSegmentLabel, routeSegmentSummary } from '@paddletoday/api-c
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MotionPhotoBackground } from './motion-photo-background';
 import { callForRating, normalizeApiText } from '../lib/format';
-import { compactPaddleTime, routePreviewFactItems } from '../lib/route-facts';
+import { routeFactItems } from '../lib/route-facts';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
-import { QualityPill } from './rating-pill';
 import { SaveToggleButton } from './save-toggle-button';
-import { RoutePhotoFallback } from './route-photo-fallback';
 
 export function WeekendRiverCard({
   river,
@@ -29,7 +27,6 @@ export function WeekendRiverCard({
   const styles = useThemedStyles(createStyles);
   const riskExplanation = cardRiskExplanation(river);
   const { photo, unavailable, onError } = useRoutePhoto(river.river);
-  const showFallback = unavailable;
 
   return (
     <Pressable
@@ -41,20 +38,18 @@ export function WeekendRiverCard({
       accessibilityHint="Opens the weekend route details."
     >
       <MotionPhotoBackground
-        uri={showFallback ? undefined : photo.uri}
+        uri={unavailable ? undefined : photo.uri}
         onError={onError}
-        style={styles.media}
+        style={unavailable ? undefined : styles.media}
         imageStyle={styles.mediaImage}
       >
-        {showFallback ? <RoutePhotoFallback compact label={unavailable ? 'Photo unavailable' : 'No photo yet'} /> : null}
-        <View style={[styles.mediaOverlay, showFallback ? styles.mediaOverlayPlaceholder : null]}>
+        <View style={[styles.mediaOverlay, unavailable ? styles.mediaOverlayPlaceholder : null]}>
           <View style={[styles.scoreBlock, isStale && styles.savedScore]}>
             <Text style={[styles.callLabel, isStale && styles.savedScoreText]}>{isStale ? 'Saved' : callForRating(river.weekend.rating, 'weekend', true)}</Text>
             <Text style={[styles.score, isStale && styles.savedScoreText]}>{river.weekend.score}</Text>
           </View>
           <View style={styles.actions}>
             {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
-            {!isStale ? <QualityPill rating={river.weekend.rating} /> : null}
           </View>
         </View>
       </MotionPhotoBackground>
@@ -93,18 +88,16 @@ export function WeekendRiverCard({
         ))}
       </View>
 
-      {river.river.estimatedPaddleTime && compactPaddleTime(river.river.estimatedPaddleTime) !== normalizeApiText(river.river.estimatedPaddleTime) ? <Text style={styles.paddleTimeNote}>Paddle time: {normalizeApiText(river.river.estimatedPaddleTime)}</Text> : null}
-      <View style={styles.footer}>
+      {river.river.region ? <View style={styles.footer}>
         <Text style={styles.footerText} numberOfLines={1}>
-          {[travelLabel, river.river.region].filter(Boolean).join(' - ')}
+          {river.river.region}
         </Text>
-      </View>
+      </View> : null}
     </Pressable>
   );
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  paddleTimeNote: { paddingHorizontal: spacing.md, color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   illustrativeLabel: { color: colors.textMuted, fontSize: 11, paddingHorizontal: spacing.md },
   savedScore: { backgroundColor: colors.canvasMuted },
   savedScoreText: { color: colors.textMuted },
@@ -135,7 +128,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.md,
   },
-  mediaOverlayPlaceholder: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent' },
+  mediaOverlayPlaceholder: { flex: 0, paddingBottom: 0, backgroundColor: 'transparent' },
   header: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -259,7 +252,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
 });
 
 function weekendFactItems(river: WeekendSummaryApiItem, travelLabel?: string | null) {
-  const facts = routePreviewFactItems(river.river, { maxItems: travelLabel ? 3 : 4 });
+  const facts = routeFactItems(river.river, { includePaddleTime: true }).slice(0, travelLabel ? 3 : 4);
   return travelLabel ? [travelLabel, ...facts] : facts;
 }
 
