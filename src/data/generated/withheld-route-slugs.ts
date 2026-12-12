@@ -86,6 +86,7 @@ export const coordinateWithheldRouteSlugs = [
   "gasconade-river-pointers-creek-cooper-hill",
   "glendo-reservoir-sandy-beach-loop",
   "glover-river-fr56000-glover",
+  "grass-river-pyrites-canton",
   "johnson-creek-yellow-pine-airport-gauge",
   "kalamazoo-river-comstock-mayors-riverfront",
   "kennebec-river-fairfield-sidney",
