@@ -22,6 +22,7 @@ import { clearAccountLocalOwner, clearGuestImportConsent, grantGuestImportConsen
 import { PENDING_EMAIL, PENDING_EMAIL_ACTION } from '../lib/auth-secure-store-keys';
 import { emailLinkSettings } from '../lib/email-link-domain';
 import { appleSignInCredential, googleSignInCredential, nativeSignInMethods } from '../lib/native-sign-in';
+import { clearClaimedGuestTrips } from '../lib/guest-trip-plans';
 import { hasPendingTrips, syncTrips } from '../lib/trip-session';
 import { spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -227,6 +228,7 @@ function AccountContent() {
     try { await pauseAccountBackup(); } catch { /* Still clear local data. */ }
     try { await deactivateAccountLocalData(); } catch { notice += ' Check local account storage.'; }
     try { await clearAccountLocalData(uid); } catch { notice += ' Clear cached app data on this device.'; }
+    try { await clearClaimedGuestTrips(uid); } catch { notice += ' Check pending trip storage.'; }
     try { await signOut(auth()); } catch { notice += ' Please sign out of this device.'; }
     setMessage(notice);
     Alert.alert('Account deletion', notice);

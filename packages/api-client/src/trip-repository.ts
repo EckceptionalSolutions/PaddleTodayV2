@@ -1,4 +1,4 @@
-import { tripPlan, tripTimeIssue, isTripPlan, isLogInput, type Trip, type TripPlan, type TripMutation, type TripCommand, type PaddleLog, type PaddleLogInput, type LogMutation } from '@paddletoday/api-contract';
+import { tripPlan, tripTimeIssue, isTripId, isTripPlan, isLogInput, type Trip, type TripPlan, type TripMutation, type TripCommand, type PaddleLog, type PaddleLogInput, type LogMutation } from '@paddletoday/api-contract';
 import { TripApiError, type TripsClient } from './trips';
 export interface TripLocalStorage { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void>; removeItem?(key: string): Promise<void> }
 export type PendingTripWork = ({ key: string; id: string; kind: 'trip'; input: TripMutation; error?: string; errorStatus?: number }
@@ -9,6 +9,8 @@ export interface TripRepositoryState {
   version: 1; uid: string; trips: Record<string, Trip>; logs: Record<string, PaddleLog>;
   pending: PendingTripWork[]; viewed: Record<string, number>; recovery: Record<string, string>; migrated: boolean;
   lastSync: string | null;
+  /** Local only. Prevent replay until the separate guest queue acknowledges removal. */
+  guestImports?: string[];
 }
 function mergeTripPlan(baseline: TripPlan, saved: TripPlan, latest: TripPlan): TripPlan {
   const merged = tripPlan(latest);
@@ -64,8 +66,24 @@ export class TripRepository {
     await this.command(id, existing ? { type: 'plan', plan: tripPlan(plan), baseline: tripPlan(baseline ?? existing) } : { type: 'create', plan: tripPlan(plan) });
     return id;
   }
+  async importGuestPlan(id: string, plan: TripPlan) {
+    if (!isTripId(id) || !isTripPlan(plan)) throw new Error('Check your trip details before saving.');
+    await this.enqueueTrip(id, { type: 'create', plan: tripPlan(plan) }, undefined, true);
+  }
+  async finishGuestImports() {
+    if (this.state.guestImports?.length) await this.change(v => { delete v.guestImports; });
+  }
   async command(id: string, command: TripCommand, baseRevision?: number) {
+    await this.enqueueTrip(id, command, baseRevision, false);
+  }
+  private async enqueueTrip(id: string, command: TripCommand, baseRevision: number | undefined, guest: boolean) {
     await this.change(v => {
+      if (guest) {
+        // The receipt must survive sync and deletion while the original queue still exists.
+        if (v.guestImports?.includes(id)) return;
+        (v.guestImports ??= []).push(id);
+        if (v.trips[id] || v.pending.some(p => p.id === id && p.kind === 'trip')) return;
+      }
       const current = v.trips[id], operationId = this.uuid();
       const input: TripMutation = { operationId, baseRevision: baseRevision ?? current?.revision ?? 0, command };
       v.pending.push({ queuedAt: Date.now(), kind: 'trip', id, key: operationId, input });
