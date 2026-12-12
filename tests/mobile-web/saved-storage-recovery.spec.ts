@@ -12,7 +12,7 @@ for (const raw of ['{"unfinished":', '{"routes":[]}', '[{"slug":"legacy-route"}]
     await page.goto('/river/rice-creek-peltier-to-long-lake');
     const retry = page.getByRole('button', { name: 'Retry loading saved routes', exact: true });
     await expect(retry).toBeVisible();
-    await page.getByRole('button', { name: /^Save route: / }).first().press('Space');
+    await page.getByRole('button', { name: /^Bookmark route: / }).first().press('Space');
     expect(await page.evaluate(() => localStorage.getItem('paddletoday:saved-rivers'))).toBe(raw);
     await page.evaluate(() => localStorage.setItem('paddletoday:saved-rivers', JSON.stringify([{
       slug: 'rice-creek-peltier-to-long-lake', name: 'Rice Creek', reach: 'Peltier Lake to Long Lake',
@@ -52,8 +52,8 @@ test('a failed saved-list read cannot overwrite existing routes and retry restor
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   const retry = page.getByRole('button', { name: 'Retry loading saved routes', exact: true });
   await expect(retry).toBeVisible();
-  const save = page.getByRole('button', { name: /^Save route: / }).first();
-  await expect(save).toHaveAccessibleName(`Save route: ${fixture.result.river.name}: ${fixture.result.river.reach}`);
+  const save = page.getByRole('button', { name: /^Bookmark route: / }).first();
+  await expect(save).toHaveAccessibleName(`Bookmark route: ${fixture.result.river.name}: ${fixture.result.river.reach}`);
   await expect(save).toHaveAttribute('aria-pressed', 'false');
   const saveBounds = await save.boundingBox();
   expect(saveBounds?.height).toBeGreaterThanOrEqual(44);

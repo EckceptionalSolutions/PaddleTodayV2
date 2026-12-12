@@ -26,28 +26,66 @@ for (const viewMode of ['map', 'list']) {
     await page.goto('/explore');
     await expect(page.getByRole('heading', { name: 'No Paddle calls match', exact: true })).toBeVisible();
     await expect(page.getByText('1 matching route has other calls. Show all calls to review them.', { exact: true })).toBeVisible();
-    const broaden = page.getByRole('button', { name: 'Show all matching calls', exact: true });
+    await expect(page.getByText('0 Paddle · 1 other route', { exact: true })).toBeVisible();
+    const broaden = page.getByRole('button', { name: 'Show 1 route', exact: true });
     await broaden.scrollIntoViewIfNeeded();
     await expect(broaden).toBeInViewport({ ratio: 1 });
     if (viewMode === 'map') {
       await expect(page.getByRole('button', { name: 'Show all rivers', exact: true })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: '2 active filters', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: '3 active filters', exact: true })).toBeVisible();
     }
+    await expect(page.getByText('Minnesota', { exact: true })).toBeVisible();
     await expect(broaden).toBeVisible();
     await broaden.click({ trial: true });
     await page.screenshot({ path: `tmp/explore-call-recovery-${viewMode}-${page.viewportSize()!.width}.png` });
     await broaden.press('Enter');
+    await expect(page.getByText('All calls · 1 route · 1 river', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '2 active filters', exact: true })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Search routes', exact: true })).toHaveValue('Rice');
     await expect(page.getByRole('heading', { name: 'No Paddle calls match', exact: true })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:explore-preferences:v4')!).filters.status)).toBe('any');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:explore-preferences:v4')!).filters.state)).toBe('Minnesota');
     await page.reload();
     await expect(page.getByRole('textbox', { name: 'Search routes', exact: true })).toHaveValue('Rice');
-    await expect(page.getByRole('button', { name: 'Show all matching calls', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show 1 route', exact: true })).toHaveCount(0);
     await page.getByRole('textbox', { name: 'Search routes', exact: true }).fill('Unmatched route name');
     await expect(page.getByRole('button', { name: 'Clear route search', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Show all matching calls', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show 1 route', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Clear route search', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Search routes', exact: true })).toHaveValue('');
   });
 }
+
+test('three hidden routes retain the same call and count across both views and a detail round trip', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const generatedAt = new Date().toISOString();
+  const rivers = ['Rice Creek', 'Second river', 'Third river'].map((name, index) => ({
+    ...fixture.result, generatedAt, score: 54, rating: 'Fair',
+    river: { ...fixture.result.river, slug: 'river-' + index, riverId: 'river-' + index, name },
+    summary: { shortExplanation: 'Recheck the gauge.', gaugeNow: 'QA' },
+    readiness: { status: 'verify', reason: 'Recheck the gauge.' },
+    liveData: { overall: 'live', summary: 'QA', gaugeState: 'live', weatherState: 'live' },
+  }));
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/explore.json**', route => fulfill(route, { json: { generatedAt, rivers } }));
+  await page.route('**/api/rivers/river-0.json**', route => route.fulfill({ json: fixture }));
+  await page.goto('/explore');
+  const hidden = page.getByText('0 Paddle · 3 other routes', { exact: true });
+  await expect(hidden).toBeVisible();
+  await page.screenshot({ path: 'tmp/explore-three.png' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole('button', { name: 'Show all 3 routes' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'tmp/explore-three-320.png' });
+  await page.getByRole('tab', { name: 'list view' }).click();
+  await expect(hidden).toBeVisible();
+  await page.getByRole('button', { name: 'Show all 3 routes' }).click();
+  const total = page.getByText('All calls · 3 routes · 3 rivers', { exact: true });
+  await expect(total).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Open route: Rice Creek/ }).click();
+  await expect(page.getByTestId('route-detail-title')).toBeVisible();
+  await page.goBack();
+  await expect(total).toBeVisible();
+  await page.getByRole('tab', { name: 'map view' }).click();
+  await expect(total).toBeVisible();
+});

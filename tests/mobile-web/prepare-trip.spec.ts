@@ -19,7 +19,7 @@ for (const outcome of ['cancel', 'close']) {
     const prepare = page.getByRole('button', { name: 'Prepare this trip', exact: true });
     await prepare.click();
     const dialog = page.getByRole('dialog');
-    const share = dialog.getByRole('button', { name: 'Share float plan', exact: true });
+    const share = dialog.getByRole('button', { name: 'Share full float plan', exact: true });
     const note = dialog.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
     await note.fill('Keep this trip draft.');
     await share.click();
@@ -59,7 +59,7 @@ test('unavailable float-plan sharing offers a complete copyable plan and recover
   const dialog = page.getByRole('dialog');
   const note = dialog.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
   await note.fill('Meet at the put-in with three kayaks.');
-  const share = dialog.getByRole('button', { name: 'Share float plan', exact: true });
+  const share = dialog.getByRole('button', { name: 'Share full float plan', exact: true });
   await share.click();
   const copy = dialog.getByRole('textbox', { name: 'Float plan to copy', exact: true });
   await expect(copy).toBeVisible();
@@ -123,7 +123,7 @@ test('trip drafts survive reopening and invalid timing focuses the field to corr
   await expected.fill('2030-06-15 12:00');
   await expect(dialog.getByText('Expected take-out must be after launch.', { exact: true })).toHaveCount(0);
   await checkIn.fill('later');
-  await dialog.getByRole('button', { name: 'Share float plan', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Share full float plan', exact: true }).click();
   await expect(checkIn).toBeFocused();
   await expect(dialog.getByText('Enter check-in as YYYY-MM-DD HH:MM, or leave it blank.', { exact: true })).toBeVisible();
   await checkIn.fill('');
@@ -255,4 +255,30 @@ test('calendar opening blocks duplicate activation and keeps a failed draft retr
   expect(url.pathname).toContain('/trip.ics');
   expect(url.searchParams.get('start')).toBeTruthy();
   expect(url.searchParams.get('end')).toBeTruthy();
+});
+
+test('a bookmark opens Saved and saving a guest trip retains the separate plan through sign-in handoff', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
+  const path = '/river/rice-creek-peltier-to-long-lake';
+  await page.goto(path);
+  await page.getByRole('button', { name: /^Bookmark route: Rice Creek/ }).click();
+  await page.getByRole('button', { name: 'Open Saved', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:trip-guest-draft'))).toBeNull();
+  await page.goto(path);
+  await page.getByText('Access', { exact: true }).click();
+  await page.getByRole('button', { name: 'Prepare this trip', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: 'Save trip', exact: true });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'tmp/save-trip-320.png' });
+  await dialog.getByRole('textbox', { name: 'Note for your group (optional)' }).fill('Meet at noon');
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await save.click();
+  await expect(page).toHaveURL('/account');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:trip-guest-draft')!).plan.preparation.note)).toEqual('Meet at noon');
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:trip-return'))).toEqual('/trips?');
 });

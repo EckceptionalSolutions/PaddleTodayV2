@@ -31,6 +31,7 @@ for (const outcome of ['success', 'failure', 'leave']) {
     if (outcome === 'leave') await page.getByRole('tab', { name: 'More', exact: true }).click();
     await page.evaluate((ok) => (window as unknown as { finishLocation: (ok: boolean) => void }).finishLocation(ok), outcome !== 'failure');
     if (outcome === 'success') {
+      await page.getByRole('button', { name: 'Find a different trip' }).click();
       await page.getByRole('button', { name: 'Best nearby', exact: true }).click();
       await expect(page).toHaveURL(/\/explore\?.*intent=best-nearby/);
     } else if (outcome === 'failure') {

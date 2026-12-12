@@ -44,7 +44,7 @@ test('save confirmation waits for persistence and stops when reduced motion is e
     };
   });
   await page.goto(`/river/${slug}`);
-  const save = page.getByRole('button', { name: `Save route: ${routeLabel}`, exact: true });
+  const save = page.getByRole('button', { name: `Bookmark route: ${routeLabel}`, exact: true });
   await save.click();
   await expect(save).toHaveAttribute('aria-busy', 'true');
   await expect(save).toHaveAttribute('aria-pressed', 'false');

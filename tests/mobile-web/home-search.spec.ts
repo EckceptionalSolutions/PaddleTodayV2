@@ -16,6 +16,7 @@ test('Today route search opens by keyboard, clears queries, and opens a result',
   await page.route('**/gallery/**', (route) => route.abort());
   await page.goto('/');
   const open = page.getByRole('button', { name: 'Search for a river or route', exact: true });
+  await expect(open).toBeInViewport({ ratio: 1 });
   await open.press('Space');
   const dialog = page.getByRole('dialog');
   const search = dialog.getByRole('textbox', { name: 'Search rivers and routes', exact: true });

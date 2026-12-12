@@ -2,6 +2,12 @@ import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ latitude, longitude }) => {
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude, longitude, label: 'Minneapolis, MN', source: 'search' }));
+  }, fixture.result.river);
+});
+
 test('planning-only routes never regain a Paddle label in Today, map drawer or list', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
@@ -16,11 +22,9 @@ test('planning-only routes never regain a Paddle label in Today, map drawer or l
     liveData: { overall: 'live', summary: 'QA', gaugeState: 'live', weatherState: 'live' },
   }] } }));
   await page.goto('/');
-  await expect(page.getByText('Calls unavailable', { exact: true })).toBeVisible();
-  const hero = page.getByRole('button', { name: /^View Rice Creek:/ }).first();
-  await expect(hero.getByText('Planning only', { exact: true }).first()).toBeVisible();
-  await expect(hero.getByText('Paddle', { exact: true })).toHaveCount(0);
-  await expect(hero.getByText('Score 95', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Current conditions need a recheck', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^View conditions for Rice Creek/ })).toHaveCount(0);
+  await expect(page.getByText('Score 95', { exact: true })).toHaveCount(0);
   await page.goto('/explore?intent=no-call');
   await page.getByRole('button', { name: /^Rice Creek,.*Planning only/ }).click();
   await expect(page.getByText('Planning only', { exact: true })).toBeVisible();
@@ -57,9 +61,14 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
       liveData: { ...fixture.result.liveData, overall: 'live' },
     } } }));
     await page.goto('/');
-    await expect(page.getByRole('button', { name: /^View Rice Creek:/ }).first()).toBeVisible();
-    if (scenario === 'ready') await expect(page.getByText('Score 95', { exact: true }).first()).toBeVisible();
-    else await expect(page.getByText('Score 95', { exact: true })).toHaveCount(0);
+    const hero = page.getByRole('button', { name: /^View conditions for Rice Creek/ });
+    if (scenario === 'ready') {
+      await expect(hero.getByText('Score 95', { exact: true })).toBeVisible();
+    } else {
+      await expect(page.getByText('Current conditions need a recheck', { exact: true })).toBeVisible();
+      await expect(hero).toHaveCount(0);
+      await expect(page.getByText('Score 95', { exact: true })).toHaveCount(0);
+    }
     await page.goto(`/explore?intent=${scenario === 'ready' ? 'clean-now' : 'no-call'}`);
     await page.getByRole('tab', { name: 'list view', exact: true }).click();
     const card = page.getByRole('button', { name: /^Open route: Rice Creek/ });

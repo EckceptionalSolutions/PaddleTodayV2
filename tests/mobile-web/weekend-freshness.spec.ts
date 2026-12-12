@@ -26,6 +26,7 @@ test('expired weekend scores are historical until a fresh response arrives', asy
   const card = page.getByRole('button', { name: /^QA Weekend Route,.*, score 90$/ });
   await expect(page.getByRole('heading', { name: 'Saved weekend outlook', exact: true })).toBeVisible();
   await expect(card).toHaveAccessibleName(/saved forecast, update needed/);
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
   const marker = page.getByRole('button', { name: /^QA Weekend Route,.*weekend score 90$/ });
   await expect(marker).toHaveAccessibleName(/saved forecast, update needed/);
   await expect(card.getByText('Saved forecast · update needed', { exact: true })).toBeVisible();

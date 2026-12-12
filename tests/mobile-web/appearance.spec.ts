@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
+import { desktopBoardFixture } from '../visual/desktop-board-fixtures';
 import { installMobileBoardFixtures } from './mobile-board-fixtures';
 
 const preferenceKey = 'paddletoday:appearance:v1';
@@ -16,6 +17,7 @@ test('follows device changes, applies manual choices immediately, and remembers 
   page.on('pageerror', error => errors.push(error.message));
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto('/more');
+  await page.getByRole('button', { name: /^Appearance/ }).click();
   await expect(page.getByRole('radio', { name: 'System appearance' })).toBeChecked();
   await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
@@ -25,6 +27,7 @@ test('follows device changes, applies manual choices immediately, and remembers 
   await expect(page.getByText('Safety and app help', { exact: true })).toHaveCSS('color', 'rgb(240, 243, 234)');
   await expect.poll(() => page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('dark');
   await page.reload();
+  await page.getByRole('button', { name: /^Appearance/ }).click();
   await expect(page.getByRole('radio', { name: 'Dark appearance' })).toBeChecked();
   await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
   await page.screenshot({ path: 'tmp/appearance-dark-more.png' });
@@ -39,6 +42,7 @@ test('follows device changes, applies manual choices immediately, and remembers 
 
 test('appearance choices support keyboard selection', async ({ page }) => {
   await page.goto('/more');
+  await page.getByRole('button', { name: /^Appearance/ }).click();
   const system = page.getByRole('radio', { name: 'System appearance' });
   const light = page.getByRole('radio', { name: 'Light appearance' });
   const dark = page.getByRole('radio', { name: 'Dark appearance' });
@@ -76,10 +80,12 @@ for (const [path, heading] of [
 
 test('updates the open sheet and Today controls when switching between themes', async ({ page }) => {
   const fulfill = await installMobileBoardFixtures(page);
-  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers: [{
-    ...fixture.result, summary: { gaugeNow: 'QA', shortExplanation: 'Stored QA fixture' },
-    liveData: { overall: 'stale', summary: 'QA' },
-  }] } }));
+  const board = desktopBoardFixture('fresh', new Date());
+  const second = structuredClone(board.rivers[0]);
+  second.river = { ...second.river, name: 'Second river', slug: 'second-river', riverId: 'second-river' };
+  board.rivers.push(second);
+  board.riverCount = board.rivers.length;
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: board }));
   await page.addInitScript(() => localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.15, longitude: -93.15, label: 'Circle Pines, MN' })));
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/');
@@ -99,6 +105,7 @@ test('updates the open sheet and Today controls when switching between themes', 
   const paddle = page.getByRole('button', { name: /^\d+ Paddle routes?$/ });
   const recommended = page.getByRole('button', { name: 'Recommended', exact: true });
   const score = page.getByRole('button', { name: 'Score ranking', exact: true });
+  await page.getByRole('button', { name: 'Find a different trip' }).click();
   const plan = page.getByRole('button', { name: 'Full day', exact: true });
   await expect(paddle).toHaveCSS('background-color', 'rgb(35, 62, 49)');
   await expect(recommended).toHaveCSS('background-color', 'rgb(131, 207, 174)');
@@ -133,6 +140,7 @@ test('a preference read failure falls back to the device and allows a new choice
   });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto('/more');
+  await page.getByRole('button', { name: /^Appearance/ }).click();
   await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
   await page.getByRole('radio', { name: 'Light appearance' }).click();
   await expect(page.locator('body')).toHaveCSS('background-color', lightCanvas);
@@ -149,6 +157,7 @@ test('storage write failures keep the session usable and expose a retry', async 
     };
   });
   await page.goto('/more');
+  await page.getByRole('button', { name: /^Appearance/ }).click();
   const dark = page.getByRole('radio', { name: 'Dark appearance' });
   await dark.click();
   await expect(dark).toBeChecked();

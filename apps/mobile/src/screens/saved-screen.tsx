@@ -9,6 +9,7 @@ import { selectionKeyboardProps } from '../lib/selection-keyboard';
 import { AppButton } from '../components/app-button';
 import { AlertPreferencesNotice } from '../components/alert-preferences-notice';
 import { SavedRouteNotes, SavedRouteNotesEditor } from '../components/saved-route-notes';
+import { AccountBackupInvitation } from '../components/account-backup-invitation';
 import { SavedTripDrafts } from '../components/saved-trip-drafts';
 import { SavedOfflineTrips } from '../components/offline-trip-actions';
 import { RecentRoutes } from '../components/recent-routes';
@@ -260,6 +261,7 @@ export default function SavedScreen() {
       onEditNotes={setNotesRiver} isSaved={isSaved} onToggleSaved={toggleSavedRiver}
       onOpen={slug => router.push({ pathname: '/river/[slug]', params: { slug } })} /></MotionReveal>}
     ListFooterComponent={<View style={styles.routesListFooter}>
+      {isFocused && savedRivers.length > 0 && !filtering && !comparisonMode ? <AccountBackupInvitation returnTo="/saved?tab=routes" /> : null}
       <RecentRoutes onOpen={slug => router.push({ pathname: '/river/[slug]', params: { slug } })} />
       {visibleSavedRivers.some(route => !riverLookup.has(route.slug)) ? <SectionCard
         title={summaryQuery.isPending ? 'Checking saved routes' : 'Saved routes without a call'}
@@ -302,13 +304,13 @@ export default function SavedScreen() {
         {activeTab === 'trips' ? 'Route packets and preparation drafts saved on this device.' : 'Condition alerts for routes and nearby paddling.'}
       </Text>
       <SavedTabs activeTab={activeTab} onChange={setActiveTab} />
-      {activeTab === 'trips' ? <SectionCard title="Offline downloads and local drafts" subtitle="Downloaded route packets and preparation drafts saved on this device. Personal plans and paddle logs are in My trips.">
-        <AppButton label="Open My trips" variant="secondary" onPress={() => router.push('/trips')} />
-      </SectionCard> : null}
       {activeTab === 'trips' ? <SavedOfflineTrips /> : null}
       {activeTab === 'trips' ? <SavedTripDrafts routeNames={Object.fromEntries([...savedRivers.map(river => [river.slug, river.name]), ...rivers.map(river => [river.river.slug, river.river.name])])}
         onResume={record => router.push({ pathname: '/river/[slug]', params: { slug: record.target.routeSlug,
           putin: record.target.putInId ?? '', takeout: record.target.takeOutId ?? '', prepare: Date.now().toString() } })} /> : null}
+      {activeTab === 'trips' ? <SectionCard title="My trips" subtitle="Find your trip plans and paddle logs.">
+        <AppButton label="Open My trips" variant="secondary" onPress={() => router.push('/trips')} />
+      </SectionCard> : null}
       {activeTab === 'alerts' ? <SectionCard title="Nearby alerts and delivery" subtitle="Manage area-wide Today and Weekend updates, planning location, and device notification settings.">
         <AppButton label="Open notification settings" variant="secondary" icon="bell-outline" onPress={() => router.push('/notifications')} />
       </SectionCard> : null}

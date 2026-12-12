@@ -67,13 +67,14 @@ test('Explore exposes search, view, and filter state to keyboard users', async (
   await map.press('Enter');
   await expect(map).toHaveAttribute('aria-selected', 'true');
   await expect(list).toHaveAttribute('aria-selected', 'false');
-  await page.getByRole('button', { name: /^(Filters|\d+ active filters)$/ }).click();
+  await page.getByRole('button', { name: /^(Filters|\d+ active filters?)$/ }).click();
   const dialog = page.getByRole('dialog');
   const preset = dialog.getByRole('button', { name: 'Quick float', exact: true });
   await preset.press('Space');
   await expect(preset).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByRole('button', { name: 'Clear filters', exact: true }).press('Space');
   await expect(preset).toHaveAttribute('aria-pressed', 'false');
+  await expect(dialog.getByRole('button', { name: 'Any call', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByRole('button', { name: 'Cancel filters', exact: true }).press('Space');
   await expect(dialog).toBeHidden();
 });

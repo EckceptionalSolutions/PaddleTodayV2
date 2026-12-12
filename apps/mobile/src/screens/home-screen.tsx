@@ -32,7 +32,7 @@ import { ManualLocationModal } from '../components/manual-location-modal';
 import { AppButton } from '../components/app-button';
 import { decisionColors } from '../components/rating-pill';
 import { SaveToggleButton } from '../components/save-toggle-button';
-import { useStoredLocation, type LocationRequestResult } from '../hooks/use-stored-location';
+import { useStoredLocation } from '../hooks/use-stored-location';
 import { trackAppEvent } from '../lib/observability';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { requestFailureMessage } from '../lib/request-failure';
@@ -263,14 +263,15 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
               }
               onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
               onSetLocation={() => setLocationSearchOpen(true)}
+              onSearch={() => setSearchOpen(true)}
             />
           </MotionReveal>
           {showNextSteps && (
             <View style={styles.zeroReadyActions}>
               {snapshot.watch > 0 && <AppButton
                 label={snapshot.watch === 1 ? 'See Watch route' : `See all ${snapshot.watch} Watch routes`}
-                variant="secondary" onPress={() => openExploreIntent('watch')} />}
-              <AppButton label="Check Weekend" onPress={() => router.push('/weekend')} />
+                onPress={() => openExploreIntent('watch')} />}
+              <AppButton label="Check Weekend" variant={snapshot.watch ? 'secondary' : 'primary'} onPress={() => router.push('/weekend')} />
               {!snapshot.watch && <AppButton label={snapshot.skip ? 'Review skip reasons' : 'Review routes without a call'}
                 variant="secondary" onPress={() => openExploreIntent(snapshot.skip ? 'skip' : 'no-call')} />}
             </View>
@@ -283,12 +284,15 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
             />
           )}
           {snapshotRoutes.some(row => row.winterValidUntil || row.winter) && (
-            <Pressable accessibilityRole="checkbox" aria-checked={includeColdWaterTrips} accessibilityState={{ checked: includeColdWaterTrips }}
-              accessibilityLabel="Include cold-water trips" style={styles.modeTab}
-              onPress={() => setColdWaterOuting(includeColdWaterTrips ? null : outing)}>
-              <MaterialCommunityIcons name={includeColdWaterTrips ? 'checkbox-marked' : 'checkbox-blank-outline'} size={20} color={colors.accent} />
-              <Text style={styles.modeTabText}>Include cold-water trips</Text>
-            </Pressable>
+            <View style={styles.coldWaterOption}>
+              <Pressable accessibilityRole="checkbox" aria-checked={includeColdWaterTrips} accessibilityState={{ checked: includeColdWaterTrips }}
+                accessibilityLabel="Include cold-water trips" style={styles.modeTab}
+                onPress={() => setColdWaterOuting(includeColdWaterTrips ? null : outing)}>
+                <MaterialCommunityIcons name={includeColdWaterTrips ? 'checkbox-marked' : 'checkbox-blank-outline'} size={20} color={colors.accent} />
+                <Text style={styles.modeTabText}>Include cold-water trips</Text>
+              </Pressable>
+              <Text style={styles.optionNote}>Changes trip suggestions only. Watch warnings stay visible.</Text>
+            </View>
           )}
           {moreRoutes.length > 0 && (
             <RiverCarousel
@@ -303,15 +307,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
               {modeTabs}
             </RiverCarousel>
           )}
-          <ExploreActionStrip
-            hasLocation
-            locationStatus={status}
-            onUseLocation={requestLocation}
-            onOpenExplore={() => router.push({ pathname: '/explore', params: { reset: '1', intentKey: Date.now().toString() } })}
-            onOpenIntent={openExploreIntent}
-          />
-          <KnownRouteSearch onOpen={() => setSearchOpen(true)} />
+          <ExploreActionStrip hasPaddle={snapshot.paddleable > 0} onOpenIntent={openExploreIntent} />
         </> : <>
+          <AppButton label="Search for a river or route" icon="magnify" variant="secondary" onPress={() => setSearchOpen(true)} />
           <FirstLocationSetup
             status={status}
             onUseLocation={() => void requestLocation()}
@@ -321,35 +319,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
               params: { intent: 'all-routes', transientIntent: '1', intentKey: Date.now().toString() },
             })}
           />
-          <View
-            style={styles.lockedTodayPreview}
-            accessible
-            accessibilityLabel="Today preview. Set a location to reveal routes near you."
-          >
-            <View
-              style={styles.lockedTodayBackdrop}
-              pointerEvents="none"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <BoardHero
-                emptyHeadline={emptyHeadline}
-                headline={headline}
-                snapshot={snapshot}
-                snapshotContext="Choose a location to see routes near you"
-                saved={false}
-                onOpenStatus={() => {}}
-                onSetLocation={() => {}}
-              />
-            </View>
-            <View pointerEvents="none" style={styles.lockedTodayVeil}>
-              <View style={styles.lockedTodayMessage}>
-                <MaterialCommunityIcons name="lock-outline" color={colors.accentDeep} size={22} />
-                <Text style={styles.lockedTodayTitle}>Today</Text>
-                <Text style={styles.lockedTodayCopy}>Set a location to reveal routes near you.</Text>
-              </View>
-            </View>
-          </View>
         </>}
       </View>
       <RouteSearchModal
@@ -370,7 +339,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
         }}
         onOpenRiver={({ entry, details, routeCount }) => {
           setSearchOpen(false);
-          setRouteQuery('');
           if (routeCount > 1) {
             router.push({ pathname: '/river-hub/[riverId]', params: { riverId: details?.river.riverId ?? entry.group } });
           } else router.push({ pathname: '/river/[slug]', params: { slug: entry.slug } });
@@ -421,6 +389,7 @@ function BoardHero({
   onOpen,
   onOpenStatus,
   onSetLocation,
+  onSearch,
 }: {
   emptyHeadline?: { title: string; reason: string };
   headline: BoardItem | null;
@@ -431,6 +400,7 @@ function BoardHero({
   onOpen?: () => void;
   onOpenStatus: (intent: ExploreIntentId) => void;
   onSetLocation: () => void;
+  onSearch: () => void;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -446,7 +416,10 @@ function BoardHero({
       <ImageBackground source={image.unavailable ? undefined : { uri: image.photo.uri }} onError={image.onError} style={[styles.heroImage, !headline && styles.heroImageEmpty]} imageStyle={styles.heroImageRadius}>
         <View style={[styles.heroOverlay, !headline && styles.heroOverlayEmpty]}>
           <View>
-            <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
+            <View style={styles.heroTitleRow}>
+              <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
+              <AppButton label="Search" accessibilityLabel="Search for a river or route" icon="magnify" variant="secondary" onPress={onSearch} />
+            </View>
             {emptyHeadline && <Text style={styles.freshness}>{emptyHeadline.reason}</Text>}
           </View>
 
@@ -673,64 +646,24 @@ function SectionHeading({
   );
 }
 
-function ExploreActionStrip({
-  hasLocation,
-  locationStatus,
-  onUseLocation,
-  onOpenExplore,
-  onOpenIntent,
-}: {
-  hasLocation: boolean;
-  locationStatus: string;
-  onUseLocation: () => Promise<LocationRequestResult>;
-  onOpenExplore: () => void;
+function ExploreActionStrip({ hasPaddle, onOpenIntent }: {
+  hasPaddle: boolean;
   onOpenIntent: (intent: ExploreIntentId) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const nearbyRequest = useRef<object | null>(null);
-  const [nearbyMessage, setNearbyMessage] = useState('');
-  useFocusEffect(useCallback(() => () => { nearbyRequest.current = null; }, []));
-  const requestingLocation = locationStatus === 'requesting';
-  const nearbyLabel = requestingLocation ? 'Finding nearby' : 'Best nearby';
-
-  async function openNearby() {
-    if (nearbyRequest.current) return;
-    if (hasLocation) return onOpenIntent('best-nearby');
-    const request = {};
-    nearbyRequest.current = request;
-    setNearbyMessage('');
-    try {
-      const result = await onUseLocation();
-      if (nearbyRequest.current !== request) return;
-      if (result.location) onOpenIntent('best-nearby');
-      else setNearbyMessage('Could not find your location. Try again or set a city or ZIP code above.');
-    } catch {
-      if (nearbyRequest.current === request) setNearbyMessage('Could not find your location. Try again or set a city or ZIP code above.');
-    } finally {
-      if (nearbyRequest.current === request) nearbyRequest.current = null;
-    }
-  }
-
+  const [expanded, setExpanded] = useState(false);
   return (
     <View style={styles.exploreActions}>
-      <View style={styles.exploreActionsHeader}>
-        <Text accessibilityRole="header" style={styles.exploreActionsTitle}>Plan a paddle</Text>
-        <Text style={styles.exploreActionsSubtitle}>Choose a view.</Text>
-      </View>
-      <View style={styles.exploreActionGrid}>
-        <ExploreActionChip
-          label={nearbyLabel}
-          icon="crosshairs-gps"
-          disabled={requestingLocation}
-          onPress={() => void openNearby()}
-        />
-        <ExploreActionChip label="Paddle now" icon="check-circle-outline" onPress={() => onOpenIntent('clean-now')} />
+      <AppButton label="Find a different trip" icon={expanded ? 'chevron-up' : 'chevron-down'} variant="secondary"
+        expanded={expanded} onPress={() => setExpanded(value => !value)} />
+      {expanded ? <View style={styles.exploreActionGrid}>
+        <ExploreActionChip label="Best nearby" icon="crosshairs-gps" onPress={() => onOpenIntent('best-nearby')} />
+        {hasPaddle ? <ExploreActionChip label="Paddle now" icon="check-circle-outline" onPress={() => onOpenIntent('clean-now')} /> : null}
         <ExploreActionChip label="Camping" icon="tent" onPress={() => onOpenIntent('camping')} />
         <ExploreActionChip label="Quick float" icon="timer-outline" onPress={() => onOpenIntent('quick-float')} />
         <ExploreActionChip label="Full day" icon="sun-clock-outline" onPress={() => onOpenIntent('full-day')} />
-        <ExploreActionChip label="All routes" icon="map-search-outline" onPress={onOpenExplore} />
-      </View>
-      {!hasLocation && nearbyMessage ? <Text accessibilityLiveRegion="polite" style={styles.exploreActionsSubtitle}>{nearbyMessage}</Text> : null}
+        <ExploreActionChip label="All routes" icon="map-search-outline" onPress={() => onOpenIntent('all-routes')} />
+      </View> : null}
     </View>
   );
 }
@@ -761,20 +694,6 @@ function ExploreActionChip({
     >
       <MaterialCommunityIcons name={icon} color={colors.accent} size={16} />
       <Text style={styles.exploreActionText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function KnownRouteSearch({ onOpen }: { onOpen: () => void }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route" style={styles.knownSearchCard} onPress={onOpen} android_ripple={foregroundRipple}>
-      <Text style={styles.knownSearchLabel}>Know where you want to go?</Text>
-      <View style={styles.knownSearchInputRow}>
-        <MaterialCommunityIcons name="magnify" color={colors.accent} size={18} />
-        <Text style={styles.knownSearchPlaceholder}>River, route, region, or state</Text>
-      </View>
     </Pressable>
   );
 }
@@ -1010,6 +929,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     alignSelf: 'stretch',
   },
   locationSetupBrowse: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
@@ -1017,47 +938,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.accentDeep,
     fontSize: 13,
     fontWeight: '800',
-    textAlign: 'center',
-  },
-  lockedTodayPreview: {
-    height: 220,
-    position: 'relative',
-    overflow: 'hidden',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.canvasMuted,
-  },
-  lockedTodayBackdrop: {
-    opacity: 0.28,
-  },
-  lockedTodayVeil: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.md,
-    backgroundColor: colors.surfaceOverlay,
-  },
-  lockedTodayMessage: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    maxWidth: 260,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceOverlay,
-  },
-  lockedTodayTitle: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '900',
-  },
-  lockedTodayCopy: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
     textAlign: 'center',
   },
   heroImage: {
@@ -1083,7 +963,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     minHeight: 110,
     justifyContent: 'center',
   },
+  heroTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   appName: {
+    flex: 1,
     color: colors.onImage,
     fontSize: 34,
     lineHeight: 38,
@@ -1213,35 +1095,16 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '700',
     textTransform: 'uppercase',
   },
-  exploreActions: {
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  exploreActionsHeader: {
-    gap: 2,
-  },
-  exploreActionsTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  exploreActionsSubtitle: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
-    fontWeight: '700',
-  },
+  exploreActions: { gap: spacing.sm },
+  coldWaterOption: { gap: spacing.xs },
+  optionNote: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   exploreActionGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
   exploreActionChip: {
-    minHeight: 40,
+    minHeight: 44,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceStrong,
     borderWidth: 1,
@@ -1259,38 +1122,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.text,
     fontSize: 12,
     fontWeight: '900',
-  },
-  knownSearchCard: {
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  knownSearchLabel: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  knownSearchInputRow: {
-    minHeight: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  knownSearchPlaceholder: {
-    flex: 1,
-    color: colors.textMuted,
-    fontSize: 15,
-    paddingVertical: 9,
   },
   zeroReadyActions: {
     flexDirection: 'row',
@@ -1319,7 +1150,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   modeTab: {
-    minHeight: 34,
+    minHeight: 44,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

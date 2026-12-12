@@ -23,9 +23,11 @@ import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/
 import { AppButton } from '../components/app-button';
 import { ExploreSearchBar } from '../components/explore-controls';
 import {
+  ActiveFilterStrip,
   ExploreFilterSheet,
   campingMatches,
-  countActiveFilters,
+  activeFilterLabels,
+  countNonDefaultFilters,
   defaultFilters,
   difficultyMatches,
   isExploreFilters,
@@ -178,7 +180,7 @@ export default function ExploreScreen() {
     return visitExploreMatches(rivers, draftFilters, location);
   }, [rivers, draftFilters, filters, location, filtersOpen, draftMatchesLoadedScope, results.length]);
   const selectedRiver = selectedSlug ? results.find((river) => river.river.slug === selectedSlug) ?? null : null;
-  const activeFilterCount = countActiveFilters(filters);
+  const activeFilterCount = activeFilterLabels(filters, locationReady).length;
   const bottomContentInset = androidBottomInset(insets.bottom);
 
   useFocusEffect(useCallback(() => {
@@ -216,7 +218,7 @@ export default function ExploreScreen() {
 
     appliedStoredLocationDefaultRef.current = true;
     applyFilters((current) => {
-      if (current.sort !== defaultFilters.sort || countActiveFilters(current) > 0) {
+      if (current.sort !== defaultFilters.sort || countNonDefaultFilters(current) > 0) {
         return current;
       }
 
@@ -337,11 +339,11 @@ export default function ExploreScreen() {
         trackAppEvent('explore_filter_applied', {
           paddle_length: draftFilters.paddleLength,
           paddle_time: draftFilters.paddleTime,
-          active_filter_count: countActiveFilters(draftFilters),
+          active_filter_count: activeFilterLabels(draftFilters, locationReady).length,
         });
       }}
       onChange={setDraftFilters}
-      onReset={() => setDraftFilters(defaultFilters)}
+      onReset={() => setDraftFilters({ ...defaultFilters, status: 'any' })}
       onApplyPreset={(apply) => setDraftFilters((current) => apply(current))}
     />
   );
@@ -557,7 +559,11 @@ function FullScreenExploreMap({
     [routeCounts, results, viewMode]
   );
   const groupedResults = useMemo(() => dedupeExploreRoutes(results), [results]);
-  const matchingRiverCount = groupedResults.length;
+  const routeTotal = results.length + (results.length === 1 ? ' route' : ' routes');
+  const riverTotal = groupedResults.length + (groupedResults.length === 1 ? ' river' : ' rivers');
+  const resultLabel = callRecovery
+    ? '0 ' + callRecovery.label + ' · ' + callRecovery.count + (callRecovery.count === 1 ? ' other route' : ' other routes')
+    : callFilterLabel(filters.status) + ' · ' + routeTotal + ' · ' + riverTotal;
   const selectedMapPointId = useMemo(
     () => points.find((point) => point.routeSlugs.includes(selectedSlug ?? ''))?.id ?? null,
     [points, selectedSlug]
@@ -573,7 +579,8 @@ function FullScreenExploreMap({
   const requesting = status === 'requesting';
   const collapsedHeight = drawerCollapsedHeight(mapFrameHeight, selectedRouteCount > 1 && !selectedRiver?.selectedSegment);
   const floatingControlBottom = (selectedRiver ? sheetHeightValue(sheetSnap, mapFrameHeight, collapsedHeight) : 0) + spacing.md;
-  const userOutOfRange = Boolean(userLocation && results.length === 0 && activeFilterCount === 0 && !callRecovery);
+  const hasCustomFilters = countNonDefaultFilters(filters) > 0;
+  const userOutOfRange = Boolean(userLocation && !hasCustomFilters && !callRecovery);
   const filterFocusSignature = [
     filters.query,
     filters.state,
@@ -602,6 +609,7 @@ function FullScreenExploreMap({
   if (viewMode === 'list') {
     return (
       <ExploreListView
+        locationReady={Boolean(userLocation)}
         preferenceNotice={preferenceNotice}
         callRecovery={callRecovery}
         activeFilterCount={activeFilterCount}
@@ -614,6 +622,7 @@ function FullScreenExploreMap({
         isStale={isStale}
         retrying={retrying}
         groupedResults={groupedResults}
+        resultLabel={resultLabel}
         routeCounts={routeCounts}
         topInset={topInset}
         onFilterPress={onFilterPress}
@@ -667,7 +676,7 @@ function FullScreenExploreMap({
             viewportMemory={viewportMemory}
             cameraContext={cameraContext}
             selectedSlug={selectedSlug}
-            hasFilters={activeFilterCount > 0}
+            hasFilters={hasCustomFilters}
             points={points}
             selectedId={selectedMapPointId}
             canonicalSpans={canonicalSpans}
@@ -689,6 +698,7 @@ function FullScreenExploreMap({
         <ScrollView style={{ position: 'absolute', top: controlsHeight + spacing.md, bottom: 0, left: 0, right: 0, backgroundColor: colors.canvasMuted }}
           contentContainerStyle={[styles.fullMapEmptyCanvas, { flexGrow: 1, paddingBottom: bottomInset + spacing.xl }]}>
           <ExploreEmptyResults map callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
+          {userOutOfRange ? <Text style={styles.coverageBannerText}>Explore supported rivers or request a route near you.</Text> : null}
           {locationControl}
         </ScrollView>
       )}
@@ -709,7 +719,7 @@ function FullScreenExploreMap({
             style={[styles.mapFilterButton, activeFilterCount > 0 ? styles.mapFilterButtonActive : null]}
             onPress={onFilterPress}
             accessibilityRole="button"
-            accessibilityLabel={activeFilterCount > 0 ? `${activeFilterCount} active filters` : 'Filters'}
+            accessibilityLabel={filterButtonLabel(activeFilterCount)}
           >
             <MaterialCommunityIcons
               name="tune-variant"
@@ -725,31 +735,20 @@ function FullScreenExploreMap({
               </View>
             ) : null}
           </Pressable>
-          <View
-            style={styles.mapStatusChip}
-            accessibilityRole="text"
-             accessibilityLabel={`${results.length} matching routes across ${matchingRiverCount} rivers. Nearby map locations cluster together; tap a cluster to zoom in.`}
-            >
-              <Text style={styles.mapStatusChipText} numberOfLines={1}>
-                {`${results.length} ${results.length === 1 ? 'route' : 'routes'} · ${matchingRiverCount} ${matchingRiverCount === 1 ? 'river' : 'rivers'}`}
-              </Text>
-           </View>
-         </View>
+          <View style={styles.mapStatusChip}>
+            <Text style={styles.mapStatusChipText} accessibilityLiveRegion="polite"
+              accessibilityHint="Nearby map locations cluster together. Tap a cluster to zoom in.">
+              {resultLabel}
+            </Text>
+          </View>
+        </View>
+        <ActiveFilterStrip filters={filters} locationReady={Boolean(userLocation)} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm }}>
           <ExploreViewToggle mode={viewMode} onChange={onViewModeChange} />
         </View>
       </View>
 
-      {userOutOfRange ? (
-        <View style={[styles.coverageBanner, { top: overlayTop }]}>
-          <MaterialCommunityIcons name="map-marker-distance" color={colors.accent} size={18} />
-          <Text style={styles.coverageBannerText}>
-            Explore supported rivers or request a route near you.
-          </Text>
-        </View>
-      ) : null}
-
-      {results.length > 0 ? <View style={[styles.mapOverlayActions, { top: overlayTop + (userOutOfRange ? 56 : 0) }]}>
+      {results.length > 0 ? <View style={[styles.mapOverlayActions, { top: overlayTop }]}>
         {selectedRiver ? <Pressable
           style={styles.mapFab}
           onPress={() => mapRef.current?.focusSelected()}
@@ -813,6 +812,7 @@ function FullScreenExploreMap({
 }
 
 function ExploreListView({
+  locationReady,
   preferenceNotice,
   callRecovery,
   activeFilterCount,
@@ -825,6 +825,7 @@ function ExploreListView({
   isStale,
   retrying,
   groupedResults,
+  resultLabel,
   routeCounts,
   topInset,
   onFilterPress,
@@ -840,6 +841,7 @@ function ExploreListView({
   preferenceNotice: ReactNode;
   callRecovery: CallRecovery | null;
   activeFilterCount: number;
+  locationReady: boolean;
   bottomInset: number;
   dataUpdatedAt?: number;
   filters: ExploreFilters;
@@ -849,6 +851,7 @@ function ExploreListView({
   isStale: boolean;
   retrying: boolean;
   groupedResults: ExploreRiver[];
+  resultLabel: string;
   routeCounts: ReadonlyMap<string, number>;
   topInset: number;
   onFilterPress: () => void;
@@ -901,9 +904,7 @@ function ExploreListView({
             <View style={styles.exploreListTitleRow}>
               <View style={styles.exploreListTitleCopy}>
                 <Text accessibilityRole="header" style={styles.exploreListTitle}>Explore routes</Text>
-                <Text style={styles.exploreListSubtitle}>
-                  {groupedResults.length} matching {groupedResults.length === 1 ? 'river' : 'rivers'} · {callFilterLabel(filters.status)}
-                </Text>
+                <Text style={styles.exploreListSubtitle} accessibilityLiveRegion="polite">{resultLabel}</Text>
               </View>
               <ExploreViewToggle mode="list" onChange={onViewModeChange} />
             </View>
@@ -912,13 +913,14 @@ function ExploreListView({
               style={[styles.listFilterButton, activeFilterCount > 0 ? styles.listFilterButtonActive : null]}
               onPress={onFilterPress}
               accessibilityRole="button"
-              accessibilityLabel={activeFilterCount > 0 ? `${activeFilterCount} active filters` : 'Filters'}
+              accessibilityLabel={filterButtonLabel(activeFilterCount)}
             >
               <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={18} />
               <Text style={[styles.listFilterButtonText, activeFilterCount > 0 ? styles.listFilterButtonTextActive : null]}>
                 {activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
               </Text>
             </Pressable>
+            <ActiveFilterStrip filters={filters} locationReady={locationReady} />
           </View>
         )}
         ListEmptyComponent={(
@@ -946,6 +948,10 @@ function ExploreListView({
   );
 }
 
+function filterButtonLabel(count: number) {
+  return count === 0 ? 'Filters' : count === 1 ? '1 active filter' : count + ' active filters';
+}
+
 function ExploreEmptyResults({ map = false, query, callRecovery, onClear, onFilterPress }: {
   map?: boolean;
   query: string;
@@ -963,14 +969,8 @@ function ExploreEmptyResults({ map = false, query, callRecovery, onClear, onFilt
       <Text style={styles.mapEmptyText}>
         {callRecovery ? `${callRecovery.count} matching ${callRecovery.count === 1 ? 'route has' : 'routes have'} other calls. Show all calls to review them.` : hasQuery ? 'Try another name, or clear the search and keep your filters.' : 'Try a wider area or fewer filters to find more routes.'}
       </Text>
-      {callRecovery ? <AppButton label="Show all matching calls" onPress={callRecovery.onShowAll} /> : null}
-      <Pressable
-        accessibilityRole="button"
-        onPress={hasQuery ? onClear : onFilterPress}
-        style={({ pressed }) => [styles.emptyResultsAction, pressed ? { opacity: 0.75 } : null]}
-      >
-        <Text style={styles.emptyResultsActionText}>{hasQuery ? 'Clear route search' : 'Adjust filters'}</Text>
-      </Pressable>
+      {callRecovery ? <AppButton label={callRecovery.count === 1 ? 'Show 1 route' : 'Show all ' + callRecovery.count + ' routes'} onPress={callRecovery.onShowAll} /> : null}
+      <AppButton label={hasQuery ? 'Clear route search' : 'Adjust filters'} variant={callRecovery ? 'secondary' : 'primary'} onPress={hasQuery ? onClear : onFilterPress} />
     </View>
   );
 }
@@ -1190,7 +1190,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   mapFilterButton: {
-    minHeight: 42,
+    minHeight: 44,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceOverlay,
     borderWidth: 1,
@@ -1234,8 +1234,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   mapStatusChip: {
     minHeight: 34,
-    maxWidth: '58%',
-    borderRadius: radius.pill,
+    flexShrink: 1,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.md,
     backgroundColor: colors.surfaceOverlay,
     borderWidth: 1,
     borderColor: colors.border,
@@ -1355,21 +1356,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
     maxWidth: 360,
   },
-  emptyResultsAction: {
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyResultsActionText: {
-    color: colors.onAccent,
-    fontSize: 14,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
   fullMapLocationPrompt: {
     position: 'absolute',
     right: spacing.md,
@@ -1412,26 +1398,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
-  coverageBanner: {
-    position: 'absolute',
-    left: spacing.md,
-    right: 62,
-    minHeight: 42,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceOverlay,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 4,
-  },
   coverageBannerText: {
-    flex: 1,
+    textAlign: 'center',
     color: colors.text,
     fontSize: 12,
     lineHeight: 17,

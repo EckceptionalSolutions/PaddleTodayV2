@@ -61,8 +61,8 @@ export function SaveToggleButton({
         onPressIn={motion.onPressIn} onPressOut={motion.onPressOut}
         onPress={handlePress}
         accessibilityRole="button"
-        accessibilityLabel={`${saved ? 'Remove saved route' : 'Save route'}: ${routeLabel}`}
-        accessibilityHint={saved ? 'Removes this route from Saved routes.' : 'Adds this route to Saved routes.'}
+        accessibilityLabel={`${saved ? 'Remove saved route' : 'Bookmark route'}: ${routeLabel}`}
+        accessibilityHint={saved ? 'Removes this route from Saved routes.' : 'Adds a bookmark to Saved routes without downloading a trip.'}
         disabled={busy}
         aria-busy={busy}
         accessibilityState={{ selected: saved, disabled: busy, busy }}
@@ -86,8 +86,8 @@ export function SaveToggleButton({
       onPressIn={motion.onPressIn} onPressOut={motion.onPressOut}
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={`${saved ? 'Remove saved route' : 'Save route'}: ${routeLabel}`}
-      accessibilityHint={saved ? 'Removes this route from Saved routes.' : 'Adds this route to Saved routes.'}
+      accessibilityLabel={`${saved ? 'Remove saved route' : 'Bookmark route'}: ${routeLabel}`}
+      accessibilityHint={saved ? 'Removes this route from Saved routes.' : 'Adds a bookmark to Saved routes without downloading a trip.'}
       disabled={busy}
       aria-busy={busy}
       accessibilityState={{ selected: saved, disabled: busy, busy }}
@@ -103,7 +103,7 @@ export function SaveToggleButton({
         />}
         </Animated.View>
         <Text style={[styles.label, saved ? styles.labelSaved : null]}>
-          {busy ? saved ? 'Removing…' : 'Saving…' : saved ? 'Saved' : 'Save'}
+          {busy ? saved ? 'Removing…' : 'Saving…' : saved ? 'Saved' : 'Bookmark'}
         </Text>
       </View>
     </AnimatedPressable>

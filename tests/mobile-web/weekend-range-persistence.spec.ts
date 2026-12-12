@@ -23,6 +23,7 @@ test('a delayed saved range cannot replace a new selection', async ({ page }) =>
     };
   }, key);
   await page.goto('/weekend');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const last = page.getByRole('radio', { name: 'Weekend range 500 mi', exact: true });
   await last.click();
   await expect(last).toBeChecked();
@@ -50,6 +51,7 @@ test('range writes remain ordered and a failed save retries the current choice',
     };
   }, key);
   await page.goto('/weekend');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByRole('radio', { name: 'Weekend range 100 mi', exact: true }).click();
   await page.getByRole('radio', { name: 'Weekend range 500 mi', exact: true }).click();
   expect(await page.evaluate(() => (window as any).__rangeWrites)).toEqual(['100']);

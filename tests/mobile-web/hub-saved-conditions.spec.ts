@@ -13,7 +13,7 @@ test('hub explains saved calculations as historical and restores current languag
     } } });
   });
   await page.goto('/river-hub/rice-creek');
-  await page.getByRole('button', { name: /^Save route:/ }).press('Space');
+  await page.getByRole('button', { name: /^Bookmark route:/ }).press('Space');
   await expect(page.getByRole('button', { name: /^Remove saved route:/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL('/river-hub/rice-creek');
   await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
