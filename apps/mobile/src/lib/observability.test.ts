@@ -66,6 +66,18 @@ describe('optional diagnostics failure isolation', () => {
     expect(mocks.recordFeedbackUsageEvent).toHaveBeenCalledOnce();
     expect(mocks.logEvent).not.toHaveBeenCalled();
   });
+  it('never sends properties for outcome counters, including otherwise valid fields', async () => {
+    const { trackAppEvent } = await import('./observability');
+    const { outcomeEvents } = await import('./diagnostic-fields');
+    for (const name of outcomeEvents) {
+      trackAppEvent(name, { saved: true, href: 'private', duration_ms: 314, date: '2030-01-01', slug: 'secret' });
+    }
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(outcomeEvents.size));
+    for (const name of outcomeEvents) {
+      expect(mocks.logEvent).toHaveBeenCalledWith({}, name, {});
+      expect(mocks.recordFeedbackUsageEvent).toHaveBeenCalledWith(name, {});
+    }
+  });
   it('reports bounded failures with no message, key, stack, path or custom data', async () => {
     const { captureAppException, trackAppEvent } = await import('./observability');
     const { queryFamily } = await import('./diagnostic-fields');

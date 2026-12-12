@@ -159,9 +159,12 @@ export default function RiverDetailScreen() {
   const routeSource = firstParamValue(params.source);
   const detailQuery = useRiverDetailQuery(slug);
   const online = useOnlineStatus();
-  async function refreshRouteConditions() {
+  async function refreshRouteConditions(userRecheck = false) {
     try {
-      if (await refreshDeviceConnectivity()) await detailQuery.refetch({ cancelRefetch: false });
+      if (await refreshDeviceConnectivity()) {
+        const result = await detailQuery.refetch({ cancelRefetch: false });
+        if (userRecheck && result.isSuccess && !result.isFetching) trackAppEvent('decision_recheck');
+      }
     } catch {
       // Keep the offline state visible if the device reachability check fails.
     }
@@ -734,7 +737,7 @@ export default function RiverDetailScreen() {
             progressBackgroundColor={colors.surfaceStrong}
             refreshing={detailQuery.isRefetching || historyQuery.isRefetching || communityQuery.isRefetching}
             onRefresh={() => Promise.all([
-              refreshRouteConditions(),
+              refreshRouteConditions(true),
               ...(activeSection === 'More' ? [historyQuery.refetch()] : []),
               ...(activeSection === 'Reports' ? [communityQuery.refetch()] : []),
             ])}

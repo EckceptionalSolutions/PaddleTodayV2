@@ -50,7 +50,12 @@ function flushEvents() {
 document.querySelector('script[data-website-id]')?.addEventListener('load', flushEvents, { once: true });
 window.addEventListener('pagehide', () => { clearTimeout(trackerTimer); pendingEvents.length = 0; });
 
+const outcomeEvents = new Set([
+  'route_save_added', 'route_save_removed', 'route_save_restored', 'route_save_failed',
+  'trip_prepared', 'trip_prepare_failed', 'decision_dated',
+]);
 const allowedEvents = new Set([
+  ...outcomeEvents,
   "Dismiss app download",
   "Download route share card",
   "Edit location",
@@ -118,6 +123,9 @@ function eventData(properties) {
 window.paddleTelemetry = (type, payload) => {
   if (!analyticsAllowed || !publicPath || type !== 'event') return null;
   if (payload.name && !allowedEvents.has(payload.name)) return null;
+  if (outcomeEvents.has(payload.name)) {
+    return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: {} };
+  }
   const page = { website: payload.website, hostname: location.hostname, url: publicPath };
   return payload.name ? { ...page, name: payload.name, data: eventData(payload.data) } : page;
 };
@@ -137,7 +145,7 @@ function eventProperties(element) {
 export function trackEvent(name, properties = {}) {
   try {
     if (!allowedEvents.has(name)) return;
-    enqueueEvent(name, eventData(properties));
+    enqueueEvent(name, outcomeEvents.has(name) ? {} : eventData(properties));
   } catch { /* Ignore malformed optional metadata. */ }
 }
 

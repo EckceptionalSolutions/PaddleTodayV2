@@ -1,3 +1,4 @@
+import { cohortRetention, decisionNames, decisionTable, observedCount, providerCount } from "./lib/decision-metrics";
 import { execFile } from "node:child_process";
 import { createSign } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -17,11 +18,12 @@ const PRODUCT_EVENTS = [
   "route_opened",
   "saved_river_toggled",
   "native_alert_create_succeeded",
-  "directions_opened",
+  ...decisionNames,
   "route_report_submitted",
   "route_photo_contribution_submitted",
 ];
 const WEB_CONVERSIONS = [
+  ...decisionNames,
   "Route card referral",
   "Route view",
   "Guide-to-route click",
@@ -61,7 +63,7 @@ type AnalyticsReport = {
   totals: Record<string, number>;
 };
 
-type MetricItem = { name: string; value: number };
+type MetricItem = { name: string; value: number | null };
 
 async function main() {
   const generatedAt = new Date();
@@ -89,7 +91,7 @@ async function main() {
   ]);
 
   const report = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt: generatedAt.toISOString(),
     period: {
       cadence: "weekly",
@@ -314,15 +316,11 @@ async function loadFirebaseAnalytics(
       productEvents.rows.map((row) => [
         row.dimensions.eventName,
         {
-          events: row.metrics.eventCount ?? 0,
-          users: row.metrics.totalUsers ?? 0,
+          events: observedCount(row.metrics.eventCount),
+          users: observedCount(row.metrics.totalUsers),
         },
       ]),
     );
-    const hubUsers = eventUsers(events, "river_hub_viewed");
-    const tripUsers = eventUsers(events, "corridor_trip_selected");
-    const routeUsers = eventUsers(events, "route_opened");
-
     return ready({
       propertyId,
       summary: {
@@ -357,14 +355,10 @@ async function loadFirebaseAnalytics(
         keyEvents: row.metrics.keyEvents ?? 0,
       })),
       productEvents: events,
-      corridorFunnel: {
-        definition:
-          "Unique-user reach: river hub viewed → corridor trip selected → route detail opened.",
-        hubUsers,
-        tripSelectionUsers: tripUsers,
-        routeOpenUsers: routeUsers,
-        hubToTripRate: divide(tripUsers, hubUsers),
-        hubToRouteRate: divide(routeUsers, hubUsers),
+      corridorReach: {
+        hubUsers: events.river_hub_viewed?.users ?? null,
+        tripSelectionUsers: events.corridor_trip_selected?.users ?? null,
+        routeOpenUsers: events.route_opened?.users ?? null,
       },
       retention,
     });
@@ -392,19 +386,7 @@ async function runRetentionReport(
       cohortsRange: { granularity: "WEEKLY", startOffset: 0, endOffset: 1 },
     },
   });
-  const weekOne = report.rows.find(
-    (row) => row.dimensions.cohortNthWeek === "0001",
-  );
-  return {
-    definition:
-      "Week-1 active-user retention for users first seen during the previous complete week.",
-    acquiredUsers: weekOne?.metrics.cohortTotalUsers ?? 0,
-    retainedUsers: weekOne?.metrics.cohortActiveUsers ?? 0,
-    weekOneRate: divide(
-      weekOne?.metrics.cohortActiveUsers,
-      weekOne?.metrics.cohortTotalUsers,
-    ),
-  };
+  return cohortRetention(report.rows);
 }
 
 async function runAnalyticsReport(
@@ -448,7 +430,7 @@ async function runAnalyticsReport(
       metrics: Object.fromEntries(
         metricHeaders.map((name, index) => [
           name,
-          Number(readString(metricValues[index], "value") || 0),
+          Number(readString(metricValues[index], "value")?.trim() || NaN),
         ]),
       ),
     };
@@ -629,8 +611,8 @@ async function loadUmami(
     const eventMap = Object.fromEntries(
       eventMetrics.map((item) => [item.name, item.value]),
     );
-    const hubViews = eventMap.river_hub_viewed ?? 0;
-    const tripSelections = eventMap.corridor_trip_selected ?? 0;
+    const hubViews = observedCount(eventMap.river_hub_viewed);
+    const tripSelections = observedCount(eventMap.corridor_trip_selected);
 
     return ready({
       websiteId,
@@ -646,14 +628,9 @@ async function loadUmami(
       topLandingPaths: metricItems(paths).slice(0, 10),
       conversions: WEB_CONVERSIONS.map((name) => ({
         name,
-        events: eventMap[name] ?? 0,
+        events: observedCount(eventMap[name]),
       })),
-      corridorFunnel: {
-        definition: "Event reach: river hub viewed → corridor trip selected.",
-        hubViews,
-        tripSelections,
-        hubToTripRate: divide(tripSelections, hubViews),
-      },
+      corridorReach: { hubViews, tripSelections },
     });
   } catch (error) {
     return failed(error);
@@ -730,11 +707,11 @@ function renderMarkdown(report: {
         : `week-1 retention ${sourceMessage(value.retention)}`;
     lines.push(
       `- Mobile: ${integer(value.summary.current.activeUsers)} active users (${signedPercent(value.summary.activeUsersChangePercent)} WoW), ${integer(value.installs.total)} first opens, ${percent(value.summary.engagementRate)} engagement rate, ${retentionSummary}.`,
-      `- Mobile corridor: ${integer(value.corridorFunnel.hubUsers)} hub users → ${integer(value.corridorFunnel.tripSelectionUsers)} trip selectors (${percent(value.corridorFunnel.hubToTripRate)}) → ${integer(value.corridorFunnel.routeOpenUsers)} route-detail users.`,
+      `- Independent mobile audiences include ${integer(value.corridorReach.hubUsers)} hub viewers, ${integer(value.corridorReach.tripSelectionUsers)} trip selectors and ${integer(value.corridorReach.routeOpenUsers)} route-detail viewers.`,
     );
   } else {
     lines.push(
-      `- Mobile acquisition, installs, corridor conversion, and retention: ${sourceMessage(firebase)}`,
+      `- Mobile acquisition, installs, corridor reach, and retention: ${sourceMessage(firebase)}`,
     );
   }
   if (searchConsole.status === "ready") {
@@ -748,7 +725,7 @@ function renderMarkdown(report: {
   if (umami.status === "ready") {
     const value = umami.value;
     lines.push(
-      `- Web product analytics: ${integer(readNumber(value.summary.current, "visitors"))} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW); hub-to-trip event conversion ${percent(value.corridorFunnel.hubToTripRate)}.`,
+      `- Web recorded ${integer(readNumber(value.summary.current, "visitors"))} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW), ${integer(value.corridorReach.hubViews)} hub views and ${integer(value.corridorReach.tripSelections)} trip selections.`,
     );
   } else {
     lines.push(`- Web product analytics: ${sourceMessage(umami)}`);
@@ -794,15 +771,15 @@ function renderMarkdown(report: {
       lines.push(`- Week-1 retention: ${sourceMessage(value.retention)}.`);
     }
     lines.push(
-      `- Corridor hub → trip selection: **${percent(value.corridorFunnel.hubToTripRate)}**.`,
+      "Event audiences overlap. Counts do not establish an ordered conversion rate.",
       "",
       "| Mobile event | Events | Users |",
       "| --- | ---: | ---: |",
     );
     for (const name of PRODUCT_EVENTS) {
-      const metric = value.productEvents[name] ?? { events: 0, users: 0 };
+      const metric = value.productEvents[name];
       lines.push(
-        `| ${name} | ${integer(metric.events)} | ${integer(metric.users)} |`,
+        `| ${name} | ${integer(metric?.events)} | ${integer(metric?.users)} |`,
       );
     }
     lines.push("");
@@ -810,6 +787,10 @@ function renderMarkdown(report: {
     lines.push(`${sourceMessage(firebase)}`, "");
   }
 
+  lines.push(...decisionTable(
+    firebase.status === "ready" ? firebase.value.productEvents : undefined,
+    umami.status === "ready" ? umami.value.conversions : undefined,
+  ));
   lines.push("## Operations and cost", "");
   if (operations.status === "ready") {
     const value = operations.value;
@@ -872,10 +853,7 @@ function metricItems(payload: unknown): MetricItem[] {
       readString(item, "name") ||
       readString(item, "value") ||
       "(unknown)",
-    value:
-      readNumber(item, "y") ||
-      readNumber(item, "count") ||
-      readNumber(item, "total"),
+    value: providerCount(item),
   }));
 }
 
@@ -931,10 +909,6 @@ function operationsReadiness(source: SourceResult<any>) {
     .filter(([, metric]) => !metric?.ok)
     .map(([kind, metric]) => operationMetricMessage(kind, metric?.error));
   return `${readyCount > 0 ? "Partial" : "Pending setup"} — ${unavailable.join("; ")}`;
-}
-
-function eventUsers(events: Record<string, { users?: number }>, name: string) {
-  return Number(events[name]?.users ?? 0);
 }
 
 function ready<T>(value: T): SourceResult<T> {
@@ -1046,7 +1020,8 @@ function readNumber(value: unknown, key: string) {
   return Number((value as Record<string, unknown>)[key] ?? 0);
 }
 
-function integer(value: number) {
+function integer(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
     Number(value ?? 0),
   );

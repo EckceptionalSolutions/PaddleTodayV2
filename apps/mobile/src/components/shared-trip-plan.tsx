@@ -1,3 +1,4 @@
+import { trackAppEvent } from '../lib/observability';
 import { discardSharedTrip } from '../lib/shared-trip-entry';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, Text, View } from 'react-native';
@@ -32,6 +33,9 @@ export function SharedTripPlan({ id, token, handle }: { id: string; token: strin
     : state === 'unavailable' ? 'This link is unavailable or has expired. Ask the organizer for a new link.'
     : 'Could not load this shared trip plan. Check your connection and try again.';
   useEffect(() => {
+    if (typeof state === 'object') trackAppEvent('shared_itinerary_rendered');
+    else if (state === 'failed') trackAppEvent('shared_itinerary_failed');
+    else if (state === 'unavailable') trackAppEvent('shared_itinerary_unavailable');
     if (Platform.OS === 'ios' && state !== 'loading') AccessibilityInfo.announceForAccessibility(status);
   }, [state, status]);
   const body = { ...typography.body, color: colors.text };

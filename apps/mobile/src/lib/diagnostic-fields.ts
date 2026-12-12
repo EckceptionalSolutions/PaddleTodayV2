@@ -27,7 +27,16 @@ const handlers = new Set([
   'store_review_page_failed',
 ]);
 
+export const outcomeEvents = new Set([
+  'decision_dated', 'decision_recheck',
+  'route_save_added', 'route_save_removed', 'route_save_restored', 'route_save_failed',
+  'trip_prepared', 'trip_guest_draft_saved', 'trip_prepare_failed',
+  'directions_opened', 'directions_failed', 'shared_itinerary_rendered',
+  'shared_itinerary_failed', 'shared_itinerary_unavailable',
+]);
+
 export const appEvents = new Set([
+  ...outcomeEvents,
   'api_diagnostic_failed',
   'api_diagnostic_started',
   'api_diagnostic_succeeded',

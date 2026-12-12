@@ -116,8 +116,12 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
         setFeedback(restore ? { message: `${river.name} restored to Saved routes.` } : original
           ? { message: `${river.name} removed from Saved routes.`, removed: original }
           : { message: `${river.name} saved.`, bookmarked: true });
-        trackAppEvent('saved_river_toggled', { slug: river.slug, riverId: river.riverId, saved: restore ? true : !original });
+        if (!restore || !original) {
+          trackAppEvent('saved_river_toggled', { saved: restore ? true : !original });
+          trackAppEvent(restore ? 'route_save_restored' : original ? 'route_save_removed' : 'route_save_added');
+        }
       } catch {
+        trackAppEvent('route_save_failed');
         setFeedback({ message: 'Could not update Saved routes. Please try again.', removed: restore });
       }
     }).finally(() => {

@@ -1,3 +1,4 @@
+import { trackAppEvent } from '../lib/observability';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -302,9 +303,11 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   async function saveTrip() {
     setSaveError('');
     if (offlineBusy || sharePending || closing || !validateForExport()) return;
+    let persisted = false;
     setSavingPlan(true);
     try {
       if (!await draftSession.save()) {
+        trackAppEvent('trip_prepare_failed');
         setSaveError('Save the draft on this device before continuing.');
         return;
       }
@@ -335,12 +338,20 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
       }
       const repo = tripSession();
       if (repo) {
-        const id = await repo.savePlan(plan); onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
+        const id = await repo.savePlan(plan);
+        persisted = true;
+        trackAppEvent('trip_prepared');
+        if (plan.date) trackAppEvent('decision_dated');
+        onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
       } else {
         await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan }));
-        await AsyncStorage.setItem(TRIP_RETURN_KEY, '/trips?'); onClose(); router.push('/account');
+        await AsyncStorage.setItem(TRIP_RETURN_KEY, '/trips?');
+        persisted = true;
+        trackAppEvent('trip_guest_draft_saved');
+        onClose(); router.push('/account');
       }
     } catch (error) {
+      if (!persisted) trackAppEvent('trip_prepare_failed');
       setSaveError(error instanceof Error ? error.message : 'Could not save this trip.');
     } finally {
       setSavingPlan(false);

@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
+import { trackAppEvent } from '../lib/observability';
 import { openExternalUrl } from '../lib/external-links';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
@@ -39,6 +40,7 @@ export function RouteDirectionActions({
     setPending(app);
     try {
       const opened = await openExternalUrl(url, app);
+      trackAppEvent(opened ? 'directions_opened' : 'directions_failed');
       if (request.current === current && !opened) setStatus(`${app} could not be opened. Try again or choose the other map app.`);
     } finally {
       if (request.current === current) {

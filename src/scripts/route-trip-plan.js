@@ -1,3 +1,4 @@
+import { trackEvent } from './analytics.js';
 import { buildFloatPlanMessage } from '@paddletoday/trip-pack';
 import { validTimeZone } from '@paddletoday/api-contract';
 import { tripSchedule, tripPlanHref } from '../lib/trip-schedule';
@@ -59,8 +60,13 @@ export function bindRouteTripPlan(root, { getContext, copyText, onShared }) {
     const value = schedule(); if (!value) return;
     try {
       saveGuestTripPlan(localStorage, { slug: value.context.slug, name: value.context.name, reach: value.context.reach, putInId: value.context.putIn.id, takeOutId: value.context.takeOut.id, ...chosen(), savedAt: new Date().toISOString() });
+      trackEvent('trip_prepared');
+      trackEvent('decision_dated');
       message('Plan saved in this browser. Open Browser plans to find it again.');
-    } catch { message('Could not save this plan. Existing browser data was kept. You can still share or export it.'); }
+    } catch {
+      trackEvent('trip_prepare_failed');
+      message('Could not save this plan. Existing browser data was kept. You can still share or export it.');
+    }
   });
   calendar?.addEventListener('click', async () => {
     if (request) return;

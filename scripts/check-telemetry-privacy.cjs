@@ -51,9 +51,13 @@ const cases = [
           a.onclick = e => e.preventDefault();
           document.body.append(a);
           a.click();
+          await window.umami.track('trip_prepared', { route: token, saved: true, label: 'save', duration_ms: 42 });
           await window.umami.track('Route view', { href: token, nested: { token } });
         }, encoded);
         await page.waitForTimeout(300);
+        const outcome = posts.find(({ body }) => body.payload.name === 'trip_prepared')?.body.payload;
+        assert.equal(outcome?.url, '/rivers/');
+        assert.deepEqual(outcome.data, {});
         assert.ok(posts.some(({ body }) => body.payload.name === 'Open route directions'));
         assert.ok(posts.some(({ body }) => !body.payload.name && body.payload.url === pathName));
         if (input.includes('utm_source=private-secret-941')) {

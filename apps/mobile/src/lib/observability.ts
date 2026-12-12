@@ -1,4 +1,4 @@
-import { appEvents, diagnosticFailure } from './diagnostic-fields';
+import { appEvents, outcomeEvents, diagnosticFailure } from './diagnostic-fields';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Files from 'expo-file-system/legacy';
@@ -134,14 +134,15 @@ export function captureAppException(error: unknown, context?: { name?: string; e
 }
 
 export function trackAppEvent(name: string, properties?: EventProperties) {
-  void recordFeedbackUsageEvent(name, properties ?? {}).catch(() => {});
+  const fields = outcomeEvents.has(name) ? {} : properties ?? {};
+  void recordFeedbackUsageEvent(name, fields).catch(() => {});
 
   if (!isFirebaseDiagnosticsEnabled()) {
     return;
   }
 
   if (!appEvents.has(name)) return;
-  void firebaseBridge().then((bridge) => bridge?.logEvent(name, properties ?? {})).catch(() => {});
+  void firebaseBridge().then((bridge) => bridge?.logEvent(name, fields)).catch(() => {});
 }
 
 export function observabilityStatus() {
