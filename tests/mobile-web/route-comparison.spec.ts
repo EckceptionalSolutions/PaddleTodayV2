@@ -10,7 +10,10 @@ for (const stale of [false, true]) {
     }, stale);
     const generatedAt = stale ? '2020-01-01T00:00:00Z' : new Date().toISOString();
     const routes = [1, 2, 3, 4].map(number => ({ ...fixture.result, generatedAt, score: 95, rating: 'Strong',
-      readiness: { status: 'ready', label: 'Ready', reason: 'QA fixture' },
+      readiness: number === 2
+        ? { status: 'verify', label: 'Verify', reason: 'Wind is picking up near the landing.' }
+        : { status: 'ready', label: 'Ready', reason: 'The gauge is inside the target range.' },
+      gauge: { ...fixture.result.gauge, observedAt: generatedAt, unit: number === 2 ? 'cfs' : 'ft', current: number === 2 ? 340 : 6.31 },
       river: { ...fixture.result.river, slug: `comparison-${number}`, reach: `Reach ${number} with a descriptive access name`, distanceLabel: `${number * 3} mi`,
         putIn: { ...fixture.result.river.putIn, name: number === 1 ? 'Long public landing name with seasonal parking restrictions and a carry down the hillside to the water. '.repeat(5) : 'Short launch' } },
     }));
@@ -38,9 +41,26 @@ for (const stale of [false, true]) {
     const phone = page.viewportSize()!;
     if (phone.width < 720) {
       const cards = sheet.getByTestId('route-comparison-cards');
+      const first = cards.getByTestId('comparison-header-0');
+      await expect(first.getByText('Why this call?', { exact: true })).toBeInViewport();
+      await expect(first.getByText(/Mandatory takeout.*Strainers/)).toBeInViewport();
+      await expect(first.getByText(stale ? 'Update needed' : 'Paddle today', { exact: true })).toBeVisible();
+      if (stale) await expect(cards.getByText('Paddle today', { exact: true })).toHaveCount(0);
+      else await expect(cards.getByText('Watch closely', { exact: true })).toHaveCount(1);
+      await expect(cards.getByTestId('comparison-gauge-0')).toContainText('6.31 ft');
+      await expect(cards.getByTestId('comparison-gauge-1')).toContainText('340 cfs');
+      await expect(cards.getByTestId('comparison-offline-0')).toContainText('No saved trip');
       await expect(cards.getByText(stale ? 'Score: Current score unavailable' : 'Score: 95', { exact: true })).toHaveCount(3);
       await expect(cards.getByText(/^Put-in: Long public landing name/)).toBeVisible();
       expect((await cards.boundingBox())!.width).toBeLessThanOrEqual(phone.width);
+      if (!stale) {
+        await page.setViewportSize({ width: 320, height: 680 });
+        const scale = await page.addStyleTag({ content: '[role=dialog] [dir=auto] { font-size: 22px !important; line-height: 30px !important; }' });
+        expect(await first.getByText('Why this call?', { exact: true }).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(22);
+        expect(await cards.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await page.screenshot({ path: 'tmp/route-comparison-large-text-320.png' });
+        await scale.evaluate(el => el.remove());
+      }
       await page.setViewportSize({ width: 800, height: phone.height });
     }
     const table = await sheet.getByTestId('route-comparison-table').boundingBox();
