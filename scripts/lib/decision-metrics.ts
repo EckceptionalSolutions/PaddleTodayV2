@@ -65,7 +65,9 @@ export function decisionTable(
     'A return counts once per browser or app on a later UTC day, within 28 days of its previous current decision display. These counts cannot establish unique paddlers or a retention rate.',
     'Waiting requires an explicit save for later. Only a confirmed discard after a draft save error counts as abandonment. Closing a retained draft does not count.',
     '',
+    'A web directions click records a request to open a map. Only the app reports whether the system accepted the handoff.', '',
     '| Outcome | Mobile | Web |', '|---|---:|---:|',
+    '| Web directions link clicked | — | ' + (observedCount(browser.get('Open route directions')) ?? '—') + ' |',
     ...decisionNames.map(name => {
       const appCount = observedCount(mobile?.[name]?.events);
       const webCount = observedCount(browser.get(name));

@@ -63,7 +63,7 @@ const cases = [
         await page.evaluate(async token => {
           const a = document.createElement('a');
           a.href = '/?start=' + token;
-          a.dataset.analyticsEvent = 'Open route directions';
+          a.dataset.analyticsEvent = 'Open route map';
           a.dataset.analyticsLabel = token;
           a.onclick = e => e.preventDefault();
           document.body.append(a);
@@ -75,7 +75,7 @@ const cases = [
         const outcome = posts.find(({ body }) => body.payload.name === 'trip_prepared')?.body.payload;
         assert.equal(outcome?.url, '/rivers/');
         assert.deepEqual(outcome.data, {});
-        assert.ok(posts.some(({ body }) => body.payload.name === 'Open route directions'));
+        assert.ok(posts.some(({ body }) => body.payload.name === 'Open route map'));
         assert.ok(posts.some(({ body }) => !body.payload.name && body.payload.url === pathName));
         if (input.includes('utm_source=private-secret-941')) {
           const referral = posts.find(({ body }) => body.payload.name === 'Route card referral')?.body.payload.data;
@@ -91,6 +91,28 @@ const cases = [
             for (let i = 0; i < 50 && !count(name); i++) await page.waitForTimeout(100);
             assert.equal(count(name), 1, name);
           };
+          const directions = page.locator('[data-access-putin-directions], [data-access-takeout-directions], [data-access-directions-google], [data-access-directions-apple]');
+          assert.equal(await directions.count(), 4);
+          const clickDirections = () => directions.evaluateAll(links => {
+            // Suppress the actual map navigation after the document listener.
+            for (const link of links) {
+              window.addEventListener('click', event => event.preventDefault(), { once: true });
+              link.click();
+            }
+          });
+          await clickDirections();
+          for (let i = 0; i < 50 && count('Open route directions') < 4; i++) await page.waitForTimeout(100);
+          assert.equal(count('Open route directions'), 4);
+          for (const { body: { payload } } of posts.filter(p => p.body.payload.name === 'Open route directions')) {
+            assert.equal(payload.url, '/rivers/');
+            assert.equal(payload.data.embed_partner, 'sample-club');
+            assert.equal(payload.data.embed_route, slug);
+            assert.doesNotMatch(JSON.stringify(payload), /latitude|longitude|lat=|lng=|putin|takeout|maps\.|google|apple/i);
+          }
+          await directions.first().evaluate(link => {
+            link.addEventListener('click', event => event.preventDefault(), { once: true });
+            link.click();
+          });
           await waitFor('decision_viewed');
           await waitFor('decision_return_28d');
           assert.equal(await page.evaluate(key => localStorage.getItem(key), dayKey), String(today));
@@ -119,10 +141,18 @@ const cases = [
             localStorage.removeItem(key);
             localStorage.setItem('umami.disabled', '1');
           }, dayKey);
+          await clickDirections();
+          await page.waitForTimeout(300);
+          assert.equal(count('Open route directions'), 4);
           await page.reload();
           await page.waitForTimeout(1200);
           assert.equal(count('decision_viewed'), 2);
           assert.equal(await page.evaluate(key => localStorage.getItem(key), dayKey), String(today - 28));
+          // Optional aggregate fixture for the weekly report. Never persist the intercepted requests.
+          if (process.argv[4]) {
+            const names = ['Open route directions', 'decision_viewed', 'decision_return_28d', 'decision_recheck', 'decision_recheck_failed'];
+            fs.writeFileSync(process.argv[4], JSON.stringify(names.map(x => ({ x, y: count(x) })), null, 2));
+          }
         }
       } else assert.equal(posts.length, 0);
       let wire = JSON.stringify(posts);

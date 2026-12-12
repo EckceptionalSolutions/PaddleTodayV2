@@ -21,8 +21,17 @@ export function adoptionFromWeekly(input: unknown, now = new Date()) {
   }
   if (period.startDate > period.endDate || Date.parse(period.endDate) > generatedAt) throw new Error('Invalid analytics observation period.');
   const source = object(report.sources);
-  const mobile = object(source.firebase);
-  const web = object(source.umami);
+  // A provider can have healthy visitor totals despite a failed event request.
+  // Pre-v3 artifacts did not report section-level coverage.
+  function eventSource(provider: Row): Row {
+    if (provider.status !== 'ready') return provider;
+    const section = object(object(provider.value).coverage).events;
+    if (section === 'error') return { status: 'error' };
+    if (section === 'missing') return { status: 'pending' };
+    return provider;
+  }
+  const mobile = eventSource(object(source.firebase));
+  const web = eventSource(object(source.umami));
   const mobileCounts: Record<string, number> = {};
   const webCounts: Record<string, number> = {};
   if (mobile.status === 'ready') {
@@ -44,7 +53,12 @@ export function adoptionFromWeekly(input: unknown, now = new Date()) {
   const status = (value: Row) => ['ready', 'manual', 'pending', 'error'].includes(value.status) ? value.status : 'pending';
   const warnings: string[] = [];
   if (mobile.status !== 'ready') warnings.push('Mobile analytics unavailable; missing counts are unknown.');
-  if (web.status !== 'ready') warnings.push('Web analytics require a dashboard aggregate export on the current Umami plan; web counts are unknown.');
+  if (web.status !== 'ready') warnings.push(web.status === 'manual'
+    ? 'Web analytics require a dashboard aggregate export on the current Umami plan. Web counts are unknown.'
+    : 'Web event counts are unavailable.');
+  for (const provider of [mobile, web]) {
+    if (object(object(provider.value).coverage).events === 'partial') warnings.push('Some event counts are missing or ambiguous.');
+  }
   const observationAgeDays = Math.floor((now.getTime() - Date.parse(`${period.endDate}T23:59:59.999Z`)) / day);
   if (observationAgeDays > 10) warnings.push(`Analytics observation period ended ${observationAgeDays} days ago; refresh the weekly report.`);
   const actions = {

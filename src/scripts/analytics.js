@@ -45,6 +45,10 @@ function sendEvent(name, properties) {
 function flushEvents() {
   clearTimeout(trackerTimer);
   trackerTimer = undefined;
+  if (!analyticsAllowed || !allowsAnalytics()) {
+    pendingEvents.length = 0;
+    return;
+  }
   if (analyticsEnabled()) {
     for (const { name, properties } of pendingEvents.splice(0)) sendEvent(name, properties);
   } else if (pendingEvents.length && Date.now() < trackerDeadline) {
@@ -128,8 +132,12 @@ function eventData(properties) {
 
 // Tracker auto-collection is off. Rebuild even a custom event before serialization.
 window.paddleTelemetry = (type, payload) => {
-  if (!analyticsAllowed || !publicPath || type !== 'event') return null;
+  if (!analyticsAllowed || !publicPath || !allowsAnalytics() || type !== 'event') return null;
   if (payload.name && !allowedEvents.has(payload.name)) return null;
+  if (payload.name === 'Open route directions') {
+    // Only validated referral tags. Never serialize the map URL or selected access points.
+    return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: { ...embedReferralProperties(referral) } };
+  }
   if (outcomeEvents.has(payload.name)) {
     return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: {} };
   }
@@ -175,7 +183,7 @@ export function trackEvent(name, properties = {}) {
 
 function enqueueEvent(name, data) {
   try {
-    if (!analyticsAllowed || !publicPath) return;
+    if (!analyticsAllowed || !publicPath || !allowsAnalytics()) return;
     if (analyticsEnabled()) { flushEvents(); sendEvent(name, data); }
     else if (Date.now() < trackerDeadline && pendingEvents.length < 32) {
       pendingEvents.push({ name, properties: data });
@@ -198,6 +206,8 @@ document.addEventListener('click', (event) => {
     return;
   }
 
+  if (name === 'Open route directions' && (event.defaultPrevented || !(target instanceof HTMLAnchorElement)
+    || target.hidden || !target.hasAttribute('href') || target.getAttribute('aria-disabled') === 'true')) return;
   trackEvent(name, eventProperties(target));
 });
 
