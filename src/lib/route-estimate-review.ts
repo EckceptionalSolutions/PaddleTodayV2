@@ -1,22 +1,7 @@
 import type { River } from './types';
 
-// Reviewed exceptions from the December 12 route audit. Retain raw source
-// data for rechecks. Remove a hold only after verifying the exact access pair.
-export const distanceReview = new Set([
-  'russian-river-cloverdale-del-rio',
-  'merrimack-river-intervale-bow',
-  'merrimack-river-intervale-lambert-park',
-  'merrimack-river-sewalls-lambert-park',
-  'grass-river-pyrites-canton',
-  'salmon-river-rough-creek-yankee-fork',
-  'west-fork-bruneau-rowland-indian-hot-springs',
-  'kennebec-river-gardiner-bath',
-  'penobscot-river-t3r11-medway',
-  'androscoggin-river-hanover-mexico',
-  'androscoggin-river-turner-durham',
-  'saint-croix-river-calais-robbinston',
-  'st-john-river-fort-kent-van-buren',
-]);
+import { distanceReview } from '../data/route-distance-review';
+export { distanceReview };
 
 export function qualifyRouteEstimate(river: River & { riverId: string }) {
   if (!distanceReview.has(river.slug) || !river.logistics) return river;

@@ -12,6 +12,7 @@ import { spacing, typography, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
+import { notesOnly, offlineReview, reviewMessage } from '../lib/offline-trip-review';
 import { OfflineTripView, offlineStatus } from './offline-trip-view';
 
 const fetchGeometry = (slug: string, signal: AbortSignal) => apiClient.getRiverGeometry(slug, { signal });
@@ -65,6 +66,10 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     } catch (error) { if (request.current === controller) setMessage(controller.signal.aborted ? 'Offline copy update stopped. Your previous copy is unchanged.' : errorMessage(error)); }
     finally { if (request.current === controller) { request.current = null; setBusy(false); } }
   }
+  const review = mappedAccess(putIn) && mappedAccess(takeOut) ? offlineReview(target, { putIn, takeOut }) : undefined;
+  if (review && notesOnly(review)) return <SectionCard title="Offline download unavailable" subtitle={reviewMessage[review]}>
+    {packet ? <OfflinePacketCard packet={packet} disabled={busy || loading} onRemoved={() => setPacket(null)} onUpdated={setPacket} /> : null}
+  </SectionCard>;
   const draftFreshness = packet ? compareOfflineTripDraftValues(packet, draft) : null;
   return <SectionCard title="Prepare for offline use" subtitle="Save your selected landings, route outline, timing, notes, and a dated conditions snapshot. Background maps and live updates are not included. Reopen from Saved → Offline or Trips → Offline downloads.">
     {packet ? <OfflinePacketCard packet={packet} freshness={draftFreshness ?? undefined} disabled={busy || loading} onRemoved={() => setPacket(null)} onUpdated={setPacket} /> : null}
@@ -129,10 +134,10 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
     <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(bytes / 1024)} KB</Text>
     <Text style={styles.body}>On this device only · Saved {new Date(packet.savedAt).toLocaleString()}</Text>
     {freshness ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
-    {packet.missing.length ? <Text style={styles.body}>Missing: {packet.missing.join(', ')}. Update from Prepare trip for missing logistics.</Text> : null}
+    {!notesOnly(packet.review) && packet.missing.length ? <Text style={styles.body}>Missing: {packet.missing.join(', ')}. Update from Prepare trip for missing logistics.</Text> : null}
     <AppButton label="Open offline trip" accessibilityLabel={`Open offline trip for ${label}`} disabled={disabled || busy} onPress={() => void openTrip()} />
     {freshness?.state === 'differs' && draft ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…" disabled={disabled || busy} onPress={() => void updateDraftCopy()} /> : null}
-    {packet.missing.includes('Route geometry') ? <AppButton label="Retry geometry download" variant="secondary" disabled={disabled} busy={busy} onPress={() => void retry()} /> : null}
+    {!notesOnly(packet.review) && packet.missing.includes('Route geometry') ? <AppButton label="Retry geometry download" variant="secondary" disabled={disabled} busy={busy} onPress={() => void retry()} /> : null}
     {confirm ? <View style={styles.card}>
       <Text style={styles.body}>Remove this offline copy from this device? Your trip draft will remain.</Text>
       <AppButton label="Remove offline copy" busy={busy} disabled={disabled} onPress={() => void remove()} />

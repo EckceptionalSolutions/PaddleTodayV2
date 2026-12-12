@@ -12,7 +12,7 @@ describe('mobile query cache versioning', () => {
 
   it('remains deterministic when native version metadata is unavailable', () => {
     expect(queryCacheBuster(null, undefined)).toBe(
-      'paddletoday-mobile:schema-3:unknown:unknown'
+      'paddletoday-mobile:schema-4:unknown:unknown'
     );
   });
 });

@@ -1,0 +1,93 @@
+import { boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
+import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
+import { distanceReview } from '../../../../src/data/route-distance-review';
+import { fullRouteOnly, mileageExceptions, navigationWaypoints } from './offline-access.generated';
+import type { OfflineTrip } from './offline-trips';
+import type { TripDraftTarget } from './trip-drafts';
+
+const withheld = new Set<string>(coordinateWithheldRouteSlugs);
+const bases = new Map(mileageExceptions);
+const sections = new Map<string, typeof fullRouteOnly[number]>(fullRouteOnly.map(row => [row[0], row]));
+export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'section' | 'waypoint';
+
+// These routes kept their IDs through a landing correction. A date or a
+// matching ID alone cannot tell which coordinates were downloaded.
+const corrected = new Map([
+  ['penobscot-river-winn-lincoln', [45.46761, -68.39326, 45.34172, -68.56991]],
+  ['penobscot-river-eddington-orrington', [44.8433, -68.696, 44.69094, -68.81878]],
+]);
+
+export const needsLandingCheck = (slug: string) => corrected.has(slug);
+
+export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut'>): OfflineReview | undefined {
+  const { routeSlug, putInId, takeOutId } = target;
+  if (withheld.has(routeSlug)) return 'withdrawn';
+  if (navigationWaypoints.some(([slug, id]) => slug === routeSlug && (putInId === id || takeOutId === id))) return 'waypoint';
+  const section = sections.get(routeSlug);
+  if (section && (putInId !== section[1] || takeOutId !== section[2])) return section[3] ? 'section' : 'pair';
+  const points = corrected.get(routeSlug);
+  if (points && (!packet || packet.putIn.latitude !== points[0] || packet.putIn.longitude !== points[1]
+    || packet.takeOut.latitude !== points[2] || packet.takeOut.longitude !== points[3])) return 'landing';
+  if (distanceReview.has(routeSlug)) return 'distance';
+}
+
+export function notesOnly(review?: OfflineReview) {
+  return review === 'waypoint' || review === 'withdrawn' || review === 'pair' || review === 'landing';
+}
+
+export const reviewTitle = {
+  section: 'Unverified section',
+  waypoint: 'Navigation landmark only',
+  withdrawn: 'Route withdrawn',
+  pair: 'Unverified access pair',
+  landing: 'Landing has changed',
+  distance: 'Distance and paddle time under review',
+};
+
+export const reviewMessage = {
+  section: 'The map and route notes describe the full route. Verify the connection between these access points before planning this section.',
+  waypoint: 'A selected point is a landmark on the water. Choose a public landing before using this plan.',
+  withdrawn: 'PaddleToday removed this itinerary from the route catalog. Choose another route before using this plan.',
+  pair: 'PaddleToday cannot confirm a continuous route between these landings. Choose a verified pair before using this plan.',
+  landing: 'The saved landing differs from the current route. Review the updated access points and download the route again.',
+  distance: 'The listed mileage conflicts with the mapped endpoints. Verify distance and timing before using this plan.',
+};
+
+// Apply the bundled catalog to every public read. Preserve the original
+// storage revision so a note edit cannot silently rewrite historical evidence.
+export function reviewOfflineTrip(packet: OfflineTrip): OfflineTrip {
+  const review = offlineReview(packet.target, packet);
+  const result = { ...packet, review };
+  if (notesOnly(review)) {
+    return { ...result, geometry: null, segment: undefined, facts: [], conditions: undefined };
+  }
+  const section = review === 'section';
+  const held = review === 'distance';
+  if (held) {
+    result.facts = packet.facts.filter(f => ['Safety notes', 'Watch for', 'Access caveats', 'Permits'].includes(f.label));
+  }
+  const duration = packet.facts.find(f => f.label === 'Full route paddle time')?.text;
+  const segment = packet.segment;
+  if (!segment) return result;
+  const hours = boundedPaddleTimeHours(duration);
+  // Older versions clamped short sections to 30 minutes and rounded the upper
+  // bound down. Use access mileage when the display label is insufficient.
+  const basis = bases.get(packet.target.routeSlug);
+  const miles = basis === undefined ? publishedMiles(packet.facts.find(f => f.label === 'Full route distance')?.text) : basis;
+  const unmeasured = basis === null;
+  const minutes = held || section || unmeasured || !hours || !segment.distanceMiles || !segment.estimatedPaddleMinutes
+    ? null : segment.timeBasis === 'access-miles' ? segment.estimatedPaddleMinutes
+    : miles ? segmentPaddleMinutes(hours, miles, segment.distanceMiles) : null;
+  if (minutes) {
+    result.segment = { ...segment, estimatedPaddleMinutes: minutes };
+  } else if (held || section || unmeasured || segment.estimatedPaddleMinutes) {
+    const missing = new Set(segment.missing);
+    if (section) missing.add('Selected segment geometry');
+    if (held || section || unmeasured) missing.add('Selected segment distance');
+    missing.add('Selected segment time estimate');
+    result.segment = { ...segment, geometry: section ? null : segment.geometry,
+      distanceMiles: held || section || unmeasured ? null : segment.distanceMiles,
+      estimatedPaddleMinutes: null, missing: [...missing] };
+  }
+  return result;
+}

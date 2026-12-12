@@ -4,6 +4,7 @@ import { routeSelectionFacts } from '@paddletoday/api-contract';
 
 export type OfflineSegmentGeometry = { lines: number[][][] };
 export type OfflineTripSegment = {
+  timeBasis?: 'access-miles';
   distanceMiles: number | null;
   estimatedPaddleMinutes: { min: number; max: number } | null;
   geometry: OfflineSegmentGeometry | null;
@@ -47,7 +48,7 @@ export function buildOfflineTripSegment(args: {
       : null;
   const geometry = connected && rawLines ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut, detail.river.slug) : null;
   if (!geometry) missing.push('Selected segment geometry');
-  return { distanceMiles, estimatedPaddleMinutes, geometry, missing };
+  return { timeBasis: 'access-miles', distanceMiles, estimatedPaddleMinutes, geometry, missing };
 }
 
 export function clipOfflineSegmentGeometry(
