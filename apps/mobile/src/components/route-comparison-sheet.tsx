@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { listOfflineTrips } from '../lib/offline-trips';
 import { Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -10,7 +10,8 @@ import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 
-export function RouteComparisonSheet<T extends ComparableRoute>({ visible, routes, location, isStale, onClose, onRemove, onOpen }: {
+export function RouteComparisonSheet<T extends ComparableRoute>({ visible, routes, location, isStale, onClose, onRemove, onOpen, selectionRef }: {
+  selectionRef: RefObject<View | null>;
   visible: boolean; routes: T[]; location: StoredLocation | null; isStale: boolean;
   onClose: () => void; onRemove: (slug: string) => void; onOpen: (route: T) => void;
 }) {
@@ -37,6 +38,23 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
     return routeComparisonFacts(route, location, isStale, status);
   });
   const reducedMotion = useReducedMotion();
+  const closeRef = useRef<View>(null);
+  const restoreSelection = useRef(false);
+  function dismiss() {
+    // The launch button is disabled or gone below two selections.
+    restoreSelection.current = Platform.OS === 'web' && routes.length < 2;
+    onClose();
+  }
+  function restoreFocus() {
+    if (!restoreSelection.current) return;
+    restoreSelection.current = false;
+    requestAnimationFrame(() => selectionRef.current?.focus());
+  }
+  function removeRoute(slug: string) {
+    // Move focus before unmounting the button. Avoid focusing another destructive action.
+    if (Platform.OS === 'web') closeRef.current?.focus();
+    onRemove(slug);
+  }
   const different = (id: string) => new Set(routeFacts.map(facts => facts.find(f => f.id === id)?.comparableValue)).size > 1;
   const groupFacts = (group: ComparisonFactGroup) => routeFacts[0]
     .filter(fact => fact.group === group && !['call', 'reason', 'hazards'].includes(fact.id))
@@ -58,15 +76,15 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
       <Text style={styles.reasonBody}><Text style={styles.reasonTitle}>Hazards  </Text>{decision.hazards}</Text>
       <View style={styles.actions}>
         <AppButton label="Open" accessibilityLabel={`Open compared route: ${route.river.name}: ${route.river.reach}`} onPress={() => onOpen(route)} />
-        <AppButton label="Remove" accessibilityLabel={`Remove from comparison: ${route.river.name}: ${route.river.reach}`} variant="secondary" onPress={() => onRemove(route.river.slug)} />
+        <AppButton label="Remove" accessibilityLabel={`Remove from comparison: ${route.river.name}: ${route.river.reach}`} variant="secondary" onPress={() => removeRoute(route.river.slug)} />
       </View>
     </View>;
   }
-  return <Modal visible={visible} animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={onClose} presentationStyle="pageSheet" statusBarTranslucent navigationBarTranslucent>
+  return <Modal accessibilityLabel="Your route comparison" onDismiss={restoreFocus} visible={visible} animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={dismiss} presentationStyle="pageSheet" statusBarTranslucent navigationBarTranslucent>
     <SafeAreaProvider style={styles.screen}><SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.title}>Your route comparison</Text>
-        <AppButton label="Close comparison" variant="secondary" onPress={onClose} />
+        <AppButton buttonRef={closeRef} label="Close comparison" variant="secondary" onPress={dismiss} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         {isStale ? <Text accessibilityLiveRegion="polite" style={styles.warning}>Saved conditions need an update. These stored calls are not a current recommendation.</Text> : null}

@@ -1,6 +1,6 @@
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type Ref } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, type StyleProp, type View, type ViewStyle } from 'react-native';
 import { usePressMotion } from '../hooks/use-press-motion';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -8,7 +8,8 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function AppButton({ label, accessibilityLabel = label, hint, onPress, disabled = false, busy = false, expanded,
-  busyLabel = label, variant = 'primary', icon, style, selected }: {
+  busyLabel = label, variant = 'primary', icon, style, selected, buttonRef }: {
+  buttonRef?: Ref<View>;
   label: string; accessibilityLabel?: string; hint?: string; onPress: () => void;
   disabled?: boolean; busy?: boolean; expanded?: boolean; busyLabel?: string; variant?: 'primary' | 'secondary';
   selected?: boolean;
@@ -20,7 +21,7 @@ export function AppButton({ label, accessibilityLabel = label, hint, onPress, di
   const motion = usePressMotion(inactive);
   const [pressed, setPressed] = useState(false);
   const foreground = variant === 'primary' ? colors.onAccent : colors.accentDeep;
-  return <AnimatedPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={hint}
+  return <AnimatedPressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={hint}
     accessibilityState={{ disabled: inactive, busy, expanded, selected }} aria-expanded={expanded} aria-busy={busy} disabled={inactive} onPress={onPress}
     onPressIn={() => { setPressed(true); motion.onPressIn(); }} onPressOut={() => { setPressed(false); motion.onPressOut(); }}
     style={[styles.button, variant === 'secondary' ? styles.secondary : styles.primary,

@@ -80,6 +80,7 @@ export default function SavedScreen() {
   const [comparisonVisible, setComparisonVisible] = useState(false);
   const [comparisonBarHeight, setComparisonBarHeight] = useState(130);
   const compareStart = useRef<View>(null);
+  const routeSelectionRef = useRef<View>(null);
   const searchInput = useRef<TextInput>(null);
   const [savedSearch, setSavedSearch] = useState('');
   const params = useLocalSearchParams<{ tab?: string | string[] }>();
@@ -366,7 +367,7 @@ export default function SavedScreen() {
 
       {notesRiver ? <SavedRouteNotesEditor key={notesRiver.slug} river={notesRiver} onClose={() => setNotesRiver(null)} /> : null}
     </ScrollView>}
-    {showComparisonBar ? <View style={styles.comparisonBar} onLayout={event => setComparisonBarHeight(event.nativeEvent.layout.height)}>
+    {showComparisonBar ? <View style={styles.comparisonBar} ref={routeSelectionRef} testID="saved-route-selection" tabIndex={Platform.OS === 'web' ? -1 : undefined} onLayout={event => setComparisonBarHeight(event.nativeEvent.layout.height)}>
       <Text accessibilityLiveRegion="polite" style={styles.compareHelp}>{comparedRoutes.length} of {ROUTE_COMPARISON_LIMIT} selected. {savedSummaries.length < 2 ? 'Two saved routes with details are needed.' : comparedRoutes.length < 2 ? 'Select at least two saved routes.' : 'Ready to compare.'}</Text>
       <View style={styles.comparisonActions}>
         <AppButton label={`Compare (${comparedRoutes.length})`} accessibilityLabel={`Compare ${comparedRoutes.length} selected saved ${comparedRoutes.length === 1 ? 'route' : 'routes'}`}
@@ -374,7 +375,7 @@ export default function SavedScreen() {
         <AppButton label="Cancel comparison" variant="secondary" onPress={cancelComparison} />
       </View>
     </View> : null}
-    <RouteComparisonSheet visible={comparisonVisible} routes={comparedRoutes} location={location}
+    <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonVisible} routes={comparedRoutes} location={location}
       isStale={summaryQuery.data?.snapshotStatus === 'stale'} onClose={() => setComparisonVisible(false)}
       onRemove={slug => setComparedSlugs(current => current.filter(value => value !== slug))}
       onOpen={route => { setComparisonVisible(false); router.push({ pathname: '/river/[slug]', params: { slug: route.river.slug } }); }} />

@@ -35,6 +35,7 @@ for (const stale of [false, true]) {
     await expect(compare).toBeInViewport({ ratio: 1 });
     await compare.click();
     const sheet = page.getByRole('dialog');
+    await expect(sheet).toHaveAccessibleName('Your route comparison');
     await expect(sheet).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('heading', { name: 'Your route comparison', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Reach 2 with a descriptive access name', exact: true })).toBeAttached();
@@ -90,9 +91,11 @@ for (const stale of [false, true]) {
     await page.screenshot({ path: `tmp/route-comparison-${stale ? 'stored' : 'current'}-${page.viewportSize()!.width}.png` });
     await page.getByRole('button', { name: 'Remove from comparison: Rice Creek: Reach 3 with a descriptive access name', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Reach 3 with a descriptive access name', exact: true })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
     if (stale) await page.keyboard.press('Escape');
     else await page.getByRole('button', { name: 'Close comparison', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeFocused();
     if (!stale) {
       await page.getByRole('button', { name: 'Compare 2 selected routes', exact: true }).click();
       await page.getByRole('button', { name: 'Open compared route: Rice Creek: Reach 1 with a descriptive access name', exact: true }).click();
@@ -102,7 +105,14 @@ for (const stale of [false, true]) {
       await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeVisible();
       await expect(page.getByText('Showing 1 of 4 routes', { exact: false })).toBeVisible();
     }
-    await page.getByRole('button', { name: 'Clear comparison', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare 2 selected routes', exact: true }).press('Enter');
+    await sheet.getByRole('button', { name: /Remove from comparison: Rice Creek: Reach 2/ }).press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
+    if (stale) await sheet.getByRole('button', { name: /Remove from comparison: Rice Creek: Reach 1/ }).press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId('hub-route-selection')).toBeFocused();
+    if (!stale) await page.getByRole('button', { name: 'Clear comparison', exact: true }).click();
     await expect(page.getByRole('button', { name: /Compare \d selected routes/ })).toHaveCount(0);
   });
 }
