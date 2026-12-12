@@ -119,6 +119,37 @@ describe('display freshness of cached snapshots', () => {
       expect(currentDetailSnapshot(source, capturedAt).result.readiness.status).toBe('withheld');
     }
   });
+  it('rechecks Idaho access on cached and offline routes without rewriting the saved observations', () => {
+    const now = Date.parse('2027-08-15T06:00:00Z');
+    const slug = 'salmon-river-stanley-sunbeam';
+    const source = detail();
+    source.result.river = { ...source.result.river, slug };
+    const card = summary();
+    card.rivers[0].river = { ...card.rivers[0].river, slug };
+    source.generatedAt = source.result.generatedAt = card.generatedAt = card.rivers[0].generatedAt = new Date(now - 60000).toISOString();
+    for (const online of [true, false]) {
+      const current = currentDetailSnapshot(source, now, online).result;
+      expect(current.readiness.status).toBe('skip');
+      expect(current.checklist[0].detail).toContain('Mormon Bend');
+      expect(currentSummarySnapshot(card, now, online).rivers[0].summary.cardText).toContain('Mormon Bend');
+      expect(current.gauge).toBe(source.result.gauge);
+    }
+    expect(source.result.rating).toBe('Strong');
+    expect(card.rivers[0].readiness.status).toBe('ready');
+  });
+
+  it('drops a restricted weekend without marking the other rows stale', () => {
+    const row = { river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(),
+      current: { score: 95, rating: 'Strong' }, liveData: summary().rivers[0].liveData,
+      weekend: { score: 80, rating: 'Good', label: 'Weekend', forecastStartDate: '2030-08-14', forecastEndDate: '2030-08-15' } };
+    const source = { requestId: 'test', generatedAt: row.generatedAt, riverCount: 2, label: 'Weekend', withheldCount: 3,
+      rivers: [row, { ...row, river: { ...row.river, slug: 'salmon-river-stanley-sunbeam' } }] } as WeekendSummaryResponse;
+    const projected = currentWeekendSnapshot(source, capturedAt);
+    expect(projected).toMatchObject({ riverCount: 1, withheldCount: 4 });
+    expect(projected.rivers[0]).toBe(row);
+    expect(source.rivers).toHaveLength(2);
+  });
+
   it('retains forecast fields while marking an expired weekend snapshot degraded', () => {
     const source = { requestId: 'test', generatedAt: new Date(capturedAt).toISOString(), riverCount: 1, label: 'Weekend', withheldCount: 0,
       rivers: [{ river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(), current: { score: 95, rating: 'Strong' },

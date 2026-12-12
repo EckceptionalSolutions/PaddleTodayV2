@@ -5,6 +5,8 @@ import type {
   SourceStrength,
 } from "../../lib/types";
 
+import { sawtoothOrderUrl, sawtoothPermitNote } from "@paddletoday/api-contract";
+
 const southForkGuide =
   "https://www.blm.gov/sites/blm.gov/files/documents/files/idaho_southfork_boatingmapsALL.pdf";
 const southForkAdvisories = "https://www.blm.gov/idaho/advisories-and-closures";
@@ -982,7 +984,7 @@ function makeRoute(spec: Spec): River {
       distanceLabel: spec.distance,
       estimatedPaddleTime: spec.time,
       shuttle: spec.shuttle,
-      permits: spec.permits,
+      permits: [sawtoothPermitNote(spec.id), spec.permits].filter(Boolean).join(" "),
       camping: spec.camping,
       campingClassification: spec.campingClassification,
       summary: spec.summary,
@@ -1057,6 +1059,11 @@ function makeRoute(spec: Spec): River {
       },
     ],
     sourceLinks: [
+      ...(sawtoothPermitNote(spec.id) ? [{
+        label: "Sawtooth National Forest boating order 0414-04-164",
+        url: sawtoothOrderUrl,
+        provider: "local" as const,
+      }] : []),
       {
         label: spec.sourceLabel,
         url: spec.sourceUrl,
@@ -5338,7 +5345,7 @@ export const idahoRoutes: River[] = [
     camping: "RiverBrain lists vehicle-accessible camps near the reach, including Mormon Bend and Casino Creek; use only lawful developed or mapped public sites and carry potable water for the day run.",
     campingClassification: "endpoint_campground",
     shuttle: "Highway 75 follows most of the reach, making scouting straightforward; stage at the small Yankee Fork pull-off and account for the long Stanley shuttle.",
-    permits: "No general permit is listed for this reach; follow Sawtooth National Recreation Area/USFS rules, Idaho AIS/PFD requirements, fire restrictions, and current closures.",
+    permits: "Follow Idaho AIS/PFD requirements, fire restrictions, and current closures.",
     watchFor: ["Shotgun Rapid", "Sunbeam Rapid and former dam remnants", "cold water, wood, and angler traffic", "small Yankee Fork staging area"],
     imageUrl: salmonImage,
     imageLabel: "Upper Salmon River same-river context photograph",
@@ -5511,7 +5518,7 @@ export const idahoRoutes: River[] = [
     shuttle:
       "Highway 75 parallels the entire section. Stage at Torrey's Hole, then drive back to the Yankee Fork slide; account for summer traffic and shoulder parking.",
     permits:
-      "No general river permit is listed. Follow Salmon-Challis/Sawtooth National Recreation Area rules, Idaho AIS/PFD requirements, fire restrictions, and current Highway 75 or access notices.",
+      "Follow Idaho AIS/PFD requirements, fire restrictions, and current Highway 75 or access notices.",
     watchFor: ["Piece of Cake", "Warm Springs Gorge / The Narrows", "cold water and changing holes", "raft-slide carry", "Highway 75 traffic"],
     season: [5, 6, 7, 8],
     imageUrl: salmonImage,
@@ -5674,7 +5681,7 @@ export const idahoRoutes: River[] = [
     shuttle:
       "The Yankee Fork road parallels most of the short reach, making a low-mileage shuttle and visual wood check practical. Stage the take-out vehicle before driving to Pole Flat and account for seasonal road and campground conditions.",
     permits:
-      "No river permit is listed for this day run. Follow Salmon-Challis/Sawtooth National Recreation Area rules, campground fees, Idaho AIS/PFD requirements, fire restrictions, and current road or closure notices.",
+      "Check campground fees, Idaho AIS/PFD requirements, fire restrictions, and current road or closure notices.",
     watchFor: ["final-bend wood pile", "river-wide jam above the confluence", "boulder gardens and pin rocks", "cold water and fast rise", "mandatory take-out before downstream Salmon continuation"],
     season: [5, 6, 7, 8],
     imageUrl: salmonImage,

@@ -28,6 +28,30 @@ it('distinguishes fresh, stale and unavailable route calls and reuses overnight 
   expect(fetch).toHaveBeenCalledTimes(3);
 });
 
+it('rechecks Boise midnight even after caching a favorable planner reading', async () => {
+  const slug = 'salmon-river-stanley-sunbeam';
+  const now = Date.parse('2027-08-15T05:59:00Z');
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ generatedAt: new Date(now).toISOString(), snapshotStatus: 'fresh',
+    result: { river: { slug }, rating: 'Good', readiness: { status: 'ready' }, winterValidUntil: new Date(now + 600000).toISOString() } })));
+  const conditions = plannerConditions(14322, true);
+  expect((await conditions(slug)).accessBlock).toBeUndefined();
+  clock.mockReturnValue(now + 60000);
+  expect((await conditions(slug)).accessBlock).toContain('Mormon Bend');
+});
+
+it.each(['today', 'weekend'])('filters restricted calls from an older %s board', async period => {
+  const slug = 'salmon-river-sunbeam-torreys-hole';
+  const now = Date.parse(period === 'today' ? '2027-09-04T18:00Z' : '2027-08-12T18:00Z');
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+  const rivers = [{ slug, rating: 'Good', score: 88, readiness: { status: 'ready' },
+    winterValidUntil: new Date(now + 600000).toISOString(),
+    ...(period === 'weekend' && { weekend: { rating: 'Good', score: 88, forecastStartDate: '2027-08-14', forecastEndDate: '2027-08-15' } }) }];
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ generatedAt: new Date(now).toISOString(), snapshotStatus: 'fresh', rivers })));
+  const result = await catalogSearch({ ...base, state: 'Idaho', period }, new Map(), 14322);
+  expect(result.routes).toEqual([]);
+});
+
 it.each([false, true])('rechecks winter expiry on cached evidence with opt-in %s', async optIn => {
   const now = Date.parse('2026-12-12T17:00:00Z');
   const clock = vi.spyOn(Date, 'now').mockReturnValue(now);

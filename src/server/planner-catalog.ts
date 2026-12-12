@@ -1,5 +1,5 @@
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
-import { winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
+import { sawtoothRestrictionNow, sawtoothWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
 import { winterEvidenceExpired } from '../lib/winter-rating';
 import { listRivers, getRiverBySlug } from '../lib/rivers';
 import type { River } from '../lib/types';
@@ -19,6 +19,8 @@ const routeApiTimeoutMs = 14_000;
 type PlannerReading = {
   status: 'current' | 'stale' | 'unavailable';
   noGo?: boolean;
+  accessBlock?: string;
+  weekendBlock?: string;
   winterBlock?: string;
   winterWarning?: string;
   date?: string;
@@ -29,10 +31,14 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
   const client = createPaddleTodayApiClient({ baseUrl: 'http://127.0.0.1:' + port, timeoutMs: routeApiTimeoutMs });
   const cache = new Map<string, ReturnType<typeof client.getRiverDetail>>();
   return async (slug: string): Promise<PlannerReading> => {
+    const initial = sawtoothRestrictionNow(slug);
+    if (initial) return { status: 'unavailable', accessBlock: initial };
     try {
       const request = cache.get(slug) ?? client.getRiverDetail(slug);
       cache.set(slug, request);
       const { result, generatedAt, snapshotStatus } = await request;
+      const accessBlock = sawtoothRestrictionNow(slug);
+      if (accessBlock) return { status: 'unavailable', accessBlock };
       if (result.river.slug !== slug || result.river.scoreEligibility === 'planning') return { status: 'unavailable' };
       if (winterEvidenceExpired(slug, result.winterValidUntil) || (result.winter && !result.winterValidUntil)) {
         return { status: 'stale', winterBlock: 'Recheck winter conditions. The previous assessment is no longer current.' };
@@ -43,12 +49,13 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
       const noGo = result.rating === 'No-go' || result.readiness?.status === 'skip';
       return {
         status: snapshotStatus === 'stale' ? 'stale' : 'current',
+        weekendBlock: sawtoothWindowRestriction(slug, result.weather?.weekend?.startDate, result.weather?.weekend?.endDate) ?? undefined,
         winterBlock: snapshotStatus !== 'stale' && result.winter && (!winterSuggestionAllowed(result.winter, includeColdWaterTrips)
           || noGo) ? result.winter.reason : undefined,
         winterWarning: result.winter?.reason, noGo, date: generatedAt.slice(0, 10),
       };
     } catch {
-      return { status: 'unavailable' };
+      return { status: 'unavailable', accessBlock: sawtoothRestrictionNow(slug) ?? undefined };
     }
   };
 }
@@ -60,7 +67,8 @@ export async function plannerConditionsNote(routes: PlannerCard[], conditions: R
     const { name, reach } = routes[i];
     const label = routes.some((other, j) => j !== i && other.name === name) ? name + ' (' + reach + ')' : name;
     let warning: string;
-    if (reading.winterBlock) warning = reading.winterBlock;
+    if (reading.accessBlock) warning = reading.accessBlock;
+    else if (reading.winterBlock) warning = reading.winterBlock;
     else if (reading.status === 'current' && reading.noGo) warning = 'currently rated No-go';
     else if (reading.status === 'current' && reading.winterWarning) warning = reading.winterWarning;
     else if (reading.status === 'stale' && reading.noGo) warning = 'last rated No-go on ' + reading.date + ' (stale)';
@@ -106,10 +114,11 @@ export async function catalogSearch(args: Record<string, unknown>, seen: Map<str
         if (winterEvidenceExpired(row.slug, row.winterValidUntil)) continue;
         if ('weekend' in row) {
           const w = row.weekend;
+          if (sawtoothWindowRestriction(row.slug, w.forecastStartDate, w.forecastEndDate)) continue;
           if (w.forecastStartDate && w.forecastEndDate && (w.rating === 'Good' || w.rating === 'Strong')) {
             calls.set(row.slug, { rating: w.rating, score: w.score, start: w.forecastStartDate, end: w.forecastEndDate });
           }
-        } else if (callStateForDecision(row.rating, row.readiness?.status) === 'paddle') {
+        } else if (!sawtoothRestrictionNow(row.slug) && callStateForDecision(row.rating, row.readiness?.status) === 'paddle') {
           calls.set(row.slug, { rating: row.rating, score: row.score });
         }
       }

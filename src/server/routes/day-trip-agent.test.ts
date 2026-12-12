@@ -118,6 +118,28 @@ it('asks a typed clarification and discloses only planning context to the provid
   expect(JSON.parse(JSON.parse(String(init.body)).input)).toEqual(turn);
 });
 
+it('removes a dated recommendation during a spawning closure despite favorable readings today', async () => {
+  const slug = 'salmon-river-stanley-sunbeam';
+  const upstream = provider([]);
+  upstream.mockImplementation(async (url, init) => {
+    if (String(url).includes('/api/rivers/')) return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: 'fresh',
+      result: { river: { slug }, rating: 'Good', readiness: { status: 'ready' }, winterValidUntil: new Date(Date.now() + 60000).toISOString() } });
+    const input = JSON.parse(JSON.parse(String(init.body)).input);
+    if (!input.observations.length) return Response.json({ status: 'completed', output: [call('read_routes', {
+      reads: [{ slug, dataset: 'catalog', field: 'logistics', offset: 0, days: 7 }],
+    })] });
+    return Response.json({ status: 'completed', output: [call('present_exploration', {
+      answer: 'Go paddle [[' + slug + ']].', requestedDateText: '2027-09-04',
+    })] });
+  });
+  const response = await post({ ...travel, message: 'Paddle on 2027-09-04?',
+    exploration: { ...travel.exploration, homePicks: [slug] } }, undefined, 14322);
+  expect(response.status).toBe(200);
+  expect(response.body.exploration.answer).not.toContain('Go paddle');
+  expect(response.body.exploration.answer).toContain('0414-04-164');
+  expect(response.body.exploration.routes).toEqual([]);
+});
+
 it('removes a recommendation and its prose if the winter window has closed despite a fresh board', async () => {
   const upstream = provider([]);
   upstream.mockImplementation(async (url, init) => {
