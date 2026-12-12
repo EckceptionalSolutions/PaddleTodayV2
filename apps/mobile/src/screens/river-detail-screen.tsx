@@ -22,6 +22,7 @@ import {
   campingClassificationLabel,
   callStateForDecision,
   winterSuggestionAllowed,
+  isRouteLanding,
   routeAccessPoints,
   routeSelectionFacts,
   signedPoints,
@@ -266,11 +267,13 @@ export default function RiverDetailScreen() {
   const history = historyQuery.data?.result ?? null;
   const community = communityQuery.data ?? null;
   const checklist = useMemo(() => (detail ? detail.checklist.slice(0, 4) : []), [detail]);
-  const accessPoints = useMemo(() => (detail ? routeAccessPoints(detail.river) : []), [detail]);
+  const routePoints = useMemo(() => (detail ? routeAccessPoints(detail.river) : []), [detail]);
+  const accessPoints = useMemo(() => routePoints.filter(isRouteLanding), [routePoints]);
+  const landmarks = routePoints.filter(point => point.accessPointRole === 'navigation-waypoint');
   const selectedPutInAccess = selectedPutInId ? accessPoints.find((point) => point.id === selectedPutInId) : undefined;
   const selectedTakeOutAccess = selectedTakeOutId ? accessPoints.find((point) => point.id === selectedTakeOutId) : undefined;
-  const selectedPutIn = selectedPutInAccess ?? detail?.river.putIn;
-  const selectedTakeOut = selectedTakeOutAccess ?? detail?.river.takeOut;
+  const selectedPutIn = selectedPutInAccess ?? (detail?.river.putIn && isRouteLanding(detail.river.putIn) ? detail.river.putIn : undefined);
+  const selectedTakeOut = selectedTakeOutAccess ?? (detail?.river.takeOut && isRouteLanding(detail.river.takeOut) ? detail.river.takeOut : undefined);
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
   const siblingRouteCount = knownSiblingCount ?? groupQuery.data?.result.routes.length ?? 0;
@@ -288,8 +291,10 @@ export default function RiverDetailScreen() {
       return;
     }
 
-    const points = routeAccessPoints(detail.river);
-    setDraftResumeError('');
+    const points = accessPoints;
+    const landmarkLink = landmarks.some(point => point.id === deepLinkPutInId || point.id === deepLinkTakeOutId);
+    setDraftResumeError(landmarkLink ? 'This link uses a navigation landmark. Review the published launch and landing before planning.' : '');
+    if (landmarkLink) setActiveSection('Access');
     const linkedPutIn = points.find((point) => point.id === deepLinkPutInId);
     const linkedTakeOut = points.find((point) => point.id === deepLinkTakeOutId);
     const validDeepLink = Boolean(
@@ -1179,6 +1184,11 @@ export default function RiverDetailScreen() {
                     updatePlannerParams(selectedPutIn?.id ?? null, point.id, selectedPutInAccess ? point.mileFromStart - selectedPutInAccess.mileFromStart : null);
                   }}
                 />
+                {landmarks.map(point => (
+                  <Text key={point.id} style={styles.subtitle}>
+                    {point.name} · Navigation only. No launch or landing here.{point.note ? ' ' + point.note : ''}
+                  </Text>
+                ))}
                 <AccessCard label="Put-in" point={selectedPutIn} emptyLabel="Put-in not mapped yet." />
                 <AccessCard label="Take-out" point={selectedTakeOut} emptyLabel="Take-out not mapped yet." />
                 {accessPoints.length <= 2 ? (
@@ -1238,7 +1248,7 @@ export default function RiverDetailScreen() {
         detail={detail}
         putIn={selectedPutIn}
         takeOut={selectedTakeOut}
-        accessPoints={accessPoints}
+        accessPoints={routePoints}
         onClose={() => { setPrepareTripVisible(false); setOfflineFirst(false); }}
         onAction={(action) => trackAppEvent('prepare_trip_action', {
           slug: riverSlug,
@@ -2246,7 +2256,7 @@ function AccessPlanner({
 
   const selectedPutIn = points.find((point) => point.id === selectedPutInId) ?? points[0];
   const selectedTakeOut = points.find((point) => point.id === selectedTakeOutId) ?? points[points.length - 1];
-  const { distanceMiles, minutes } = routeSelectionFacts(detail.river, points, selectedPutIn.id, selectedTakeOut.id);
+  const { distanceMiles, minutes } = routeSelectionFacts(detail.river, routeAccessPoints(detail.river), selectedPutIn.id, selectedTakeOut.id);
   const distanceLabel = distanceMiles ? formatSegmentDistance(distanceMiles) : 'Unknown';
   const paddleTime = minutes ? formatPaddleTimeRange(minutes.min / 60, minutes.max / 60) : 'Time unknown';
   const takeOutOptions = points.filter((point) => point.mileFromStart > selectedPutIn.mileFromStart);

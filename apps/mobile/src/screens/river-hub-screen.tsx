@@ -8,6 +8,7 @@ import { ROUTE_COMPARISON_LIMIT, toggleRouteComparison } from '../lib/route-comp
 import { readRiverHubSession, writeRiverHubSession } from '../lib/river-hub-session';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import {
+  isRouteLanding,
   buildSourceStrengthViewModel,
   callStateForDecision,
   friendlyCapReason,
@@ -845,7 +846,7 @@ function routeSpanCoordinates(route: RiverDetailApiResult): MapCoordinate[] | nu
 }
 
 function accessPointCountLabel(route: RiverDetailApiResult) {
-  const accessPointCount = route.river.accessPoints?.filter((point) => accessCoordinate(point)).length ?? 0;
+  const accessPointCount = route.river.accessPoints?.filter((point) => isRouteLanding(point) && accessCoordinate(point)).length ?? 0;
   if (accessPointCount > 2) {
     return `${accessPointCount} access points`;
   }

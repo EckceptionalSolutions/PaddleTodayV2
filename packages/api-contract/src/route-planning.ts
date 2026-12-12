@@ -74,6 +74,7 @@ function asRouteAccessPoint(
 ): RiverRouteAccessPoint {
   return {
     id: point.id || accessPointKey(point),
+    ...(point.accessPointRole ? { accessPointRole: point.accessPointRole } : {}),
     name: point.name,
     latitude: point.latitude,
     longitude: point.longitude,
@@ -124,6 +125,32 @@ export function routeAccessPoints(river: RoutePlanningRiver): RiverRouteAccessPo
   return ordered;
 }
 
+/** Older catalogs omitted the role on ordinary landings. Keep landmarks in the
+ * ordered chain for edge validation and navigation, never as trip endpoints. */
+export function isRouteLanding(point: Pick<RiverAccessPoint, 'accessPointRole'>) {
+  return point.accessPointRole === undefined || point.accessPointRole === 'public-access';
+}
+
+export function routeLandings(river: RoutePlanningRiver) {
+  return routeAccessPoints(river).filter(isRouteLanding);
+}
+
+// Saved-trip editors also accept older named points without a mile marker.
+// Do not let an untyped alias restore a removed turnaround or landmark.
+export function tripLandingChoices(river: RoutePlanningRiver): RiverAccessPoint[] {
+  const catalog = river.accessPoints ?? [];
+  const allowedIds = new Set(routeLandings(river).map(point => point.id));
+  const choices: RiverAccessPoint[] = catalog.filter(point => isRouteLanding(point)
+    && (!Number.isFinite(point.mileFromStart) || allowedIds.has(point.id)));
+  for (const point of [river.putIn, river.takeOut]) {
+    if (!point || !isRouteLanding(point)) continue;
+    // Older put-in and take-out aliases often repeat a catalog name without the ID.
+    if (catalog.some(source => point.id ? source.id === point.id : source.name === point.name)) continue;
+    choices.push(point);
+  }
+  return choices.filter((point, index) => choices.findIndex(other => accessPointKey(other) === accessPointKey(point)) === index);
+}
+
 /** A single mileage, never the first number in a range, highway, or metric label. */
 export function publishedMiles(label: string | null | undefined) {
   const match = label?.trim().match(/^(?:about\s+|approximately\s+|approx\.?\s+|~\s*)?(\d+(?:\.\d+)?)\s*(?:river\s+)?mi(?:les?)?\.?$/i);
@@ -137,7 +164,7 @@ export function routeSelectionFacts(
 ) {
   const start = putInId ? points.findIndex(p => p.id === putInId) : -1;
   const end = takeOutId ? points.findIndex(p => p.id === takeOutId) : -1;
-  const ordered = start >= 0 && end > start;
+  const ordered = start >= 0 && end > start && isRouteLanding(points[start]) && isRouteLanding(points[end]);
   const fullRoute = ordered && start === 0 && end === points.length - 1;
   // A grouping of related conditions is not evidence for joining different reaches.
   // A named route can still have its own published start, end and GPX.
@@ -189,6 +216,7 @@ export function buildRouteSegments(river: RoutePlanningRiver): RouteSegment[] {
       if (verified && !verified.has(`${points[endIndex - 1].id}->${points[endIndex].id}`)) break;
       const putIn = points[startIndex];
       const takeOut = points[endIndex];
+      if (!isRouteLanding(putIn) || !isRouteLanding(takeOut)) continue;
       const distanceMiles = Number((takeOut.mileFromStart - putIn.mileFromStart).toFixed(1));
       if (!Number.isFinite(distanceMiles) || distanceMiles < 1 || distanceMiles >= fullDistance - 0.2) continue;
 
@@ -348,7 +376,7 @@ export function dayTripEndpoints(river: RoutePlanningRiver) {
   const indexOf = (point: typeof river.putIn) => point ? points.findIndex(p =>
     point.id ? p.id === point.id : p.name === point.name && p.latitude === point.latitude && p.longitude === point.longitude) : -1;
   const start = indexOf(river.putIn), end = indexOf(river.takeOut);
-  if (start < 0 || end <= start || points[end].mileFromStart <= points[start].mileFromStart) return null;
+  if (start < 0 || end <= start || !isRouteLanding(points[start]) || !isRouteLanding(points[end]) || points[end].mileFromStart <= points[start].mileFromStart) return null;
   if (river.segmentEdges && !points.slice(start, end).every((p, i) => river.segmentEdges!.some(edge =>
     edge.fromId === p.id && edge.toId === points[start + i + 1].id && edge.status === 'verified'))) return null;
   return { putIn: points[start], takeOut: points[end] };

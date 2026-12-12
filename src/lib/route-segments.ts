@@ -30,6 +30,7 @@ function planningRiver(river: River): RoutePlanningRiver {
     takeOut: river.takeOut,
     accessPoints: river.accessPoints,
     segmentEdges: river.segmentEdges,
+    continuityStatus: river.continuityStatus,
     logistics: river.logistics,
   };
 }

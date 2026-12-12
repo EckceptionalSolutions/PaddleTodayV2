@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { allowsUnverifiedTrace, gpxSegment, prepareGpxTrace } from '../../lib/gpx-segments';
-import { routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
+import { isRouteLanding, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import { buildGpx, buildIcs, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';
@@ -29,6 +29,11 @@ export async function handleRiverTripPack(
     return sendJson(response, 400, { requestId, error: 'invalid_access_selection', message: 'Choose available access points on this route, with the put-in before the take-out.' }, includeBody);
   }
 
+  if (!isRouteLanding(putIn) || !isRouteLanding(takeOut)) {
+    return sendJson(response, 409, { requestId, error: 'unverified_access_pair',
+      message: 'Choose a launch and landing. Navigation landmarks cannot be used as access points.' }, includeBody);
+  }
+
   const { connected, distanceMiles, minutes, timeLabel } = routeSelectionFacts(river, points, putIn.id, takeOut.id);
   // A canonical trace for a selected pair can still be exported without
   // estimating how long an unreviewed portion of a route family will take.
@@ -47,7 +52,9 @@ export async function handleRiverTripPack(
     intermediateAccessPoints: points
       .slice(putInIndex + 1, takeOutIndex)
       .filter(hasCoordinates)
-      .map(toPackPoint),
+      .map(point => isRouteLanding(point) ? toPackPoint(point) : {
+        ...toPackPoint(point), note: ['Navigation landmark only. Choose a public landing for access.', point.note].filter(Boolean).join(' '),
+      }),
     distanceMiles: distanceMiles ? Number(distanceMiles.toFixed(1)) : null,
     estimatedPaddleTime: timeLabel,
   };

@@ -1,4 +1,4 @@
-import { normalizeSearchText, routeSelectionFacts, routeAccessPoints, type RiverAccessPoint, type RiverDetailApiResult, type RiverGeometryResponse, type TripRoute } from '@paddletoday/api-contract';
+import { normalizeSearchText, routeSelectionFacts, routeAccessPoints, tripLandingChoices, type RiverAccessPoint, type RiverDetailApiResult, type RiverGeometryResponse, type TripRoute } from '@paddletoday/api-contract';
 import { clipOfflineSegmentGeometry } from './offline-trip-segment';
 
 export type TripPreviewPoint = { latitude: number; longitude: number; name: string; kind: 'putIn' | 'takeOut' };
@@ -6,8 +6,7 @@ type PreviewRiver = Pick<RiverDetailApiResult['river'], 'slug' | 'putIn' | 'take
 export function tripRoutePreview(route: TripRoute, detail: { river: PreviewRiver } | undefined, geometry?: RiverGeometryResponse) {
   if (!route.slug || route.slug !== detail?.river.slug) return null;
   const river = detail.river;
-  const candidates = [...(river.accessPoints ?? []), river.putIn, river.takeOut].filter((p): p is RiverAccessPoint => !!p);
-  const unique = [...new Map(candidates.map(p => [p.id || `${p.name}:${p.latitude}:${p.longitude}`, p])).values()];
+  const unique = tripLandingChoices(river);
   const resolve = (id: string, name: string) => {
     if (id) return unique.find(p => p.id === id);
     if (!name.trim()) return undefined;

@@ -214,6 +214,7 @@ export interface GaugeSourceDisplay {
 }
 
 export interface RiverAccessPoint {
+  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id?: string;
   name: string;
   latitude?: number;
@@ -222,7 +223,6 @@ export interface RiverAccessPoint {
 }
 
 export interface RiverRouteAccessPoint extends RiverAccessPoint {
-  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id: string;
   mileFromStart: number;
   segmentKind: 'lake' | 'transition' | 'creek';

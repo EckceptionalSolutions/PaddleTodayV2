@@ -25,6 +25,9 @@ import { isIndexableRoutePage, routePageHref } from '../../data/route-page-conso
 import { gaugeDisplayForSource } from '../../lib/source-adapters';
 import { evidenceNoteDetail, evidenceNoteLabel } from '../../lib/route-evidence';
 import {
+  isRouteLanding,
+  routeAccessPoints,
+  routeSelectionFacts,
   buildRiverDetailLogisticsViewModel,
   buildRouteSafetyViewModel,
   buildSourceStrengthViewModel,
@@ -92,7 +95,7 @@ const takeOutMapsUrl = accessMapHref(takeOut);
 const { google: directionsGoogleUrl, apple: directionsAppleUrl } = shuttleDirections(putIn, takeOut);
 const openStreetMapUrl = `https://www.openstreetmap.org/?mlat=${river.latitude}&mlon=${river.longitude}#map=11/${river.latitude}/${river.longitude}`;
 const shuttleHeadline = logisticsModel.shuttleHeadline;
-const typicalTimeHeadline = logistics?.estimatedPaddleTime?.split(/[;,]/)[0]?.trim() || 'Check route notes';
+const typicalTimeHeadline = logistics?.estimatedPaddleTime?.trim() || 'Check route notes';
 const permitsHeadline = logisticsModel.permitsHeadline;
 const campingHeadline = logisticsModel.campingHeadline;
 const seasonMonthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -118,18 +121,15 @@ const reportChangeHref =
 const reportChangeEmail = `mailto:routes@paddletoday.com?subject=${encodeURIComponent(`River update: ${river.name} (${river.state})`)}&body=${encodeURIComponent(
   `River: ${river.name} - ${river.reach}\nState: ${river.state}\nPut-in: ${putIn?.name ?? 'N/A'}\nTake-out: ${takeOut?.name ?? 'N/A'}\n\nWhat might need an update:\n- \n`
 )}`;
-const hasAccessPlanner = (river.accessPoints?.length ?? 0) > 2;
-const accessPlannerPointsJson = JSON.stringify(river.accessPoints ?? []);
-const defaultAccessPoints = river.accessPoints ?? [];
+const routePoints = routeAccessPoints(river);
+const defaultAccessPoints = routePoints.filter(isRouteLanding);
+const landmarks = routePoints.filter(point => point.accessPointRole === 'navigation-waypoint');
+// A synthesized endpoint can repeat a mileage marker. It does not create another section.
+const hasAccessPlanner = (river.accessPoints?.length ?? 0) > 2 && defaultAccessPoints.length > 2;
+const accessPlannerPointsJson = JSON.stringify(routePoints).replace(/</g, '\\u003c');
 const defaultAccessPutIn = defaultAccessPoints[0];
 const defaultAccessTakeOut = defaultAccessPoints[defaultAccessPoints.length - 1];
-const defaultAccessRawDistance =
-  defaultAccessPutIn && defaultAccessTakeOut
-    ? defaultAccessTakeOut.mileFromStart - defaultAccessPutIn.mileFromStart
-    : Number.NaN;
-const defaultAccessDistance = Number.isFinite(defaultAccessRawDistance)
-  ? Math.max(0.1, Number(defaultAccessRawDistance.toFixed(1)))
-  : null;
+const defaultAccessDistance = routeSelectionFacts(river, routePoints, defaultAccessPutIn?.id, defaultAccessTakeOut?.id).distanceMiles;
 const defaultAccessShape =
   defaultAccessPutIn?.segmentKind === 'lake' && defaultAccessTakeOut?.segmentKind === 'lake'
     ? 'Lake chain'
@@ -1048,6 +1048,16 @@ const routeStructuredData = {
             </a>
 
           </div>
+      {(hasAccessPlanner || landmarks.length > 0) && (
+        <script type="application/json" data-access-points data-segment-edges={JSON.stringify(river.segmentEdges)}
+          data-continuity-status={river.continuityStatus} set:html={accessPlannerPointsJson}></script>
+      )}
+      {landmarks.length > 0 && (
+        <aside aria-label="Navigation landmarks">
+          <p hidden data-invalid-landing role="status">This link uses a navigation landmark. Review the published launch and landing before planning.</p>
+          {landmarks.map(point => <p><strong>{point.name}</strong> · Navigation only. No launch or landing here. {point.note}</p>)}
+        </aside>
+      )}
       {hasAccessPlanner ? (
         <details class="river-access-planner-disclosure">
           <summary>
@@ -1072,7 +1082,7 @@ const routeStructuredData = {
             <label class="river-access-planner__field">
               <span class="snapshot-card__label">Put-in</span>
               <select data-access-putin>
-                {(river.accessPoints ?? []).map((point, index) => (
+                {defaultAccessPoints.map((point, index) => (
                   <option value={point.id} selected={index === 0}>{point.name}</option>
                 ))}
               </select>
@@ -1080,7 +1090,7 @@ const routeStructuredData = {
             <label class="river-access-planner__field">
               <span class="snapshot-card__label">Take-out</span>
               <select data-access-takeout>
-                {(river.accessPoints ?? []).map((point, index, points) => (
+                {defaultAccessPoints.map((point, index, points) => (
                   <option value={point.id} selected={index === points.length - 1}>{point.name}</option>
                 ))}
               </select>
@@ -1110,8 +1120,6 @@ const routeStructuredData = {
           </div>
 
           <p class="muted river-access-planner__summary" data-access-summary>{defaultAccessSummary}</p>
-
-          <script type="application/json" data-access-points set:html={accessPlannerPointsJson}></script>
         </section>
         </details>
       ) : null}

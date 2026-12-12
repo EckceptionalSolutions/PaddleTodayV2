@@ -1,6 +1,6 @@
 // Local only. Rebuild after reviewing a change to route continuity or access roles.
 import { writeFile } from 'node:fs/promises';
-import { fullRouteDistanceMiles, publishedMiles, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
+import { isRouteLanding, fullRouteDistanceMiles, publishedMiles, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import { allowsUnverifiedTrace } from '../src/lib/gpx-segments';
 import { listRivers } from '../src/lib/rivers';
 
@@ -20,6 +20,7 @@ for (const route of listRivers()) {
   for (const [i, from] of points.entries()) {
     if (from.accessPointRole === 'navigation-waypoint') waypoints.push([route.slug, from.id]);
     for (const to of points.slice(i + 1)) {
+      if (!isRouteLanding(from) || !isRouteLanding(to)) continue;
       const pair = routeSelectionFacts(route, points, from.id, to.id);
       if (pair.connected) verified.push(pair);
       else restricted = true;

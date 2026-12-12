@@ -1,5 +1,5 @@
 import type { River } from './types';
-import { routeAccessPoints } from '@paddletoday/api-contract';
+import { routeLandings } from '@paddletoday/api-contract';
 import { routePageHref } from '../data/route-page-consolidations';
 
 type Point = { latitude?: number; longitude?: number } | undefined;
@@ -30,7 +30,7 @@ export function tripExportDetailsHref(slug: string, params: URLSearchParams) {
   return routePageHref(slug, params);
 }
 export function tripActionLinks(route: River) {
-  const points = routeAccessPoints(route);
+  const points = routeLandings(route);
   const match = (point: River['putIn'], last = false) => {
     const explicit = points.find(p => point?.id && p.id === point.id);
     if (explicit) return explicit;

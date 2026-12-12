@@ -1,5 +1,5 @@
 import { accessCoordinate } from '@paddletoday/geo';
-import type { RiverSummaryApiItem, RouteSegment } from '@paddletoday/api-contract';
+import { isRouteLanding, type RiverSummaryApiItem, type RouteSegment } from '@paddletoday/api-contract';
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
 import { coverageAnchorForRoute, coverageCenter, groupRoutesByConditionScore } from './river-coverage';
 import { riverGroupKeyForRoute, routeGroupMetaForRoute } from './route-groups';
@@ -208,7 +208,7 @@ function buildRouteSpan(river: RiverSummaryApiItem, selectedSegment: RouteSegmen
 }
 
 function accessPointCountLabel(river: RiverSummaryApiItem) {
-  const accessPointCount = river.river.accessPoints?.filter((point) => accessCoordinate(point)).length ?? 0;
+  const accessPointCount = river.river.accessPoints?.filter((point) => isRouteLanding(point) && accessCoordinate(point)).length ?? 0;
   if (accessPointCount > 2) {
     return `${accessPointCount} access points`;
   }
