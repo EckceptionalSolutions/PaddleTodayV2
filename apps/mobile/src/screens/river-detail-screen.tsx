@@ -27,7 +27,9 @@ import {
   signedPoints,
   type ApprovedCommunityPhoto,
   type ApprovedTripReport,
+  type DecisionCallState,
   type DecisionChecklistItem,
+  type LiveDataStatus,
   type ExploreCatalogResponse,
   type DecisionReadinessStatus,
   type RiverAccessPoint,
@@ -136,7 +138,7 @@ export default function RiverDetailScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const compactHeader = windowWidth < 480;
   const params = useLocalSearchParams<{
     slug?: string | string[];
@@ -751,7 +753,7 @@ export default function RiverDetailScreen() {
         />
         <RoutePhotoCard
           river={detail.river}
-          height={108}
+          height={routePhotoHeight(windowHeight)}
           showCaption={false}
           onContributePhotos={() => {
             trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'route_detail' });
@@ -823,7 +825,8 @@ export default function RiverDetailScreen() {
           {isPlanningRoute ? (
             <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />
           ) : (
-            <DecisionSummary key={riverSlug} detail={detail} stale={isStaleSnapshot} />
+            <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
+              call={decisionPresentation.call} liveData={effectiveLiveData} />
           )}
           <RouteSafetyPanel detail={detail} />
           <View style={styles.heroMeta}>
@@ -1297,6 +1300,10 @@ export default function RiverDetailScreen() {
   );
 }
 
+function routePhotoHeight(height: number) {
+  return height < 650 ? 80 : 108;
+}
+
 function RouteDetailLoadingState({ river, bottomInset }: {
   river?: RiverSummaryApiItem['river'];
   bottomInset: number;
@@ -1304,16 +1311,18 @@ function RouteDetailLoadingState({ river, bottomInset }: {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
-  const compactHeader = useWindowDimensions().width < 480;
+  const { width, height } = useWindowDimensions();
+  const compactHeader = width < 480;
+  const photoHeight = routePhotoHeight(height);
   const actionCount = river?.scoreEligibility === 'planning' ? 2 : 3;
   return (
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
       <Stack.Screen options={{ title: river?.name ?? 'River detail' }} />
       <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + bottomInset }]}>
         {river ? (
-          <RoutePhotoCard river={river} height={108} showCaption={false}
+          <RoutePhotoCard river={river} height={photoHeight} showCaption={false}
             onContributePhotos={() => router.push({ pathname: '/contribute-photo/[slug]', params: { slug: river.slug } })} />
-        ) : <View style={[styles.loadingPlaceholder, { height: 108 }]} />}
+        ) : <View style={[styles.loadingPlaceholder, { height: photoHeight }]} />}
         <View style={styles.hero} accessibilityState={{ busy: true }}>
           <View style={styles.heroHeader}>
             <View style={styles.heroScore}><ActivityIndicator color={colors.accent} /></View>
@@ -1341,48 +1350,42 @@ function RouteDetailLoadingState({ river, bottomInset }: {
   );
 }
 
-function decisionSummaryItems(detail: RiverDetailApiResult, styles: ReturnType<typeof createStyles>) {
-  const checklistByLabel = new Map(detail.checklist.map((item) => [item.label, item]));
-  const warnings = detail.checklist.filter((item) => item.status !== 'go');
-  const working = detail.checklist.filter((item) => item.status === 'go');
-  const firstWarning = warnings[0];
-  const primaryWorking = working[0];
-  const gatedReadiness = detail.readiness.status !== 'ready' ? detail.readiness : null;
-  const conditionItem = gatedReadiness
-    ? {
-        label: gatedReadiness.status === 'withheld' ? 'Why no call' : gatedReadiness.status === 'skip' ? 'Why skip' : 'Why watch',
-        text: normalizeApiText(gatedReadiness.reason),
-        tone: conditionToneForStatus(gatedReadiness.status === 'skip' ? 'skip' : 'watch', styles),
-      }
-    : firstWarning
-    ? {
-        label: 'Cautions',
-        text: normalizeApiText(firstWarning.detail),
-        tone: conditionToneForStatus(firstWarning.status, styles),
-      }
-    : {
-        label: 'Weather check',
-        text: conditionQuickFactText(detail, checklistByLabel),
-        tone: styles.conditionGood,
-      };
+type DecisionSummaryProps = {
+  detail: RiverDetailApiResult;
+  stale: boolean;
+  call: DecisionCallState;
+  liveData: LiveDataStatus;
+};
 
+function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, styles: ReturnType<typeof createStyles>) {
+  const warning = detail.checklist.find(item => item.status !== 'go');
+  const gated = detail.readiness.status !== 'ready';
+  const caution = call !== 'paddle' || gated || Boolean(warning);
+  const weather = detail.checklist.find(item => item.label === 'Weather window')
+    ?? detail.checklist.find(item => item.label === 'Temperature');
+  let reason = detail.readiness.reason;
+  if (!gated) {
+    if (liveData.overall !== 'live') reason = liveData.summary;
+    else if (warning) reason = warning.detail;
+    else if (call === 'paddle') reason = weather?.detail ?? liveData.summary;
+  }
+  const conditionItem = {
+    label: call === 'unavailable' ? 'Why no call' : call === 'skip' ? 'Why skip' : caution ? 'Main concern' : 'Weather check',
+    text: normalizeApiText(reason),
+    tone: conditionToneForStatus(call === 'skip' ? 'skip' : caution ? 'watch' : 'go', styles),
+  };
   const items = [conditionItem];
   const winterReason = normalizeApiText(detail.winter?.reason ?? '');
   if (winterReason && !conditionItem.text.includes(winterReason)) {
     items.push({ label: 'Winter conditions', text: winterReason, tone: styles.conditionWatch });
   }
-  return { items: items.filter(item => item.text.trim()), positive: primaryWorking?.detail };
-}
-
-function conditionQuickFactText(
-  detail: RiverDetailApiResult,
-  checklistByLabel: Map<string, DecisionChecklistItem>
-) {
-  return normalizeApiText(
-    checklistByLabel.get('Weather window')?.detail
-      ?? checklistByLabel.get('Temperature')?.detail
-      ?? buildRiverReadinessViewModel(detail).effectiveLiveData.summary
-  );
+  // Keep supporting evidence visible without presenting old or withheld observations as a positive.
+  if (liveData.overall === 'live' && (call === 'paddle' || call === 'watch')) {
+    const supporting = detail.checklist.find(item => item.status === 'go' && item.detail.trim()
+      && !items.some(shown => shown.text.includes(normalizeApiText(item.detail))));
+    if (supporting) items.push({ label: supporting.label, text: normalizeApiText(supporting.detail), tone: styles.conditionGood });
+  }
+  return items.filter(item => item.text.trim());
 }
 
 function routeHeroLine(detail: RiverDetailApiResult) {
@@ -1487,6 +1490,9 @@ function trendValue(detail: RiverDetailApiResult) {
 }
 
 function conditionFreshnessText(detail: RiverDetailApiResult) {
+  if (detail.gauge?.observedAt && detail.gauge.observedAt === detail.weather?.observedAt) {
+    return `Gauge and weather observed ${formatTimestamp(detail.gauge.observedAt)}`;
+  }
   const updates = [
     detail.gauge?.observedAt ? `Gauge observed ${formatTimestamp(detail.gauge.observedAt)}` : null,
     detail.weather?.observedAt ? `Weather observed ${formatTimestamp(detail.weather.observedAt)}` : null,
@@ -1495,7 +1501,9 @@ function conditionFreshnessText(detail: RiverDetailApiResult) {
   return updates.length > 0 ? updates.join(' · ') : 'Update timing unavailable';
 }
 
-function DecisionSummary({ detail, stale = false }: { detail: RiverDetailApiResult; stale?: boolean }) {
+function DecisionSummary(props: DecisionSummaryProps) {
+  const { detail, stale } = props;
+  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const [showPrevious, setShowPrevious] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -1510,12 +1518,21 @@ function DecisionSummary({ detail, stale = false }: { detail: RiverDetailApiResu
     </Pressable>
     {showPrevious ? <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text> : null}
   </View>;
-  const { items, positive } = decisionSummaryItems(detail, styles);
+  const items = decisionSummaryItems(props, styles);
   return (
     <View testID="route-decision-summary" style={styles.decisionSummary}>
+      <View style={styles.decisionHeadingRow}>
+        <Text accessibilityRole="header" style={styles.decisionHeading}>Why this call?</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Hide call details' : 'Show call details'}
+          accessibilityState={{ expanded }} aria-expanded={expanded} style={styles.decisionDetails}
+          onPress={() => setExpanded(current => !current)}>
+          <Text style={styles.decisionDetailsLabel}>{expanded ? 'Less' : 'Details'}</Text>
+          <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.accentDeep} />
+        </Pressable>
+      </View>
       <View style={styles.decisionBulletList}>
         {items.map((item) => (
-          <View key={item.label} style={styles.decisionBullet}>
+          <View key={item.label + item.text} style={styles.decisionBullet}>
             <View style={[styles.decisionBulletDot, item.tone]} />
             <View style={styles.decisionBulletCopy}>
               <Text style={styles.decisionBulletLabel}>{item.label}</Text>
@@ -1524,15 +1541,8 @@ function DecisionSummary({ detail, stale = false }: { detail: RiverDetailApiResu
           </View>
         ))}
       </View>
+      {expanded && <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text>}
       <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
-        style={styles.decisionDisclosure} onPress={() => setExpanded(current => !current)}>
-        <Text style={styles.decisionBulletLabel}>{expanded ? 'Hide explanation' : 'Why this call?'}</Text>
-      </Pressable>
-      {expanded ? <>
-        <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text>
-        {positive && !detail.explanation.includes(positive) ? <Text style={styles.decisionBulletText}>{normalizeApiText(positive)}</Text> : null}
-      </> : null}
     </View>
   );
 }
@@ -3053,6 +3063,28 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 16,
     fontWeight: '700',
   },
+  decisionHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    marginTop: -spacing.sm,
+  },
+  decisionHeading: {
+    flexShrink: 1,
+    color: colors.text,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '900',
+  },
+  decisionDetails: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: spacing.xs,
+  },
+  decisionDetailsLabel: { color: colors.accentDeep, fontSize: 13, fontWeight: '800' },
   decisionBulletList: {
     gap: spacing.xs,
   },
@@ -3072,13 +3104,13 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   decisionBulletLabel: {
     color: colors.text,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '900',
   },
   decisionBulletText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 16,
+    color: colors.text,
+    fontSize: 13,
+    lineHeight: 17,
   },
   heroFooter: {
     flexDirection: 'row',
@@ -3159,7 +3191,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     fontWeight: '700',
-    marginBottom: spacing.sm,
+    marginTop: spacing.xs,
   },
   conditionRow: {
     flexDirection: 'row',
