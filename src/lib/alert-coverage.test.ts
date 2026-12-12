@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { producerCommit, producerKey } from './alert-producer-inventory';
 import { collectAlertCoverage, type PublicationEvent } from './alert-coverage';
 import { readAreaAlertBoards, readAlertCommit, readAlertPublication, type LocalReader } from './alert-publication';
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
@@ -38,6 +39,10 @@ async function fixture(batched = false) {
   const raw: LocalReader = { kind: 'local', readJson: name => reader.readJson(prefix + name) };
   const { manifest } = await readAlertPublication(raw, catalog, generated);
   const event: PublicationEvent = { slot, generated, published, manifest, recipients: 0 };
+  const inventory = { slot, closedAt: published, commitCount: 1, commits: [producerCommit(summary, published, 0)] };
+  files.set(producerKey(slot), inventory);
+  const next = slot + 30 * minute;
+  files.set(producerKey(next), { slot: next, closedAt: next + 12 * minute, commitCount: 0, commits: [] });
   files.set('publications.json', [event]);
   files.set(history, { generated, recordedAt: published });
   const checkpoint: ShadowCheckpoint = {
@@ -45,7 +50,7 @@ async function fixture(batched = false) {
     evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0, reasons: [],
   };
   files.set(checkpointKey(generated), checkpoint);
-  return { files, reader, raw, summary, event, checkpoint, routes,
+  return { files, reader, raw, summary, event, checkpoint, routes, inventory,
     audit: (now = start + 60 * minute) => collectAlertCoverage(reader, catalog, start, 1, now) };
 }
 
@@ -113,6 +118,27 @@ describe('published generation at handoff', () => {
 });
 
 describe('independent alert coverage observer', () => {
+  it('keeps a second commit in the same slot visible when its journal row disappears', async () => {
+    const { files, audit, inventory } = await fixture();
+    const other = generated + 1;
+    files.set(producerKey(slot), { slot, closedAt: published + 1, commitCount: 2, commits: [
+      inventory.commits[0],
+      { generated: other, published: published + 1, summaryHash: '2'.repeat(64) },
+    ] });
+    const result = await audit();
+    expect(result).toMatchObject({ published: 2, captured: 1, checked: 1, timelyPercent: 50 });
+    expect(result.issues).toContainEqual({ slot, generated: other, reason: 'capture_missing' });
+  });
+
+  it('refuses to report a coverage rate from a journal without independent producer evidence', async () => {
+    const { files, audit } = await fixture();
+    files.delete(producerKey(slot));
+    const result = await audit();
+    expect(result.timelyPercent).toBeNull();
+    expect(result.published).toBeNull();
+    expect(result.issues).toContainEqual({ slot, reason: 'producer_inventory_unknown' });
+  });
+
   it.each([true, false])('accepts a complete zero-recipient checkpoint once, batched=%s', async batched => {
     const { audit, files, event } = await fixture(batched);
     files.set('publications.json', [event, { ...event }]);
@@ -128,9 +154,61 @@ describe('independent alert coverage observer', () => {
     files.clear();
     expect(await audit()).toMatchObject({ published: null, totals: null, timelyPercent: null, historyHours: 0 });
     files.set('publications.json', []);
+    for (const time of [slot, slot + 30 * minute]) {
+      files.set(producerKey(time), { slot: time, closedAt: time + 12 * minute, commitCount: 0, commits: [] });
+    }
     const report = await audit();
     expect(report).toMatchObject({ published: 0, totals: null, timelyPercent: null, zeroRecipients: 0 });
     expect(report.issues.map(i => i.reason)).toEqual(['producer_stalled', 'producer_stalled', 'history_missing']);
+  });
+
+  it('does not trust a zero audience shared by the collector and worker when the independent count differs', async () => {
+    const { inventory, audit } = await fixture();
+    for (const activeRecipients of [1, null, -1]) {
+      inventory.commits[0].activeRecipients = activeRecipients;
+      const result = await audit();
+      expect(result).toMatchObject({ published: 1, zeroRecipients: 0, checked: 0, timelyPercent: 0 });
+      expect(result.issues[0].reason).toBe(activeRecipients === 1 ? 'population_mismatch' : 'population_unknown');
+    }
+  });
+
+  it('retains confirmed commits and a missing capture signal after the whole journal is lost', async () => {
+    const { files, audit } = await fixture();
+    files.delete('publications.json');
+    const result = await audit();
+    expect(result).toMatchObject({ published: 1, captured: 0, checked: 0, timelyPercent: 0, totals: null });
+    expect(result.issues.map(issue => issue.reason)).toEqual(expect.arrayContaining([
+      'publication_journal_missing', 'capture_missing', 'evaluation_unverified',
+    ]));
+  });
+
+  it('rejects an apparently valid evaluation bound to the wrong producer summary', async () => {
+    const { inventory, audit } = await fixture();
+    inventory.commits[0].summaryHash = 'a'.repeat(64);
+    expect(await audit()).toMatchObject({ published: 1, checked: 0, verified: 0, timelyPercent: 0 });
+  });
+
+  it('does not accept truncated, duplicated, late or misattributed producer evidence', async () => {
+    for (const patch of [
+      { commitCount: 2 }, { slot: slot - 30 * minute }, { closedAt: published - 1 },
+      { closedAt: start + 61 * minute }, { commits: null }, { commits: [{}] },
+    ]) {
+      const { inventory, audit } = await fixture();
+      Object.assign(inventory, patch);
+      expect(await audit()).toMatchObject({ published: null, timelyPercent: null, checked: 0 });
+    }
+    const { inventory, audit } = await fixture();
+    inventory.commits.push(inventory.commits[0]);
+    inventory.commitCount++;
+    expect(await audit()).toMatchObject({ published: null, timelyPercent: null, checked: 0 });
+  });
+
+  it('rejects extra journal entries and changes to the producer clock', async () => {
+    const { audit, event, files } = await fixture();
+    files.set('publications.json', [event, { ...event, generated: generated + 1 }]);
+    expect(await audit()).toMatchObject({ published: null, timelyPercent: null });
+    files.set('publications.json', [{ ...event, published: published + 1 }]);
+    expect(await audit()).toMatchObject({ published: null, timelyPercent: null, checked: 0 });
   });
 
   it('retains the published denominator if the second detail is missing, stale, or changed after capture', async () => {
@@ -167,8 +245,9 @@ describe('independent alert coverage observer', () => {
   });
 
   it('counts a late producer and timely evaluation on separate clocks', async () => {
-    const { audit, event, checkpoint, files } = await fixture();
+    const { audit, event, checkpoint, files, inventory } = await fixture();
     event.published = slot + 11 * minute;
+    inventory.closedAt = inventory.commits[0].published = event.published;
     checkpoint.checked = event.published + 10 * minute;
     files.delete(history);
     const report = await audit(checkpoint.checked);
@@ -178,7 +257,8 @@ describe('independent alert coverage observer', () => {
   });
 
   it('does not report a successful check when the subscriber population or checkpoint is inconsistent', async () => {
-    const { audit, checkpoint, event } = await fixture();
+    const { audit, checkpoint, event, inventory } = await fixture();
+    inventory.commits[0].activeRecipients = 1;
     event.recipients = 1;
     expect((await audit()).checked).toBe(0);
     checkpoint.evaluated = 1;

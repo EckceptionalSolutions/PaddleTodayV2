@@ -104,6 +104,7 @@ export async function readAlertPublication(source: LocalReader, catalog: Catalog
   const snapshots = new Map<string, RiverDetailSnapshot>();
   const rows = new Map(summary.rivers.map(row => [row.river.slug, row]));
   const digest = createHash('sha256').update(JSON.stringify(summary));
+  const summaryHash = digest.copy().digest('hex');
   function add(snapshot: RiverDetailSnapshot) {
     const result = snapshot.result;
     const slug = result?.river?.slug;
@@ -135,5 +136,5 @@ export async function readAlertPublication(source: LocalReader, catalog: Catalog
   for (const slug of [...slugs].sort()) digest.update('\n').update(JSON.stringify(snapshots.get(slug)));
   // Refuse a publication that changed while reading the route files.
   if (JSON.stringify(await source.readJson('summary.json')) !== JSON.stringify(summary)) throw new Error('Summary changed');
-  return { snapshots, manifest: digest.digest('hex') };
+  return { snapshots, manifest: digest.digest('hex'), summaryHash };
 }

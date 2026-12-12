@@ -1,0 +1,119 @@
+import { createHash } from 'node:crypto';
+import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
+import { mutateJson, type JsonStorage } from './blob-storage';
+import type { PublicationEvent } from './alert-coverage';
+
+export interface ProducerCommit {
+  generated: number;
+  published: number;
+  summaryHash: string;
+  // Independent registration count at publication. Unknown must never become zero.
+  activeRecipients: number | null;
+}
+
+export interface ProducerSlot {
+  slot: number;
+  closedAt: number;
+  commitCount: number;
+  commits: ProducerCommit[];
+}
+
+export const producerKey = (slot: number) => 'producer/' + slot + '.json';
+const timestamp = (n: number) => Number.isSafeInteger(n) && n >= 0 && n <= 8_640_000_000_000_000;
+const validSlot = (slot: number) => timestamp(slot) && slot % 1_800_000 === 420_000;
+
+// Build from the producer's serialized summary at the commit boundary. The
+// downstream export and its checkpoint cannot establish which commits exist.
+export function producerCommit(
+  summary: { generatedAt: string }, published: number, activeRecipients: number | null,
+): ProducerCommit {
+  const generated = Date.parse(summary.generatedAt);
+  if (!timestamp(generated) || new Date(generated).toISOString() !== summary.generatedAt ||
+    !timestamp(published) || published < generated) throw new Error('Invalid producer clock');
+  if (activeRecipients !== null && (!Number.isSafeInteger(activeRecipients) || activeRecipients < 0)) {
+    throw new Error('Invalid recipient count');
+  }
+  return { generated, published, activeRecipients, summaryHash: createHash('sha256').update(JSON.stringify(summary)).digest('hex') };
+}
+
+export function validProducerSlot(value: ProducerSlot | null, slot: number, now: number): value is ProducerSlot {
+  if (!value || !validSlot(slot) || value.slot !== slot || !timestamp(value.closedAt) ||
+    value.closedAt < slot || value.closedAt > now || !Array.isArray(value.commits) ||
+    value.commitCount !== value.commits.length) return false;
+  const unique = new Set<number>();
+  for (const row of value.commits) {
+    if (!row || !timestamp(row.generated) || row.generated < slot || !timestamp(row.published) ||
+      row.published < row.generated || row.published > value.closedAt || unique.has(row.generated) ||
+      typeof row.summaryHash !== 'string' || !/^[a-f0-9]{64}$/.test(row.summaryHash)) return false;
+    unique.add(row.generated);
+  }
+  return true;
+}
+
+// Single local storage owner. On restart, accept identical files but never
+// replace an earlier generation, a conflicting closure or a partial winner.
+async function immutable(storage: JsonStorage, name: string, value: unknown) {
+  await mutateJson<unknown>({
+    storage, blobName: name, initial: value, skipUnchanged: true,
+    mutate(current) {
+      if (JSON.stringify(current) !== JSON.stringify(value)) throw new Error('Conflicting publication export');
+      return current;
+    },
+  });
+}
+
+export async function closeProducerSlot(storage: JsonStorage, record: ProducerSlot) {
+  if (storage.kind !== 'local' || !validProducerSlot(record, record.slot, record.closedAt)) throw new Error('Invalid producer inventory');
+  const { slot, closedAt, commitCount } = record;
+  const commits = record.commits.map(({ generated, published, summaryHash, activeRecipients }) => ({
+    generated, published, summaryHash,
+    activeRecipients: Number.isSafeInteger(activeRecipients) && activeRecipients !== null && activeRecipients >= 0
+      ? activeRecipients : null,
+  }))
+    .sort((a, b) => a.generated - b.generated);
+  await immutable(storage, producerKey(slot), { slot, closedAt, commitCount, commits });
+}
+
+// Capture a specific, already published export. Validate everything before
+// copying, then append the journal row last. No fallbacks to current conditions.
+export async function captureAlertPublication(
+  storage: JsonStorage, source: LocalReader, catalog: Catalog,
+  event: Omit<PublicationEvent, 'manifest'>,
+) {
+  const { slot, generated, published, recipients } = event;
+  if (storage.kind !== 'local' || source.kind !== 'local' || !validSlot(slot) || !timestamp(generated) ||
+      generated < slot || !timestamp(published) || published < generated ||
+      !Number.isSafeInteger(recipients) || recipients < 0) throw new Error('Invalid local capture');
+  const inventory = await storage.readJson<ProducerSlot>(producerKey(slot));
+  if (!inventory || !validProducerSlot(inventory, slot, inventory.closedAt)) throw new Error('Missing producer inventory');
+  const commit = inventory.commits.find(row => row.generated === generated && row.published === published);
+  if (!commit) throw new Error('Unconfirmed publication');
+  const raw = new Map<string, unknown>();
+  const result = await readAlertPublication({
+    kind: 'local',
+    async readJson<T>(name: string) {
+      const value = await source.readJson<T>(name);
+      raw.set(name, value);
+      return value;
+    },
+  }, catalog, generated);
+  if (result.summaryHash !== commit.summaryHash) throw new Error('Mismatched producer summary');
+  const prefix = 'archive/' + generated + '/';
+  for (const [name, value] of raw) {
+    if (name !== 'summary.json') await immutable(storage, prefix + name, value);
+  }
+  await immutable(storage, prefix + 'summary.json', raw.get('summary.json'));
+  const row = { slot, generated, published, recipients, manifest: result.manifest };
+  await mutateJson<PublicationEvent[]>({
+    storage, blobName: 'publications.json', initial: [], skipUnchanged: true,
+    mutate(journal) {
+      if (!Array.isArray(journal)) throw new Error('Invalid publication journal');
+      const existing = journal.filter(item => item.generated === generated);
+      if (existing.some(item => item.slot !== slot || item.published !== published ||
+        item.recipients !== recipients || item.manifest !== row.manifest)) throw new Error('Conflicting publication event');
+      if (!existing.length) journal.push(row);
+      return journal;
+    },
+  });
+  return result;
+}

@@ -1,5 +1,5 @@
 // Offline only. Recreate the durable store from exported records to model a restart.
-import { readAlertPublication } from '../src/lib/alert-publication';
+import { captureAlertPublication, closeProducerSlot, producerCommit } from '../src/lib/alert-producer-inventory';
 import { collectAlertCoverage, type PublicationEvent } from '../src/lib/alert-coverage';
 import assert from 'node:assert/strict';
 import { auditInterval, checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowOutcome } from '../src/lib/alert-shadow';
@@ -55,7 +55,6 @@ function snapshot(stamp: number, rating = 'Good', status = 'ready') {
 async function shadowWeek(workers: number) {
   let data = ledger();
   const history = new Set<number>();
-  const journal: PublicationEvent[] = [];
   const catalog = { revision: 'simulation', slugs: ['fixture'] };
   const slots = 7 * 48;
   const intervals: { slot: number; issues: string[] }[] = [];
@@ -67,7 +66,10 @@ async function shadowWeek(workers: number) {
   const stamps = new Map<number, number>();
   for (let i = 0; i < slots; i++) {
     const published = start + i * 30 * minute;
-    if (i === 47 || i === 77) continue; // quota deferred and missed producer window
+    if (i === 47 || i === 77) { // quota deferred and missed producer window
+      await closeProducerSlot(data.storage, { slot: published, closedAt: published + 11 * minute, commitCount: 0, commits: [] });
+      continue;
+    }
     totals.published++;
     stamps.set(i, published);
     const bucket = Math.floor(published / 3600000);
@@ -79,17 +81,21 @@ async function shadowWeek(workers: number) {
     const status = i === 3 ? 'skip' : i === 4 ? 'verify' : i === 5 ? 'unknown' : 'ready';
     const outcome = failures.get(i) ?? 'receipt';
     const detail = snapshot(published, ready ? 'Good' : 'Fair', status).get('fixture')!;
-    const prefix = 'archive/' + published + '/';
-    await data.storage.writeJson(prefix + 'summary.json', {
+    const summary = {
       catalog: { revision: catalog.revision, scoredRoutes: 1 }, generatedAt: detail.generatedAt,
       riverCount: 1, rivers: [detail.result],
+    };
+    // Freeze the producer record before the collector or worker can run.
+    await closeProducerSlot(data.storage, {
+      slot: published, closedAt: published, commitCount: 1, commits: [producerCommit(summary, published, i === 23 ? 0 : 63)],
     });
-    await data.storage.writeJson(prefix + 'details/fixture.json', detail);
-    const publication = await readAlertPublication({
-      kind: 'local', readJson: path => data.storage.readJson(prefix + path),
-    }, catalog, published);
+    const raw = ledger();
+    await raw.storage.writeJson('details/fixture.json', detail);
+    await raw.storage.writeJson('summary.json', summary);
     const subscribers = i === 23 ? [] : recipients;
-    journal.push({ slot: published, generated: published, published, manifest: publication.manifest, recipients: subscribers.length });
+    const publication = await captureAlertPublication(data.storage, raw.storage, catalog, {
+      slot: published, generated: published, published, recipients: subscribers.length,
+    });
     const args = {
       storage: data.storage, published, now: published + (i === 7 ? 14 : i === 17 ? 131 : 2) * minute,
       subscribers, ...publication,
@@ -128,11 +134,23 @@ async function shadowWeek(workers: number) {
     }
     for (const key of ['evaluated', 'eligible', 'accepted', 'receipts', 'unresolved', 'failed', 'suppressed'] as const) totals[key] += record[key];
   }
+  const journal = (await data.storage.readJson<PublicationEvent[]>('publications.json'))!;
   await data.storage.writeJson('publications.json', [...journal, journal[0]]);
   const observer = ledger(new Map(data.rows));
   const audit = await collectAlertCoverage(observer.storage, catalog, start - 7 * minute, 168, start + slots * 30 * minute);
   assert.equal(observer.io.writes, 0);
   assert.equal(audit.duplicates, 1);
+  assert.equal(audit.captured, totals.published);
+  // A downstream journal that omits an unchecked publication must not inflate coverage.
+  const truncated = ledger(new Map(data.rows));
+  const dropped = stamps.get(192)!;
+  await truncated.storage.writeJson('publications.json', journal.filter(row => row.generated !== dropped));
+  const partial = await collectAlertCoverage(truncated.storage, catalog, start - 7 * minute, 168, start + slots * 30 * minute);
+  assert.equal(partial.published, totals.published);
+  assert.equal(partial.captured, totals.published - 1);
+  assert.equal(partial.timelyPercent, audit.timelyPercent);
+  assert.ok(partial.issues.some(issue => issue.generated === dropped && issue.reason === 'capture_missing'));
+  assert.ok(partial.issues.some(issue => issue.generated === dropped && issue.reason === 'outcome_unknown'));
   assert.equal(audit.zeroRecipients, 1);
   assert.equal(audit.expected, totals.expected);
   assert.equal(audit.verified, totals.published);
@@ -169,7 +187,9 @@ async function shadowWeek(workers: number) {
   assert.equal(settled.expiredUnknown, 1);
   assert.equal(totals.accepted, totals.receipts + settled.receiptOK + settled.receiptFailed + settled.expiredUnknown);
   const settlement = { slot: 144, throttled, recovery, later, settled };
-  return { ...totals, settlement, observer: { ...audit, rows: undefined, io: observer.io }, timelyPercent: 100 * totals.timely / totals.published, simulatedProviderAcceptances: acceptedKeys.size,
+  return { ...totals, settlement,
+    truncatedJournal: { published: partial.published, captured: partial.captured, timelyPercent: partial.timelyPercent },
+    observer: { ...audit, rows: undefined, io: observer.io }, timelyPercent: 100 * totals.timely / totals.published, simulatedProviderAcceptances: acceptedKeys.size,
     unknownAfterCrash: 1, historyBuckets: history.size, duplicateAcceptances: 0, ineligibleSends: 0, intervals };
 }
 

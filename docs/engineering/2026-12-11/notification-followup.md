@@ -49,7 +49,7 @@ The local observer now verifies every raw detail in an exported generation. It n
 
 Run from the matching catalog checkout. Use a private, read-only export directory with a journal scoped to the requested UTC hours. Times in records are Unix milliseconds. Supply an aligned starting hour, 1–168 hours and the observation clock. Do not include destinations, credentials, subscriber records or raw errors.
 
-- `publications.json` is an array of PublicationEvent from the producer. Each event names its expected slot at UTC minute 07 or 37, generation time, actual publication time, digest and independently counted active recipients. Distinct publications within one slot count separately. Repeated copies are deduplicated. A missing journal, impossible times or conflicting identities make the publication rate unavailable. A complete journal is a prerequisite. A truncated export cannot establish full coverage.
+- `publications.json` is the downstream capture journal, separate from the independent producer inventory described below. Each PublicationEvent names the slot, generation time, commit time, manifest and collected population count. Identical duplicate entries count once.
 - `archive/<generated>/` contains summary.json and details/<slug>.json or detail-buckets-v1/00.json through 31.json. Always retain the original files, never rebuild missing generations from latest. A reported publication with an unverifiable archive remains in the denominator.
 - `shadow/generations/<generated>.json` is the isolated ShadowCheckpoint. Its historical published field identifies the generation. The observer measures elapsed time from the separate journal publication to actual completion, including the whole evaluation. A record must match the digest, recipient count and outcome totals. A confirmed empty audience is valid. An unfinished claim remains unknown.
 - `history/<UTC-hour-number>.json` confirms the first verified publication in that UTC hour with generated and recordedAt. A missing or mismatched confirmation raises a separate signal. A very late publication belongs to the hour it actually reached storage. Retain adjacent-hour evidence when reviewing boundary delays.
@@ -63,7 +63,29 @@ npm run typecheck
 
 Exit 1 means gaps, outstanding issues or incomplete observation. Exit 2 means invalid invocation or setup failure. A clean local report covers only the records supplied. Receipt counts are at evaluation time. Later settlement remains a separate ledger. Device presentation is always unknown in this report.
 
-### Evidence and limitations
+### Independent publication inventory
+
+The offline observer requires a producer record for every due slot, including a confirmed empty slot. Each record comes from a closed interval in the producer's commit log. Never reconstruct this from a collector journal, workflow run count, checkpoint or the latest summary. A complete journal alone used to yield 100% even when another publication in the same slot had disappeared. No production hook, retention job, live subscriber access or schedule is enabled.
+
+Prepare a private input directory with these independent exports. Use Unix milliseconds for all times and keep one catalog revision per audit window.
+
+- `producer/<slot>.json` contains `slot`, `closedAt`, `commitCount` and `commits`. The slot is the expected UTC minute 07 or 37. Close only after the source has accounted for all attempts, including delayed publishes and retries. An empty list with count zero explicitly confirms no summary commit. Missing source evidence is unknown. Each commit contains `generated`, actual summary commit time `published`, `summaryHash` and `activeRecipients`. Compute the hash using `producerCommit` on the original summary at publication. It uses SHA-256 of JSON.stringify in the original key order. Get the active threshold subscription count from a separate, generation-specific registration tally, including zero. Use null if unavailable. A count alone cannot prove which recipients matched.
+- `raw/<generated>/` holds the original summary and detail layout for that exact generation. `audience/<generated>.json` holds `generated` and `recipients` from the collector's own population export. Preserve the two counts separately. Do not export identities, destinations, tokens, connection details or provider errors.
+- Use a dedicated local output folder, one writer and one audit window. Run the following for each slot with the corresponding millisecond value. The example is December 5 at 00:07 UTC. The importer has no network client or subscriber lookup. It writes a closed producer record first, validates raw inputs, saves the original snapshots, then appends the collector entry. It cannot supply a missing checkpoint or history confirmation. Add those independent exports to the audit folder before running the read-only observer.
+
+```sh
+node --import tsx scripts/capture-alert-publications.ts ./producer-export ./private-export 1796429220000
+```
+
+Exit 1 from the importer means individual captures or audience checks failed. Exit 2 means setup or producer evidence failed. Correct missing inputs and rerun from the preserved export. Exact replays are idempotent. Stop and investigate a conflicting archive or closed record. Retain that evidence and build a separate export if a correction is necessary. A process crash can damage a local file during a write. The local locks cover one process only. Private archives can be large. Set retention, access and cost limits before authorizing a real collector.
+
+An absent, malformed or conflicting producer inventory suppresses the overall publication count and percentage. A missing capture, broken archive, missing population count or count disagreement cannot remove a confirmed publication from the denominator. The observer reports the collector's distinct matched rows as `captured` and checks raw files before crediting `verified`. A checkpoint must still be consistent and timely to count toward the ten-minute goal. A missing journal does not erase independently confirmed publications. The hashes detect mismatches but cannot prove an upstream export is complete or authentic. Legacy exports without independent producer records can no longer establish a rate.
+
+The offline week now makes 1,841 observer reads and zero writes. Removing the journal entry for the interrupted claim leaves 334 published, 333 captured and 331 timely. The claim remains observable. In a separate three-generation run over 1,393 synthetic route results, losing one of two commits in the first slot reduced verified coverage from 3/3 to 2/3. Removing the independent slot file yielded an unknown rate. These exercises do not measure live service coverage.
+
+For rollback, stop the local importer and keep the evidence directory. Older versions ignore producer records and must not certify coverage from the collector journal alone. This tooling does not change the sender, production data or the schedule.
+
+### Earlier observation before the independent inventory
 
 The observer independently reread the simulated week with one duplicate event, 334 complete archives, 332 completed checks, 331 timely, one zero-recipient checkpoint and 168 confirmed history hours. It found the same eight affected slots as the fault schedule. It performed 1,505 reads and zero writes. The original subscriber benchmarks exclude this additional observer I/O. Two new delay tests initially allowed the fake provider after advice or winter expiry during the subscription lookup. The final check now suppresses both and allows a new qualified generation. All 90 focused tests and type checks passed.
 
