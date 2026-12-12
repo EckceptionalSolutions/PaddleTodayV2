@@ -3,6 +3,7 @@ import { getRoutePreviewPhoto } from '../data/route-gallery';
 import { maineRoutes } from '../data/routes/maine';
 import { maineBatchTwoRoutes } from '../data/routes/maine-batch-two';
 import { maineBatchThreeRoutes } from '../data/routes/maine-batch-three';
+import { maineTransferHolds } from '../data/routes/maine-transfer-holds';
 import { isPublicRoute } from '../data/route-publication';
 
 const expectedFirstBatchIds = [
@@ -45,7 +46,7 @@ const expectedIds = [...expectedFirstBatchIds, ...expectedSecondBatchIds, ...mai
 const allMaineRoutes = [...maineRoutes, ...maineBatchTwoRoutes, ...maineBatchThreeRoutes];
 
 describe('Maine expansion coverage', () => {
-  it('publishes the expected reviewed planning batch with unique IDs and slugs', () => {
+  it('retains the expected planning inventory with unique IDs and slugs', () => {
     expect(allMaineRoutes).toHaveLength(100);
     expect(allMaineRoutes).toHaveLength(expectedIds.length);
     expect(allMaineRoutes.map((route) => route.id)).toEqual(expectedIds);
@@ -53,7 +54,8 @@ describe('Maine expansion coverage', () => {
     expect(new Set(allMaineRoutes.map((route) => route.slug)).size).toBe(allMaineRoutes.length);
     expect(allMaineRoutes.every((route) => route.state === 'Maine')).toBe(true);
     expect(allMaineRoutes.every((route) => route.scoreEligibility === 'planning')).toBe(true);
-    expect(allMaineRoutes.every((route) => isPublicRoute(route))).toBe(true);
+    expect(allMaineRoutes.filter(route => !isPublicRoute(route)).map(route => route.slug).sort())
+      .toEqual(Object.keys(maineTransferHolds).sort());
   });
 
   it('covers the intended basins and gauge posture', () => {
@@ -72,7 +74,7 @@ describe('Maine expansion coverage', () => {
       expect(route.putIn?.name).toBeTruthy();
       expect(route.takeOut?.name).toBeTruthy();
       expect(route.accessPoints?.length).toBeGreaterThanOrEqual(2);
-      expect(route.safetyProfile?.reviewStatus).toBe('reviewed');
+      expect(route.safetyProfile?.reviewStatus).toBe(maineTransferHolds[route.slug] ? 'needs_review' : 'reviewed');
       expect(route.safetyProfile?.hazards.length).toBeGreaterThan(0);
       expect(route.logistics?.campingClassification).toBeTruthy();
       expect(route.evidenceNotes.length).toBeGreaterThanOrEqual(6);
