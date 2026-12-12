@@ -10,24 +10,33 @@ const bases = new Map(mileageExceptions);
 const sections = new Map<string, typeof fullRouteOnly[number]>(fullRouteOnly.map(row => [row[0], row]));
 export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'section' | 'waypoint';
 
-// These routes kept their IDs through a landing correction. A date or a
-// matching ID alone cannot tell which coordinates were downloaded.
+// The previous 11-mile itineraries used the same IDs AND coordinates.
+// Check the revised access names and measurements as well as the pins.
 const corrected = new Map([
-  ['penobscot-river-winn-lincoln', [45.46761, -68.39326, 45.34172, -68.56991]],
-  ['penobscot-river-eddington-orrington', [44.8433, -68.696, 44.69094, -68.81878]],
+  ['penobscot-river-winn-lincoln', { start: 'Winn Boat Launch', end: 'South Lincoln Boat Launch',
+    pins: [45.46761, -68.39326, 45.34172, -68.56991], miles: 13 }],
+  ['penobscot-river-eddington-orrington', { start: 'Eddington Boat Launch', end: 'South Orrington Boat Launch',
+    pins: [44.8433, -68.696, 44.69094, -68.81878], miles: 15.8 }],
 ]);
 
 export const needsLandingCheck = (slug: string) => corrected.has(slug);
 
-export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut'>): OfflineReview | undefined {
+export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts'] }): OfflineReview | undefined {
   const { routeSlug, putInId, takeOutId } = target;
   if (withheld.has(routeSlug)) return 'withdrawn';
   if (navigationWaypoints.some(([slug, id]) => slug === routeSlug && (putInId === id || takeOutId === id))) return 'waypoint';
   const section = sections.get(routeSlug);
   if (section && (putInId !== section[1] || takeOutId !== section[2])) return section[3] ? 'section' : 'pair';
-  const points = corrected.get(routeSlug);
-  if (points && (!packet || packet.putIn.latitude !== points[0] || packet.putIn.longitude !== points[1]
-    || packet.takeOut.latitude !== points[2] || packet.takeOut.longitude !== points[3])) return 'landing';
+  const current = corrected.get(routeSlug);
+  if (current) {
+    const { pins, start, end, miles } = current;
+    if (!packet || packet.putIn.name !== start || packet.takeOut.name !== end ||
+      packet.putIn.latitude !== pins[0] || packet.putIn.longitude !== pins[1] ||
+      packet.takeOut.latitude !== pins[2] || packet.takeOut.longitude !== pins[3]) return 'landing';
+    const saved = packet.facts?.find(f => f.label === 'Full route distance');
+    if ((saved && publishedMiles(saved.text) !== miles) ||
+      (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
+  }
   if (distanceReview.has(routeSlug)) return 'distance';
 }
 
@@ -40,7 +49,7 @@ export const reviewTitle = {
   waypoint: 'Navigation landmark only',
   withdrawn: 'Route withdrawn',
   pair: 'Unverified access pair',
-  landing: 'Landing has changed',
+  landing: 'Route details changed',
   distance: 'Distance and paddle time under review',
 };
 
@@ -49,7 +58,7 @@ export const reviewMessage = {
   waypoint: 'A selected point is a landmark on the water. Choose a public landing before using this plan.',
   withdrawn: 'PaddleToday removed this itinerary from the route catalog. Choose another route before using this plan.',
   pair: 'PaddleToday cannot confirm a continuous route between these landings. Choose a verified pair before using this plan.',
-  landing: 'The saved landing differs from the current route. Review the updated access points and download the route again.',
+  landing: 'The access description or mileage has changed. Review the updated access points and download the route again.',
   distance: 'The listed mileage conflicts with the mapped endpoints. Verify distance and timing before using this plan.',
 };
 

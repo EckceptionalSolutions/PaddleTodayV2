@@ -244,6 +244,33 @@ describe('offline upgrade', () => {
     expect(saved).not.toHaveProperty('review');
   });
 
+  it.each([
+    ['penobscot-river-winn-lincoln', 'Winn Boat Launch', 'Lincoln Boat Launch', 45.46761, -68.39326, 45.34172, -68.56991, 'Winn Boat Launch', 'South Lincoln Boat Launch', 13],
+    ['penobscot-river-eddington-orrington', 'Eddington north public access', 'Orrington public access', 44.84330, -68.696, 44.69094, -68.81878, 'Eddington Boat Launch', 'South Orrington Boat Launch', 15.8],
+  ] as const)('recognizes the historical 11-mile %s copy even though the pins and IDs stayed the same',
+    async (slug, from, to, lat1, lon1, lat2, lon2, start, end, miles) => {
+      const { storage, target, packet, revision } = legacy(slug, 2, slug + '-put-in', slug + '-take-out');
+      Object.assign(packet.putIn, { name: from, latitude: lat1, longitude: lon1 });
+      Object.assign(packet.takeOut, { name: to, latitude: lat2, longitude: lon2 });
+      packet.segment.distanceMiles = 11;
+      packet.facts[0].text = 'About 11 river miles';
+      packet.facts[1].text = 'About 4–7 hours';
+      storage.values.set(revision, JSON.stringify(packet));
+      expect((await listOfflineTrips(storage)).records[0].review).toBe('landing');
+      expect((await loadOfflineTrip(storage, target))?.segment).toBeUndefined();
+      packet.putIn.name = start;
+      packet.takeOut.name = end;
+      storage.values.set(revision, JSON.stringify(packet));
+      expect((await loadOfflineTrip(storage, target))?.review).toBe('landing');
+      packet.facts[0].text = 'About ' + miles + ' river miles';
+      packet.facts[1].text = 'Time unknown';
+      packet.segment.distanceMiles = miles;
+      storage.values.set(revision, JSON.stringify(packet));
+      const current = await loadOfflineTrip(storage, target);
+      expect(current?.review).toBeUndefined();
+      expect(current?.segment).toMatchObject({ distanceMiles: miles, estimatedPaddleMinutes: null });
+    });
+
   it('blocks a stale detail from replacing a withdrawn download', async () => {
     const { storage, target, revision } = legacy('saco-river-fryeburg-dayton', 1);
     const fetch = vi.fn(async () => ({ ...geometry, routeId: target.routeSlug }));

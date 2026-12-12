@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 for (const [routeSlug, title, withdrawn] of [
   ['saco-river-fryeburg-dayton', 'Route withdrawn', true],
   ['east-canada-creek-powley-place-out-and-back', 'Navigation landmark only', true],
-  ['penobscot-river-winn-lincoln', 'Landing has changed', true],
+  ['penobscot-river-winn-lincoln', 'Route details changed', true],
   ['potomac-river-edwards-violettes', 'Unverified access pair', true],
   ['russian-river-cloverdale-del-rio', 'Distance and paddle time under review', false],
 ] as const) {
@@ -25,6 +25,12 @@ for (const [routeSlug, title, withdrawn] of [
         facts: [{ label: 'Full route distance', text: '12 miles' }, { label: 'Full route paddle time', text: '2 hours' },
           { label: 'Safety notes', text: 'Saved hazard note' }],
         segment: { distanceMiles: 12, estimatedPaddleMinutes: { min: 120, max: 120 }, geometry: null, missing: [] } };
+      if (slug === 'penobscot-river-winn-lincoln') {
+        Object.assign(packet.putIn, { name: 'Winn Boat Launch', latitude: 45.46761, longitude: -68.39326 });
+        Object.assign(packet.takeOut, { name: 'Lincoln Boat Launch', latitude: 45.34172, longitude: -68.56991 });
+        packet.segment.distanceMiles = 11;
+        packet.facts[0].text = 'About 11 river miles';
+      }
       localStorage.setItem(revision, JSON.stringify(packet));
       localStorage.setItem('paddletoday:offline-trip:v1:' + key, JSON.stringify({ revision, summary: {
         target, savedAt, draft, name: packet.name, missing: packet.missing, bytes: 740,
@@ -43,7 +49,7 @@ for (const [routeSlug, title, withdrawn] of [
     await expect(dialog.getByText(title, { exact: true })).toBeVisible();
     await expect(dialog.getByText('Meet at nine')).toBeVisible();
     await expect(dialog.getByText('2027-05-01 09:30')).toBeVisible();
-    await expect(dialog.getByText(/12 miles|2 hours|Planning estimate/)).toHaveCount(0);
+    await expect(dialog.getByText(/12 miles|11 river miles|2 hours|Planning estimate/)).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: /Directions to/ })).toHaveCount(withdrawn ? 0 : 2);
     await expect(dialog.getByRole('button', { name: 'Share saved float plan' })).toHaveCount(withdrawn ? 0 : 1);
     await expect(dialog.getByText('Saved hazard note')).toHaveCount(withdrawn ? 0 : 1);

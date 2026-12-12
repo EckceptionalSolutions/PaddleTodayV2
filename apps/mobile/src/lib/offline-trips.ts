@@ -245,7 +245,7 @@ export function downloadOfflineTrip(storage: OfflineStorage, input: {
   const river = detail.river;
   const target: TripDraftTarget = { routeSlug: river.slug, putInId: putIn.id, takeOutId: takeOut.id,
     routeName: river.name, putInName: putIn.name, takeOutName: takeOut.name };
-  const review = offlineReview(target, { putIn, takeOut });
+  const review = offlineReview(target, { putIn, takeOut, facts: [{ label: 'Full route distance', text: river.distanceLabel }] });
   if (review && notesOnly(review)) return Promise.reject(new Error(reviewMessage[review]));
   const logistics = river.logistics;
   const facts = [
