@@ -16,6 +16,34 @@ function callFields(row: Score) {
     row.liveData?.overall, !!row.gaugeContext, row.winter?.exclude, row.winterValidUntil]);
 }
 
+// Pin the worker to the producer's last summary commit, not the latest detail
+// being written. Read the summary once per run, then check its version again
+// immediately before a handoff. No local fixture fallbacks are authoritative.
+export async function readAlertCommit(
+  storage: Pick<JsonStorage, 'readJsonWithEtag' | 'readEtag'>,
+  name: string,
+  catalog: Catalog,
+) {
+  const { value: summary, etag } = await storage.readJsonWithEtag<RiverSummarySnapshot>(name);
+  if (!summary || !etag || !catalog.revision || summary.catalog?.revision !== catalog.revision ||
+      !catalog.slugs.length || summary.catalog.scoredRoutes !== catalog.slugs.length ||
+      summary.riverCount !== catalog.slugs.length || !Number.isFinite(Date.parse(summary.generatedAt))) {
+    throw new Error('Invalid alert commit');
+  }
+  assertScoredCatalogCoverage(catalog.slugs, summary.rivers.map(row => row.river.slug));
+  const rows = new Map(summary.rivers.map(row => [row.river.slug, callFields(row)]));
+  return {
+    matches(slug: string, snapshot: RiverDetailSnapshot) {
+      return snapshot.result.river.slug === slug && snapshot.generatedAt === summary.generatedAt &&
+        snapshot.result.generatedAt === summary.generatedAt && rows.get(slug) === callFields(snapshot.result);
+    },
+    async current() {
+      const latest = storage.readEtag ? await storage.readEtag(name) : (await storage.readJsonWithEtag(name)).etag;
+      return latest === etag;
+    },
+  };
+}
+
 // The reader is rooted at one immutable export of the raw snapshot namespace.
 // Do not use the latest-detail API: it can normalize, cache or synthesize a result.
 export async function readAlertPublication(source: LocalReader, catalog: Catalog, generated: number) {

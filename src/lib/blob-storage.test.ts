@@ -13,6 +13,18 @@ import {
 import { createJsonStorage, type JsonStorage } from './blob-storage';
 
 describe('blob storage primitives', () => {
+  it('checks a commit version without downloading another summary', async () => {
+    const request = vi.fn(async () => new Response(null, { headers: { etag: '"v1"' } }));
+    const storage = createJsonStorage({ localDirectory: 'unused', validate: () => true, label: 'test',
+      containerSasUrl: 'https://example.invalid/container?sig=fake', fetchImplementation: request });
+    expect(await storage.readEtag!('summary.json')).toBe('"v1"');
+    expect(request).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ method: 'HEAD' }));
+    request.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    expect(await storage.readEtag!('summary.json')).toBeNull();
+    request.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    await expect(storage.readEtag!('summary.json')).rejects.toThrow('verify blob version');
+  });
+
   it('separates the signed query from the stable container URL', () => {
     expect(parseContainerSas('https://account.blob.core.windows.net/data/?sp=rw&sig=secret')).toEqual({
       base: 'https://account.blob.core.windows.net/data',

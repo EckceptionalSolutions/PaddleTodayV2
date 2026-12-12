@@ -1,7 +1,7 @@
 import { requireAffirmativeAlert } from './alert-policy';
 import type { RiverThresholdAlert } from './alerts';
 import type { RiverDetailSnapshot } from './river-snapshots';
-import { riverAlertDeliveryKey } from './alert-delivery';
+import { AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
 
 const EXPO_PUSH_SEND_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_PUSH_TIMEOUT_MS = 10_000;
@@ -32,7 +32,7 @@ export async function sendRiverAlertPush(args: {
 }> {
   requireAffirmativeAlert(args.snapshot, args.alert.threshold, args.now);
   if (!args.alert.expoPushToken) {
-    throw new Error('Missing Expo push token for push alert.');
+    throw new AlertNotSent('Missing Expo push token for push alert.');
   }
 
   const subject = subjectForAlert(args.alert, args.snapshot);
@@ -68,6 +68,7 @@ export async function sendRiverAlertPush(args: {
     clearTimeout(timeout);
   }
 
+  if (response.status === 429) throw new AlertNotSent('Expo push send failed: HTTP 429');
   if (!response.ok) {
     throw new Error(`Expo push send failed: HTTP ${response.status}`);
   }
@@ -76,7 +77,7 @@ export async function sendRiverAlertPush(args: {
   const ticket = Array.isArray(payload.data) ? payload.data[0] : payload.data;
   if (ticket?.status === 'error') {
     const config = ticket.details?.error === 'InvalidCredentials' || /FCM server key/i.test(ticket.message ?? '');
-    throw new Error(config ? 'push_configuration' : 'push_rejected');
+    throw new AlertNotSent(config ? 'push_configuration' : 'push_rejected');
   }
   if (ticket?.status !== 'ok' || !ticket.id) {
     throw new Error('Expo push send failed: missing acceptance ticket id.');

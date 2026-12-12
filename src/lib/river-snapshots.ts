@@ -30,6 +30,7 @@ import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
 import { assertSnapshotQuality } from './snapshot-quality';
+import { readAlertCommit } from './alert-publication';
 import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
 import { gaugeDisplayForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
@@ -254,14 +255,15 @@ async function readLocalSummaryFallback(): Promise<RiverSummarySnapshot | null> 
 
 export async function getStoredRiverDetailSnapshot(
   slug: string,
-  options: StoredSnapshotReadOptions = {},
+  options: StoredSnapshotReadOptions & { requireStoredDetail?: boolean } = {},
 ): Promise<StoredSnapshot<RiverDetailSnapshot> | null> {
   const route = getRiverBySlug(slug);
   if (!route || !isScoreEligible(route)) {
     return null;
   }
 
-  const snapshot = await readCachedSnapshot(`detail:${slug}`, async () => {
+  const key = options.requireStoredDetail ? `alert-detail:${slug}` : `detail:${slug}`;
+  const snapshot = await readCachedSnapshot(key, async () => {
     const summary = await readStoredOrLocalSummary();
     if (summary?.detailLayout === DETAIL_BATCH_FORMAT) {
       const bucket = detailBucketForSlug(slug);
@@ -273,10 +275,10 @@ export async function getStoredRiverDetailSnapshot(
         && Date.parse(batch.generatedAt) >= Date.parse(summary.generatedAt)
         ? batch.results.find(item => item.river.slug === slug) : null;
       if (batch && result) return { generatedAt: batch.generatedAt, result };
-      return readSummaryDetailFallback(slug);
+      return options.requireStoredDetail ? null : readSummaryDetailFallback(slug);
     }
     return (await snapshotStorage().readJson<RiverDetailSnapshot>(detailBlobName(slug)))
-      ?? readSummaryDetailFallback(slug);
+      ?? (options.requireStoredDetail ? null : readSummaryDetailFallback(slug));
   });
   const metadata = snapshot ? storedSnapshotMetadata(snapshot) : null;
   if (!snapshot || !metadata || !isCurrentScoreSnapshot(snapshot.result.river) || (metadata.snapshotStatus === 'stale' && !options.allowStale)) {
@@ -643,6 +645,12 @@ function buildDetailSnapshots(results: RiverScoreResult[], generatedAt: string) 
       }),
     } satisfies RiverDetailSnapshot,
   }));
+}
+
+export function openAlertCommit() {
+  return readAlertCommit(snapshotStorage(), summaryBlobName(), {
+    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
+  });
 }
 
 function summaryBlobName() {

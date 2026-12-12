@@ -1,3 +1,4 @@
+import { AlertNotSent } from './alert-delivery';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import type { RiverAlertState, RiverAlertThreshold } from './alerts';
 import type { ScoreRating } from './types';
@@ -62,7 +63,7 @@ export function alertSnapshotIneligibility(
 
 export function requireAffirmativeAlert(snapshot: RiverDetailSnapshot, threshold: RiverAlertThreshold, now = new Date()) {
   const reason = alertSnapshotIneligibility(snapshot, now, DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS, threshold);
-  if (reason) throw new Error('Alert blocked by ' + reason);
+  if (reason) throw new AlertNotSent('Alert blocked by ' + reason);
 }
 
 export function initialAlertStateForSnapshot(

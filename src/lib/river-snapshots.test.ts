@@ -93,6 +93,8 @@ describe('stored river snapshot freshness', () => {
     const summary = await getStoredRiverSummarySnapshot();
     const item = summary!.rivers[0];
     const fresh = await getStoredRiverDetailSnapshot(item.river.slug);
+    // Display fallbacks must never populate the worker's detail cache.
+    await expect(getStoredRiverDetailSnapshot(item.river.slug, { requireStoredDetail: true })).resolves.toBeNull();
     expect(fresh).toMatchObject({
       snapshotStatus: 'fresh',
       result: {

@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto';
 import type { RiverThresholdAlert } from './alerts';
 import type { RiverDetailSnapshot } from './river-snapshots';
 
+// Only pre-dispatch failures and explicit provider rejections can be retried.
+// A timeout, server error or malformed success response has an unknown outcome.
+export class AlertNotSent extends Error {}
+
 export function riverAlertDeliveryKey(
   alert: Pick<RiverThresholdAlert, 'id' | 'threshold'>,
   snapshot: Pick<RiverDetailSnapshot, 'generatedAt'>

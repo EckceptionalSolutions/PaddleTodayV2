@@ -28,6 +28,7 @@ export interface JsonStorage {
   listJsonNames(prefix?: string): Promise<string[]>;
   listJsonPage(prefix: string, cursor: string | null, pageSize: number): Promise<{ names: string[]; nextCursor: string | null }>;
   readJson<T>(blobName: string): Promise<T | null>;
+  readEtag?(blobName: string): Promise<string | null>;
   readJsonWithEtag<T>(blobName: string): Promise<{ value: T | null; etag: string | null }>;
   writeJson(blobName: string, value: unknown, options?: { ifMatch?: string; ifNoneMatch?: string }): Promise<void>;
 }
@@ -292,6 +293,12 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
           .filter((name) => name.endsWith('.json'));
         const nextCursor = decodeXml(/<NextMarker>([^<]*)<\/NextMarker>/.exec(xml)?.[1] ?? '') || null;
         return { names, nextCursor };
+      },
+      async readEtag(blobName) {
+        const response = await fetchWithRetry(fetchImplementation, blobUrl(container, blobName), { method: 'HEAD' }, options);
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error('Failed to verify blob version');
+        return response.headers.get('etag');
       },
       async readJsonWithEtag<T>(blobName: string) {
         const response = await fetchWithRetry(

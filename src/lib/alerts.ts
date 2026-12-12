@@ -15,7 +15,18 @@ export type RiverAlertType = 'river_threshold';
 export type RiverAlertState = 'below_threshold' | 'at_or_above_threshold';
 export type RiverAlertDeliveryMethod = 'email' | 'push';
 
+// Persist only the delivery key and timing, never another copy of a destination.
+// A pending attempt may have reached the provider even if no ticket was saved.
+export interface DeliveryAttempt {
+  key: string;
+  generatedAt: string;
+  reservedAt: string;
+  state: 'pending' | 'recorded' | 'rejected' | 'released';
+}
+
 export interface RiverThresholdAlert {
+  attempt?: DeliveryAttempt;
+  decisionGeneration?: string;
   id: string;
   email: string;
   expoPushToken: string | null;
@@ -62,12 +73,21 @@ interface AlertEventsStore {
   events: RiverAlertEvent[];
 }
 
+function validDate(value: unknown) {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
+
 function isRiverThresholdAlert(value: unknown): value is RiverThresholdAlert {
   if (!isRecord(value)) {
     return false;
   }
 
   return (
+    (value.decisionGeneration === undefined || validDate(value.decisionGeneration)) &&
+    (value.attempt === undefined || (isRecord(value.attempt) &&
+      isString(value.attempt.key) && !!value.attempt.key &&
+      validDate(value.attempt.generatedAt) && validDate(value.attempt.reservedAt) &&
+      isOneOf(value.attempt.state, ['pending', 'recorded', 'rejected', 'released'] as const))) &&
     isString(value.id) &&
     isString(value.email) &&
     (value.expoPushToken === undefined || isNullableString(value.expoPushToken)) &&
@@ -172,7 +192,7 @@ export async function createRiverThresholdAlert(args: {
 
   if (existing) {
     existing.isActive = true;
-    existing.lastState = args.initialState;
+    existing.lastState = existing.attempt?.state === 'pending' ? 'at_or_above_threshold' : args.initialState;
     existing.belowSince = null;
     existing.updatedAt = now;
     existing.riverId = args.riverId ?? existing.riverId ?? null;
@@ -220,38 +240,45 @@ export async function createRiverThresholdAlert(args: {
   return outcome;
 }
 
+// Compare fields even when two updates have the same timestamp. Check again on
+// each ETag retry so an old evaluator cannot undo a cancellation or a winning claim.
+export function sameAlertVersion(current: RiverThresholdAlert, expected: RiverThresholdAlert) {
+  return current.id === expected.id && current.isActive === expected.isActive &&
+    current.updatedAt === expected.updatedAt && current.lastEvaluatedAt === expected.lastEvaluatedAt &&
+    current.lastState === expected.lastState && current.belowSince === expected.belowSince &&
+    current.lastTriggeredAt === expected.lastTriggeredAt && current.decisionGeneration === expected.decisionGeneration &&
+    current.attempt?.key === expected.attempt?.key && current.attempt?.state === expected.attempt?.state &&
+    current.riverSlug === expected.riverSlug && current.threshold === expected.threshold &&
+    current.deliveryMethod === expected.deliveryMethod && current.email === expected.email &&
+    current.expoPushToken === expected.expoPushToken;
+}
+
 export async function updateRiverAlert(
   id: string,
-  patch: Partial<Pick<RiverThresholdAlert, 'isActive' | 'lastState' | 'belowSince' | 'lastTriggeredAt' | 'lastEvaluatedAt' | 'updatedAt'>>
+  patch: Partial<Pick<RiverThresholdAlert, 'isActive' | 'lastState' | 'belowSince' | 'lastTriggeredAt' |
+    'lastEvaluatedAt' | 'updatedAt' | 'attempt' | 'decisionGeneration'>>,
+  expected?: RiverThresholdAlert,
 ): Promise<RiverThresholdAlert | null> {
   const storage = alertsStorage();
   let result: RiverThresholdAlert | null = null;
-  await mutateJson({ storage, blobName: alertsBlobName(), initial: { alerts: [] } as AlertsStore, mutate: (store) => {
-  const alert = store.alerts.find((candidate) => candidate.id === id);
-  if (!alert) return store;
-
-  if (typeof patch.isActive === 'boolean') {
-    alert.isActive = patch.isActive;
-  }
-  if (patch.lastState) {
-    alert.lastState = patch.lastState;
-  }
-  if (patch.belowSince !== undefined) {
-    alert.belowSince = patch.belowSince;
-  }
-  if (patch.lastTriggeredAt !== undefined) {
-    alert.lastTriggeredAt = patch.lastTriggeredAt;
-  }
-  if (patch.lastEvaluatedAt !== undefined) {
-    alert.lastEvaluatedAt = patch.lastEvaluatedAt;
-  }
-  if (patch.updatedAt) {
-    alert.updatedAt = patch.updatedAt;
-  }
-
-  result = alert;
-  return store;
-  }});
+  await mutateJson({
+    storage, blobName: alertsBlobName(), initial: { alerts: [] } as AlertsStore, skipUnchanged: true,
+    mutate(store) {
+      result = null;
+      const alert = store.alerts.find(candidate => candidate.id === id);
+      if (!alert || (expected && !sameAlertVersion(alert, expected))) return store;
+      if (typeof patch.isActive === 'boolean') alert.isActive = patch.isActive;
+      if (patch.lastState) alert.lastState = patch.lastState;
+      if (patch.belowSince !== undefined) alert.belowSince = patch.belowSince;
+      if (patch.lastTriggeredAt !== undefined) alert.lastTriggeredAt = patch.lastTriggeredAt;
+      if (patch.lastEvaluatedAt !== undefined) alert.lastEvaluatedAt = patch.lastEvaluatedAt;
+      if (patch.updatedAt) alert.updatedAt = patch.updatedAt;
+      if (patch.attempt) alert.attempt = patch.attempt;
+      if (patch.decisionGeneration) alert.decisionGeneration = patch.decisionGeneration;
+      result = alert;
+      return store;
+    },
+  });
   return result;
 }
 

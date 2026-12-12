@@ -1,14 +1,17 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callStateForDecision } from '@paddletoday/api-contract';
 import { listScoredRivers } from './rivers';
 import { reviewedWaterStations } from '../data/winter-evidence';
 import { scoreRiverCondition } from './scoring';
 import { serializeDetailResult, serializeSummaryResult } from './api-contract';
+import * as blob from './blob-storage';
+import * as alertStore from './alerts';
+import { sendAzureEmail } from './email-transport';
 import { updateRiverAlert, updateRiverAlertEvent, createRiverThresholdAlert, getRiverAlertById, listRiverAlertEvents, type RiverThresholdAlert } from './alerts';
-import { getStoredRiverDetailSnapshot, type RiverDetailSnapshot } from './river-snapshots';
+import { openAlertCommit, getStoredRiverDetailSnapshot, type RiverDetailSnapshot } from './river-snapshots';
 import { initialAlertStateForSnapshot } from './alert-policy';
 import { evaluateAlertSnapshot, evaluateRiverAlerts } from './alert-evaluator';
 import { eligibleTodayRoutes } from './area-notification-evaluator';
@@ -16,7 +19,10 @@ import { sendRiverAlertEmail } from './alert-email';
 import { sendRiverAlertPush } from './alert-push';
 import type { WeatherSnapshot } from './types';
 
-vi.mock('./river-snapshots', () => ({ getStoredRiverDetailSnapshot: vi.fn() }));
+vi.mock('./river-snapshots', () => ({ getStoredRiverDetailSnapshot: vi.fn(), openAlertCommit: vi.fn() }));
+beforeEach(() => {
+  vi.mocked(openAlertCommit).mockResolvedValue({ matches: () => true, current: async () => true });
+});
 vi.mock('./email-transport', async (importOriginal) => ({
   ...await importOriginal<typeof import('./email-transport')>(),
   sendAzureEmail: vi.fn(async () => ({ id: 'synthetic' })),
@@ -55,6 +61,202 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('durable threshold crossing reservations', () => {
+  async function subscription(method: 'push' | 'email' = 'push') {
+    const dir = await mkdtemp(join(tmpdir(), 'pt-reservation-'));
+    vi.stubEnv('RIVER_ALERTS_CONTAINER_SAS_URL', undefined);
+    vi.stubEnv('RIVER_ALERTS_DIR', dir);
+    vi.stubEnv('RIVER_ALERTS_BLOB_PREFIX', 'test');
+    vi.stubEnv('ALERTS_EMAIL_PROVIDER', 'azure');
+    vi.stubEnv('ACS_EMAIL_CONNECTION_STRING', 'fake');
+    vi.stubEnv('ALERTS_FROM_EMAIL', 'fixture@example.invalid');
+    vi.stubEnv('SITE_URL', 'https://example.invalid');
+    vi.stubEnv('ALERTS_SIGNING_SECRET', 'fake');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const post = vi.fn(async () => Response.json({ data: { status: 'ok', id: 'ticket' } }));
+    vi.stubGlobal('fetch', post);
+    const { alert } = await createRiverThresholdAlert({
+      deliveryMethod: method, email: 'fixture@example.invalid', expoPushToken: 'ExponentPushToken[fake]',
+      riverSlug: river.slug, riverName: river.name, riverReach: river.reach, threshold: 'good',
+      initialState: 'below_threshold', now: generatedAt,
+    });
+    async function run(hours = 0, low = false) {
+      const date = new Date(now.getTime() + hours * 3600000);
+      const snapshot = fixture();
+      snapshot.generatedAt = snapshot.result.generatedAt = date.toISOString();
+      snapshot.result.winterValidUntil = new Date(date.getTime() + 3600000).toISOString();
+      if (low) {
+        snapshot.result.rating = 'Fair';
+        snapshot.result.readiness.status = 'verify';
+      }
+      vi.mocked(getStoredRiverDetailSnapshot).mockResolvedValue(snapshot);
+      return evaluateRiverAlerts({ now: date });
+    }
+    return { run, alert, post, dispose: () => rm(dir, { recursive: true, force: true }) };
+  }
+
+  it.each(['mismatch', 'replaced', 'unknown'])('never sends for a %s publication, and allows the next one', async fault => {
+    const { run, post, dispose } = await subscription();
+    try {
+      vi.mocked(openAlertCommit).mockResolvedValueOnce({
+        matches: () => fault !== 'mismatch',
+        async current() {
+          if (fault === 'unknown') throw new Error('version unavailable');
+          return false;
+        },
+      });
+      expect(await run()).toMatchObject({ snapshotFailures: 1, triggered: 0 });
+      expect(post).not.toHaveBeenCalled();
+      expect((await run(1)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('recovers a durable event after losing the last subscription write, even on a new generation', async () => {
+    const { run, post, alert, dispose } = await subscription();
+    const original = alertStore.updateRiverAlert;
+    try {
+      const write = vi.spyOn(alertStore, 'updateRiverAlert').mockImplementation((id, patch, expected) => {
+        if (patch.attempt?.state === 'recorded') throw new Error('lost final update');
+        return original(id, patch, expected);
+      });
+      expect((await run()).uncertain).toBe(1);
+      expect(await listRiverAlertEvents()).toHaveLength(1);
+      write.mockRestore();
+      expect(await run(1)).toMatchObject({ recovered: 1, triggered: 0, uncertain: 0 });
+      expect(await getRiverAlertById(alert.id)).toMatchObject({ lastTriggeredAt: generatedAt, attempt: { state: 'recorded' } });
+      await run(15);
+      expect(post).toHaveBeenCalledTimes(1);
+    } finally { await dispose(); }
+  });
+
+  it('loses the reservation on an ETag retry when another worker has won', async () => {
+    const { run, post, alert, dispose } = await subscription();
+    const create = blob.createJsonStorage;
+    try {
+      let raced = false;
+      vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+        const storage = create(options);
+        return { ...storage, async writeJson(key, value, condition) {
+          await storage.writeJson(key, value, condition);
+          if (!raced && key.endsWith('/alerts.json')) {
+            raced = true;
+            expect(condition?.ifMatch).toBeTruthy();
+            // Another worker committed the exact reservation first.
+            throw new blob.BlobPreconditionError();
+          }
+        } };
+      });
+      expect((await run()).skipped).toBe(1);
+      expect(raced).toBe(true);
+      expect(post).not.toHaveBeenCalled();
+      expect(await getRiverAlertById(alert.id)).toMatchObject({ attempt: { state: 'pending' } });
+      expect((await run(1)).uncertain).toBe(1);
+      expect(post).not.toHaveBeenCalled();
+    } finally { await dispose(); }
+  });
+
+  it('stops on unsubscribe after the claim and refuses stale evaluator writes', async () => {
+    const { run, alert, post, dispose } = await subscription();
+    const original = alertStore.getRiverAlertById;
+    try {
+      vi.spyOn(alertStore, 'getRiverAlertById').mockImplementationOnce(async id => {
+        await updateRiverAlert(id, { isActive: false, updatedAt: generatedAt });
+        return original(id);
+      });
+      await run();
+      expect(await updateRiverAlert(alert.id, { lastState: 'below_threshold' }, alert)).toBeNull();
+      expect((await original(alert.id))?.isActive).toBe(false);
+      expect(post).not.toHaveBeenCalled();
+    } finally { await dispose(); }
+  });
+
+  it('does not consume the crossing on an expired or missing snapshot', async () => {
+    const { run, alert, post, dispose } = await subscription();
+    try {
+      const expired = fixture();
+      expired.result.winterValidUntil = generatedAt;
+      vi.mocked(getStoredRiverDetailSnapshot).mockResolvedValueOnce(expired).mockResolvedValueOnce(null);
+      await run();
+      await run();
+      expect(await getRiverAlertById(alert.id)).not.toHaveProperty('attempt');
+      expect(post).not.toHaveBeenCalled();
+      expect((await run(1)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('respects cooldown on an uncertain handoff and refuses old evidence after rearm', async () => {
+    const { run, post, dispose } = await subscription();
+    try {
+      post.mockRejectedValueOnce(new Error('timeout'));
+      await run();
+      await run(1, true);
+      expect((await run(3, true)).resetToBelow).toBe(1);
+      await run(2);
+      await run(4);
+      expect(post).toHaveBeenCalledTimes(1);
+      await run(14, true);
+      await run(16, true);
+      await run(15);
+      expect(post).toHaveBeenCalledTimes(1);
+      expect((await run(17)).triggered).toBe(1);
+      expect(post).toHaveBeenCalledTimes(2);
+    } finally { await dispose(); }
+  });
+
+  it.each(['push', 'email'] as const)('does not replay an accepted %s when the event write fails', async method => {
+    const { run, alert, post, dispose } = await subscription(method);
+    try {
+      vi.mocked(sendAzureEmail).mockClear();
+      const provider = method === 'push' ? post : sendAzureEmail;
+      vi.spyOn(alertStore, 'appendRiverAlertEvent').mockRejectedValueOnce(new Error('private error'));
+      expect(await run()).toMatchObject({
+        pushesSent: method === 'push' ? 1 : 0, emailsSent: method === 'email' ? 1 : 0,
+        triggered: 0, uncertain: 1, recordingFailures: 1, pushFailures: 0, emailFailures: 0,
+      });
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(await listRiverAlertEvents()).toHaveLength(0);
+      const retry = await run();
+      await run(13);
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(retry).toMatchObject({ triggered: 0, uncertain: 1 });
+      expect(await getRiverAlertById(alert.id)).toMatchObject({ lastTriggeredAt: null, lastState: 'at_or_above_threshold' });
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('private error');
+      await run(14, true);
+      expect((await run(16, true)).resetToBelow).toBe(1);
+      expect((await run(17)).triggered).toBe(1);
+      expect(provider).toHaveBeenCalledTimes(2);
+    } finally { await dispose(); }
+  });
+
+  it.each(['timeout', 'no_ticket', 'server_error'])('quarantines ambiguous %s responses across generations', async fault => {
+    const { run, post, dispose } = await subscription();
+    try {
+      post.mockImplementationOnce(async () => {
+        if (fault === 'timeout') throw new Error('transport interrupted');
+        return fault === 'server_error' ? new Response(null, { status: 503 }) : Response.json({ data: { status: 'ok' } });
+      });
+      await run();
+      await run(1);
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(await listRiverAlertEvents()).toHaveLength(0);
+    } finally { await dispose(); }
+  });
+
+  it.each(['quota', 'credentials'])('waits for a new generation after a definite %s rejection', async reason => {
+    const { run, post, dispose } = await subscription();
+    try {
+      post.mockResolvedValueOnce(reason === 'quota' ? new Response(null, { status: 429 })
+        : Response.json({ data: { status: 'error', details: { error: 'InvalidCredentials' } } }));
+      expect((await run()).pushFailures).toBe(1);
+      await run();
+      expect(post).toHaveBeenCalledTimes(1);
+      expect((await run(1)).triggered).toBe(1);
+      expect(post).toHaveBeenCalledTimes(2);
+    } finally { await dispose(); }
+  });
 });
 
 describe('affirmative current alerts', () => {

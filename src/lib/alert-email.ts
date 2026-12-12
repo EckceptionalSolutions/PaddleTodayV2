@@ -1,7 +1,7 @@
 import { requireAffirmativeAlert } from './alert-policy';
 import type { RiverAlertThreshold, RiverThresholdAlert } from './alerts';
 import { riverAlertManageUrl } from './alert-links';
-import { riverAlertDeliveryKey } from './alert-delivery';
+import { AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
 import { escapeEmailHtml as escapeHtml, isAzureEmailProvider, sendAzureEmail } from './email-transport';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { routePageHref } from '../data/route-page-consolidations';
@@ -22,8 +22,13 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
   requireAffirmativeAlert(args.snapshot, args.alert.threshold, args.now);
   const deliveryKey = riverAlertDeliveryKey(args.alert, args.snapshot);
   const subject = subjectForAlert(args.alert, args.snapshot);
-  const text = textBody(args.alert, args.snapshot);
-  const html = htmlBody(args.alert, args.snapshot);
+  let text: string, html: string;
+  try {
+    text = textBody(args.alert, args.snapshot);
+    html = htmlBody(args.alert, args.snapshot);
+  } catch {
+    throw new AlertNotSent('email_configuration');
+  }
   const provider = configuredProvider();
 
   if (provider === 'log') {
@@ -40,7 +45,7 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
   const connectionString = process.env.ACS_EMAIL_CONNECTION_STRING;
   const from = process.env.ALERTS_FROM_EMAIL;
   if (!connectionString || !from) {
-    throw new Error('Missing ACS_EMAIL_CONNECTION_STRING or ALERTS_FROM_EMAIL for river alerts email delivery.');
+    throw new AlertNotSent('Missing ACS_EMAIL_CONNECTION_STRING or ALERTS_FROM_EMAIL for river alerts email delivery.');
   }
 
   const delivery = await sendAzureEmail({

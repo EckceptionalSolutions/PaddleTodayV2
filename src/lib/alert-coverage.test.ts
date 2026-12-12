@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectAlertCoverage, type PublicationEvent } from './alert-coverage';
-import { readAlertPublication, type LocalReader } from './alert-publication';
+import { readAlertCommit, readAlertPublication, type LocalReader } from './alert-publication';
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { buildDetailBatches, DETAIL_BATCH_FORMAT } from './snapshot-detail-batches';
@@ -48,6 +48,34 @@ async function fixture(batched = false) {
   return { files, reader, raw, summary, event, checkpoint, routes,
     audit: (now = start + 60 * minute) => collectAlertCoverage(reader, catalog, start, 1, now) };
 }
+
+describe('published generation at handoff', () => {
+  it('binds route identity, both timestamps, call fields, catalog and the commit version', async () => {
+    const { summary, routes } = await fixture();
+    let version: string | null = 'v1';
+    const storage = {
+      async readJsonWithEtag<T>() { return { value: structuredClone(summary) as T, etag: version }; },
+      async readEtag() { return version; },
+    };
+    const commit = await readAlertCommit(storage, 'summary.json', catalog);
+    const snapshot = { generatedAt: stamp, result: routes[0] };
+    expect(commit.matches('a', snapshot)).toBe(true);
+    expect(commit.matches('b', snapshot)).toBe(false);
+    expect(commit.matches('a', { ...snapshot, generatedAt: new Date(generated + 1).toISOString() })).toBe(false);
+    expect(commit.matches('a', { ...snapshot, result: { ...routes[0], generatedAt: new Date(generated + 1).toISOString() } })).toBe(false);
+    routes[0].readiness.status = 'skip';
+    expect(commit.matches('a', snapshot)).toBe(false);
+    expect(await commit.current()).toBe(true);
+    version = 'v2';
+    expect(await commit.current()).toBe(false);
+    await expect(readAlertCommit(storage, 'summary.json', { ...catalog, revision: 'old' })).rejects.toThrow();
+    summary.rivers.pop();
+    await expect(readAlertCommit(storage, 'summary.json', catalog)).rejects.toThrow();
+    version = null;
+    expect(await commit.current()).toBe(false);
+    await expect(readAlertCommit(storage, 'summary.json', catalog)).rejects.toThrow();
+  });
+});
 
 describe('independent alert coverage observer', () => {
   it.each([true, false])('accepts a complete zero-recipient checkpoint once, batched=%s', async batched => {
