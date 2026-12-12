@@ -112,16 +112,30 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
     }
     await hero.click();
     await expect(page).toHaveURL(new RegExp('/river/' + row.river.slug));
-    const warning = page.getByTestId('route-decision-summary').getByText(reason, { exact: true });
+    const summary = page.getByTestId('route-decision-summary');
+    const heading = summary.getByRole('heading', { name: 'Why this call?', exact: true });
+    const warning = summary.getByText(reason, { exact: true });
+    const gauge = summary.getByText(fixture.result.checklist[0].detail, { exact: true });
+    const details = summary.getByRole('button', { name: 'Show call details' });
     await expect(warning).toBeVisible();
     await expect(page.getByText(/Recommended from/)).toHaveCount(0);
     await expect(page.getByText('Watch closely', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(warning).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Why this call?' })).toHaveAttribute('aria-expanded', 'false');
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await expect(gauge).toBeInViewport({ ratio: 1 });
+    await expect(details).toHaveAttribute('aria-expanded', 'false');
+    expect((await warning.boundingBox())!.y).toBeLessThan((await gauge.boundingBox())!.y);
     if (!enabled) await page.screenshot({ path: 'tmp/watch-detail-390.png' });
     await page.setViewportSize({ width: 320, height: 568 });
     await expect(warning).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: 'tmp/watch-detail-' + (enabled ? 'on' : 'off') + '.png' });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await expect(gauge).toBeInViewport({ ratio: 1 });
+    await details.press('Enter');
+    await expect(summary.getByText(fixture.result.explanation, { exact: true })).toBeVisible();
+    await summary.getByRole('button', { name: 'Hide call details' }).click();
+    await expect(details).toHaveAttribute('aria-expanded', 'false');
+    await expect(gauge).toBeVisible();
   }
   await page.clock.setFixedTime(new Date(Date.parse(now) + 61_000));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -146,8 +160,12 @@ test('a current Paddle recommendation disappears as soon as the open detail expi
   await page.goto('/river/' + fixture.result.river.slug + '?source=today');
   const recommendation = page.getByText('Recommended from Today', { exact: true });
   await expect(recommendation).toBeVisible();
+  const gauge = page.getByTestId('route-decision-summary').getByText(fixture.result.checklist[0].detail, { exact: true });
+  await expect(gauge).toBeVisible();
+  await page.screenshot({ path: 'tmp/paddle-detail.png' });
   await page.clock.setFixedTime(new Date(now + 61_000));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
   await expect(recommendation).toHaveCount(0);
+  await expect(gauge).toHaveCount(0);
 });

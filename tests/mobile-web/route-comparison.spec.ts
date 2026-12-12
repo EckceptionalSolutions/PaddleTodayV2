@@ -35,6 +35,14 @@ for (const stale of [false, true]) {
     await expect(sheet).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('heading', { name: 'Your route comparison', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Reach 2 with a descriptive access name', exact: true })).toBeAttached();
+    const phone = page.viewportSize()!;
+    if (phone.width < 720) {
+      const cards = sheet.getByTestId('route-comparison-cards');
+      await expect(cards.getByText(stale ? 'Score: Current score unavailable' : 'Score: 95', { exact: true })).toHaveCount(3);
+      await expect(cards.getByText(/^Put-in: Long public landing name/)).toBeVisible();
+      expect((await cards.boundingBox())!.width).toBeLessThanOrEqual(phone.width);
+      await page.setViewportSize({ width: 800, height: phone.height });
+    }
     const table = await sheet.getByTestId('route-comparison-table').boundingBox();
     expect(table!.width).toBeLessThanOrEqual(685);
     const cells = await Promise.all([0, 1, 2].map(index => sheet.getByTestId(`comparison-put-in-${index}`).boundingBox()));
@@ -55,6 +63,10 @@ for (const stale of [false, true]) {
       await expect(page.getByText('Current score unavailable', { exact: true })).toHaveCount(3);
       await expect(page.getByText('Saved conditions need an update. These stored calls are not a current recommendation.', { exact: true })).toBeVisible();
     } else await expect(sheet.getByText('95', { exact: true })).toHaveCount(3);
+    if (phone.width < 720) {
+      await page.setViewportSize(phone);
+      await expect(sheet.getByTestId('route-comparison-cards')).toBeVisible();
+    }
     await page.screenshot({ path: `tmp/route-comparison-${stale ? 'stored' : 'current'}-${page.viewportSize()!.width}.png` });
     await page.getByRole('button', { name: 'Remove from comparison: Rice Creek: Reach 3 with a descriptive access name', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Reach 3 with a descriptive access name', exact: true })).toHaveCount(0);
@@ -65,6 +77,7 @@ for (const stale of [false, true]) {
       await page.getByRole('button', { name: 'Compare 2 selected routes', exact: true }).click();
       await page.getByRole('button', { name: 'Open compared route: Rice Creek: Reach 1 with a descriptive access name', exact: true }).click();
       await expect(page).toHaveURL('/river/comparison-1?source=river-hub');
+      await expect(page.getByRole('heading', { name: 'Why this call?', exact: true })).toBeVisible();
       await page.goBack();
       await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeVisible();
       await expect(page.getByText('Showing 1 of 4 routes', { exact: false })).toBeVisible();
