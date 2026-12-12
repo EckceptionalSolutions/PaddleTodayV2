@@ -62,7 +62,8 @@ async function evaluateOnce(args: EvaluationOptions) {
     stats.evaluated += 1;
     const evaluatedAt = now.toISOString();
     if (!snapshots.has(alert.riverSlug)) {
-      snapshots.set(alert.riverSlug, getStoredRiverDetailSnapshot(alert.riverSlug, { requireStoredDetail: true }).catch(() => null).then(snapshot => {
+      const detail = commit ? getStoredRiverDetailSnapshot(alert.riverSlug, { publication: commit.publication }) : Promise.resolve(null);
+      snapshots.set(alert.riverSlug, detail.catch(() => null).then(snapshot => {
         if (!snapshot || !commit?.matches(alert.riverSlug, snapshot)) {
           console.error('[alerts] snapshot unavailable');
           stats.snapshotFailures++;

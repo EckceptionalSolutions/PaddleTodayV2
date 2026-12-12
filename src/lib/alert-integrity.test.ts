@@ -21,7 +21,7 @@ import type { WeatherSnapshot } from './types';
 
 vi.mock('./river-snapshots', () => ({ getStoredRiverDetailSnapshot: vi.fn(), openAlertCommit: vi.fn() }));
 beforeEach(() => {
-  vi.mocked(openAlertCommit).mockResolvedValue({ matches: () => true, current: async () => true });
+  vi.mocked(openAlertCommit).mockResolvedValue({ publication: { generatedAt, detailLayout: undefined }, matches: () => true, current: async () => true });
 });
 vi.mock('./email-transport', async (importOriginal) => ({
   ...await importOriginal<typeof import('./email-transport')>(),
@@ -102,6 +102,7 @@ describe('durable threshold crossing reservations', () => {
     const { run, post, dispose } = await subscription();
     try {
       vi.mocked(openAlertCommit).mockResolvedValueOnce({
+        publication: { generatedAt, detailLayout: undefined },
         matches: () => fault !== 'mismatch',
         async current() {
           if (fault === 'unknown') throw new Error('version unavailable');

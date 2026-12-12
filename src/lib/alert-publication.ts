@@ -32,7 +32,9 @@ export async function readAlertCommit(
   }
   assertScoredCatalogCoverage(catalog.slugs, summary.rivers.map(row => row.river.slug));
   const rows = new Map(summary.rivers.map(row => [row.river.slug, callFields(row)]));
+  if (summary.detailLayout !== undefined && summary.detailLayout !== DETAIL_BATCH_FORMAT) throw new Error('Unknown snapshot layout');
   return {
+    publication: { generatedAt: summary.generatedAt, detailLayout: summary.detailLayout },
     matches(slug: string, snapshot: RiverDetailSnapshot) {
       return snapshot.result.river.slug === slug && snapshot.generatedAt === summary.generatedAt &&
         snapshot.result.generatedAt === summary.generatedAt && rows.get(slug) === callFields(snapshot.result);

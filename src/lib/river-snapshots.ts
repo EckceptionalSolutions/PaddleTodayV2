@@ -255,16 +255,18 @@ async function readLocalSummaryFallback(): Promise<RiverSummarySnapshot | null> 
 
 export async function getStoredRiverDetailSnapshot(
   slug: string,
-  options: StoredSnapshotReadOptions & { requireStoredDetail?: boolean } = {},
+  options: StoredSnapshotReadOptions & { publication?: Pick<RiverSummarySnapshot, 'generatedAt' | 'detailLayout'> } = {},
 ): Promise<StoredSnapshot<RiverDetailSnapshot> | null> {
   const route = getRiverBySlug(slug);
   if (!route || !isScoreEligible(route)) {
     return null;
   }
 
-  const key = options.requireStoredDetail ? `alert-detail:${slug}` : `detail:${slug}`;
+  // A worker has already read the authoritative summary. Reuse its layout,
+  // isolate the detail cache per commit and never synthesize a missing detail.
+  const key = options.publication ? `alert-detail:${options.publication.generatedAt}:${slug}` : `detail:${slug}`;
   const snapshot = await readCachedSnapshot(key, async () => {
-    const summary = await readStoredOrLocalSummary();
+    const summary = options.publication ?? await readStoredOrLocalSummary();
     if (summary?.detailLayout === DETAIL_BATCH_FORMAT) {
       const bucket = detailBucketForSlug(slug);
       const batch = await readCachedSnapshot<RiverDetailBatch>(`detail-bucket:${bucket}:${summary.generatedAt}`,
@@ -275,10 +277,10 @@ export async function getStoredRiverDetailSnapshot(
         && Date.parse(batch.generatedAt) >= Date.parse(summary.generatedAt)
         ? batch.results.find(item => item.river.slug === slug) : null;
       if (batch && result) return { generatedAt: batch.generatedAt, result };
-      return options.requireStoredDetail ? null : readSummaryDetailFallback(slug);
+      return options.publication ? null : readSummaryDetailFallback(slug);
     }
     return (await snapshotStorage().readJson<RiverDetailSnapshot>(detailBlobName(slug)))
-      ?? (options.requireStoredDetail ? null : readSummaryDetailFallback(slug));
+      ?? (options.publication ? null : readSummaryDetailFallback(slug));
   });
   const metadata = snapshot ? storedSnapshotMetadata(snapshot) : null;
   if (!snapshot || !metadata || !isCurrentScoreSnapshot(snapshot.result.river) || (metadata.snapshotStatus === 'stale' && !options.allowStale)) {
