@@ -1,4 +1,4 @@
-import { boundedPaddleTimeHours, segmentPaddleMinutes } from './paddle-duration';
+import { boundedPaddleTimeHours, qualifyPaddleTime, segmentPaddleMinutes } from './paddle-duration';
 import type { CampingClassification, RiverAccessPoint, RiverRouteAccessPoint } from './index';
 
 export type PaddleLengthFilter = 'under-5' | '5-to-10' | '10-plus' | '';
@@ -157,7 +157,8 @@ export function routeSelectionFacts(
   const base = Number.isFinite(fullMiles) && fullMiles > 0 ? Number(fullMiles.toFixed(1)) : fallback;
   const minutes = distanceMiles && base ? segmentPaddleMinutes(boundedPaddleTimeHours(fullLabel), base, distanceMiles) : null;
   const timeLabel = !connected ? null : fullRoute ? fullLabel ?? null
-    : minutes ? 'About ' + (minutes.min === minutes.max ? minutes.min : minutes.min + '–' + minutes.max) + ' min for selected segment'
+    : minutes ? qualifyPaddleTime('About ' + (minutes.min === minutes.max ? minutes.min : minutes.min + '–' + minutes.max)
+      + ' min for selected segment', fullLabel ?? '')
     : fullLabel ? 'Full route: ' + fullLabel : null;
   return { connected, fullRoute, distanceMiles, minutes, timeLabel };
 }

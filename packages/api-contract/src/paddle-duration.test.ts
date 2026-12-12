@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
-import { parsePaddleTimeHours, fitsPaddleTimeLimit } from './paddle-duration';
-import { paddleTimeBucketForRoute } from './route-planning';
+import { describe, expect, it } from 'vitest';
+import { boundedPaddleTimeHours, formatPaddleTimeLabel, parsePaddleTimeHours, fitsPaddleTimeLimit } from './paddle-duration';
+import { paddleTimeBucketForRoute, routeSelectionFacts } from './route-planning';
 
 it.each([
   ['About 2 hr 30 min to 4 hr', { min: 2.5, max: 4 }],
@@ -45,4 +45,45 @@ it('distinguishes conditional water time from extra time and open ends', () => {
   expect(paddleTimeBucketForRoute({ estimatedPaddleTime: '2–3 hours, longer in low water' })).toBe('');
   expect(paddleTimeBucketForRoute({ estimatedPaddleTime: '2–6 hours' })).toBe('5-to-7');
   expect(paddleTimeBucketForRoute({ estimatedPaddleTime: '3–8 hours' })).toBe('7-plus');
+});
+
+describe('qualifying a compact paddle-time estimate', () => {
+  it.each([
+    ['Allow 2–4 hours, longer for scouting or carries', 'About 2–4 hr or more'],
+    ['About 6 hr or more', 'About 6 hr or more'],
+    ['Full day; allow 6–8 hours with breaks', 'About 6–8 hr · full day'],
+    ['Allow 12–19 hours; plan an overnight', 'About 12–19 hr · check overnight needs'],
+    ['About 7–10 hours, longer with stops or an overnight', 'About 7–10 hr or more · check overnight needs'],
+    ['1–2 hours on the water; allow more time for low water', 'About 1–2 hr or more'],
+  ])('retains the open planning window for %s', (source, expected) => {
+    const label = formatPaddleTimeLabel(source);
+    expect(label).toBe(expected);
+    expect(boundedPaddleTimeHours(label)).toBeNull();
+  });
+  it('keeps extra time separate from the paddle estimate and avoids losing a one-way qualifier', () => {
+    const label = formatPaddleTimeLabel('1–3 hours one way; allow extra time to return');
+    expect(label).toBe('About 1–3 hr one way · add time');
+    expect(boundedPaddleTimeHours(label)).toEqual({ min: 1, max: 3 });
+    expect(fitsPaddleTimeLimit(label, 3)).toBe(false);
+    expect(formatPaddleTimeLabel('Allow 40 min plus shuttle')).toBe('About 40 min · add time');
+  });
+  it('keeps the direction of explicit limits and accounts for transfers on a selected reach', () => {
+    expect(formatPaddleTimeLabel('Under 3 hours of paddling, plus lock or portage time')).toBe('Under 3 hours · add time');
+    const points = [0, 3, 6].map(mileFromStart => ({
+      id: String(mileFromStart), name: String(mileFromStart), mileFromStart, segmentKind: 'creek' as const,
+    }));
+    const selected = (estimatedPaddleTime: string) => routeSelectionFacts({ estimatedPaddleTime }, points, '0', '3');
+    expect(selected('2–4 hours plus shuttle')).toMatchObject({
+      minutes: { min: 60, max: 120 }, timeLabel: 'About 60–120 min for selected segment · add time',
+    });
+    const open = selected('2–4 hours, longer with stops');
+    expect(open.minutes).toBeNull();
+    expect(formatPaddleTimeLabel(open.timeLabel, 'mobile')).toBe('Full route: 2h–4h or more');
+  });
+  it('keeps full route fallback labels distinct from selected segment estimates', () => {
+    expect(formatPaddleTimeLabel('Full route: 2–4 hours, longer with stops')).toBe('Full route: About 2–4 hr or more');
+    expect(formatPaddleTimeLabel('Full route: no estimate')).toBe('Full route: no estimate');
+    expect(formatPaddleTimeLabel('Up to 40 minutes')).toBe('Up to 40 minutes');
+    expect(formatPaddleTimeLabel('About 3+ hours')).toBe('About 3+ hours');
+  });
 });

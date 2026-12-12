@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import type { ServerResponse } from 'node:http';
 import {
-  boundedPaddleTimeHours, fitsPaddleTimeLimit, fullRouteDistanceMiles, parsePaddleTimeHours,
+  boundedPaddleTimeHours, fitsPaddleTimeLimit, formatPaddleTimeLabel, fullRouteDistanceMiles, parsePaddleTimeHours,
   routeAccessPoints, routeSelectionFacts, buildRouteSegments,
 } from '@paddletoday/api-contract';
 import { routeAccessReviewHolds } from '../src/data/route-access-review-holds';
@@ -27,6 +27,26 @@ const totals = { routes: routes.length, geographic: 0, unparsed: 0, ambiguous: 0
   after3h: 0, pairs: 0, timedPairs: 0, filterSegments: 0, downloadable: 0, defaults: 0 };
 
 for (const route of routes) {
+  // Check public estimates after holds. The independent audit below still
+  // uses the source label, including estimates withheld from presentation.
+  const estimate = route.logistics?.estimatedPaddleTime ?? '';
+  const published = parsePaddleTimeHours(estimate);
+  for (const style of ['mobile', 'web'] as const) {
+    const chip = formatPaddleTimeLabel(estimate, style);
+    const rendered = parsePaddleTimeHours(chip);
+    const message = [route.slug, style, chip].join(' / ');
+    assert.equal(!!boundedPaddleTimeHours(chip), !!boundedPaddleTimeHours(estimate), message);
+    assert.equal(fitsPaddleTimeLimit(chip, Infinity), fitsPaddleTimeLimit(estimate, Infinity), message);
+    if (!published) assert.equal(rendered, null, message);
+    else {
+      assert.ok(rendered, message);
+      for (const key of ['min', 'max'] as const) {
+        assert.ok(Math.abs(rendered[key] - published[key]) * 60 <= 0.501, message);
+      }
+      if (/\bone[ -]way\b/i.test(estimate)) assert.match(chip, /one way/i, message);
+      if (/\bovernight\b/i.test(estimate)) assert.match(chip, /overnight/i, message);
+    }
+  }
   const raw = source.get(route.slug)!;
   const label = raw.logistics?.estimatedPaddleTime ?? '';
   const distance = raw.logistics?.distanceLabel ?? '';
@@ -66,6 +86,13 @@ for (const route of routes) {
     const from = points[i].id, to = points[j].id;
     const pair = routeSelectionFacts(route, points, from, to);
     if (pair.minutes) totals.timedPairs++;
+    if (pair.connected && !pair.fullRoute && estimate) {
+      for (const style of ['mobile', 'web'] as const) {
+        const chip = formatPaddleTimeLabel(pair.timeLabel, style);
+        if (!pair.minutes) assert.match(chip, /^Full route:/, route.slug);
+        else if (!fitsPaddleTimeLimit(estimate, Infinity)) assert.equal(fitsPaddleTimeLimit(chip, Infinity), false, route.slug);
+      }
+    }
     const segment = segments.find(s => s.putIn.id === from && s.takeOut.id === to);
     if (segment) {
       totals.filterSegments++;

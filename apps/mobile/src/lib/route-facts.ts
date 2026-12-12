@@ -1,4 +1,4 @@
-import { parsePaddleTimeHours, type RiverDetailApiResult, type RiverSummaryApiItem, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
+import { formatPaddleTimeLabel, type RiverDetailApiResult, type RiverSummaryApiItem, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
 import { normalizeApiText } from './format';
 import { formatTravelTime } from './location';
 
@@ -90,14 +90,5 @@ function uniqueFacts(facts: string[]) {
 
 /** Keep the duration small enough for a chip; render the original explanation nearby. */
 export function compactPaddleTime(value: string | null | undefined): string {
-  const text = normalizeApiText(value);
-  const range = parsePaddleTimeHours(text);
-  if (!range) return text;
-  const duration = (hours: number) => {
-    const minutes = Math.round(hours * 60);
-    const wholeHours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    return wholeHours ? `${wholeHours}h${remainingMinutes ? ` ${remainingMinutes}m` : ''}` : `${minutes}m`;
-  };
-  return range.min === range.max ? duration(range.min) : `${duration(range.min)}–${duration(range.max)}`;
+  return formatPaddleTimeLabel(normalizeApiText(value), 'mobile');
 }

@@ -93,7 +93,6 @@ import {
   callForRating,
   qualityForRating,
   formatGaugeValue,
-  formatPaddleTimeRange,
   formatPercent,
   formatTemperature,
   formatTimestamp,
@@ -2246,9 +2245,9 @@ function AccessPlanner({
 
   const selectedPutIn = points.find((point) => point.id === selectedPutInId) ?? points[0];
   const selectedTakeOut = points.find((point) => point.id === selectedTakeOutId) ?? points[points.length - 1];
-  const { distanceMiles, minutes } = routeSelectionFacts(detail.river, points, selectedPutIn.id, selectedTakeOut.id);
+  const { distanceMiles, minutes, timeLabel } = routeSelectionFacts(detail.river, points, selectedPutIn.id, selectedTakeOut.id);
   const distanceLabel = distanceMiles ? formatSegmentDistance(distanceMiles) : 'Unknown';
-  const paddleTime = minutes ? formatPaddleTimeRange(minutes.min / 60, minutes.max / 60) : 'Time unknown';
+  const paddleTime = minutes && timeLabel ? timeLabel : 'Time unknown';
   const takeOutOptions = points.filter((point) => point.mileFromStart > selectedPutIn.mileFromStart);
 
   return (
