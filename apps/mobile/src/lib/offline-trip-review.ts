@@ -19,7 +19,14 @@ const corrected = new Map([
     pins: [44.8433, -68.696, 44.69094, -68.81878], miles: 15.8 }],
 ]);
 
-export const needsLandingCheck = (slug: string) => corrected.has(slug);
+// These two routes previously placed the landing at Station Rapids. Check
+// the shared endpoint even when the stored access ID did not change.
+const winneboujou = new Map<string, 'putIn' | 'takeOut'>([
+  ['bois-brule-river-stones-winneboujou', 'takeOut'],
+  ['bois-brule-river-winneboujou-bois-brule', 'putIn'],
+]);
+
+export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug);
 
 export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts'] }): OfflineReview | undefined {
   const { routeSlug, putInId, takeOutId } = target;
@@ -27,6 +34,11 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
   if (navigationWaypoints.some(([slug, id]) => slug === routeSlug && (putInId === id || takeOutId === id))) return 'waypoint';
   const section = sections.get(routeSlug);
   if (section && (putInId !== section[1] || takeOutId !== section[2])) return section[3] ? 'section' : 'pair';
+  const side = winneboujou.get(routeSlug);
+  if (side) {
+    const point = packet?.[side];
+    if (point?.latitude !== 46.51654 || point.longitude !== -91.60344) return 'landing';
+  }
   const current = corrected.get(routeSlug);
   if (current) {
     const { pins, start, end, miles } = current;

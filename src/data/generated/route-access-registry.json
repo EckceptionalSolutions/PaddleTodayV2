@@ -6,7 +6,7 @@
     "repeatedEntryCount": 1195,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2254,
+    "derivedWaterEntryCount": 2253,
     "authoritativeAccessCount": 1265,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
@@ -416034,8 +416034,8 @@
         "winneboujou-landing-bois-brule"
       ],
       "storedAccessCoordinate": {
-        "latitude": 46.513299999999994,
-        "longitude": -91.6022
+        "latitude": 46.51654,
+        "longitude": -91.60344000000002
       },
       "accessCoordinate": {
         "latitude": 46.51652793682068,
@@ -416061,32 +416061,29 @@
         "phone": null,
         "comments": "Abandon flag: No",
         "directions": null,
-        "distanceFromStoredFeet": 1227.571646505574
+        "distanceFromStoredFeet": 35.629966821162476
       },
       "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 1228,
-      "waterEntryCoordinate": {
-        "latitude": 46.513299999999994,
-        "longitude": -91.6022
-      },
-      "waterEntryConsensusRouteCount": 2,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeAccessMismatchFeet": 36,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 3,
       "routeCount": 2,
       "coordinateVariants": [
         {
-          "key": "46.51330,-91.60220",
+          "key": "46.51654,-91.60344",
           "coordinate": {
-            "latitude": 46.513299999999994,
-            "longitude": -91.6022
+            "latitude": 46.51654,
+            "longitude": -91.60344000000002
           },
           "occurrenceCount": 3,
           "routeCount": 2,
@@ -416104,11 +416101,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Winneboujou Landing",
-          "latitude": 46.5133,
-          "longitude": -91.6022,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 21.103165257017928,
-          "endpointOnWaterbody": true,
+          "latitude": 46.51654,
+          "longitude": -91.60344,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -416118,11 +416115,11 @@
           "endpoint": "accessPoint",
           "sourceId": "winneboujou-landing-bois-brule",
           "name": "Winneboujou Landing",
-          "latitude": 46.5133,
-          "longitude": -91.6022,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 21.103165257017928,
-          "endpointOnWaterbody": true,
+          "latitude": 46.51654,
+          "longitude": -91.60344,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -416132,11 +416129,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Winneboujou Landing",
-          "latitude": 46.5133,
-          "longitude": -91.6022,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 21.103165257017928,
-          "endpointOnWaterbody": true,
+          "latitude": 46.51654,
+          "longitude": -91.60344,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

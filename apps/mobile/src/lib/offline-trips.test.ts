@@ -221,6 +221,22 @@ function legacy(slug: string, version: 1 | 2 = 2, from = 'put-in', to = 'take-ou
 
 describe('offline upgrade', () => {
   it.each([
+    ['bois-brule-river-stones-winneboujou', 'takeOut'],
+    ['bois-brule-river-winneboujou-bois-brule', 'putIn'],
+  ] as const)('keeps notes but hides old Station Rapids coordinates on %s', async (slug, side) => {
+    const { storage, target, revision, packet } = legacy(slug);
+    Object.assign(packet[side], { name: 'Winneboujou Landing', latitude: 46.5133, longitude: -91.6022 });
+    storage.values.set(revision, JSON.stringify(packet));
+    expect((await listOfflineTrips(storage)).records[0].review).toBe('landing');
+    const old = await loadOfflineTripForDisplay(storage, target);
+    expect(old?.packet).toMatchObject({ review: 'landing', draft, geometry: null, facts: [] });
+    expect(old?.packet.segment).toBeUndefined();
+    Object.assign(packet[side], { latitude: 46.51654, longitude: -91.60344 });
+    storage.values.set(revision, JSON.stringify(packet));
+    expect((await loadOfflineTrip(storage, target))?.review).toBeUndefined();
+  });
+
+  it.each([
     ['saco-river-fryeburg-dayton', 'withdrawn'],
     ['penobscot-river-winn-lincoln', 'landing'],
     ['penobscot-river-eddington-orrington', 'landing'],

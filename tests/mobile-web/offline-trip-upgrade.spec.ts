@@ -4,6 +4,8 @@ for (const [routeSlug, title, withdrawn] of [
   ['saco-river-fryeburg-dayton', 'Route withdrawn', true],
   ['east-canada-creek-powley-place-out-and-back', 'Navigation landmark only', true],
   ['penobscot-river-winn-lincoln', 'Route details changed', true],
+  ['bois-brule-river-stones-winneboujou', 'Route details changed', true],
+  ['bois-brule-river-winneboujou-bois-brule', 'Route details changed', true],
   ['potomac-river-edwards-violettes', 'Unverified access pair', true],
   ['russian-river-cloverdale-del-rio', 'Distance and paddle time under review', false],
 ] as const) {
@@ -18,10 +20,13 @@ for (const [routeSlug, title, withdrawn] of [
       const key = JSON.stringify([slug, 'from', takeOutId]);
       const revision = 'paddletoday:offline-trip-data:v1:' + key + ':old';
       const draft = { launch: '2027-05-01 09:30', expected: '', checkIn: '', groupSize: '', boat: '', vehicle: '', note: 'Meet at nine' };
+      const rapids = { name: 'Winneboujou Landing', latitude: 46.5133, longitude: -91.6022 };
       const packet = { version: 2, target, savedAt, draft, name: 'Old trip', reach: 'Old reach', referenceGeneratedAt: savedAt,
         missing: ['Route geometry'], geometry: null,
-        putIn: { id: 'from', name: 'Upstream', latitude: 45.1, longitude: -93.1 },
-        takeOut: { id: takeOutId, name: 'Downstream', latitude: 45, longitude: -93 },
+        putIn: { id: 'from', ...(slug === 'bois-brule-river-winneboujou-bois-brule'
+          ? rapids : { name: 'Upstream', latitude: 45.1, longitude: -93.1 }) },
+        takeOut: { id: takeOutId, ...(slug === 'bois-brule-river-stones-winneboujou'
+          ? rapids : { name: 'Downstream', latitude: 45, longitude: -93 }) },
         facts: [{ label: 'Full route distance', text: '12 miles' }, { label: 'Full route paddle time', text: '2 hours' },
           { label: 'Safety notes', text: 'Saved hazard note' }],
         segment: { distanceMiles: 12, estimatedPaddleMinutes: { min: 120, max: 120 }, geometry: null, missing: [] } };
