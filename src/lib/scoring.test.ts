@@ -1533,6 +1533,33 @@ describe('winter policy through route scoring', () => {
     } }, id + '-other')).toBe(false);
   });
 
+  it.each([
+    ['russell-creek-milltown-russell-creek-road', 'usgs-03307000'],
+    ['russell-creek-hatcher-todd-ford-russell-creek-road', 'usgs-03307000'],
+    ['skagit-river-goodell-howard-miller', 'usgs-12181000'],
+    ['eagle-river-lower-edwards-eagle', 'usgs-394220106431500'],
+    ['west-fork-trinity-river-river-legacy-trammell-crow', 'usgs-08049500'],
+    ['lower-salmon-lucile-hammer-creek', 'usgs-13317000'],
+  ])('uses only the reviewed primary water series on %s', (slug, sourceId) => {
+    const route = rivers.find(r => r.slug === slug)!;
+    expect(isReviewedWaterStation(route, sourceId)).toBe(true);
+    expect(isReviewedWaterStation(route, sourceId + '-stage')).toBe(false);
+    const observed = { ...gauge, ...sample(44), sourceId, unit: route.gaugeSource.unit };
+    const scored = scoreRiverCondition({ ...input, river: route, gauge: observed });
+    expect(scored.winter).toMatchObject({ code: 'water', exclude: true, allowColdWaterTrip: true });
+    const ice = scoreRiverCondition({ ...input, river: route, gauge: observed, independentIce: now.toISOString() });
+    expect(ice.winter?.code).toBe('possible-ice');
+    expect(ice.winter?.allowColdWaterTrip).toBeUndefined();
+  });
+
+  it.each(['russell-creek-hatcher-todd-ford-milltown', 'russell-creek-russell-creek-road-green-river-russell-creek-vpa',
+    'little-pee-dee-carmichaels-huggins', 'green-river-tailwater-greensburg-city-ramp',
+    'loyalhanna-creek-tailwater-saltsburg-rivers-edge', 'muskegon-river-croton-dam-thornapple',
+  ])('keeps unconfirmed water out of %s', slug => {
+    const route = rivers.find(r => r.slug === slug)!;
+    expect(isReviewedWaterStation(route, route.gaugeSource.id)).toBe(false);
+  });
+
   it.each(['sugar-river-belleville-county-x', 'sugar-river-highway-x-attica',
     'pigeon-river-hemlock-crossing-sheldon-landing', 'kansas-river-topeka-water-plant-seward',
   ])('keeps a distant or barrier-separated station off the temperature list for %s', slug => {
