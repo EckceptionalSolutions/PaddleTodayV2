@@ -150,7 +150,9 @@ function isAlertEventsStore(value: unknown): value is AlertEventsStore {
 }
 
 export async function listRiverAlerts(args: { activeOnly?: boolean } = {}): Promise<RiverThresholdAlert[]> {
-  const store = (await alertsStorage().readJson<AlertsStore>(alertsBlobName())) ?? { alerts: [] };
+  const roster = await alertsStorage().readJson<AlertsStore>(alertsBlobName());
+  if (!roster && process.env.RIVER_ALERTS_REQUIRE_ROSTER === 'true') throw new Error('Missing alerts roster');
+  const store = roster ?? { alerts: [] };
   return (args.activeOnly ? store.alerts.filter((alert) => alert.isActive) : store.alerts).sort((left, right) =>
     left.createdAt.localeCompare(right.createdAt)
   );
@@ -396,6 +398,7 @@ function alertsPrefix() {
 function alertsStorage(): JsonStorage {
   return createJsonStorage({
     containerSasUrl: process.env.RIVER_ALERTS_CONTAINER_SAS_URL,
+    requireBlobContainer: Boolean(process.env.RIVER_ALERTS_CONTAINER_SAS_URL) || process.env.RIVER_ALERTS_REQUIRE_ROSTER === 'true',
     localDirectory: process.env.RIVER_ALERTS_DIR || DEFAULT_ALERTS_DIR,
     validate: (value) => isAlertsStore(value) || isAlertEventsStore(value),
     label: 'alerts',

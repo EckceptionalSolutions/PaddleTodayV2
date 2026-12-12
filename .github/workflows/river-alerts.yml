@@ -50,23 +50,21 @@ jobs:
             exit 1
           fi
 
-          if [ -z "$ACS_EMAIL_CONNECTION_STRING" ]; then
-            echo "ACS_EMAIL_CONNECTION_STRING is not configured."
-            exit 1
+          export RIVER_ALERTS_REQUIRE_ROSTER=true
+          threshold_status=0
+          if [ -z "$ACS_EMAIL_CONNECTION_STRING" ] || [ -z "$ALERTS_FROM_EMAIL" ] || [ -z "$ALERTS_SIGNING_SECRET" ]; then
+            echo "Threshold alert email or signing configuration is missing."
+            threshold_status=1
+          else
+            npm run alerts:evaluate || threshold_status=$?
           fi
 
-          if [ -z "$ALERTS_FROM_EMAIL" ]; then
-            echo "ALERTS_FROM_EMAIL is not configured."
+          area_status=0
+          npm run area-notifications:evaluate || area_status=$?
+          if [ "$threshold_status" -ne 0 ] || [ "$area_status" -ne 0 ]; then
+            echo "Alert evaluation incomplete (threshold=$threshold_status, area=$area_status)."
             exit 1
           fi
-
-          if [ -z "$ALERTS_SIGNING_SECRET" ]; then
-            echo "ALERTS_SIGNING_SECRET is not configured."
-            exit 1
-          fi
-
-          npm run alerts:evaluate
-          npm run area-notifications:evaluate
 
       - name: Reconcile Expo push receipts
         if: ${{ always() }}

@@ -4,7 +4,7 @@ async function main() {
   const stats = await evaluateRiverAlerts();
   if (stats.pushFailures || stats.emailFailures || stats.snapshotFailures || stats.uncertain || stats.recordingFailures) process.exitCode = 1;
   console.log(
-    `[alerts] evaluated ${stats.evaluated}, recorded ${stats.triggered}, recording failures ${stats.recordingFailures}, uncertain ${stats.uncertain}, recovered ${stats.recovered}, pending re-arm ${stats.pendingRearm}, reset ${stats.resetToBelow}, skipped ${stats.skipped}, email acceptances ${stats.emailsSent}, simulated ${stats.simulated}, snapshot failures ${stats.snapshotFailures}, push tickets ${stats.pushesSent}, failures ${stats.emailFailures + stats.pushFailures}`
+    `[alerts] listed ${stats.listed}, evaluated ${stats.evaluated}, recorded ${stats.triggered}, recording failures ${stats.recordingFailures}, uncertain ${stats.uncertain}, recovered ${stats.recovered}, pending re-arm ${stats.pendingRearm}, reset ${stats.resetToBelow}, skipped ${stats.skipped}, email acceptances ${stats.emailsSent}, simulated ${stats.simulated}, snapshot failures ${stats.snapshotFailures}, push tickets ${stats.pushesSent}, failures ${stats.emailFailures + stats.pushFailures}`
   );
 }
 

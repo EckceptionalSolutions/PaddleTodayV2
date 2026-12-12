@@ -44,6 +44,8 @@ export class BlobPreconditionError extends Error {
 
 export interface CreateJsonStorageOptions {
   containerSasUrl?: string | null;
+  /** Disallow fallback to disk or treating an unknown 404 as a missing blob. */
+  requireBlobContainer?: boolean;
   localDirectory: string;
   validate: (value: unknown) => boolean;
   label: string;
@@ -250,6 +252,9 @@ async function delay(milliseconds: number) {
 
 export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorage {
   const container = parseContainerSas(options.containerSasUrl);
+  if (options.requireBlobContainer && (!container || !/^https?:\/\//i.test(container.base))) {
+    throw new Error(`Invalid ${options.label} storage configuration`);
+  }
   const fetchImplementation = options.fetchImplementation ?? fetch;
   const space = options.space ?? 2;
 
@@ -310,7 +315,9 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
           },
           options,
         );
-        if (response.status === 404) return { value: null, etag: null };
+        if (response.status === 404 && (!options.requireBlobContainer || response.headers.get('x-ms-error-code') === 'BlobNotFound')) {
+          return { value: null, etag: null };
+        }
         if (!response.ok) {
           throw new Error(`Failed to read ${options.label} blob ${blobName}: HTTP ${response.status}`);
         }

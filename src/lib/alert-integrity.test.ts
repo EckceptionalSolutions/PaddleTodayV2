@@ -8,6 +8,7 @@ import { reviewedWaterStations } from '../data/winter-evidence';
 import { scoreRiverCondition } from './scoring';
 import { serializeDetailResult, serializeSummaryResult } from './api-contract';
 import * as blob from './blob-storage';
+import { listAreaNotificationSubscriptions } from './area-notifications';
 import * as alertStore from './alerts';
 import { sendAzureEmail } from './email-transport';
 import { updateRiverAlert, updateRiverAlertEvent, createRiverThresholdAlert, getRiverAlertById, listRiverAlertEvents, type RiverThresholdAlert } from './alerts';
@@ -64,6 +65,48 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('scheduled alert roster checks', () => {
+  beforeEach(() => {
+    vi.stubEnv('RIVER_ALERTS_REQUIRE_ROSTER', 'true');
+    vi.stubEnv('RIVER_ALERTS_CONTAINER_SAS_URL', 'https://storage.invalid/alerts');
+  });
+
+  it('accepts explicitly empty threshold and area rosters', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ alerts: [] }))
+      .mockResolvedValueOnce(Response.json({ subscriptions: [] })));
+    expect(await alertStore.listRiverAlerts()).toEqual([]);
+    expect(await listAreaNotificationSubscriptions()).toEqual([]);
+  });
+
+  it('keeps first-use behavior outside scheduled evaluations and for optional event logs', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, {
+      status: 404, headers: { 'x-ms-error-code': 'BlobNotFound' },
+    })));
+    await expect(alertStore.listRiverAlerts()).rejects.toThrow();
+    await expect(listAreaNotificationSubscriptions()).rejects.toThrow();
+    expect(await listRiverAlertEvents()).toEqual([]);
+    vi.stubEnv('RIVER_ALERTS_REQUIRE_ROSTER', undefined);
+    expect(await alertStore.listRiverAlerts()).toEqual([]);
+    expect(await listAreaNotificationSubscriptions()).toEqual([]);
+  });
+
+  it.each(['ContainerNotFound', ''])('rejects storage 404s without proof of a missing blob (%s)', async code => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, {
+      status: 404, headers: { 'x-ms-error-code': code },
+    })));
+    await expect(listRiverAlertEvents()).rejects.toThrow();
+    await expect(listAreaNotificationSubscriptions()).rejects.toThrow();
+  });
+
+  it.each(['bad-url', '  ', undefined])('rejects unavailable configured storage (%s)', async url => {
+    vi.stubEnv('RIVER_ALERTS_CONTAINER_SAS_URL', url);
+    vi.stubGlobal('fetch', vi.fn());
+    await expect(alertStore.listRiverAlerts()).rejects.toThrow();
+    await expect(listAreaNotificationSubscriptions()).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
 
 describe('durable threshold crossing reservations', () => {
@@ -490,7 +533,7 @@ describe('affirmative current alerts', () => {
       low.result.rating = 'Fair';
       low.result.readiness.status = 'verify';
       await run(low, 15);
-      expect(await run(null, 16)).toMatchObject({ snapshotFailures: 1, triggered: 0 });
+      expect(await run(null, 16)).toMatchObject({ listed: 1, evaluated: 0, snapshotFailures: 1, triggered: 0 });
       expect((await run(low, 17)).pendingRearm).toBe(1);
       expect((await run(low, 19)).resetToBelow).toBe(1);
       expect(await listRiverAlertEvents()).toHaveLength(1);

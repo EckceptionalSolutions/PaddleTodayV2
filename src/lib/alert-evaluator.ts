@@ -39,6 +39,7 @@ async function evaluateOnce(args: EvaluationOptions) {
   const alerts = await listRiverAlerts({ activeOnly: true });
 
   const stats = {
+    listed: alerts.length,
     evaluated: 0,
     triggered: 0,
     uncertain: 0,
@@ -59,7 +60,6 @@ async function evaluateOnce(args: EvaluationOptions) {
   const commit = alerts.length ? await openAlertCommit().catch(() => null) : null;
   const snapshots = new Map<string, Promise<RiverDetailSnapshot | null>>();
   for (const alert of alerts) {
-    stats.evaluated += 1;
     const evaluatedAt = now.toISOString();
     if (!snapshots.has(alert.riverSlug)) {
       const detail = commit ? getStoredRiverDetailSnapshot(alert.riverSlug, { publication: commit.publication }) : Promise.resolve(null);
@@ -101,6 +101,7 @@ async function evaluateOnce(args: EvaluationOptions) {
     // after a confirmed drop without advancing the last confirmed trigger.
     const state = previous?.state === 'released' ? { ...alert, lastTriggeredAt: previous.reservedAt } : alert;
     const evaluation = evaluateAlertSnapshot(state, snapshot, now, maxSnapshotAgeMs, cooldownMs, rearmMs);
+    if (snapshot) stats.evaluated++;
 
     if (evaluation.status === 'skip' || evaluation.status === 'stay_below' || evaluation.status === 'stay_above') {
       if (alert.belowSince) await updateRiverAlert(alert.id, { belowSince: null, lastEvaluatedAt: evaluatedAt }, alert);

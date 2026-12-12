@@ -81,9 +81,9 @@ interface EventStore {
 }
 
 export async function listAreaNotificationSubscriptions(args: { activeOnly?: boolean } = {}) {
-  const store = (await areaNotificationStorage().readJson<SubscriptionStore>(subscriptionsBlobName())) ?? {
-    subscriptions: [],
-  };
+  const roster = await areaNotificationStorage().readJson<SubscriptionStore>(subscriptionsBlobName());
+  if (!roster && process.env.RIVER_ALERTS_REQUIRE_ROSTER === 'true') throw new Error('Missing subscriptions roster');
+  const store = roster ?? { subscriptions: [] };
   return (args.activeOnly ? store.subscriptions.filter((item) => item.isActive) : store.subscriptions)
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 }
@@ -306,6 +306,7 @@ function roundCoordinate(value: number) {
 function areaNotificationStorage(): JsonStorage {
   return createJsonStorage({
     containerSasUrl: process.env.RIVER_ALERTS_CONTAINER_SAS_URL,
+    requireBlobContainer: Boolean(process.env.RIVER_ALERTS_CONTAINER_SAS_URL) || process.env.RIVER_ALERTS_REQUIRE_ROSTER === 'true',
     localDirectory: process.env.RIVER_ALERTS_DIR || '.local',
     validate: (value) => isSubscriptionStore(value) || isEventStore(value),
     label: 'area notification storage',
