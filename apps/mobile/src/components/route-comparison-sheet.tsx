@@ -39,16 +39,19 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
   });
   const reducedMotion = useReducedMotion();
   const closeRef = useRef<View>(null);
-  const restoreSelection = useRef(false);
+  const dismissedByUser = useRef(false);
   function dismiss() {
-    // The launch button is disabled or gone below two selections.
-    restoreSelection.current = Platform.OS === 'web' && routes.length < 2;
+    dismissedByUser.current = true;
     onClose();
   }
   function restoreFocus() {
-    if (!restoreSelection.current) return;
-    restoreSelection.current = false;
-    requestAnimationFrame(() => selectionRef.current?.focus());
+    if (!dismissedByUser.current) return;
+    dismissedByUser.current = false;
+    // Escape can arrive during removal. Check the final selection after dismissal,
+    // when the Compare button is disabled or gone below two routes.
+    if (Platform.OS === 'web' && routes.length < 2) {
+      requestAnimationFrame(() => selectionRef.current?.focus());
+    }
   }
   function removeRoute(slug: string) {
     // Move focus before unmounting the button. Avoid focusing another destructive action.

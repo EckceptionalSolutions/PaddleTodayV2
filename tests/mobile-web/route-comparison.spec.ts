@@ -27,6 +27,22 @@ for (const stale of [false, true]) {
     await add(1).click();
     await expect(page.getByRole('button', { name: 'Compare 1 selected routes', exact: true })).toBeDisabled();
     await add(2).press('Enter');
+    if (!stale) {
+      // Reproduce Escape arriving before the new selection count has rendered.
+      await page.getByRole('button', { name: 'Compare 2 selected routes', exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      const remove = dialog.getByRole('button', { name: /Remove from comparison: Rice Creek: Reach 2/ });
+      await remove.focus();
+      await dialog.getByRole('button', { name: 'Close comparison' }).evaluate(button => {
+        button.addEventListener('focus', () => {
+          button.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+        }, { once: true });
+      });
+      await remove.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByTestId('hub-route-selection')).toBeFocused();
+      await add(2).press('Enter');
+    }
     await add(3).click();
     await expect(add(4)).toBeDisabled();
     await page.getByRole('button', { name: 'Under 5 mi', exact: true }).click();
@@ -102,6 +118,8 @@ for (const stale of [false, true]) {
       await expect(page).toHaveURL('/river/comparison-1?source=river-hub');
       await expect(page.getByRole('heading', { name: 'Why this call?', exact: true })).toBeVisible();
       await page.goBack();
+      // The previous sheet can still be animating out after a fast round trip.
+      await expect(sheet).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeVisible();
       await expect(page.getByText('Showing 1 of 4 routes', { exact: false })).toBeVisible();
     }
