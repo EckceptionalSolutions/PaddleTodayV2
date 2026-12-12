@@ -6746,6 +6746,11 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      {
+        "label": "City of Boscobel landing passes and parking (§9.17)",
+        "url": "https://boscobelwisconsin.com/wp-content/uploads/2025/05/Chapter-9-orderly-conduct-2025-05-30.pdf#page=14",
+        "provider": "local"
+      },
       { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin Riverway LWSR3",
@@ -7403,6 +7408,11 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      {
+        "label": "City of Boscobel landing passes and parking (§9.17)",
+        "url": "https://boscobelwisconsin.com/wp-content/uploads/2025/05/Chapter-9-orderly-conduct-2025-05-30.pdf#page=14",
+        "provider": "local"
+      },
       { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR4",
