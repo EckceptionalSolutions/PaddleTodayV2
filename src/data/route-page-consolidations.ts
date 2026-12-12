@@ -354,20 +354,12 @@ const saltRiverConsolidatedRouteSlugs = [
 ] as const;
 
 const merrimackRiverConsolidatedRouteSlugs = [
-  'merrimack-river-sewalls-falls-ferry-street',
-  'merrimack-river-everett-arena-ferry-street',
   'merrimack-river-ferry-street-lambert-park',
-  'merrimack-river-sewalls-bow',
   'merrimack-river-bow-lambert-park',
   'merrimack-river-boscawen-intervale',
   'merrimack-river-intervale-riverland',
   'merrimack-river-boscawen-riverland',
-  'merrimack-river-boscawen-bow',
-  'merrimack-river-boscawen-lambert-park',
   'merrimack-river-intervale-sewalls-falls',
-  'merrimack-river-intervale-bow',
-  'merrimack-river-intervale-lambert-park',
-  'merrimack-river-sewalls-lambert-park',
 ] as const;
 
 const spokaneRiverConsolidatedRouteSlugs = [

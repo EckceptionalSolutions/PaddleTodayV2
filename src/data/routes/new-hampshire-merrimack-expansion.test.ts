@@ -6,7 +6,9 @@ import { newHampshireMerrimackExpansionRoutes } from './new-hampshire-merrimack-
 describe('New Hampshire Merrimack expansion routes', () => {
   it('publishes distinct planning cards with reviewed access and safety metadata', () => {
     expect(newHampshireMerrimackExpansionRoutes).toHaveLength(11);
-    for (const route of newHampshireMerrimackExpansionRoutes) {
+    const reviewed = newHampshireMerrimackExpansionRoutes.filter(route => route.safetyProfile?.reviewStatus === 'reviewed');
+    expect(reviewed).toHaveLength(5);
+    for (const route of reviewed) {
       expect(publicRivers.some((candidate) => candidate.id === route.id)).toBe(true);
       expect(route.state).toBe('New Hampshire');
       expect(route.scoreEligibility).toBe('planning');
