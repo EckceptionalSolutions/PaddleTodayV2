@@ -1,3 +1,6 @@
+import { routeEndpointLimitFeet } from './route-endpoint-limits';
+export { routeEndpointLimitFeet };
+
 export type Coordinate = [longitude: number, latitude: number];
 
 export interface GeoPoint {
@@ -597,4 +600,54 @@ export function nearestPointOnLines(target: GeoPoint, lines: readonly Coordinate
   }
 
   return best ? { longitude: best.longitude, latitude: best.latitude } : null;
+}
+
+// A closest fragment is not necessarily a trip between the two selected ramps.
+// Compare the delivered vertices independently, in travel order. Never extend
+// the line to the ramp or draw a new link between disconnected water features.
+export function prepareRouteTrace(
+  lines: readonly (readonly (readonly number[])[])[],
+  routeId: string,
+) {
+  const tolerance = routeId === 'little-miami-river-rogers-ballpark-carl-rahe' ? 0.0075 : undefined;
+  const parts = lines.map(dedupeLine).filter((line): line is Coordinate[] => line !== null);
+  const chains = parts.length > 1 ? stitchRiverLines(parts, tolerance) : parts;
+  const maxFeet = routeEndpointLimitFeet(routeId);
+
+  return (points: readonly GeoPoint[]): SnappedLine | null => {
+    if (points.length < 2 || !points.every(isGeoPoint)) return null;
+    const start = points[0], finish = points[points.length - 1];
+    const matches = (candidate: SnappedLine): SnappedLine | null => {
+      const line = candidate.coordinates;
+      const first = line[0], last = line[line.length - 1];
+      const a = endpointGapFeet(first, start), b = endpointGapFeet(last, finish);
+      const c = endpointGapFeet(last, start), d = endpointGapFeet(first, finish);
+      const forward = a <= maxFeet && b <= maxFeet;
+      const reverse = c <= maxFeet && d <= maxFeet;
+      if (!forward && !reverse) return null;
+      if (reverse && (!forward || c * c + d * d < a * a + b * b)) {
+        return { ...candidate, coordinates: [...line].reverse() };
+      }
+      return candidate;
+    };
+
+    let best: SnappedLine | null = null;
+    for (const chain of chains) {
+      const snapped = endpointSnappedRiverLine(chain, points);
+      if (!snapped || (best && best.errorSquared <= snapped.errorSquared)) continue;
+      best = matches(snapped) ?? best;
+    }
+    if (best || parts.length < 2) return best;
+    // A fork can break greedy stitching. Retry on the original, connected
+    // network only, without stitching in any additional gap.
+    const network = endpointSnappedRiverNetwork(
+      parts.map(coordinates => ({ coordinates })), points, { maxSnapDistanceMiles: maxFeet / 5280 },
+    );
+    return network && matches(network);
+  };
+}
+
+export function endpointGapFeet([longitude, latitude]: Coordinate, point: GeoPoint): number {
+  const scale = Math.cos((point.latitude + latitude) * Math.PI / 360);
+  return Math.hypot((point.longitude - longitude) * scale, point.latitude - latitude) * 69.1 * 5280;
 }

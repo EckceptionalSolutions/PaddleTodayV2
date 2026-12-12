@@ -38,7 +38,7 @@ Two of the original 15 conflicts have published river mile markers at both mappe
 
 - [Trail access points](https://www.penobscotriverpaddlingtrail.org/index.php/campsites-and-access-points/) place Winn at mile 17 and South Lincoln at mile 30. The [day trip guide](https://www.penobscotriverpaddlingtrail.org/index.php/elementor-1142/) also gives 13 miles. The previous 11 miles ends at the separate Lincoln ramp at mile 28.
 - Eddington Boat Launch at mile 71.2 to South Orrington at mile 87 gives 15.8 miles. [Map 9](https://www.penobscotriverpaddlingtrail.org/wp-content/uploads/2023/10/PRPT-map-9.pdf) identifies Veazie Rapids and Treat Falls. [Map 10](https://www.penobscotriverpaddlingtrail.org/wp-content/uploads/2023/10/PRPT-map-10.pdf) covers the tidal section and landing. The catalog conservatively classifies the reach as advanced. This is an editorial judgment.
-- Both times stay unknown. Tests check the landing coordinates, distance, duration filters and the selected-pair GPX description. These checks do not establish current access or a navigable GPS track.
+- Both times stay unknown. Tests check the landing coordinates, distance, duration filters and selected-pair GPX availability. These checks do not establish current access or a navigable GPS track.
 
 ## Timing
 
@@ -54,6 +54,15 @@ The selected-pair estimate uses the share of measured route mileage, rounded up 
 - 4,013 GPX files returned. This includes 207 condition-family traces with uncertainty text and no inferred distance or duration. Five intermediate Potomac combinations lack reviewed connecting links. Another 129 pairs lack usable geometry.
 - 2,510 default trips remain downloadable. The 32 unavailable default routes match the earlier audit, including four without a distinct landing. Old aliases resolve only when the original name and coordinates match the same boundary.
 - The earlier 4,186-pair total included synthetic duplicate boundaries and water turnarounds. Do not interpret this change as a measured gain in field coverage.
+
+## December 12 track verification
+
+A successful response, correct waypoints and a distance in the file can coexist with a track that ends miles from its landing. The replay now compares route-page availability with the export handler and checks the first and last serialized track points against the selected accesses, in order. Rebuild the site before replaying after a branch switch. The runtime can read dist ahead of public, so stale output can produce a genuine discrepancy.
+
+- Use the same per-route endpoint limits as the canonical geometry generator. The ordinary limit is 500 feet at each end. The existing 1,000 and 2,000 foot exceptions are explicit in packages/geo/src/route-endpoint-limits.ts. A close launch cannot compensate for a distant take-out. These are engineering checks for matching a line to an access point. They do not certify a navigable channel, a safe passage around obstacles or public access.
+- Prefer a clipped line that passes both limits. If stitching missed a fork, retry the existing network algorithm on connected source parts. Do not bridge detached components to force a download. If no candidate matches, omit that pair from web downloads and return 409 for direct GPX requests. Keep access notes and independently supported distances. The mobile trip preview and selected offline outline use the same check. Reopening an older offline packet suppresses an incomplete selected line while retaining the itinerary.
+- The original figures above record response availability before this validation. On the distance branch alone, the new replay checks 4,147 access pairs. Of these, 3,353 return a matching track, including 2,182 defaults. Winn to South Lincoln retains 13 miles but has no matching line. Eddington to South Orrington retains both its 15.8 miles and its GPX. Neither has verified hourly timing. The separate safety withdrawals further reduce the counts when combined.
+- Release the API and public page changes together after approval. Test old clients, cached pages, offline revisions and a fresh export. Existing downloaded files cannot be recalled. If access checks regress, disable affected exports and retain source holds until corrected. Restore an export with evidence from a reviewed trace and both selected endpoints. Check distances and hazards separately. The regional Explore overview and full-route reference outlines are outside the selected-track check.
 
 ## Release and recovery
 

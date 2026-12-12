@@ -1,5 +1,5 @@
 import type { RiverAccessPoint, RiverDetailApiResult, RiverGeometryResponse, RiverRouteAccessPoint } from '@paddletoday/api-contract';
-import { endpointSnappedRiverGeometry } from '@paddletoday/geo';
+import { prepareRouteTrace } from '@paddletoday/geo';
 import { routeSelectionFacts } from '@paddletoday/api-contract';
 
 export type OfflineSegmentGeometry = { lines: number[][][] };
@@ -9,7 +9,6 @@ export type OfflineTripSegment = {
   geometry: OfflineSegmentGeometry | null;
   missing: string[];
 };
-const MAX_ENDPOINT_SNAP_ERROR_SQUARED = 0.0001;
 
 function geoPoint(point: RiverAccessPoint) {
   return typeof point.latitude === 'number' && Number.isFinite(point.latitude)
@@ -46,7 +45,7 @@ export function buildOfflineTripSegment(args: {
     : geometryResponse?.geometry?.type === 'MultiLineString'
       ? geometryResponse.geometry.coordinates as unknown as readonly (readonly (readonly number[])[])[]
       : null;
-  const geometry = connected && rawLines ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut) : null;
+  const geometry = connected && rawLines ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut, detail.river.slug) : null;
   if (!geometry) missing.push('Selected segment geometry');
   return { distanceMiles, estimatedPaddleMinutes, geometry, missing };
 }
@@ -55,10 +54,10 @@ export function clipOfflineSegmentGeometry(
   lines: readonly (readonly (readonly number[])[])[],
   putIn: RiverAccessPoint,
   takeOut: RiverAccessPoint,
+  routeId: string,
 ): OfflineSegmentGeometry | null {
   const start = geoPoint(putIn), end = geoPoint(takeOut);
   if (!start || !end) return null;
-  const snapped = endpointSnappedRiverGeometry(lines, [start, end]);
-  return snapped && snapped.coordinates.length >= 2 && snapped.errorSquared <= MAX_ENDPOINT_SNAP_ERROR_SQUARED
-    ? { lines: [snapped.coordinates] } : null;
+  const snapped = prepareRouteTrace(lines, routeId)([start, end]);
+  return snapped ? { lines: [snapped.coordinates] } : null;
 }

@@ -70,7 +70,7 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
       <SectionCard title="Your selected segment" subtitle="The downloaded put-in to take-out portion, when route data supports it.">
         {packet.segment?.distanceMiles ? <Text style={styles.body}>Distance: {packet.segment.distanceMiles} miles</Text> : <Text style={styles.body}>Selected segment distance is unavailable for this route.</Text>}
         {packet.segment?.estimatedPaddleMinutes ? <Text style={styles.body}>Planning estimate: {formatMinutes(packet.segment.estimatedPaddleMinutes.min)}–{formatMinutes(packet.segment.estimatedPaddleMinutes.max)} on the water, before shuttle or staging time.</Text> : <Text style={styles.body}>Selected segment time estimate is unavailable; confirm timing with the group.</Text>}
-        {packet.segment?.geometry ? <OfflineRouteOutline packet={packet} segmentOnly /> : <Text style={styles.body}>The selected outline was not downloaded. Retry the offline download when connected.</Text>}
+        {packet.segment?.geometry ? <OfflineRouteOutline packet={packet} segmentOnly /> : <Text style={styles.body}>{packet.geometry ? 'The available map does not confirm a continuous line between these landings.' : 'The selected outline was not downloaded. Retry the offline download when connected.'}</Text>}
         {packet.segment?.missing.length ? <Text style={styles.body}>Unavailable here: {packet.segment.missing.join(', ')}.</Text> : null}
       </SectionCard>
       <SectionCard title="Reference route geometry" subtitle="Full route outline with your selected launch and landing. No background map or live navigation.">

@@ -36,7 +36,7 @@ it('retains conflicting source measurements for review without recommending them
 it.each([
   ['penobscot-river-winn-lincoln', 17, 30, 'South Lincoln Boat Launch', 45.34172, -68.56991],
   ['penobscot-river-eddington-orrington', 71.2, 87, 'South Orrington Boat Launch', 44.69094, -68.81878],
-] as const)('uses the trail mile markers for the actual landing on %s and never invents a duration', async (slug, start, end, name, latitude, longitude) => {
+] as const)('uses the trail mile markers for the actual landing on %s and checks GPX separately from mileage', async (slug, start, end, name, latitude, longitude) => {
   const route = listRivers().find(r => r.slug === slug)!;
   const miles = Number((end - start).toFixed(1));
   expect(route.takeOut).toMatchObject({ name, latitude, longitude });
@@ -58,6 +58,12 @@ it.each([
     end(data: Buffer) { file = String(data); },
   } as unknown as ServerResponse;
   await handleRiverTripPack(url, response, 'fixture', true, slug, 'gpx');
+  // The Winn source miles are valid, but the available line misses both ramps.
+  if (slug.endsWith('winn-lincoln')) {
+    expect(status).toBe(409);
+    expect(JSON.parse(file).error).toBe('geometry_not_found');
+    return;
+  }
   expect(status).toBe(200);
   expect(file).toContain('Take-out: ' + name + '. Planned distance: ' + miles.toFixed(1) + ' mi. Paddle time: Time unknown.');
   if (slug.endsWith('orrington')) {

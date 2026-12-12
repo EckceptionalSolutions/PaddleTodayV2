@@ -8,6 +8,9 @@ import {
 import { routeAccessReviewHolds } from '../src/data/route-access-review-holds';
 import { distanceReview } from '../src/lib/route-estimate-review';
 import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from '../src/lib/rivers';
+import { routeEndpointLimitFeet } from '@paddletoday/geo';
+import { availableGpxSegments } from '../src/lib/gpx-segments';
+import { loadBuildRouteGeometry } from '../src/server/routes/river-geometry';
 import { handleRiverTripPack } from '../src/server/routes/trip-pack';
 
 const source = new Map(listAllRiversForAudit().map(route => [route.slug, route]));
@@ -61,6 +64,7 @@ for (const route of routes) {
   const points = routeAccessPoints(route);
   if (points.length < 2) unavailablePairs.push({ slug: route.slug, fullRoute: true, outcome: 'no_distinct_landing' });
   const segments = buildRouteSegments(route);
+  const offered = availableGpxSegments(route, await loadBuildRouteGeometry(route.slug));
   for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++) {
     totals.pairs++;
     const from = points[i].id, to = points[j].id;
@@ -81,12 +85,25 @@ for (const route of routes) {
       end(data: Buffer) { body = String(data); },
     } as unknown as ServerResponse;
     await handleRiverTripPack(url, response, 'offline', true, route.slug, 'gpx');
+    assert.equal(offered.some(([a, b]) => a === from && b === to), status === 200,
+      'Route page and download disagree for ' + [route.slug, from, to].join(' / '));
     const outcome = status === 200 ? 'gpx' : JSON.parse(body).error;
     exportsByStatus[outcome] = (exportsByStatus[outcome] ?? 0) + 1;
     if (status !== 200) {
       unavailablePairs.push({ slug: route.slug, from, to, fullRoute: pair.fullRoute, outcome });
       assert.ok(['geometry_not_found', 'unverified_access_pair'].includes(outcome), route.slug);
       continue;
+    }
+    // Check the serialized track itself. Waypoints can be correct even when
+    // the exported line is only a fragment many miles from both landings.
+    const vertices = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)];
+    assert.ok(vertices.length >= 2, route.slug);
+    for (const [point, vertex] of [[points[i], vertices[0]], [points[j], vertices.at(-1)!]] as const) {
+      const lat = Number(vertex[1]), lon = Number(vertex[2]);
+      const y = (point.latitude! - lat) * rad / 2, x = (point.longitude! - lon) * rad / 2;
+      const feet = 7917.5 * 5280 * Math.asin(Math.sqrt(Math.sin(y) ** 2
+        + Math.cos(point.latitude! * rad) * Math.cos(lat * rad) * Math.sin(x) ** 2));
+      assert.ok(feet <= routeEndpointLimitFeet(route.slug), route.slug + ' misses ' + point.id + ' by ' + feet + ' ft');
     }
     totals.downloadable++;
     if (pair.fullRoute) totals.defaults++;

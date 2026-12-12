@@ -49,6 +49,26 @@ describe('offline trip packets', () => {
     expect(selectedSegmentDistance(withoutMileage.river.accessPoints, withoutMileage.river.accessPoints![0], withoutMileage.river.accessPoints![1], withoutMileage.river.distanceLabel)).toBeNull();
   });
 
+  it('keeps saved notes but hides a partial selected line on download, retry and legacy reads', async () => {
+    const storage = memory();
+    const input = { detail, putIn: detail.river.accessPoints![0], takeOut: detail.river.accessPoints![1], draft };
+    const lines = [[[-93.1, 45.1], [-93.005, 45.005]]];
+    const partial: RiverGeometryResponse = { ...geometry, geometry: { type: 'MultiLineString', coordinates: lines } };
+    const packet = await downloadOfflineTrip(storage, input, async () => partial, signal());
+    expect(packet.segment?.geometry).toBeNull();
+    const head = [...storage.values.keys()].find(key => key.startsWith('paddletoday:offline-trip:v1:'))!;
+    const { revision } = JSON.parse(storage.values.get(head)!);
+    const legacy = JSON.parse(storage.values.get(revision)!);
+    legacy.segment.geometry = { lines };
+    legacy.segment.missing = [];
+    storage.values.set(revision, JSON.stringify(legacy));
+    const restored = await loadOfflineTripForDisplay(storage, packet.target);
+    expect(restored?.packet.segment).toMatchObject({ geometry: null, missing: ['Selected segment geometry'] });
+    expect(restored?.packet.draft.note).toBe(draft.note);
+    expect((await retryOfflineGeometry(storage, packet.target, async () => partial, signal())).segment?.geometry).toBeNull();
+    expect((await retryOfflineGeometry(storage, packet.target, async () => geometry, signal())).segment?.geometry).toBeTruthy();
+  });
+
   it('opens the current revision with its exact UTF-8 size, including legacy heads', async () => {
     const storage = memory();
     const input = { detail, putIn: detail.river.accessPoints![0], takeOut: detail.river.accessPoints![1], draft };

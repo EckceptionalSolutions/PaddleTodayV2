@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
-import { gpxSegment, gpxSourceLines } from '../../lib/gpx-segments';
+import { allowsUnverifiedTrace, gpxSegment, prepareGpxTrace } from '../../lib/gpx-segments';
 import { routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
-import { buildGpx, buildIcs, orientRouteCoordinates, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
+import { buildGpx, buildIcs, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';
 import { loadRouteGeometry } from './river-geometry';
@@ -32,7 +32,7 @@ export async function handleRiverTripPack(
   const { connected, distanceMiles, minutes, timeLabel } = routeSelectionFacts(river, points, putIn.id, takeOut.id);
   // A canonical trace for a selected pair can still be exported without
   // estimating how long an unreviewed portion of a route family will take.
-  const traceOnly = format === 'gpx' && river.continuityStatus === 'condition-family' && !river.segmentEdges?.length;
+  const traceOnly = format === 'gpx' && allowsUnverifiedTrace(river);
   if (!connected && !traceOnly) {
     return sendJson(response, 409, { requestId, error: 'unverified_access_pair', message: 'A continuous route between these access points has not been verified.' }, includeBody);
   }
@@ -73,16 +73,12 @@ export async function handleRiverTripPack(
   }
 
   const feature = await loadRouteGeometry(slug);
-  const snapped = gpxSegment(gpxSourceLines(slug, feature), putIn, takeOut);
+  const snapped = gpxSegment(prepareGpxTrace(slug, feature), putIn, takeOut);
   if (!snapped) {
     return sendJson(response, 409, { requestId, error: 'geometry_not_found', message: 'A canonical route line is not available for this segment.' }, includeBody);
   }
 
-  const coordinates = orientRouteCoordinates(
-    snapped.coordinates.map(([longitude, latitude]) => ({ latitude, longitude })),
-    basePlan.putIn,
-    basePlan.takeOut,
-  );
+  const coordinates = snapped.coordinates.map(([longitude, latitude]) => ({ latitude, longitude }));
   const body = buildGpx({
     ...basePlan,
     ...(connected ? {} : { estimatedPaddleTime: 'Unverified section. Confirm the itinerary and access before use.' }),

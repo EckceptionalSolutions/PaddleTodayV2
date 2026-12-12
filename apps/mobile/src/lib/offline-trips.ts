@@ -108,6 +108,14 @@ function parsePacket(raw: string | null): OfflineTrip | null {
   const packet = p as unknown as OfflineTrip;
   if (packet.target.putInId !== packet.putIn.id || packet.target.takeOutId !== packet.takeOut.id
     || packet.putIn.id === packet.takeOut.id || (!packet.geometry && !packet.missing.includes('Route geometry'))) return null;
+  // Older downloads could contain a fragment far from one landing. Keep
+  // the itinerary and edits, but hide that selected outline on read.
+  if (packet.segment?.geometry && !clipOfflineSegmentGeometry(
+    packet.segment.geometry.lines, packet.putIn, packet.takeOut, packet.target.routeSlug,
+  )) {
+    packet.segment.geometry = null;
+    if (!packet.segment.missing.includes('Selected segment geometry')) packet.segment.missing.push('Selected segment geometry');
+  }
   return packet;
 }
 async function readHead(storage: OfflineStorage, target: TripDraftTarget) {
@@ -202,7 +210,7 @@ export function retryOfflineGeometry(storage: OfflineStorage, target: TripDraftT
     const geometry = packetGeometry(await fetchGeometry(target.routeSlug, signal), target.routeSlug);
     if (signal.aborted) throw new Error('Download cancelled. Previous offline trip is unchanged.');
     const segment = previous.segment
-      ? { ...previous.segment, geometry: clipOfflineSegmentGeometry(geometry.lines, previous.putIn, previous.takeOut), missing: previous.segment.missing.filter(m => m !== 'Selected segment geometry') }
+      ? { ...previous.segment, geometry: clipOfflineSegmentGeometry(geometry.lines, previous.putIn, previous.takeOut, target.routeSlug), missing: previous.segment.missing.filter(m => m !== 'Selected segment geometry') }
       : undefined;
     if (segment && !segment.geometry && !segment.missing.includes('Selected segment geometry')) segment.missing.push('Selected segment geometry');
     return commit(storage, { ...previous, geometry, segment, savedAt: new Date().toISOString(), missing: previous.missing.filter(m => m !== 'Route geometry') }, signal);

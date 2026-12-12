@@ -31,7 +31,7 @@ export function tripRoutePreview(route: TripRoute, detail: { river: PreviewRiver
   const rawLines = geometry?.routeId === route.slug ? geometry.geometry.type === 'LineString'
     ? [geometry.geometry.coordinates as number[][]] : geometry.geometry.coordinates as number[][][] : null;
   const clipped = rawLines && points.length === 2 && putIn && takeOut && connected
-    ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut) : null;
+    ? clipOfflineSegmentGeometry(rawLines, putIn, takeOut, route.slug) : null;
   const lines = clipped?.lines.map(line => line.map(([longitude, latitude]) => ({ latitude: latitude!, longitude: longitude! }))) ?? [];
   return { points, lines, distanceMiles, estimatedMinutes, missingEndpoints: points.length < 2, fullRoute };
 }
