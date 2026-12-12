@@ -1,6 +1,7 @@
 // Offline only. Recreate the durable store from exported records to model a restart.
 import assert from 'node:assert/strict';
 import { auditInterval, checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowOutcome } from '../src/lib/alert-shadow';
+import { simulateReceiptPoll } from '../src/lib/alert-shadow-receipts';
 import { BlobPreconditionError, type JsonStorage } from '../src/lib/blob-storage';
 import type { RiverThresholdAlert } from '../src/lib/alerts';
 import type { RiverDetailSnapshot } from '../src/lib/river-snapshots';
@@ -118,7 +119,27 @@ async function shadowWeek(workers: number) {
   assert.deepEqual(intervals.map(i => i.slot), [7, 17, 47, 48, 77, 96, 144, 192]);
   assert.equal(totals.failed, 126);
   assert.equal(totals.suppressed, 1);
-  return { ...totals, timelyPercent: 100 * totals.timely / totals.published, simulatedProviderAcceptances: acceptedKeys.size,
+  // Preserve the as-evaluated counts. Show later reconciliation independently.
+  const pendingAt = stamps.get(144)!;
+  const sentAt = pendingAt + 2 * minute;
+  const throttled = await simulateReceiptPoll(data.storage, pendingAt, sentAt + 15 * minute, 'unavailable');
+  assert.equal(throttled.pending, 63);
+  const restarted = ledger(new Map(data.rows));
+  const recovery = await simulateReceiptPoll(restarted.storage, pendingAt, sentAt + 30 * minute, index =>
+    index === 0 ? 'DeviceNotRegistered' : index === 1 ? 'InvalidCredentials' : index < 4 ? 'missing' : 'ok');
+  assert.equal(recovery.pending, 2);
+  const later = await simulateReceiptPoll(restarted.storage, pendingAt, sentAt + 60 * minute, index =>
+    index === 2 ? 'ok' : 'missing');
+  assert.equal(later.pending, 1);
+  const settled = await simulateReceiptPoll(restarted.storage, pendingAt, sentAt + 1441 * minute, () => {
+    throw new Error('expired ticket lookup');
+  });
+  assert.equal(settled.receiptOK, 60);
+  assert.equal(settled.receiptFailed, 2);
+  assert.equal(settled.expiredUnknown, 1);
+  assert.equal(totals.accepted, totals.receipts + settled.receiptOK + settled.receiptFailed + settled.expiredUnknown);
+  const settlement = { slot: 144, throttled, recovery, later, settled };
+  return { ...totals, settlement, timelyPercent: 100 * totals.timely / totals.published, simulatedProviderAcceptances: acceptedKeys.size,
     unknownAfterCrash: 1, historyBuckets: history.size, duplicateAcceptances: 0, ineligibleSends: 0, intervals };
 }
 

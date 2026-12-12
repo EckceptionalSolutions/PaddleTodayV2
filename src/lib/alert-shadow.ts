@@ -57,6 +57,12 @@ export async function shadowGeneration(args: {
   if (storage.kind !== 'local') throw new Error('Shadow simulation requires local storage');
   const key = checkpointKey(published);
   const record = empty(published);
+  // An untrusted future timestamp must never advance the durable watermark.
+  if (!Number.isFinite(now) || !Number.isFinite(published) || now < published) {
+    record.state = 'expired';
+    record.reasons.push('invalid_publication_time');
+    return record;
+  }
   let claimed = false;
   // The ETag retry must clear the local win flag if a competitor won.
   await mutateJson<{ latest: number }>({
@@ -76,7 +82,7 @@ export async function shadowGeneration(args: {
     return mutateJson({ storage, blobName: key, initial: record, skipUnchanged: true, mutate: current => current });
   }
   await storage.writeJson(key, record, { ifNoneMatch: '*' });
-  if (now < published || now - published > 30 * minute) {
+  if (now - published > 30 * minute) {
     record.state = 'expired';
     record.reasons.push('outside_window');
   } else {
@@ -87,7 +93,8 @@ export async function shadowGeneration(args: {
       const initial: State = { generation: -1, lastState: alert.lastState, belowSince: alert.belowSince, lastTriggeredAt: alert.lastTriggeredAt };
       const previous = await storage.readJson<State>(stateKey) ?? initial;
       const matching = snapshot?.generatedAt === new Date(published).toISOString()
-        && snapshot.result.river.slug === alert.riverSlug;
+        && snapshot.result?.generatedAt === snapshot.generatedAt
+        && snapshot.result.river?.slug === alert.riverSlug;
       const decision = evaluateAlertSnapshot({ ...alert, ...previous }, matching ? snapshot! : null, new Date(now));
       record.evaluated++;
       if (!matching) { record.failed++; record.reasons.push('missing_generation_detail'); }
@@ -126,18 +133,27 @@ export async function shadowGeneration(args: {
     record.state = 'checked';
     record.checked = now;
   }
+  record.reasons = [...new Set(record.reasons)];
   await storage.writeJson(key, record);
   return record;
 }
 
 export function auditInterval(slot: number, now: number, published?: number, checkpoint?: ShadowCheckpoint) {
   if (published === undefined) return now - slot > 10 * minute ? ['producer_stalled'] : [];
-  const issues = [...new Set(checkpoint?.reasons ?? [])];
+  if (!Number.isFinite(published) || published > now) {
+    return ['invalid_publication_time', ...(now - slot > 10 * minute ? ['producer_stalled'] : [])];
+  }
+  const issues: string[] = published - slot > 10 * minute ? ['producer_stalled'] : [];
   if (checkpoint && checkpoint.published !== published) {
     issues.push('generation_mismatch');
     checkpoint = undefined;
   }
-  if (now - published > 10 * minute && (checkpoint?.checked === undefined || checkpoint.checked - published > 10 * minute)) {
+  issues.push(...(checkpoint?.reasons ?? []));
+  const checked = checkpoint?.checked;
+  const valid = checkpoint?.state === 'checked' && checked !== undefined
+    && Number.isFinite(checked) && checked >= published && checked <= now;
+  if (!valid && (checked !== undefined || checkpoint?.state === 'checked')) issues.push('invalid_checkpoint_time');
+  if (now - published > 10 * minute && (!valid || checked - published > 10 * minute)) {
     issues.push('consumer_stalled');
     if (checkpoint?.state === 'claimed') issues.push('outcome_unknown');
   }
