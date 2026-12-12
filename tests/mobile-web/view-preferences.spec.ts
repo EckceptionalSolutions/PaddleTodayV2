@@ -1,3 +1,4 @@
+import { desktopBoardFixture } from '../visual/desktop-board-fixtures';
 import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
@@ -23,13 +24,28 @@ for (const path of ['/', '/explore']) {
     } };
     const fulfillMobile = await installMobileBoardFixtures(page);
     await page.route('**/api/mobile/{summary,explore}.json**', (route) => fulfillMobile(route, { json: { rivers: [river] } }));
+    if (path === '/') {
+      const board = desktopBoardFixture('fresh', new Date());
+      const first = board.rivers[0];
+      board.rivers.push({ ...first, river: { ...first.river, name: 'Second river', slug: 'second', riverId: 'second' } });
+      board.riverCount = board.rivers.length;
+      await page.addInitScript(({ latitude, longitude }) => {
+        localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude, longitude, label: 'Minneapolis, MN', source: 'search' }));
+      }, first.river);
+      await page.route('**/api/mobile/summary.json**', route => fulfillMobile(route, { json: board }));
+    }
     await page.goto(path);
     if (path === '/') {
+      const sort = page.getByRole('button', { name: /^Sort routes:/ });
+      await sort.press('Enter');
       const score = page.getByRole('button', { name: 'Score ranking', exact: true });
       await score.press('Space');
-      await expect(score).toHaveAttribute('aria-pressed', 'true');
+      await expect(sort).toHaveAccessibleName('Sort routes: Score ranking');
+      await sort.press('Enter');
       const evidence = page.getByRole('button', { name: 'Evidence first', exact: true });
       await evidence.press('Space');
+      await expect(sort).toHaveAccessibleName('Sort routes: Evidence first');
+      await sort.press('Enter');
       await expect(evidence).toHaveAttribute('aria-pressed', 'true');
       await expect(score).toHaveAttribute('aria-pressed', 'false');
     } else {
