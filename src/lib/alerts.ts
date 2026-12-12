@@ -1,3 +1,4 @@
+import { disableInvalidRegistrations, receiptStore } from './expo-receipt-store';
 import { randomUUID } from 'node:crypto';
 import { normalizeEmailAddress } from '@paddletoday/api-contract';
 import {
@@ -25,6 +26,8 @@ export interface DeliveryAttempt {
 }
 
 export interface RiverThresholdAlert {
+  // Absence denotes the original registration. Rotate on every fresh opt-in.
+  registration?: string;
   attempt?: DeliveryAttempt;
   decisionGeneration?: string;
   id: string;
@@ -47,6 +50,8 @@ export interface RiverThresholdAlert {
 }
 
 export interface RiverAlertEvent {
+  registration?: string;
+  invalidationPending?: boolean;
   id: string;
   alertId: string;
   riverId: string | null;
@@ -83,6 +88,7 @@ function isRiverThresholdAlert(value: unknown): value is RiverThresholdAlert {
   }
 
   return (
+    (value.registration === undefined || isString(value.registration)) &&
     (value.decisionGeneration === undefined || validDate(value.decisionGeneration)) &&
     (value.attempt === undefined || (isRecord(value.attempt) &&
       isString(value.attempt.key) && !!value.attempt.key &&
@@ -115,6 +121,8 @@ function isRiverAlertEvent(value: unknown): value is RiverAlertEvent {
 
   return (
     isString(value.id) &&
+    (value.registration === undefined || isString(value.registration)) &&
+    (value.invalidationPending === undefined || isBoolean(value.invalidationPending)) &&
     isString(value.alertId) &&
     isNullableString(value.riverId) &&
     isString(value.riverSlug) &&
@@ -191,6 +199,7 @@ export async function createRiverThresholdAlert(args: {
   }
 
   if (existing) {
+    if (deliveryMethod === 'push') existing.registration = randomUUID();
     existing.isActive = true;
     existing.lastState = existing.attempt?.state === 'pending' ? 'at_or_above_threshold' : args.initialState;
     existing.belowSince = null;
@@ -244,6 +253,7 @@ export async function createRiverThresholdAlert(args: {
 // each ETag retry so an old evaluator cannot undo a cancellation or a winning claim.
 export function sameAlertVersion(current: RiverThresholdAlert, expected: RiverThresholdAlert) {
   return current.id === expected.id && current.isActive === expected.isActive &&
+    current.registration === expected.registration &&
     current.updatedAt === expected.updatedAt && current.lastEvaluatedAt === expected.lastEvaluatedAt &&
     current.lastState === expected.lastState && current.belowSince === expected.belowSince &&
     current.lastTriggeredAt === expected.lastTriggeredAt && current.decisionGeneration === expected.decisionGeneration &&
@@ -267,6 +277,7 @@ export async function updateRiverAlert(
       result = null;
       const alert = store.alerts.find(candidate => candidate.id === id);
       if (!alert || (expected && !sameAlertVersion(alert, expected))) return store;
+      if (patch.isActive && !alert.isActive && alertDeliveryMethod(alert) === 'push') alert.registration = randomUUID();
       if (typeof patch.isActive === 'boolean') alert.isActive = patch.isActive;
       if (patch.lastState) alert.lastState = patch.lastState;
       if (patch.belowSince !== undefined) alert.belowSince = patch.belowSince;
@@ -283,6 +294,7 @@ export async function updateRiverAlert(
 }
 
 export async function appendRiverAlertEvent(args: {
+  registration?: string;
   alertId: string;
   riverId?: string | null;
   riverSlug: string;
@@ -302,6 +314,7 @@ export async function appendRiverAlertEvent(args: {
   const event: RiverAlertEvent = {
     id: `event_${randomUUID()}`,
     alertId: args.alertId,
+    registration: args.registration,
     riverId: args.riverId ?? null,
     riverSlug: args.riverSlug,
     threshold: args.threshold,
@@ -332,6 +345,14 @@ export async function listRiverAlertEvents(): Promise<RiverAlertEvent[]> {
 export async function findRiverAlertEventByDeliveryKey(deliveryKey: string): Promise<RiverAlertEvent | null> {
   const store = (await alertsStorage().readJson<AlertEventsStore>(eventsBlobName())) ?? { events: [] };
   return store.events.find((event) => event.deliveryKey === deliveryKey) ?? null;
+}
+
+export function riverReceiptStore() {
+  const storage = alertsStorage();
+  return receiptStore<RiverAlertEvent>(storage, eventsBlobName(), (events, updatedAt) =>
+    disableInvalidRegistrations<AlertsStore>(storage, alertsBlobName(), { alerts: [] },
+      store => store.alerts.filter(row => alertDeliveryMethod(row) === 'push'),
+      events.map(event => ({ id: event.alertId, registration: event.registration })), updatedAt));
 }
 
 export async function updateRiverAlertEvent(

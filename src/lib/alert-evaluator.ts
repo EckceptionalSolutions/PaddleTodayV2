@@ -196,6 +196,7 @@ async function evaluateOnce(args: EvaluationOptions) {
       else if (delivery.provider === 'log') stats.simulated++;
       else stats.emailsSent++;
       await appendRiverAlertEvent({
+        registration: current.registration,
         alertId: alert.id,
         riverId: alert.riverId,
         riverSlug: alert.riverSlug,

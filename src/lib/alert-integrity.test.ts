@@ -16,6 +16,7 @@ import { initialAlertStateForSnapshot } from './alert-policy';
 import { evaluateAlertSnapshot, evaluateRiverAlerts } from './alert-evaluator';
 import { eligibleTodayRoutes } from './area-notification-evaluator';
 import { sendRiverAlertEmail } from './alert-email';
+import { reconcileRiverAlertPushReceipts } from './alert-push-receipts';
 import { sendRiverAlertPush } from './alert-push';
 import type { WeatherSnapshot } from './types';
 
@@ -112,6 +113,29 @@ describe('durable threshold crossing reservations', () => {
       expect(await run()).toMatchObject({ snapshotFailures: 1, triggered: 0 });
       expect(post).not.toHaveBeenCalled();
       expect((await run(1)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('binds a real evaluator ticket to the renewed registration and closes it once on a matching failure', async () => {
+    const { run, post, alert, dispose } = await subscription();
+    try {
+      await updateRiverAlert(alert.id, { isActive: false });
+      const renewed = await updateRiverAlert(alert.id, { isActive: true });
+      expect(renewed?.registration).toBeTruthy();
+      expect(await updateRiverAlert(alert.id, { isActive: false }, alert)).toBeNull();
+      expect((await run()).triggered).toBe(1);
+      const [event] = await listRiverAlertEvents();
+      expect(event.registration).toBe(renewed?.registration);
+      expect(JSON.stringify(event)).not.toContain('ExponentPushToken');
+      const poll = () => reconcileRiverAlertPushReceipts({
+        now: new Date(+now + 20 * 60_000),
+        fetchImpl: async () => Response.json({ data: { ticket: { status: 'error', details: { error: 'DeviceNotRegistered' } } } }),
+      });
+      expect((await poll()).alertsDeactivated).toBe(1);
+      expect((await poll()).alertsDeactivated).toBe(0);
+      expect((await getRiverAlertById(alert.id))?.isActive).toBe(false);
+      await run(1);
+      expect(post).toHaveBeenCalledTimes(1);
     } finally { await dispose(); }
   });
 

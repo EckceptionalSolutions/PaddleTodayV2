@@ -5,15 +5,13 @@ const MAX_RECEIPTS_PER_REQUEST = 1_000;
 
 interface ExpoPushReceipt {
   status?: 'ok' | 'error';
-  message?: string;
-  details?: {
-    error?: string;
-  };
+  details?: { error?: string };
 }
 
-interface ExpoPushReceiptsResponse {
-  data?: Record<string, ExpoPushReceipt>;
-  errors?: Array<{ message?: string }>;
+export class ReceiptLookupError extends Error {
+  constructor(readonly category: 'rate_limited' | 'authorization' | 'network' | 'response', label: string) {
+    super(label);
+  }
 }
 
 export interface ReceiptLookupOptions {
@@ -23,22 +21,28 @@ export interface ReceiptLookupOptions {
   maxAgeMs?: number;
 }
 
-interface ReceiptEvent {
+export interface ReceiptEvent {
   id: string;
   sentAt: string;
   provider?: string;
   deliveryId?: string | null;
   deliveryStatus?: string;
+  deliveryError?: string | null;
+  invalidationPending?: boolean;
 }
 
-interface ReceiptHandlers<Event> {
-  updateEvent: (id: string, patch: {
+export interface Settlement<Event> {
+  event: Event;
+  patch: {
     deliveryStatus: 'delivered' | 'failed' | 'unresolved';
     deliveryUpdatedAt: string;
     deliveryError: string | null;
-  }) => Promise<unknown>;
-  deactivate: (event: Event, updatedAt: string) => Promise<boolean>;
-  formatError: (error: string) => string;
+  };
+}
+
+interface ReceiptHandlers<Event> {
+  settle: (changes: Settlement<Event>[]) => Promise<Settlement<Event>[]>;
+  invalidate: (events: Event[], updatedAt: string) => Promise<number>;
   lookupError: string;
 }
 
@@ -48,89 +52,86 @@ export async function reconcileExpoPushReceipts<Event extends ReceiptEvent>(
   handlers: ReceiptHandlers<Event>,
 ) {
   const now = options.now ?? new Date();
+  const updatedAt = now.toISOString();
   const fetchImpl = options.fetchImpl ?? fetch;
   const minAgeMs = options.minAgeMs ?? DEFAULT_RECEIPT_MIN_AGE_MS;
   const maxAgeMs = options.maxAgeMs ?? DEFAULT_RECEIPT_MAX_AGE_MS;
   const events = await listEvents();
-  const accepted = events.filter(
-    (event): event is Event & { deliveryId: string } =>
-      event.provider === 'expo' && event.deliveryStatus === 'accepted' && Boolean(event.deliveryId)
-  );
+  const accepted = events.filter(event => event.provider === 'expo' && event.deliveryStatus === 'accepted');
   const stats = {
-    pending: accepted.length,
-    checked: 0,
-    delivered: 0,
-    failed: 0,
-    missing: 0,
-    expired: 0,
-    deactivated: 0,
+    pending: accepted.length, checked: 0, delivered: 0, failed: 0, missing: 0, expired: 0, deactivated: 0, configurationFailures: 0,
   };
-  const ready = [];
+  const unfinished = events.filter(event => event.provider === 'expo' && event.deliveryStatus === 'failed'
+    && event.deliveryError === 'DeviceNotRegistered' && event.invalidationPending);
+  if (unfinished.length) stats.deactivated += await handlers.invalidate(unfinished, updatedAt);
 
+  async function commit(changes: Settlement<Event>[]) {
+    if (!changes.length) return;
+    const invalid: Event[] = [];
+    for (const { event, patch } of await handlers.settle(changes)) {
+      if (patch.deliveryStatus === 'unresolved') {
+        stats.expired++;
+        continue;
+      }
+      stats.checked++;
+      stats[patch.deliveryStatus]++;
+      if (patch.deliveryError === 'InvalidCredentials') stats.configurationFailures++;
+      if (patch.deliveryError === 'DeviceNotRegistered') invalid.push(event);
+    }
+    if (invalid.length) stats.deactivated += await handlers.invalidate(invalid, updatedAt);
+  }
+
+  const ready: Event[] = [];
+  const expired: Settlement<Event>[] = [];
   for (const event of accepted) {
     const sentAt = Date.parse(event.sentAt);
     const ageMs = now.getTime() - sentAt;
     if (!Number.isFinite(sentAt) || ageMs > maxAgeMs) {
-      await handlers.updateEvent(event.id, {
-        deliveryStatus: 'unresolved',
-        deliveryUpdatedAt: now.toISOString(),
-        deliveryError: 'receipt_expired',
-      });
-      stats.expired += 1;
-      continue;
-    }
-    if (ageMs >= minAgeMs) {
-      ready.push(event);
+      expired.push({ event, patch: {
+        deliveryStatus: 'unresolved', deliveryUpdatedAt: updatedAt, deliveryError: 'receipt_expired',
+      } });
+    } else if (ageMs >= minAgeMs) {
+      if (event.deliveryId?.trim()) ready.push(event);
+      else stats.missing++;
     }
   }
+  await commit(expired);
 
   for (let offset = 0; offset < ready.length; offset += MAX_RECEIPTS_PER_REQUEST) {
     const batch = ready.slice(offset, offset + MAX_RECEIPTS_PER_REQUEST);
-    const ids = batch.map((event) => event.deliveryId);
+    const ids = batch.map(event => event.deliveryId);
     const response = await fetchImpl(EXPO_PUSH_RECEIPTS_URL, {
       method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-      },
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
       body: JSON.stringify({ ids }),
-    });
-    const payload = (await response.json().catch(() => null)) as ExpoPushReceiptsResponse | null;
-    if (!response.ok || !payload?.data) {
-      throw new Error(`${handlers.lookupError}: HTTP ${response.status}`);
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => { throw new ReceiptLookupError('network', handlers.lookupError); });
+    const payload = await response.json().catch(() => null) as { data?: Record<string, ExpoPushReceipt> } | null;
+    const data = payload?.data;
+    if (!response.ok || !data || typeof data !== 'object' || Array.isArray(data)) {
+      const category = response.status === 429 ? 'rate_limited'
+        : [401, 403].includes(response.status) ? 'authorization' : 'response';
+      throw new ReceiptLookupError(category, handlers.lookupError);
     }
 
+    const changes: Settlement<Event>[] = [];
     for (const event of batch) {
-      const receipt = payload.data[event.deliveryId];
-      if (!receipt) {
-        stats.missing += 1;
+      const receipt = data[event.deliveryId!];
+      const code = receipt?.details?.error;
+      if ((receipt?.status !== 'ok' && receipt?.status !== 'error') ||
+        (receipt.status === 'ok' && code !== undefined)) {
+        stats.missing++;
         continue;
       }
-
-      stats.checked += 1;
-      if (receipt.status === 'ok') {
-        await handlers.updateEvent(event.id, {
-          deliveryStatus: 'delivered',
-          deliveryUpdatedAt: now.toISOString(),
-          deliveryError: null,
-        });
-        stats.delivered += 1;
-        continue;
-      }
-
-      const code = receipt.details?.error;
       const error = code && ['DeviceNotRegistered', 'InvalidCredentials', 'MessageTooBig', 'MessageRateExceeded'].includes(code)
         ? code : 'push_delivery_failed';
-      await handlers.updateEvent(event.id, {
-        deliveryStatus: 'failed',
-        deliveryUpdatedAt: now.toISOString(),
-        deliveryError: handlers.formatError(error),
-      });
-      stats.failed += 1;
-      if (receipt.details?.error === 'DeviceNotRegistered' && await handlers.deactivate(event, now.toISOString())) {
-        stats.deactivated += 1;
-      }
+      changes.push({ event, patch: {
+        deliveryStatus: receipt.status === 'ok' ? 'delivered' : 'failed',
+        deliveryUpdatedAt: updatedAt,
+        deliveryError: receipt.status === 'ok' ? null : error,
+      } });
     }
+    await commit(changes);
   }
 
   return stats;

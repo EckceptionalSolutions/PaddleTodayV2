@@ -1,3 +1,4 @@
+import { disableInvalidRegistrations, receiptStore } from './expo-receipt-store';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   cleanBlobPath as cleanPathSegment,
@@ -51,6 +52,7 @@ export interface AreaNotificationSubscription {
 }
 
 export interface AreaNotificationEvent {
+  invalidationPending?: boolean;
   registration?: string;
   id: string;
   subscriptionId: string;
@@ -252,6 +254,14 @@ export async function appendAreaNotificationEvent(args: Omit<AreaNotificationEve
   return event;
 }
 
+export function areaReceiptStore() {
+  const storage = areaNotificationStorage();
+  return receiptStore<AreaNotificationEvent>(storage, eventsBlobName(), (events, updatedAt) =>
+    disableInvalidRegistrations<SubscriptionStore>(storage, subscriptionsBlobName(), { subscriptions: [] },
+      store => store.subscriptions,
+      events.map(event => ({ id: event.subscriptionId, registration: event.registration })), updatedAt));
+}
+
 export async function updateAreaNotificationEvent(
   id: string,
   patch: Partial<Pick<AreaNotificationEvent, 'deliveryStatus' | 'deliveryUpdatedAt' | 'deliveryError'>>,
@@ -357,6 +367,7 @@ function isAreaNotificationEvent(value: unknown): value is AreaNotificationEvent
     isRecord(value) &&
     isString(value.id) &&
     (value.registration === undefined || isString(value.registration)) &&
+    (value.invalidationPending === undefined || isBoolean(value.invalidationPending)) &&
     isString(value.subscriptionId) &&
     (value.notificationType === 'nearby_today' || value.notificationType === 'weekend_outlook') &&
     (value.routeCount === undefined || (isNumber(value.routeCount) && Number.isSafeInteger(value.routeCount) && value.routeCount >= 0)) &&

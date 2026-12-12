@@ -1,6 +1,6 @@
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import { mutateJson, type JsonStorage } from './blob-storage';
-import { reconcileExpoPushReceipts } from './expo-push-receipts';
+import { ReceiptLookupError, reconcileExpoPushReceipts } from './expo-push-receipts';
 
 // Exercise the actual receipt parser and expiry rules with synthetic tickets.
 // Each ordinal represents one pending acceptance in the immutable checkpoint.
@@ -61,17 +61,19 @@ export async function simulateReceiptPoll(
             return Response.json({ data });
           },
         }, {
-          updateEvent: async (id, patch) => {
-            current.statuses[Number(id)] = patch.deliveryStatus;
-            if (patch.deliveryError === 'InvalidCredentials') current.configurationFailures++;
+          settle: async changes => {
+            for (const { event, patch } of changes) {
+              current.statuses[Number(event.id)] = patch.deliveryStatus;
+              if (patch.deliveryError === 'InvalidCredentials') current.configurationFailures++;
+            }
+            return changes;
           },
-          deactivate: async () => true, // Count simulated invalidations only.
-          formatError: code => code,
+          invalidate: async invalid => invalid.length, // Count simulated invalidations only.
           lookupError: 'shadow_lookup',
         });
         current.invalidDevices += stats.deactivated;
       } catch (error) {
-        if (!(error instanceof Error) || error.message !== 'shadow_lookup: HTTP 429') throw error;
+        if (!(error instanceof ReceiptLookupError) || error.category !== 'rate_limited') throw error;
         current.lookupFailures++;
       }
       if (polled) current.polls++;
