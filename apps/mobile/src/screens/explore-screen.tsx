@@ -50,7 +50,7 @@ import { useStoredLocation } from '../hooks/use-stored-location';
 import { requestFailureMessage } from '../lib/request-failure';
 import { tabKeyboardProps } from '../lib/selection-keyboard';
 import { androidBottomInset } from '../lib/safe-area';
-import { distanceMiles, distancePenalty, formatTravelTime } from '../lib/location';
+import { distanceMiles, distancePenalty, formatTravelTime, type StoredLocation } from '../lib/location';
 import {
   EXPLORE_PREFERENCES_STORAGE_KEY,
   filtersForExploreIntent,
@@ -351,10 +351,15 @@ export default function ExploreScreen() {
   return (
     <>
       <FullScreenExploreMap
+        scopeControl={summaryQuery.data?.scope?.kind === 'nearby' && requestedScope.radiusMiles !== undefined ? (
+          <AppButton label={`${requestedScope.radiusMiles} mi · Expand`} variant="secondary"
+            accessibilityLabel={`Within ${requestedScope.radiusMiles} mi · Search nationwide`}
+            onPress={() => { setNationwide(true); setFilters(current => ({ ...current, state: '' })); }} />
+        ) : nationwide && location ? (
+          <AppButton label="Show nearby routes" variant="secondary"
+            onPress={() => { setNationwide(false); setFilters(current => ({ ...current, state: '', query: '' })); }} />
+        ) : null}
         preferenceNotice={<>
-          {summaryQuery.data?.scope?.kind === 'nearby' ? <AppButton label={`Within ${requestedScope.radiusMiles} mi · Search nationwide`} variant="secondary"
-            onPress={() => { setNationwide(true); setFilters(current => ({ ...current, state: '' })); }} /> : nationwide && location ? <AppButton label="Show nearby routes" variant="secondary"
-              onPress={() => { setNationwide(false); setFilters(current => ({ ...current, state: '', query: '' })); }} /> : null}
           {preferenceSaveError ? <AppButton label="Filters not saved · Retry" accessibilityLabel="Retry saving Explore filters"
             hint="Your filters are applied, but could not be saved on this device." variant="secondary" onPress={savePreferences} /> : null}
         </>}
@@ -393,7 +398,6 @@ export default function ExploreScreen() {
         isSaved={isSaved}
         onFocusNearest={() => {
           setFilters((current) => ({ ...current, sort: 'nearest' }));
-          if (!location && status !== 'requesting') void requestLocation();
         }}
         onToggleSaved={(river) =>
           void toggleSavedRiver({
@@ -474,6 +478,7 @@ export default function ExploreScreen() {
 
 function FullScreenExploreMap({
   preferenceNotice,
+  scopeControl,
   callRecovery,
   activeFilterCount,
   filters,
@@ -508,6 +513,7 @@ function FullScreenExploreMap({
   isSaved,
 }: {
   preferenceNotice: ReactNode;
+  scopeControl: ReactNode;
   callRecovery: CallRecovery | null;
   activeFilterCount: number;
   filters: ExploreFilters;
@@ -522,7 +528,7 @@ function FullScreenExploreMap({
   status: string;
   bottomInset: number;
   topInset: number;
-  userLocation: { latitude: number; longitude: number; label: string } | null;
+  userLocation: StoredLocation | null;
   routeCounts: ReadonlyMap<string, number>;
   isRefetchError: boolean;
   isStale: boolean;
@@ -598,7 +604,7 @@ function FullScreenExploreMap({
 
   const cameraContext = `${filterFocusSignature}|${userLocation?.latitude ?? ''}|${userLocation?.longitude ?? ''}`;
 
-  function handleGpsFocus() {
+  function focusOrigin() {
     if (userLocation) {
       mapRef.current?.focusUserArea();
     }
@@ -611,6 +617,7 @@ function FullScreenExploreMap({
       <ExploreListView
         locationReady={Boolean(userLocation)}
         preferenceNotice={preferenceNotice}
+        scopeControl={scopeControl}
         callRecovery={callRecovery}
         activeFilterCount={activeFilterCount}
         bottomInset={bottomInset}
@@ -638,6 +645,7 @@ function FullScreenExploreMap({
     );
   }
 
+  const origin = userLocation?.source === 'search' ? userLocation.label : 'you';
   const locationControl = (!userLocation ? (
         <Pressable
           style={[styles.fullMapLocationPrompt, results.length > 0 ? { bottom: floatingControlBottom } : { position: 'relative', right: undefined, alignSelf: 'center' }]}
@@ -656,15 +664,15 @@ function FullScreenExploreMap({
       ) : (
         <Pressable
           style={[styles.fullMapLocationPrompt, results.length > 0 ? { bottom: floatingControlBottom } : { position: 'relative', right: undefined, alignSelf: 'center' }]}
-          onPress={handleGpsFocus}
+          onPress={focusOrigin}
           disabled={requesting}
           accessibilityRole="button"
-          accessibilityLabel="Focus nearest rivers"
+          accessibilityLabel={`Focus rivers near ${origin}`}
           accessibilityState={{ disabled: requesting, busy: requesting }}
           aria-busy={requesting}
         >
           <MaterialCommunityIcons name="crosshairs-gps" color={colors.accent} size={18} />
-          <Text style={styles.fullMapLocationText}>Near you</Text>
+          <Text style={styles.fullMapLocationText} numberOfLines={1}>Near {origin}</Text>
         </Pressable>
       ));
 
@@ -743,8 +751,9 @@ function FullScreenExploreMap({
           </View>
         </View>
         <ActiveFilterStrip filters={filters} locationReady={Boolean(userLocation)} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm }}>
+        <View style={styles.filterActions}>
           <ExploreViewToggle mode={viewMode} onChange={onViewModeChange} />
+          {scopeControl}
         </View>
       </View>
 
@@ -764,17 +773,6 @@ function FullScreenExploreMap({
           accessibilityLabel="Show all rivers"
         >
           <MaterialCommunityIcons name="map-marker-multiple" color={colors.accent} size={20} />
-        </Pressable>
-        <Pressable
-          style={styles.mapFab}
-          onPress={handleGpsFocus}
-          disabled={requesting}
-          accessibilityRole="button"
-          accessibilityLabel="Focus nearest rivers"
-          accessibilityState={{ disabled: requesting, busy: requesting }}
-          aria-busy={requesting}
-        >
-          <MaterialCommunityIcons name="crosshairs-gps" color={colors.accent} size={20} />
         </Pressable>
       </View> : null}
 
@@ -814,6 +812,7 @@ function FullScreenExploreMap({
 function ExploreListView({
   locationReady,
   preferenceNotice,
+  scopeControl,
   callRecovery,
   activeFilterCount,
   bottomInset,
@@ -839,6 +838,7 @@ function ExploreListView({
   isSaved,
 }: {
   preferenceNotice: ReactNode;
+  scopeControl: ReactNode;
   callRecovery: CallRecovery | null;
   activeFilterCount: number;
   locationReady: boolean;
@@ -909,17 +909,20 @@ function ExploreListView({
               <ExploreViewToggle mode="list" onChange={onViewModeChange} />
             </View>
             <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
-            <Pressable
-              style={[styles.listFilterButton, activeFilterCount > 0 ? styles.listFilterButtonActive : null]}
-              onPress={onFilterPress}
-              accessibilityRole="button"
-              accessibilityLabel={filterButtonLabel(activeFilterCount)}
-            >
-              <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={18} />
-              <Text style={[styles.listFilterButtonText, activeFilterCount > 0 ? styles.listFilterButtonTextActive : null]}>
-                {activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
-              </Text>
-            </Pressable>
+            <View style={styles.filterActions}>
+              <Pressable
+                style={[styles.listFilterButton, activeFilterCount > 0 ? styles.listFilterButtonActive : null]}
+                onPress={onFilterPress}
+                accessibilityRole="button"
+                accessibilityLabel={filterButtonLabel(activeFilterCount)}
+              >
+                <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={18} />
+                <Text style={[styles.listFilterButtonText, activeFilterCount > 0 ? styles.listFilterButtonTextActive : null]}>
+                  {activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
+                </Text>
+              </Pressable>
+              {scopeControl}
+            </View>
             <ActiveFilterStrip filters={filters} locationReady={locationReady} />
           </View>
         )}
@@ -1356,7 +1359,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
     maxWidth: 360,
   },
+  filterActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   fullMapLocationPrompt: {
+    maxWidth: '85%',
     position: 'absolute',
     right: spacing.md,
     minHeight: 44,
@@ -1374,6 +1379,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     elevation: 4,
   },
   fullMapLocationText: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 12,
     fontWeight: '900',
