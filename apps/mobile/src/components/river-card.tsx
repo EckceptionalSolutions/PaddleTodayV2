@@ -4,12 +4,11 @@ import { MotionPhotoBackground } from './motion-photo-background';
 import { normalizeApiText } from '../lib/format';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { useRoutePhoto } from '../hooks/use-route-photo';
-import { compactPaddleTime, routeDecisionLine, routePreviewFactItems } from '../lib/route-facts';
+import { routeDecisionLine, routeFactItems } from '../lib/route-facts';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { QualityPill } from './rating-pill';
 import { SaveToggleButton } from './save-toggle-button';
-import { RoutePhotoFallback } from './route-photo-fallback';
 
 export function RiverCard({
   river,
@@ -38,7 +37,8 @@ export function RiverCard({
 }) {
   const styles = useThemedStyles(createStyles);
   const decision = routeDecisionPresentation(river);
-  const facts = routePreviewFactItems(river.river, {
+  const facts = routeFactItems(river.river, {
+    includePaddleTime: true,
     includeNoCamping: true,
   }).filter((fact) => fact !== river.summary.gaugeNow);
   const showDataWarning = river.liveData.overall !== 'live';
@@ -52,11 +52,9 @@ export function RiverCard({
       accessibilityLabel={`${routeCount > 1 ? 'Compare routes' : 'Open route'}: ${river.river.name}, ${river.river.reach}`}
       android_ripple={foregroundRipple}
     >
-      {showPhoto ? <RouteCardPhoto river={river} /> : null}
-
       <View style={styles.topRow}>
         <View style={styles.actions}>
-          <QualityPill rating={river.rating} readiness={decision.readiness} />
+          {decision.call !== 'unavailable' && <QualityPill rating={river.rating} readiness={decision.readiness} />}
           <Text style={styles.scoreLabel}>{decision.scoreLabel}</Text>
         </View>
         {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
@@ -77,13 +75,13 @@ export function RiverCard({
         </View>
       </View>
 
+      {showPhoto ? <RouteCardPhoto river={river} /> : null}
       <View style={styles.factRow}>
         {facts.slice(0, 3).map((fact) => (
           <Text key={fact} style={styles.factChip}>{fact}</Text>
         ))}
       </View>
 
-      {river.river.estimatedPaddleTime && compactPaddleTime(river.river.estimatedPaddleTime) !== normalizeApiText(river.river.estimatedPaddleTime) ? <Text style={styles.explanation}>Paddle time: {normalizeApiText(river.river.estimatedPaddleTime)}</Text> : null}
       {changes?.length ? (
         <View style={styles.changeNotice}>
           <Text style={styles.changeTitle}>Since your last visit</Text>
@@ -118,9 +116,7 @@ export function RiverCard({
 function RouteCardPhoto({ river }: { river: RiverSummaryApiItem }) {
   const styles = useThemedStyles(createStyles);
   const { photo, unavailable, onError } = useRoutePhoto(river.river);
-  if (unavailable) {
-    return <View style={styles.photo}><RoutePhotoFallback compact label="Photo unavailable" /></View>;
-  }
+  if (unavailable) return null;
 
   return (
     <MotionPhotoBackground uri={photo.uri} onError={onError} style={styles.photo} imageStyle={styles.photoImage}>
