@@ -1,4 +1,4 @@
-import { applySawtoothDetail, applySawtoothSummary, applySawtoothWeekend, hasSawtoothAccessRules } from '@paddletoday/api-contract';
+import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
 import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -239,7 +239,7 @@ export async function getStoredRiverSummarySnapshot(
   normalizedSummaries.set(snapshot, versions);
   // The river's calendar can change while this generation remains fresh.
   const now = Date.now();
-  const current = rivers.map(item => applySawtoothSummary(winterExpired(item) ? markSummarySnapshotItemStale(item) : item, now));
+  const current = rivers.map(item => applyRouteAccessSummary(winterExpired(item) ? markSummarySnapshotItemStale(item) : item, now));
   if (rivers.length === 0) return null;
 
   return {
@@ -329,7 +329,7 @@ export async function getStoredWeekendSummarySnapshot(
     .map((item) => metadata.snapshotStatus === 'stale' ? markWeekendSnapshotItemStale(item) : item);
   normalizedWeekends.set(snapshot, versions);
   const now = Date.now();
-  const eligible = rivers.map(item => winterExpired(item) ? null : applySawtoothWeekend(item, now));
+  const eligible = rivers.map(item => winterExpired(item) ? null : applyRouteAccessWeekend(item, now));
   const current = eligible.every((item, i) => item === rivers[i]) ? rivers : eligible.filter(item => item !== null);
   if (rivers.length === 0) return null;
 
@@ -575,7 +575,7 @@ function normalizeWeekendSnapshotItem(item: WeekendSummaryApiItem): WeekendSumma
 
 function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetailApiResult {
   const river = getRiverBySlug(result.river.slug);
-  return applySawtoothDetail({
+  return applyRouteAccessDetail({
     ...result,
     readiness: result.readiness ?? {
       status: result.liveData.gauge.state !== 'live' ? 'withheld' : result.rating === 'No-go' ? 'skip' : 'verify',
@@ -593,7 +593,7 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
       routeType: result.river.routeType || river?.routeType || 'recreational',
       safetyProfile: result.river.safetyProfile || river?.safetyProfile,
       accessPoints: result.river.accessPoints || river?.accessPoints,
-      logistics: hasSawtoothAccessRules(result.river.slug) && river?.logistics ? river.logistics : result.river.logistics || river?.logistics,
+      logistics: hasRouteAccessRules(result.river.slug) && river?.logistics ? river.logistics : result.river.logistics || river?.logistics,
       gaugeSource:
         river && !result.river.gaugeSource.display
           ? {

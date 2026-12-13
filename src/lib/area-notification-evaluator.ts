@@ -1,7 +1,7 @@
 import { currentCallBlocker, DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS } from './alert-policy';
 import { AlertNotSent } from './alert-delivery';
 import {
-  sawtoothWindowRestriction,
+  routeWindowRestriction,
   distanceMiles,
   estimateTravelMinutes,
   type RiverSummaryApiItem,
@@ -277,7 +277,7 @@ export function eligibleWeekendRoutes(rivers: WeekendSummaryApiItem[], subscript
     .filter(row => row.weekend && coversWeekend(row.weekend, target))
     .filter(row => row.winterValidUntil == null || Date.parse(row.winterValidUntil) > now.getTime())
     .filter((river) => river.river.scoreEligibility !== 'planning')
-    .filter(({ river, weekend }) => !sawtoothWindowRestriction(river.slug, weekend.forecastStartDate, weekend.forecastEndDate))
+    .filter(({ river, weekend }) => !routeWindowRestriction(river.slug, weekend.forecastStartDate, weekend.forecastEndDate))
     .filter((river) => river.weekend.rating === 'Strong' || river.weekend.rating === 'Good')
     .filter((river) => river.weekend.confidence === 'High' || river.weekend.confidence === 'Medium')
     .filter((river) => river.liveData?.overall === 'live')

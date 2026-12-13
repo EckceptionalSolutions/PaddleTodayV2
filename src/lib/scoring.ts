@@ -23,7 +23,7 @@ import { buildSourceStrengthViewModel, gaugeBandDisplayLabel as gaugeBandLabel }
 import { staleMinutesForGaugeProvider } from './source-adapters';
 import { WEATHER_STALE_MINUTES } from './weather-freshness';
 
-import { applySawtoothDetail, winterWaterStatus, type WinterWater } from '@paddletoday/api-contract';
+import { applyRouteAccessDetail, winterWaterStatus, type WinterWater } from '@paddletoday/api-contract';
 import { applyWinterRating, ratingForScore as ratingFromScore, winterEnabled, winterTripEvidence } from './winter-rating';
 
 const MINIMUM_ONLY_SCORE_CAP = 74;
@@ -44,7 +44,7 @@ export function scoreRiverCondition(args: {
   independentWater?: WinterWater | null;
 }): RiverScoreResult {
   const now = args.now ?? new Date();
-  return applySawtoothDetail(scoreObservedConditions({ ...args, now }), now.getTime());
+  return applyRouteAccessDetail(scoreObservedConditions({ ...args, now }), now.getTime());
 }
 
 function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]): RiverScoreResult {

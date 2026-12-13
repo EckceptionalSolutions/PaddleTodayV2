@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import {
-  sawtoothWindowRestriction, isDayTripRequest, isDayTripTurn, localDayTripAction, plannerDays, plannerQuestions,
+  routeWindowRestriction, isDayTripRequest, isDayTripTurn, localDayTripAction, plannerDays, plannerQuestions,
   type PlannerReply, type DayTripTurn,
 } from '@paddletoday/api-contract';
 import { readJsonBody, sendJson, sendRequestBodyErrorResponse, type ApiRequest } from '../http';
@@ -171,8 +171,8 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
       await Promise.all(answer.routes.map(route => conditions(route.slug)));
       const blocks = await Promise.all(answer.routes.map(async route => {
         const current = await conditions(route.slug);
-        const requested = answer.date ? sawtoothWindowRestriction(route.slug, answer.date, answer.date)
-          : weekendSearch ? current.weekendBlock || (current.status !== 'current' && sawtoothWindowRestriction(route.slug)) : null;
+        const requested = answer.date ? routeWindowRestriction(route.slug, answer.date, answer.date)
+          : weekendSearch ? current.weekendBlock || (current.status !== 'current' && routeWindowRestriction(route.slug)) : null;
         const access = requested || current.accessBlock;
         const reason = access || current.winterBlock;
         return reason ? { slug: route.slug, access: !!access, reason: route.name + ' — ' + reason } : null;

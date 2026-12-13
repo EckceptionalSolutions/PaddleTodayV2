@@ -2,12 +2,13 @@ import { AlertNotSent } from './alert-delivery';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import type { RiverAlertState, RiverAlertThreshold } from './alerts';
 import type { ScoreRating } from './types';
-import { sawtoothRestrictionNow, type RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { routeAccessBlocker, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 
 export const DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS = 2 * 60 * 60 * 1000;
 
 export type AlertSnapshotIneligibility =
   | 'seasonal_access'
+  | 'reported_blockage'
   | 'missing_snapshot'
   | 'stale_snapshot'
   | 'snapshot_not_live'
@@ -32,7 +33,8 @@ export function currentCallBlocker(
   maxAge = DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS,
   generatedAt = result.generatedAt,
 ): AlertSnapshotIneligibility | null {
-  if (sawtoothRestrictionNow(result.river?.slug, now.getTime())) return 'seasonal_access';
+  const access = routeAccessBlocker(result.river?.slug, now.getTime());
+  if (access) return access;
   if (result.gaugeContext) return 'unscored_gauge';
   if (result.river?.scoreEligibility === 'planning') return 'planning';
   if (result.winter?.exclude) return 'winter_excluded';

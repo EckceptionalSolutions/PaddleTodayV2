@@ -13,7 +13,7 @@ import type {
   WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 import { buildSourceStrengthViewModel, gaugeBandDisplayLabel, isColdWeatherDrivenCall } from '@paddletoday/api-contract';
-import { applySawtoothDetail } from '@paddletoday/api-contract';
+import { applyRouteAccessDetail } from '@paddletoday/api-contract';
 import { assessWinterDay, winterEnabled, winterTripEvidence } from './winter-rating';
 import { classifyCamping } from './camping-classification';
 import { gaugeDisplayForSource, thresholdAdapterForSource } from './source-adapters';
@@ -57,7 +57,9 @@ export function serializeSummaryRiver(river: River): RiverSummaryApiItem['river'
 }
 
 export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryApiItem {
-  const seasonalAccess = result.factors[0]?.id === 'seasonal-access';
+  result = applyRouteAccessDetail(result, Date.parse(result.generatedAt));
+  const primary = result.factors[0];
+  const access = primary?.id === 'seasonal-access' || primary?.id === 'reported-blockage';
   const thresholdModelFactor = result.factors.find((factor) => factor.id === 'threshold-model');
   const thresholdEvidenceFactor = result.factors.find((factor) => factor.id === 'threshold-quality');
   const difficultyFactor = result.factors.find((factor) => factor.id === 'difficulty');
@@ -86,13 +88,13 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
       weatherDetail: result.liveData.weather.detail,
     },
     summary: {
-      cardText: seasonalAccess || result.winter ? result.explanation : compactCardSummary(result),
-      shortExplanation: seasonalAccess || result.winter ? result.explanation : shortCardExplanation(result),
+      cardText: access || result.winter ? result.explanation : compactCardSummary(result),
+      shortExplanation: access || result.winter ? result.explanation : shortCardExplanation(result),
       rawSignalLine: rawSignalLine(result),
       gaugeNow: gaugeValueText(result),
       confidenceText: `Evidence ${result.confidence.label} (${result.confidence.score}/100)`,
       freshnessText: compactFreshnessText(result),
-      primaryFactor: seasonalAccess ? 'Seasonal access' : thresholdModelFactor?.value ?? thresholdEvidenceFactor?.value ?? 'Evidence unavailable',
+      primaryFactor: access ? primary.label : thresholdModelFactor?.value ?? thresholdEvidenceFactor?.value ?? 'Evidence unavailable',
       secondaryFactor:
         difficultyFactor?.value === 'Hard'
           ? 'Hard difficulty'
@@ -104,6 +106,7 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
 }
 
 export function serializeWeekendSummaryResult(result: RiverScoreResult): WeekendSummaryApiItem | null {
+  result = applyRouteAccessDetail(result, Date.parse(result.generatedAt));
   const weekend = result.outlooks.find((outlook) => outlook.id === 'weekend');
   if (!weekend || weekend.availability !== 'available' || weekend.score == null || weekend.rating == null || !weekend.confidence) {
     return null;
@@ -200,6 +203,7 @@ function gaugeProviderBadge(result: RiverScoreResult): RiverSummaryApiItem['sour
 }
 
 export function serializeDetailResult(result: RiverScoreResult): RiverDetailApiResult {
+  result = applyRouteAccessDetail(result, Date.parse(result.generatedAt));
   return {
     river: {
       riverId: result.river.riverId,
@@ -335,7 +339,7 @@ export function serializePlanningRoute(route: River, weather: RiverScoreResult['
   const args = { river: route, gauge: null, weather, now: Date.now() };
   const winterTrip = winterEnabled(route.slug) ? winterTripEvidence(args) : undefined;
   const winter = winterTrip && assessWinterDay({ ...args, evidence: winterTrip });
-  return applySawtoothDetail<RiverDetailApiResult>({
+  return applyRouteAccessDetail<RiverDetailApiResult>({
     river: {
       riverId: route.riverId,
       scoreEligibility: 'planning',

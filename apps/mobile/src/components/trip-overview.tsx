@@ -8,7 +8,7 @@ import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { TripRoutePreview } from './trip-route-preview';
 import { useRiverDetailQuery } from '../api/queries';
-import { sawtoothWindowRestriction, tripNotes, tripWinterMessage } from '@paddletoday/api-contract';
+import { routeWindowRestriction, tripNotes, tripWinterMessage } from '@paddletoday/api-contract';
 
 export type TripPanel = 'crew' | 'shuttle' | 'sharing' | 'activity' | 'manage';
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -48,7 +48,7 @@ export function TripOverview({ trip, uid, recap, disabled, onEdit, onRecap, onRe
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const detail = useRiverDetailQuery(trip.route.slug);
-  const accessWarning = sawtoothWindowRestriction(trip.route.slug, trip.date, trip.expectedDate || trip.date);
+  const accessWarning = routeWindowRestriction(trip.route.slug, trip.date, trip.expectedDate || trip.date);
   const winter = detail.data?.snapshotStatus === 'stale' && detail.data.result.winterTrip
     ? 'Saved winter conditions. Reconnect and refresh before launch.' : tripWinterMessage(trip, detail.data?.result);
   const going = trip.members.filter(m => m.rsvp === 'going');

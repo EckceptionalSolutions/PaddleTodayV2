@@ -1,5 +1,5 @@
 /// <reference types="astro/client" />
-import { sawtoothWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
+import { routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
 import { getWebAuth } from '../lib/web-account-session';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, type User } from 'firebase/auth';
 import { createTripsClient, createPaddleTodayApiClient, TripRepository, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
@@ -225,7 +225,7 @@ function planMarkup() {
     <details data-disclosure="itinerary"><summary>${p.itinerary.length ? 'Stops · ' + p.itinerary.length : 'Add stops'}</summary><p class="trip-muted">These stops are visible to trip members and anyone with a view link.</p>${p.itinerary.map((s, i) => `<div class="trip-stop trip-fields">${field(`stop-time-${i}`, 'Time', s.time, 'time')}${field(`stop-location-${i}`, 'Meeting place', s.location)}${area(`stop-note-${i}`, 'Details', s.note)}${button('remove-stop', 'Remove stop', String(i))}</div>`).join('')}<div class="trip-actions">${button('add-stop', 'Add meeting stop')}</div></details><div class="trip-actions">${button('save-plan', user ? 'Save trip' : configuredAuth ? 'Save and sign in' : 'Save draft on this device', '', true)}${button('cancel-edit', 'Back')}</div></form></section>`;
 }
 function detailMarkup(t: Trip) {
-  const accessWarning = sawtoothWindowRestriction(t.route.slug, t.date, t.expectedDate || t.date);
+  const accessWarning = routeWindowRestriction(t.route.slug, t.date, t.expectedDate || t.date);
   const winter = tripWinterMessage(t, details.get(t.route.slug));
   const owner = t.ownerUid === user?.uid, state = clientState()!;
   const assigned = new Set(t.shuttle.flatMap(v => [v.driverUid, ...v.passengers]));

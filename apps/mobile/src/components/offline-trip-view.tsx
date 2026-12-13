@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { sawtoothPermitNote, sawtoothWindowRestriction, sawtoothRestrictionNow } from '@paddletoday/api-contract';
+import { sawtoothPermitNote, routeWindowRestriction, routeRestrictionNow } from '@paddletoday/api-contract';
 import { projectOfflineOutline } from '../lib/offline-route-outline';
 import { notesOnly, reviewMessage, reviewTitle } from '../lib/offline-trip-review';
 import { type OfflineTrip } from '../lib/offline-trips';
@@ -23,7 +23,7 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
   const permits = sawtoothPermitNote(slug);
   const start = packet.draft.launch?.split(/[ T]/)[0];
   const end = packet.draft.expected?.split(/[ T]/)[0] || start;
-  const access = start ? sawtoothWindowRestriction(slug, start, end) : sawtoothRestrictionNow(slug);
+  const access = start ? routeWindowRestriction(slug, start, end) : routeRestrictionNow(slug);
   const draftFields = [ ['Launch (local time)', packet.draft.launch], ['Expected take-out (local time)', packet.draft.expected],
     ['Check-in (local time)', packet.draft.checkIn], ['Group size', packet.draft.groupSize], ['Boat / gear', packet.draft.boat],
     ['Vehicle / shuttle notes', packet.draft.vehicle], ['Group note', packet.draft.note] ];

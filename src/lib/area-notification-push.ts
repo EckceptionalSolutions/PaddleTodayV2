@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { sawtoothWindowRestriction, sawtoothRestrictionNow, type AreaNotificationType, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
+import { accessReasonCode, routeWindowRestriction, routeAccessBlocker, type AreaNotificationType, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
 import { expoAcceptanceId, AlertNotSent } from './alert-delivery';
 import type { AreaNotificationSubscription } from './area-notifications';
 
@@ -21,10 +21,12 @@ export async function sendAreaNotificationPush(args: {
 }) {
   for (const slug of args.routeSlugs) {
     const window = args.forecasts?.get(slug);
-    const reason = args.notificationType === 'weekend_outlook'
-      ? sawtoothWindowRestriction(slug, window?.forecastStartDate, window?.forecastEndDate)
-      : sawtoothRestrictionNow(slug);
-    if (reason) throw new AlertNotSent('Area alert blocked by seasonal_access');
+    const current = routeAccessBlocker(slug, Date.now());
+    const weekend = args.notificationType === 'weekend_outlook';
+    const reason = weekend && current !== 'reported_blockage'
+      ? routeWindowRestriction(slug, window?.forecastStartDate, window?.forecastEndDate)
+      : current;
+    if (reason) throw new AlertNotSent('Area alert blocked by ' + accessReasonCode(slug));
   }
   const deliveryKey = areaNotificationDeliveryKey(args);
   if (areaDryRun()) {

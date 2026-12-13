@@ -1,4 +1,4 @@
-import { applySawtoothDetail, applySawtoothSummary, applySawtoothWeekend, sawtoothPermitNote, sawtoothRestrictionNow,
+import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, sawtoothPermitNote, routeRestrictionNow,
   snapshotFreshnessMetadata, staleSnapshotReadiness, type ExploreCatalogResponse, type RiverDetailApiResult, type RiverDetailResponse,
   type RiverGroupResponse, type RiverSummaryApiItem, type RiverSummaryResponse, type SnapshotResponseMetadata,
   type WeekendSummaryApiItem, type WeekendSummaryResponse, type DataFreshness } from '@paddletoday/api-contract';
@@ -19,7 +19,7 @@ function currentFreshness(value: DataFreshness, observedAt: string | null | unde
   return ageMinutes === value.ageMinutes && detail === value.detail ? value : { ...value, ageMinutes, detail };
 }
 function currentDetail(item: RiverDetailApiResult, now: number): RiverDetailApiResult {
-  item = applySawtoothDetail(item, now);
+  item = applyRouteAccessDetail(item, now);
   const permits = sawtoothPermitNote(item.river.slug);
   if (permits && item.river.logistics && !item.river.logistics.permits?.includes(permits)) {
     item = { ...item, river: { ...item.river, logistics: { ...item.river.logistics, permits } } };
@@ -71,7 +71,7 @@ export function currentSummarySnapshot(response: RiverSummaryResponse, now: numb
   const rivers = response.rivers.map(item => {
     const stale = allExpired || expired(item, now);
     anyExpired ||= stale;
-    const current = applySawtoothSummary(stale ? markSummary(item, online) : item, now);
+    const current = applyRouteAccessSummary(stale ? markSummary(item, online) : item, now);
     if (current.river.scoreEligibility !== 'planning' || current.readiness.status === 'withheld') return current;
     return { ...current, readiness: { ...current.readiness, status: 'withheld' as const, label: 'Withheld' as const,
       reason: current.readiness.status === 'ready' ? 'This route is a planning reference. A current paddling call is unavailable.' : current.readiness.reason } };
@@ -91,7 +91,7 @@ export function currentExploreSnapshot(response: ExploreCatalogResponse, now: nu
   const snapshotStatus = response.generatedAt && projected.snapshotStatus === 'stale' ? 'stale' : response.snapshotStatus;
   const rivers = projected.rivers.map<RiverSummaryApiItem>((item, index) => {
     const original = response.rivers[index];
-    if (original.river.scoreEligibility !== 'planning' || sawtoothRestrictionNow(item.river.slug, now)) return item;
+    if (original.river.scoreEligibility !== 'planning' || routeRestrictionNow(item.river.slug, now)) return item;
     // Planning records have no score timestamp to expire. Preserve their
     // explanation while keeping them out of current-condition calls.
     const current = online ? original : item;
@@ -112,7 +112,7 @@ export function currentWeekendSnapshot(response: WeekendSummaryResponse, now: nu
   const rivers = response.rivers.map(item => {
     const stale = allExpired || expired(item, now);
     anyExpired ||= stale;
-    return applySawtoothWeekend(stale ? markSummary(item, online) : item, now);
+    return applyRouteAccessWeekend(stale ? markSummary(item, online) : item, now);
   }).filter(item => item !== null);
   const withheld = response.rivers.length - rivers.length;
   if (!withheld && rivers.every((item, index) => item === response.rivers[index])) return response;
