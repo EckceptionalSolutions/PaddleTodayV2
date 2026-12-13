@@ -11,7 +11,7 @@ export const routeGeometryReviewHolds = new Map([
   ['penobscot-river-medway-lincoln', 'The route omits the Mattaseunk Dam carry. Do not follow the old line.'],
   ['penobscot-river-medway-greenbush', 'The old line omits the Mattaseunk and West Enfield dam transfers. Do not follow it.'],
   ['penobscot-river-lincoln-passadumkeag', 'The route omits the West Enfield Dam carry. Do not follow the old line.'],
-  ['penobscot-river-lincoln-howland', 'The old line crosses West Enfield Dam. Verify the required carry from Merrill Brook before continuing to Howland. The line and GPX are unavailable.'],
+  ['penobscot-river-lincoln-howland', 'The old line ends near Merrill Brook, short of Howland. Verify the required carry around West Enfield Dam before continuing. The line and GPX are unavailable.'],
   ['grass-river-pyrites-canton', 'This itinerary is withdrawn. The DEC launch is downstream of impassable falls in Canton. Do not use the old route line or take-out directions.'],
   ['cahaba-river-old-overton-highway-280', 'The route line and GPX download are unavailable while we correct the map. The old line went past the Highway 280 take-out toward the dam. The take-out marker shows the manager’s access location; identify the landing upstream of the dam before launch.'],
 ]);

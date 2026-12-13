@@ -7,7 +7,7 @@ import { routeAccessReviewHolds } from '../data/route-access-review-holds';
 import { getRiverBySlug, listAllRiversForAudit, listRiverGroups, WITHHELD_ROUTE_SLUGS } from './rivers';
 import { loadBuildRouteGeometry, loadRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
-import { acceptsRouteGeometry } from './route-geometry-review-holds.js';
+import { acceptsRouteGeometry, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 
 const cases = [
   ['merrimack-river-sewalls-falls-ferry-street', 'Garvins Falls', 43.22954, 43.1282927],
@@ -66,6 +66,11 @@ it('keeps South Lincoln to Howland as a staged plan without a continuous line ac
   expect(route?.putIn).toMatchObject({ name: 'South Lincoln Boat Launch', latitude: 45.34172, longitude: -68.56991 });
   expect(route?.logistics?.distanceLabel).toContain('9.6 river-mile span');
   expect(route?.summary).toContain('Merrill Brook');
+  const reason = routeGeometryReviewHolds.get(slug);
+  expect(reason).toContain('ends near Merrill Brook, short of Howland');
+  expect(reason).toContain('carry around West Enfield Dam');
+  const feature = JSON.parse(readFileSync('public/data/canonical-river-geometries/routes/' + slug + '.json', 'utf8'));
+  expect(feature).toMatchObject({ geometry: null, properties: { geometryReviewStatus: 'withheld', geometryReviewReason: reason } });
   expect(await loadRouteGeometry(slug) === null).toBe(true);
   expect(acceptsRouteGeometry(slug, {})).toBe(false);
   const response = { writeHead: vi.fn(), end: vi.fn() } as unknown as ServerResponse;
