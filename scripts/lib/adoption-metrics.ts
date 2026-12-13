@@ -1,7 +1,5 @@
-import { decisionNames } from './decision-metrics';
+import { mobileEvents, webEvents } from './decision-metrics';
 
-const mobileEvents = ['app_opened', 'river_hub_viewed', 'corridor_trip_selected', 'route_opened', 'saved_river_toggled', 'native_alert_create_succeeded', ...decisionNames, 'route_report_submitted', 'route_photo_contribution_submitted'];
-const webEvents = [...decisionNames, 'Route card referral', 'Route view', 'Guide-to-route click', 'Submit route request', 'Toggle favorite', 'Submit route alert', 'Share route', 'Open app download', 'Submit condition report', 'Submit route photos', 'river_hub_viewed', 'corridor_trip_selected', 'Open route directions', 'river_hub_no_results'];
 type Row = Record<string, any>;
 const object = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 const count = (value: unknown) => {
@@ -43,15 +41,26 @@ export function adoptionFromWeekly(input: unknown, now = new Date()) {
       if (observed != null) mobileCounts[name] = count(observed);
     }
   }
+  const duplicateWeb = new Set<string>();
   if (web.status === 'ready') {
     const values = object(web.value).conversions;
     if (!Array.isArray(values)) throw new Error('Web event aggregates are missing.');
+    const seen = new Set<string>();
     for (const row of values) {
-      if (webEvents.includes(object(row).name) && row.events != null) webCounts[row.name] = count(row.events);
+      const name = object(row).name;
+      if (!webEvents.includes(name)) continue;
+      if (seen.has(name)) {
+        duplicateWeb.add(name);
+        delete webCounts[name];
+        continue;
+      }
+      seen.add(name);
+      if (row.events != null) webCounts[name] = count(row.events);
     }
   }
   const status = (value: Row) => ['ready', 'manual', 'pending', 'error'].includes(value.status) ? value.status : 'pending';
   const warnings: string[] = [];
+  if (duplicateWeb.size) warnings.push('Conflicting web rows were excluded.');
   if (mobile.status !== 'ready') warnings.push('Mobile analytics unavailable; missing counts are unknown.');
   if (web.status !== 'ready') warnings.push(web.status === 'manual'
     ? 'Web analytics require a dashboard aggregate export on the current Umami plan. Web counts are unknown.'

@@ -1,4 +1,4 @@
-import { decisionDayKey, decisionVisit } from '@paddletoday/api-contract';
+import { decisionDayKey, decisionVisit, webDecisionEvents } from '@paddletoday/api-contract';
 import { EMBED_REFERRAL_STORAGE_KEY, resolveEmbedReferral, embedReferralProperties } from '../lib/embed-referrals';
 
 const ANALYTICS_EVENT_ATTRIBUTE = 'data-analytics-event';
@@ -79,12 +79,7 @@ window.addEventListener('pagehide', () => {
   pendingEvents.length = 0;
 });
 
-const outcomeEvents = new Set([
-  'route_save_added', 'route_save_removed', 'route_save_restored', 'route_save_failed',
-  'trip_share_cancelled', 'trip_share_handoff', 'trip_share_unavailable', 'trip_share_copied',
-  'decision_viewed', 'decision_return_28d', 'decision_recheck', 'decision_recheck_failed',
-  'trip_prepared', 'trip_prepare_failed', 'decision_dated',
-]);
+const outcomeEvents = new Set(webDecisionEvents);
 const allowedEvents = new Set([
   ...outcomeEvents,
   "Dismiss app download",

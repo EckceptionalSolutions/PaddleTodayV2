@@ -1,3 +1,5 @@
+import { mobileDecisionEvents } from '@paddletoday/api-contract';
+
 const queryFamilies = new Set([
   'river-explore-catalog', 'river-summary', 'weekend-summary', 'river-detail',
   'river-geometry', 'river-group', 'river-history', 'river-community', 'river-catalog',
@@ -27,15 +29,7 @@ const handlers = new Set([
   'store_review_page_failed',
 ]);
 
-export const outcomeEvents = new Set([
-  'decision_dated', 'decision_viewed', 'decision_recheck', 'decision_recheck_failed',
-  'trip_share_cancelled', 'trip_share_handoff', 'trip_share_unavailable', 'trip_share_failed',
-  'decision_wait', 'decision_abandoned', 'decision_return_28d',
-  'route_save_added', 'route_save_removed', 'route_save_restored', 'route_save_failed',
-  'trip_prepared', 'trip_guest_draft_saved', 'trip_prepare_failed',
-  'directions_opened', 'directions_failed', 'shared_itinerary_rendered',
-  'shared_itinerary_failed', 'shared_itinerary_unavailable',
-]);
+export const outcomeEvents = new Set<string>(mobileDecisionEvents);
 
 export const appEvents = new Set([
   ...outcomeEvents,

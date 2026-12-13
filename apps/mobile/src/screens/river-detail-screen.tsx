@@ -23,6 +23,7 @@ import {
   buildScoreBreakdownViewModel,
   campingClassificationLabel,
   callStateForDecision,
+  createDecisionDisplay,
   currentDecision,
   winterSuggestionAllowed,
   isRouteLanding,
@@ -162,19 +163,28 @@ export default function RiverDetailScreen() {
   const detailQuery = useRiverDetailQuery(slug);
   const online = useOnlineStatus();
   const focused = useIsFocused();
-  const viewedSlug = useRef('');
+  const decisionDisplay = useMemo(() => createDecisionDisplay(), [slug]);
+  const visibleCheck = useRef<((requested: boolean, data?: typeof detailQuery.data) => void) | null>(null);
   const rechecking = useRef(false);
   useEffect(() => {
-    if (!focused || !online || !detailQuery.isSuccess) return;
-    const recordVisible = () => {
-      if (AppState.currentState !== 'active' || viewedSlug.current === slug || !currentDecision(detailQuery.data, slug)) return;
-      viewedSlug.current = slug;
-      void recordDecisionView();
+    const check = (requested: boolean, data = detailQuery.data) => {
+      if (!focused || AppState.currentState !== 'active') return;
+      const eligible = online && detailQuery.isSuccess && currentDecision(data, slug);
+      if (decisionDisplay(requested, eligible)) void recordDecisionView();
     };
-    recordVisible();
-    const subscription = AppState.addEventListener('change', recordVisible);
+    visibleCheck.current = check;
+    check(false);
+    return () => { visibleCheck.current = null; };
+  }, [decisionDisplay, focused, online, detailQuery.isSuccess, detailQuery.data, slug]);
+  useEffect(() => {
+    if (!focused) return;
+    const resume = () => visibleCheck.current?.(true);
+    resume();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') resume();
+    });
     return () => subscription.remove();
-  }, [focused, online, detailQuery.isSuccess, detailQuery.data, slug]);
+  }, [focused, slug]);
 
   async function refreshRouteConditions() {
     if (rechecking.current) return;
@@ -184,6 +194,7 @@ export default function RiverDetailScreen() {
       if (await refreshDeviceConnectivity()) {
         const result = await detailQuery.refetch({ cancelRefetch: false });
         current = result.isSuccess && !result.isFetching && currentDecision(result.data, slug);
+        if (current) visibleCheck.current?.(true, result.data);
       }
     } catch {
       // Keep the offline state visible if the device reachability check fails.

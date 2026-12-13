@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentDecision, decisionVisit } from './decision-activity';
+import { createDecisionDisplay, currentDecision, decisionVisit } from './decision-activity';
 import type { RiverDetailApiResult } from './index';
 import {
   buildRiverReadinessViewModel,
@@ -146,6 +146,19 @@ describe('decision activity', () => {
       { river: { ...result.river, scoreEligibility: 'planning' as const } },
       { gauge: { ...result.gauge!, observedAt: new Date(now - 21600001).toISOString() } },
     ]) expect(currentDecision({ ...payload, result: { ...result, ...changes } }, slug, now)).toBe(false);
+  });
+
+  it('allows a later visit on a mounted route without counting overnight background refreshes', () => {
+    const display = createDecisionDisplay();
+    const tomorrow = now + 86_400_000;
+    expect(display(true, false, now)).toBe(false);
+    expect(display(false, true, now)).toBe(true);
+    expect(display(true, true, now)).toBe(false);
+    expect(display(false, true, tomorrow)).toBe(false);
+    expect(display(true, false, tomorrow)).toBe(false);
+    expect(display(false, true, tomorrow)).toBe(true);
+    expect(display(true, true, tomorrow)).toBe(false);
+    expect(display(true, true, tomorrow + 86_400_000)).toBe(true);
   });
 
   it('requires a prior UTC day within the inclusive window and never sends a date', () => {

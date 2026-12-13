@@ -195,6 +195,36 @@ The Analytics Data, Search Console, IAM Credentials, and Security Token Service 
 
 The report covers acquisition quality, Search Console queries/pages, GA4 first opens, active users, engagement, channel quality, independent river-hub audiences, week-1 cohort retention, decision events, Cloudflare volume, Azure cost, alerts, and route requests.
 
+#### Comparing decision counts offline
+
+The weekly dashboard shows `n/a` for outcomes a client cannot emit, a dash for an unobserved supported event and zero only for an explicit zero. A browser map link records a click. Only the mobile client reports successful or failed handoff to the operating system. The event section is partial when supported events are missing or ambiguous, even when all returned rows contain numbers.
+
+A route left mounted can qualify again on a later UTC day when it is brought back to the foreground or explicitly refreshed and the displayed call is current. A scheduled refresh alone cannot start a new visit. The existing return marker still counts only one qualifying return per browser or app per UTC day within 28 days. No route or date field is added to the event.
+
+For independent review, record only aggregate counts in a local JSON file. Use the same Sunday through Saturday dates and timezone as the weekly report. For example, if Umami shows four directions clicks for that week, the file could contain the following.
+
+```json
+{
+  "mode": "dashboard",
+  "startDate": "2026-11-29",
+  "endDate": "2026-12-05",
+  "timezone": "America/Chicago",
+  "rows": [
+    {"platform": "web", "event": "Open route directions", "count": 4}
+  ]
+}
+```
+
+Use `mobile` for Firebase and `web` for Umami. Take counts from the independent dashboard or a test log. Never copy the report back into its own check. Omit unavailable counts. Exclude raw exports, identities, URLs, locations and event properties.
+
+```sh
+node --import tsx scripts/reconcile-decisions.ts weekly-product-report.json aggregate-counts.json
+```
+
+The command reads local files only. Add `--json` for machine-readable comparisons. Exit 0 means all listed comparisons matched. Exit 1 means at least one check needs review, including a manual count with no independent weekly value. Exit 2 means invalid input. Manual counts remain separate from the weekly analytics and never fill missing automated data.
+
+For an isolated test population use `controlled` mode. List the expected counts for each tested platform. This mode also flags unexpected positive outcomes on those platforms. Use dedicated fixtures or an approved test property. Production totals include unrelated events and cannot validate an isolated sequence. Do not infer visits, completion rates, partner attribution or retention from these counts.
+
 #### Decision reporting and missing data
 
 Weekly JSON version 3 preserves independent event counts. Read `sources.firebase.value.coverage` and `sources.umami.value.coverage` before using a section. A provider with some successful requests can report `ready` alongside section gaps. The Markdown readiness table identifies those gaps. The adoption importer reads each provider's `coverage.events` and still accepts earlier reports without coverage.

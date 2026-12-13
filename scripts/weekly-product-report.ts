@@ -1,4 +1,4 @@
-import { cohortRetention, decisionNames, decisionTable, observedCount, providerCount } from "./lib/decision-metrics";
+import { cohortRetention, mobileEvents as PRODUCT_EVENTS, webEvents as WEB_CONVERSIONS, decisionTable, observedCount, providerCount } from "./lib/decision-metrics";
 import { tripLocalEpoch } from "../packages/api-contract/src/trips";
 import { pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
@@ -13,35 +13,6 @@ const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/analytics.readonly",
   "https://www.googleapis.com/auth/webmasters.readonly",
 ].join(" ");
-const PRODUCT_EVENTS = [
-  "app_opened",
-  "river_hub_viewed",
-  "corridor_trip_selected",
-  "route_opened",
-  "saved_river_toggled",
-  "native_alert_create_succeeded",
-  ...decisionNames,
-  "route_report_submitted",
-  "route_photo_contribution_submitted",
-];
-const WEB_CONVERSIONS = [
-  ...decisionNames,
-  "Route card referral",
-  "Route view",
-  "Guide-to-route click",
-  "Submit route request",
-  "Toggle favorite",
-  "Submit route alert",
-  "Share route",
-  "Open app download",
-  "Submit condition report",
-  "Submit route photos",
-  "river_hub_viewed",
-  "corridor_trip_selected",
-  "Open route directions",
-  "river_hub_no_results",
-];
-
 type SourceResult<T> =
   | { status: "ready"; value: T }
   | { status: "manual"; reason: string; value?: T }
@@ -352,7 +323,7 @@ export async function loadFirebaseAnalytics(
   }));
   checkCoverage(coverage, "current", Object.values(current));
   checkCoverage(coverage, "previous", Object.values(previous));
-  checkCoverage(coverage, "events", Object.values(events).map(row => row.events));
+  checkCoverage(coverage, "events", PRODUCT_EVENTS.map(name => events[name]?.events));
   checkCoverage(coverage, "installs", counts);
   checkCoverage(coverage, "acquisition", acquisition.map(row => row.sessions));
   checkCoverage(coverage, "retention", [data.retention?.weekOneRate]);
@@ -619,7 +590,7 @@ export async function loadUmami(
   const topLandingPaths = metricItems(data.paths).slice(0, 10);
   checkCoverage(coverage, "current", [current.visitors]);
   checkCoverage(coverage, "previous", [previous.visitors]);
-  checkCoverage(coverage, "events", Array.from(eventMap.values(), row => row?.value));
+  checkCoverage(coverage, "events", WEB_CONVERSIONS.map(name => eventMap.get(name)?.value));
   checkCoverage(coverage, "referrers", acquisition.map(row => row.value));
   checkCoverage(coverage, "paths", topLandingPaths.map(row => row.value));
   return ready({

@@ -1,3 +1,34 @@
+import { mobileDecisionEvents, webDecisionEvents } from '../../packages/api-contract/src/decision-events';
+
+export const mobileEvents = [
+  "app_opened",
+  "river_hub_viewed",
+  "corridor_trip_selected",
+  "route_opened",
+  "saved_river_toggled",
+  "native_alert_create_succeeded",
+  ...mobileDecisionEvents,
+  "route_report_submitted",
+  "route_photo_contribution_submitted",
+];
+export const webEvents = [
+  ...webDecisionEvents,
+  "Route card referral",
+  "Route view",
+  "Guide-to-route click",
+  "Submit route request",
+  "Toggle favorite",
+  "Submit route alert",
+  "Share route",
+  "Open app download",
+  "Submit condition report",
+  "Submit route photos",
+  "river_hub_viewed",
+  "corridor_trip_selected",
+  "Open route directions",
+  "river_hub_no_results",
+];
+
 // Aggregate only. Do not include route, identity, date, location or link fields.
 export const decisionLabels = {
   decision_viewed: 'Current route decision displayed',
@@ -24,7 +55,7 @@ export const decisionLabels = {
   decision_recheck_failed: 'Manual recheck without a current call',
   decision_abandoned: 'Discarded unsaved trip edits after a save error',
   decision_return_28d: 'Qualified return within 28 days',
-} as const;
+} as const satisfies Record<typeof mobileDecisionEvents[number] | typeof webDecisionEvents[number], string>;
 
 export const decisionNames = Object.keys(decisionLabels) as Array<keyof typeof decisionLabels>;
 
@@ -57,21 +88,24 @@ export function decisionTable(
   mobile: Record<string, { events?: number | null }> | undefined,
   web: Array<{ name: string; events: number | null }> | undefined,
 ) {
-  const browser = new Map(web?.map(row => [row.name, row.events]));
+  const browser = new Map<string, number | null>();
+  for (const { name, events } of web ?? []) browser.set(name, browser.has(name) ? null : events);
+  const cell = (supported: readonly string[], name: string, value: unknown) =>
+    supported.includes(name) ? observedCount(value) ?? '—' : 'n/a';
   return [
     '## Decision outcomes', '',
-    'Counts are independent actions. A map handoff does not confirm arrival. A dash means no usable observation. Zero requires an explicit count.',
+    'Counts are independent actions. A map handoff does not confirm arrival. A dash means no usable observation. The n/a label marks actions this platform does not report. Zero requires an explicit count.',
     '',
     'A return counts once per browser or app on a later UTC day, within 28 days of its previous current decision display. These counts cannot establish unique paddlers or a retention rate.',
     'Waiting requires an explicit save for later. Only a confirmed discard after a draft save error counts as abandonment. Closing a retained draft does not count.',
     '',
     'A web directions click records a request to open a map. Only the app reports whether the system accepted the handoff.', '',
     '| Outcome | Mobile | Web |', '|---|---:|---:|',
-    '| Web directions link clicked | — | ' + (observedCount(browser.get('Open route directions')) ?? '—') + ' |',
+    '| Web directions link clicked | n/a | ' + (observedCount(browser.get('Open route directions')) ?? '—') + ' |',
     ...decisionNames.map(name => {
-      const appCount = observedCount(mobile?.[name]?.events);
-      const webCount = observedCount(browser.get(name));
-      return '| ' + decisionLabels[name] + ' | ' + (appCount ?? '—') + ' | ' + (webCount ?? '—') + ' |';
+      const appCount = cell(mobileDecisionEvents, name, mobile?.[name]?.events);
+      const webCount = cell(webDecisionEvents, name, browser.get(name));
+      return '| ' + decisionLabels[name] + ' | ' + appCount + ' | ' + webCount + ' |';
     }), '',
   ];
 }
