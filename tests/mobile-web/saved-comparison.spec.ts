@@ -46,6 +46,7 @@ for (const stale of [false, true]) {
     await page.screenshot({ path: `tmp/saved-comparison-selection-${stale}-${page.viewportSize()!.width}.png` });
     await compare.click();
     const sheet = page.getByRole('dialog');
+    await expect(sheet).toHaveAccessibleName('Your route comparison');
     await expect(sheet.getByText('River 1', { exact: true })).toBeVisible();
     await expect(sheet.getByText('River 2', { exact: true })).toBeAttached();
     await expect(sheet.getByText('Difficulty: Moderate', { exact: true })).toHaveCount(3);
@@ -53,9 +54,11 @@ for (const stale of [false, true]) {
     expect(detailRequests).toBe(0);
     await page.screenshot({ path: `tmp/saved-comparison-${stale}-${page.viewportSize()!.width}.png` });
     await sheet.getByRole('button', { name: 'Remove from comparison: River 3: Park to bridge', exact: true }).click();
+    await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
     await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
     const compareTwo = page.getByRole('button', { name: 'Compare 2 selected saved routes', exact: true });
     await expect(compareTwo).toBeEnabled();
+    await expect(compareTwo).toBeFocused();
     await expect(select(4)).toBeEnabled();
     if (!stale) {
       await select(4).click();
@@ -72,6 +75,11 @@ for (const stale of [false, true]) {
       await expect(compareTwo).toBeEnabled();
       await expect(select(1)).toBeChecked();
     }
+    await compareTwo.press('Enter');
+    await sheet.getByRole('button', { name: 'Remove from comparison: River 2: Park to bridge', exact: true }).press('Enter');
+    await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
+    await expect(page.getByTestId('saved-route-selection')).toBeFocused();
+    await select(2).click();
     await page.getByRole('button', { name: 'Remove saved route: River 2: Park to bridge', exact: true }).click();
     await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Compare 1 selected saved route', exact: true })).toBeDisabled();

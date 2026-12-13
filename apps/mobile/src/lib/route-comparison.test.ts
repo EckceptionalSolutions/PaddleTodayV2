@@ -34,6 +34,17 @@ describe('route shortlist', () => {
     const planning = { ...route, river: { ...route.river, scoreEligibility: 'planning' as const } };
     expect(Object.fromEntries(routeComparisonFacts(planning, null, false).map(fact => [fact.label, fact.value])).Score).toBe('Current score unavailable');
   });
+  it('separates readings, observations, actual hazards and offline state from snapshot creation', () => {
+    const route = { ...fixture.result, generatedAt: '2026-12-12T08:00:00Z',
+      gaugeContext: { current: 890, unit: 'cfs', observedAt: '2026-12-12T06:00:00Z', reason: 'incompatible' },
+      liveData: { overall: 'offline' }, readiness: { status: 'ready', reason: 'Old recommendation' },
+    } as unknown as RiverDetailApiResult;
+    const facts = Object.fromEntries(routeComparisonFacts(route, null, false, '1 trip saved').map(f => [f.id, f.value]));
+    expect(facts).toMatchObject({ call: 'Update needed', score: 'Current score unavailable', offline: '1 trip saved',
+      gauge: 'Stored · 890 cfs (context only)', hazards: 'Mandatory takeout · Strainers' });
+    expect(facts.observed).not.toEqual(facts.captured);
+    expect(facts.reason).not.toContain('Old recommendation');
+  });
   it('does not fabricate missing access, capture time or invalid drive estimates', () => {
     const route = { ...fixture.result, generatedAt: 'invalid', river: { ...fixture.result.river, putIn: undefined, takeOut: undefined, latitude: NaN } } as unknown as RiverDetailApiResult;
     const facts = Object.fromEntries(routeComparisonFacts(route, { latitude: 45, longitude: -93, label: 'QA', source: 'search' }, false).map(fact => [fact.label, fact.value]));

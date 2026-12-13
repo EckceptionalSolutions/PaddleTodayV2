@@ -19,7 +19,7 @@ import {
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, ImageBackground, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ImageBackground, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRiverGeometryQuery, useRiverGroupQuery } from '../api/queries';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
@@ -83,6 +83,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
   const [session] = useState(() => readRiverHubSession(riverId));
   const [comparison, setComparison] = useState({ riverId, slugs: session.slugs });
   const [comparisonOpenFor, setComparisonOpenFor] = useState<string | null>(null);
+  const routeSelectionRef = useRef<View>(null);
   const [comparisonBarHeight, setComparisonBarHeight] = useState(130);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -404,7 +405,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
               </View>
             </View>
 
-            <View style={styles.listIntro}>
+            <View style={styles.listIntro} ref={routeSelectionRef} testID="hub-route-selection" tabIndex={Platform.OS === 'web' ? -1 : undefined}>
               <Text style={styles.listIntroTitle}>Choose a route</Text>
               <Text style={styles.listIntroSubtitle}>Start with paddle length, then narrow by difficulty or paddle area.</Text>
               <PaddleLengthOptions
@@ -542,7 +543,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
           <AppButton label="Clear comparison" variant="secondary" onPress={() => setComparison({ riverId, slugs: [] })} />
         </View>
       </View> : null}
-      <RouteComparisonSheet visible={comparisonOpenFor === riverId} routes={comparedRoutes} location={location}
+      <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonOpenFor === riverId} routes={comparedRoutes} location={location}
         isStale={groupQuery.data?.snapshotStatus === 'stale'} onClose={() => setComparisonOpenFor(null)}
         onRemove={slug => setComparison(current => ({ ...current, slugs: current.slugs.filter(id => id !== slug) }))} onOpen={route => { setComparisonOpenFor(null); openHubRoute(route, 'river_hub_list'); }} />
     </>
