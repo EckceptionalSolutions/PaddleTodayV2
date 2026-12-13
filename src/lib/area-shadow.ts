@@ -88,6 +88,13 @@ async function readProof(reader: LocalReader, commit: ProducerCommit, key: Uint8
   return proof;
 }
 
+// A missing or unverifiable setting must never be interpreted as disabled.
+export async function verifiedAreaEnabled(reader: LocalReader, commit: ProducerCommit, key: Uint8Array) {
+  const proof = await readProof(reader, commit, key);
+  if (!proof) throw new Error('Unverified area configuration');
+  return proof.enabled;
+}
+
 type Totals = { evaluated: number; inWindow: number; suppressed: number; wouldSend: number };
 type Checkpoint = Totals & { checked: number; seal: string };
 function checkpointSeal(key: Uint8Array, proof: Proof, mode: Mode, data: Totals & { checked: number }) {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { areaArchiveKey, areaCheckpointKey, areaProof, areaProofKey, collectCombinedCoverage, observeOpenArea,
   type AreaMember } from './area-shadow';
+import { observeNotificationGeneration } from './alert-open-observer';
 import { audiencePath, audienceProof } from './alert-audience';
 import { closeProducerSlot, producerCommit, producerKey } from './alert-producer-inventory';
 import { observeOpenPublication, recordPublicationHour } from './alert-generation-owner';
@@ -66,9 +67,87 @@ async function fixture(storage = local(), i = 0, active = [member], enabled = tr
   const args = { ...common, active, key, mode: 'today' as const };
   const today = () => observeOpenArea(args);
   const outlook = () => observeOpenArea({ ...args, mode: 'weekend' });
-  return { ...args, commit, weekend, close, route, today, outlook };
+  await producer.writeJson('rosters/threshold/' + generated + '.json', subscribers);
+  await producer.writeJson('rosters/area/' + generated + '.json', active);
+  await latest.writeJson('threshold.json', subscribers);
+  return { ...args, commit, weekend, close, route, today, outlook, subscribers };
 }
 
+
+it('checks all modes before closure, reuses the first timestamps and reports late work', async () => {
+  const f = await fixture();
+  const first = await observeNotificationGeneration(f);
+  expect(first).toMatchObject({ timely: true, threshold: { status: 'timely', wouldSend: 1 },
+    today: { status: 'timely', wouldSend: 1 }, weekend: { status: 'timely', wouldSend: 1 } });
+  await f.latest.deleteJson('threshold.json');
+  expect(await observeNotificationGeneration({ ...f, clock: () => f.generated + 12 * minute })).toEqual(first);
+  expect(JSON.stringify(first)).not.toContain('private');
+  expect(await f.storage.readJson(producerKey(f.slot))).toBeNull();
+  const late = await fixture();
+  expect(await observeNotificationGeneration({ ...late, clock: () => late.generated + 11 * minute })).toMatchObject({
+    timely: false, threshold: { status: 'late' }, today: { status: 'late' }, weekend: { status: 'late' },
+  });
+});
+
+it('keeps threshold and Today evidence during a Weekend outage and only fills the missing check', async () => {
+  const f = await fixture();
+  await f.latest.deleteJson('weekend-summary.json');
+  const partial = await observeNotificationGeneration(f);
+  expect(partial).toMatchObject({ timely: false, threshold: { status: 'timely' }, today: { status: 'timely' },
+    weekend: { status: 'unverified' } });
+  await f.latest.writeJson('weekend-summary.json', f.weekend);
+  expect(await observeNotificationGeneration({ ...f, clock: () => f.generated + 12 * minute })).toMatchObject({
+    timely: false, threshold: partial.threshold, today: partial.today, weekend: { status: 'late' },
+  });
+});
+
+it('requires evidence even for disabled area delivery and keeps the independent threshold check', async () => {
+  const f = await fixture(local(), 0, [], false);
+  expect(await observeNotificationGeneration(f)).toMatchObject({ timely: true, today: { status: 'disabled' },
+    weekend: { status: 'disabled' } });
+  await f.storage.deleteJson(areaProofKey(f.generated));
+  expect(await observeNotificationGeneration(f)).toMatchObject({ timely: false, threshold: { status: 'timely' },
+    today: { status: 'unverified' }, weekend: { status: 'unverified' } });
+});
+
+it('refuses a missing current roster before claiming and suppresses replaced registrations', async () => {
+  const f = await fixture();
+  await f.latest.deleteJson('threshold.json');
+  expect(await observeNotificationGeneration(f)).toMatchObject({ timely: false,
+    threshold: { status: 'unverified' }, today: { status: 'timely' }, weekend: { status: 'timely' } });
+  await f.latest.writeJson('threshold.json', [{ ...f.subscribers[0], registration: 'renewed' }]);
+  expect(await observeNotificationGeneration(f)).toMatchObject({ timely: true, threshold: { wouldSend: 0 } });
+});
+
+it('refuses a substituted roster and a missing acknowledgement without emitting member data', async () => {
+  const f = await fixture();
+  await f.producer.writeJson('rosters/area/' + f.generated + '.json', [{ ...member, id: 'replacement' }]);
+  await f.producer.writeJson('rosters/threshold/' + f.generated + '.json', []);
+  const result = await observeNotificationGeneration(f);
+  expect(result).toMatchObject({ timely: false, threshold: { status: 'unverified' },
+    today: { status: 'unverified' }, weekend: { status: 'unverified' } });
+  expect(JSON.stringify(result)).not.toContain('replacement');
+  await f.producer.deleteJson(producerKey(f.slot));
+  await expect(observeNotificationGeneration(f)).rejects.toThrow();
+});
+
+it('reports the first completion at the ten-minute boundary even across competing retries', async () => {
+  const f = await fixture();
+  const clock = () => f.commit.writeStarted + 10 * minute;
+  const [a, b] = await Promise.all([observeNotificationGeneration({ ...f, clock }), observeNotificationGeneration({ ...f, clock })]);
+  expect(a).toEqual(b);
+  expect(a).toMatchObject({ timely: true, threshold: { elapsedMs: 600_000 } });
+  const late = await fixture();
+  expect(await observeNotificationGeneration({ ...late, clock: () => clock() + 1 })).toMatchObject({
+    timely: false, threshold: { status: 'late' }, today: { status: 'late' }, weekend: { status: 'late' },
+  });
+});
+
+it('rejects shared stores and nonlocal storage before reading subscriptions', async () => {
+  const f = await fixture();
+  await expect(observeNotificationGeneration({ ...f, producer: f.storage })).rejects.toThrow();
+  await expect(observeNotificationGeneration({ ...f, latest: { ...f.latest, kind: 'blob' } })).rejects.toThrow();
+});
 
 it('withholds credit if the summary changes during evaluation', async () => {
   const f = await fixture();
@@ -87,9 +166,9 @@ it('requires all three checks on 336 confirmed publications and catches four Wee
   const audit = () => collectCombinedCoverage(storage, catalog, start, 168, end, key);
   for (let i = 0; i < 336; i++) {
     const f = await fixture(storage, i);
-    await f.route();
-    const today = await f.today();
-    const weekend = await f.outlook();
+    const { threshold, today, weekend, timely } = await observeNotificationGeneration(f);
+    expect(timely).toBe(true);
+    expect(threshold.status).toBe('timely');
     if (i === 0) {
       expect(today).toMatchObject({ inWindow: 1, wouldSend: 1 });
       expect(weekend).toMatchObject({ inWindow: 1, wouldSend: 1 });
