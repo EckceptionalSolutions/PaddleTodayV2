@@ -30,6 +30,47 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('optional diagnostics failure isolation', () => {
+  it.each(['attributes', 'crashEnabled'] as const)('counts decisions when %s rejects during startup', async key => {
+    mocks[key].mockRejectedValueOnce(new Error('Crash diagnostics unavailable'));
+    const { initObservability, recordDecisionView, trackAppEvent } = await import('./observability');
+    initObservability();
+    await recordDecisionView(20000 * 86400000);
+    trackAppEvent('route_save_added', { slug: 'secret' });
+    trackAppEvent('route_save_removed');
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(3));
+    expect(mocks.logEvent.mock.calls.map(([, name, args]) => [name, args])).toEqual([
+      ['decision_viewed', {}], ['route_save_added', {}], ['route_save_removed', {}],
+    ]);
+    expect(mocks.analyticsEnabled).toHaveBeenCalledExactlyOnceWith({}, true);
+    expect(mocks.setItem).toHaveBeenCalledExactlyOnceWith('paddletoday:decision-day:v1', '20000');
+  });
+
+  it('keeps crash reporting available when analytics initialization fails and retries on the next decision', async () => {
+    mocks.analyticsEnabled.mockRejectedValueOnce(new Error('No analytics'));
+    const { recordDecisionView, captureAppException } = await import('./observability');
+    await recordDecisionView(20000 * 86400000);
+    expect(mocks.setItem).not.toHaveBeenCalled();
+    expect(mocks.logEvent).not.toHaveBeenCalled();
+    captureAppException(new Error('private'), { name: 'query_error' });
+    await vi.waitFor(() => expect(mocks.recordError).toHaveBeenCalledOnce());
+    await recordDecisionView(20001 * 86400000);
+    expect(mocks.logEvent).toHaveBeenCalledExactlyOnceWith({}, 'decision_viewed', {});
+    expect(mocks.setItem).toHaveBeenCalledExactlyOnceWith('paddletoday:decision-day:v1', '20001');
+  });
+
+  it('does not create a return from a view rejected by the SDK', async () => {
+    let day: string | null = null;
+    mocks.getItem.mockImplementation(async () => day);
+    mocks.setItem.mockImplementation(async (_, value) => { day = value; });
+    mocks.logEvent.mockRejectedValueOnce(new Error('View unavailable'));
+    const { recordDecisionView } = await import('./observability');
+    await recordDecisionView(20000 * 86400000);
+    expect(day).toBeNull();
+    await recordDecisionView(20001 * 86400000);
+    expect(day).toBe('20001');
+    expect(mocks.logEvent.mock.calls.map(([, event]) => event)).toEqual(['decision_viewed', 'decision_viewed']);
+  });
+
   it('serializes simultaneous views, counting one return only after persisting the day', async () => {
     let day = '20000';
     mocks.getItem.mockImplementation(async () => day);
