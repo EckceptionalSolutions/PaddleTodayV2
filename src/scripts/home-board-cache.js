@@ -54,3 +54,36 @@ export async function writeHomeSnapshot(payload) {
     await cache.put(slot(nearby), Response.json({ fetchedAt: Date.now(), payload }));
   } catch { /* Routes on screen remain usable when storage is unavailable. */ }
 }
+
+// An open tab can outlive individual observations before the next network
+// request. The render callback selects the next deadline from the current area.
+export function createHomeExpiryTimer(render) {
+  let timer;
+  let deadline;
+
+  function recheck() {
+    if (!Number.isFinite(deadline)) return;
+    clearTimeout(timer);
+    const remaining = deadline - Date.now();
+    if (remaining > 0) {
+      timer = setTimeout(recheck, Math.min(remaining, 2_147_483_647));
+    } else {
+      deadline = undefined;
+      render();
+    }
+  }
+
+  function schedule(routes) {
+    clearTimeout(timer);
+    const now = Date.now();
+    deadline = Infinity;
+    for (const route of routes) {
+      if (!route.winterValidUntil) continue;
+      const time = Date.parse(route.winterValidUntil);
+      if (time > now && time < deadline) deadline = time;
+    }
+    if (Number.isFinite(deadline)) timer = setTimeout(recheck, Math.min(deadline - now, 2_147_483_647));
+  }
+
+  return { schedule, recheck };
+}

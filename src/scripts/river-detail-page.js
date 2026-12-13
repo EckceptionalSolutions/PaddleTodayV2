@@ -15,6 +15,7 @@ import { routeCallExplanation } from '../lib/route-call-explanation.js';
   syncGeoJsonOverlay,
   waitForMapReady,
 } from './map-runtime.js';
+import { createDetailRenderer } from './detail-expiry.js';
 import { readCachedPayload, writeCachedPayload } from './client-cache.js';
 import { bindFavoriteButtons } from './favorites-ui.js';
 import { trackEvent } from './analytics.js';
@@ -2249,7 +2250,7 @@ function renderLaunchReadiness(result) {
   const items = [
     {
       label: 'River score',
-      value: `${decisionLabel(result)} - ${result.score}`,
+      value: result.score == null ? decisionLabel(result) : `${decisionLabel(result)} - ${result.score}`,
       detail: decisionStatement(result),
       status: verdict,
     },
@@ -4491,8 +4492,8 @@ function bindTripPackActions() {
 }
 
 function renderDetailResult(result) {
-  const callWithheld = currentCallReadiness(result) === 'withheld';
-  if (callWithheld && result.readiness?.status !== 'withheld') {
+  const callWithheld = currentCallReadiness(result) === 'withheld' || result.score == null;
+  if (callWithheld && !['withheld', 'skip'].includes(result.readiness?.status)) {
     result = {
       ...result,
       readiness: {
@@ -4645,6 +4646,11 @@ function renderDetailResult(result) {
   renderScoreBreakdown(result);
 }
 
+const detailRenderer = createDetailRenderer(renderDetailResult);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) detailRenderer.recheck();
+});
+
 function hydrateDetailFromCache() {
   const cached = readCachedPayload(detailCacheKey);
   const result = cached?.payload?.result;
@@ -4652,7 +4658,7 @@ function hydrateDetailFromCache() {
     return false;
   }
 
-  renderDetailResult(result);
+  detailRenderer.show(result);
   hasLoadedDetailOnce = true;
   lastDetailSuccessAt = cached.fetchedAt;
   setDetailFetchBannerState(
@@ -4726,7 +4732,7 @@ async function loadDetail({ silent = false } = {}) {
       return;
     }
     writeCachedPayload(detailCacheKey, payload);
-    renderDetailResult(result);
+    detailRenderer.show(result);
     lastDetailSuccessAt = Date.now();
     hasLoadedDetailOnce = true;
     setDetailFetchBannerState('hidden');
