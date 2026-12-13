@@ -184,7 +184,7 @@ Read `sources.searchConsole.value.coverage` for current and previous totals, que
 
 For an exact-page check, supply a public https://paddletoday.com URL without credentials, query parameters or a fragment. Never paste a trip invitation into workflow inputs. Inputs can be retained before the report starts. The report omits private and parameterized page labels and keeps only referrer hostnames.
 
-The weekly job replaces authentication, provider and operations errors with fixed messages before writing its artifacts. Diagnose failures privately. Keep raw responses, credentials and command output out of issue reports and job summaries.
+Daily and weekly reports use fixed diagnostics for provider and storage failures, including a failed comparison week or 30-day traffic window. Missing or malformed traffic and cost totals are unavailable. A measured zero remains zero. The weekly JSON retains a valid current week when an optional window fails. Diagnose failures privately. Keep raw responses, credentials and command output out of issue reports and job summaries.
 
 Repository configuration:
 

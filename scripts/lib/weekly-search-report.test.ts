@@ -1,3 +1,4 @@
+import { costTotals, trafficTotals } from './operation-totals';
 import { afterEach, expect, it, vi } from 'vitest';
 import { loadGoogleAccessToken, loadUmami, loadSearchConsole, measureExactPage, renderMarkdown, reportingWindows, weeklyOperations } from '../weekly-product-report';
 
@@ -133,4 +134,43 @@ it('filters private page labels and referrer details before writing aggregate re
   expect(JSON.stringify([web, source])).not.toContain('private-marker');
   expect(web).toMatchObject({value:{topLandingPaths:[{name:'/rivers/',value:2}], acquisition:[{name:'example.test',value:1}], coverage:{paths:'partial'}}});
   expect(source).toMatchObject({value:{topPages:[{key:page,clicks:2}],coverage:{pages:'partial'}}});
+});
+
+it('keeps current traffic but removes errors from failed previous and monthly windows', () => {
+  const operations = weeklyOperations(JSON.stringify({
+    cloudflare: { ok: true, value: {
+      last7d: { visits: 0, requests: 7, bytes: 70 },
+      last30d: { ok: false, error: 'private-month', detail: 'private-response' },
+      trend: { previous7d: { ok: false, error: 'private-previous' }, visits7dVsPrevious7d: null },
+    } },
+    azureCost: { ok: true, value: { cost: 0, currency: 'private-currency' } },
+  }));
+  expect(JSON.stringify(operations)).not.toContain('private-');
+  expect(operations).toMatchObject({ value: {
+    cloudflare: { ok: true, value: { last7d: { visits: 0, requests: 7 },
+      last30d: { ok: false }, trend: { previous7d: { ok: false } } } },
+    azureCost: { ok: false },
+  } });
+  const pending = { status: 'pending' as const, reason: 'fixture' };
+  const output = renderMarkdown({ generatedAt: '2026-12-09T16:00:00Z', period: { ...windows, note: 'Fixture' },
+    sources: { operations, firebase: pending, umami: pending, searchConsole: pending } });
+  expect(output).toContain('0 visits and 7 requests');
+  expect(output).toContain('Azure cost: unavailable');
+  expect(output).toContain('previous 7 days of traffic unavailable');
+  expect(output).toContain('30 days of traffic unavailable');
+});
+
+it('distinguishes measured zeros from missing, ambiguous and malformed operations totals', () => {
+  const zero = { count: 0, sum: { visits: 0, edgeResponseBytes: 0 } };
+  expect(trafficTotals([zero])).toEqual({ requests: 0, visits: 0, bytes: 0 });
+  expect(costTotals([[0, 'USD']])).toEqual({ cost: 0, currency: 'USD' });
+  expect(costTotals([[-1.25, 'CAD']])).toEqual({ cost: -1.25, currency: 'CAD' });
+  for (const invalid of [undefined, [], [zero, zero], [{ ...zero, count: null }],
+    [{ ...zero, sum: { visits: -1, edgeResponseBytes: 1 } }], [{ ...zero, count: '0' }]]) {
+    expect(() => trafficTotals(invalid)).toThrow('Traffic totals unavailable');
+  }
+  for (const invalid of [undefined, [], [[1, 'USD'], [1, 'EUR']], [[null, 'USD']],
+    [[0, 'private-currency']], [[Infinity, 'USD']], [[1]]]) {
+    expect(() => costTotals(invalid)).toThrow('Monthly cost unavailable');
+  }
 });

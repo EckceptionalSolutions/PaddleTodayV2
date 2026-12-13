@@ -1,3 +1,4 @@
+import { validCost } from "./lib/operation-totals";
 import { cohortRetention, mobileEvents as PRODUCT_EVENTS, webEvents as WEB_CONVERSIONS, decisionTable, observedCount, providerCount } from "./lib/decision-metrics";
 import { tripLocalEpoch } from "../packages/api-contract/src/trips";
 import { pathToFileURL } from "node:url";
@@ -697,8 +698,20 @@ async function umamiGet(
 
 export function weeklyOperations(stdout: string) {
   const report = JSON.parse(stdout);
-  // The daily CLI can include provider bodies in failed sections. The weekly
-  // job uploads both JSON and Markdown, so reduce them before either output.
+  // A successful rolling week can still contain two failed optional queries.
+  // Also defend against older daily reports containing raw diagnostics.
+  const cloud = report.cloudflare?.ok === true ? report.cloudflare.value : undefined;
+  if (cloud?.last30d && cloud.last30d.ok !== true) {
+    cloud.last30d = { ok: false, error: "unavailable" };
+  }
+  if (cloud?.trend?.previous7d && cloud.trend.previous7d.ok !== true) {
+    cloud.trend.previous7d = { ok: false, error: "unavailable" };
+    cloud.trend.visits7dVsPrevious7d = null;
+  }
+  const cost = report.azureCost?.value;
+  if (report.azureCost?.ok === true && !validCost(cost?.cost, cost?.currency)) {
+    report.azureCost = { ok: false, error: "unavailable" };
+  }
   for (const [field, kind] of [["cloudflare", "Cloudflare"], ["azureCost", "Azure"], ["paddleToday", "storage"]] as const) {
     const metric = report[field];
     if (metric && metric.ok !== true) {
@@ -952,10 +965,13 @@ function operationsReadiness(source: SourceResult<any>) {
     ["storage", source.value.paddleToday] as const,
   ];
   const readyCount = metrics.filter(([, metric]) => metric?.ok).length;
-  if (readyCount === metrics.length) return "Ready";
-  const unavailable = metrics
+  const unavailable: string[] = metrics
     .filter(([, metric]) => !metric?.ok)
     .map(([kind, metric]) => operationMetricMessage(kind, metric?.error));
+  const traffic = source.value.cloudflare?.ok ? source.value.cloudflare.value : undefined;
+  if (traffic?.trend?.previous7d?.ok === false) unavailable.push("previous 7 days of traffic unavailable");
+  if (traffic?.last30d?.ok === false) unavailable.push("30 days of traffic unavailable");
+  if (!unavailable.length) return "Ready";
   return `${readyCount > 0 ? "Partial" : "Pending setup"} — ${unavailable.join("; ")}`;
 }
 
