@@ -387,7 +387,7 @@ export default function SavedScreen() {
       {comparisonActions.toolbar}
     </View> : null}
     <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonVisible} routes={comparedRoutes} location={location}
-      isStale={summaryQuery.data?.snapshotStatus === 'stale'} onClose={() => setComparisonVisible(false)}
+      snapshot={summaryQuery.data} onClose={() => setComparisonVisible(false)}
       onRemove={slug => setComparedSlugs(current => current.filter(value => value !== slug))}
       onOpen={route => { setComparisonVisible(false); router.push({ pathname: '/river/[slug]', params: { slug: route.river.slug } }); }} />
     </KeyboardAvoidingView>

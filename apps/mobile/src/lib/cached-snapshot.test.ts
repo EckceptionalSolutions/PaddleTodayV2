@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SNAPSHOT_MAX_AGE_MS, type RiverDetailResponse, type RiverGroupResponse, type RiverSummaryResponse, type WeekendSummaryResponse } from '@paddletoday/api-contract';
 import fixture from '../../../../tests/mobile-web/fixtures/route-detail.json';
-import { currentDetailSnapshot, currentExploreSnapshot, currentGroupSnapshot, currentSummarySnapshot, currentWeekendSnapshot } from './cached-snapshot';
+import { comparisonNeedsUpdate, currentDetailSnapshot, currentExploreSnapshot, currentGroupSnapshot, currentSummarySnapshot, currentWeekendSnapshot } from './cached-snapshot';
 import type { ExploreCatalogResponse } from '@paddletoday/api-contract';
+import { comparisonDecision } from './route-comparison';
 
 const capturedAt = Date.parse('2030-06-15T12:00:00Z');
 function detail(): RiverDetailResponse {
-  return { ...fixture, requestId: 'test', generatedAt: new Date(capturedAt).toISOString(), result: { ...fixture.result,
+  return { ...fixture, requestId: 'test', generatedAt: new Date(capturedAt).toISOString(), result: { ...fixture.result, liveData: { ...fixture.result.liveData },
     generatedAt: new Date(capturedAt).toISOString(), score: 95, rating: 'Strong',
     readiness: { status: 'ready', label: 'Ready', reason: 'Current evidence.' },
   } } as unknown as RiverDetailResponse;
@@ -201,5 +202,37 @@ describe('display freshness of cached snapshots', () => {
     expect(projected.rivers[0].liveData.overall).toBe('degraded');
     expect(projected.rivers[0].weekend).toBe(source.rivers[0].weekend);
     expect(projected.rivers[0]).not.toHaveProperty('readiness');
+  });
+});
+
+describe.each(['Saved', 'river hub'])('%s comparison expiry', surface => {
+  function project(elapsed: number, online = true, serverStale = false) {
+    const source = summary();
+    const timed = <T extends { river: { slug: string } }>(item: T) => [5000, 40000, SNAPSHOT_MAX_AGE_MS + 10000].map((ms, i) => ({
+      ...item, river: { ...item.river, slug: 'route-' + i }, winterValidUntil: new Date(capturedAt + ms).toISOString(),
+    }));
+    const base = { ...source, snapshotStatus: serverStale ? 'stale' as const : 'fresh' as const };
+    const now = capturedAt + elapsed;
+    const routes = timed(detail().result);
+    const data = surface === 'Saved'
+      ? currentSummarySnapshot({ ...base, riverCount: 3, rivers: timed(source.rivers[0]) }, now, online)
+      : currentGroupSnapshot({ generatedAt: base.generatedAt, snapshotStatus: base.snapshotStatus, result: { routes } } as unknown as RiverGroupResponse, now, online);
+    const rows = 'rivers' in data ? data.rivers : data.result.routes;
+    return rows.map(row => comparisonDecision(row, comparisonNeedsUpdate(data, row.river.slug)));
+  }
+  it('keeps calls and reasons for selected routes when an unselected route expires', () => {
+    const before = project(4999);
+    expect(before.map(row => row.stored)).toEqual([false, false, false]);
+    const after = project(5000);
+    expect(after[0]).toMatchObject({ stored: true, label: 'Update needed' });
+    expect(after.slice(1)).toEqual(before.slice(1));
+    expect(after[1].reason).toBe('Current evidence.');
+    expect(project(40000).map(row => row.stored)).toEqual([true, true, false]);
+    expect(project(SNAPSHOT_MAX_AGE_MS).map(row => row.stored)).toEqual([true, true, false]);
+  });
+  it('preserves offline, server and maximum-age holds', () => {
+    for (const result of [project(5000, false), project(5000, true, true), project(SNAPSHOT_MAX_AGE_MS + 1)]) {
+      expect(result.every(row => row.stored && row.label === 'Update needed')).toBe(true);
+    }
   });
 });

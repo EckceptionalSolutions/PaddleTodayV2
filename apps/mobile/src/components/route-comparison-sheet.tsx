@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { listOfflineTrips } from '../lib/offline-trips';
 import { Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { comparisonNeedsUpdate, type ComparisonSnapshot } from '../lib/cached-snapshot';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import type { StoredLocation } from '../lib/location';
 import { comparisonDecision, routeComparisonFacts, type ComparableRoute, type ComparisonFactGroup } from '../lib/route-comparison';
@@ -10,9 +11,9 @@ import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 
-export function RouteComparisonSheet<T extends ComparableRoute>({ visible, routes, location, isStale, onClose, onRemove, onOpen, selectionRef }: {
+export function RouteComparisonSheet<T extends ComparableRoute>({ visible, routes, location, snapshot, onClose, onRemove, onOpen, selectionRef }: {
   selectionRef: RefObject<View | null>;
-  visible: boolean; routes: T[]; location: StoredLocation | null; isStale: boolean;
+  visible: boolean; routes: T[]; location: StoredLocation | null; snapshot: ComparisonSnapshot | undefined;
   onClose: () => void; onRemove: (slug: string) => void; onOpen: (route: T) => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -31,11 +32,12 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
     }).catch(() => { if (active) setOffline({ counts: new Map(), unreadable: true }); });
     return () => { active = false; };
   }, [visible]);
-  const routeFacts = routes.map(route => {
+  const stored = routes.map(route => comparisonNeedsUpdate(snapshot, route.river.slug) || route.liveData?.overall === 'offline');
+  const routeFacts = routes.map((route, index) => {
     const count = offline?.counts.get(route.river.slug);
     const status = !offline ? 'Checking device…' : count ? (count === 1 ? '1 trip saved' : count + ' trips saved')
       : offline.unreadable ? 'Could not verify' : 'No saved trip';
-    return routeComparisonFacts(route, location, isStale, status);
+    return routeComparisonFacts(route, location, stored[index], status);
   });
   const reducedMotion = useReducedMotion();
   const closeRef = useRef<View>(null);
@@ -63,7 +65,7 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
     .filter(fact => fact.group === group && !['call', 'reason', 'hazards'].includes(fact.id))
     .sort((a, b) => Number(different(b.id)) - Number(different(a.id)));
   function routeHeader(route: T, index: number) {
-    const decision = comparisonDecision(route, isStale);
+    const decision = comparisonDecision(route, stored[index]);
     const tone = decision.stored || decision.call === 'unavailable' ? styles.neutral
       : decision.call === 'paddle' ? styles.good : decision.call === 'skip' ? styles.skip : styles.watch;
     return <View key={route.river.slug} testID={`comparison-header-${index}`} style={mobileCards ? styles.mobileRouteHeader : styles.routeHeader}>
@@ -90,7 +92,10 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
         <AppButton buttonRef={closeRef} label="Close comparison" variant="secondary" onPress={dismiss} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        {isStale ? <Text accessibilityLiveRegion="polite" style={styles.warning}>Saved conditions need an update. These stored calls are not a current recommendation.</Text> : null}
+        {stored.some(Boolean) ? <Text accessibilityLiveRegion="polite" style={styles.warning}>
+          {stored.every(Boolean) ? 'Saved conditions need an update. These stored calls are not a current recommendation.'
+            : "Refresh routes marked 'Update needed' before relying on their conditions."}
+        </Text> : null}
         {routes.length < 2 ? <Text accessibilityLiveRegion="polite" style={styles.body}>Close this comparison to choose {routes.length ? 'another route' : 'two or three routes'}.</Text> : null}
         {routes.length > 0 && mobileCards ? <View style={styles.mobileComparison} testID="route-comparison-cards">
           {routes.map(routeHeader)}

@@ -548,7 +548,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
         {comparisonActions.toolbar}
       </View> : null}
       <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonOpenFor === riverId} routes={comparedRoutes} location={location}
-        isStale={groupQuery.data?.snapshotStatus === 'stale'} onClose={() => setComparisonOpenFor(null)}
+        snapshot={groupQuery.data} onClose={() => setComparisonOpenFor(null)}
         onRemove={slug => setComparison(current => ({ ...current, slugs: current.slugs.filter(id => id !== slug) }))} onOpen={route => { setComparisonOpenFor(null); openHubRoute(route, 'river_hub_list'); }} />
     </>
   );

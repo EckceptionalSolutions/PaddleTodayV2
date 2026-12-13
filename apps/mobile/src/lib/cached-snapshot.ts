@@ -36,8 +36,21 @@ type Snapshot = SnapshotResponseMetadata & { generatedAt: string; winterValidUnt
 function expired(snapshot: Snapshot, now: number) {
   return (snapshot.winterValidUntil != null && !(Date.parse(snapshot.winterValidUntil) > now)) || snapshot.snapshotStatus === 'stale' || snapshotFreshnessMetadata(snapshot, now)?.snapshotStatus !== 'fresh';
 }
+// The board still warns if any row expires. Comparisons only show a subset,
+// so retain which rows triggered that warning on the presentation copy.
+export type ComparisonSnapshot = Pick<SnapshotResponseMetadata, 'snapshotStatus'> & { staleRouteSlugs?: readonly string[] };
+export function comparisonNeedsUpdate(snapshot: ComparisonSnapshot | undefined, slug: string) {
+  if (!snapshot) return true;
+  if (snapshot.snapshotStatus !== 'stale') return false;
+  return snapshot.staleRouteSlugs?.includes(slug) ?? true;
+}
+
 function metadata(snapshot: Snapshot, now: number) {
   return { snapshotStatus: 'stale' as const, snapshotAgeSeconds: snapshotFreshnessMetadata(snapshot, now)?.snapshotAgeSeconds };
+}
+function collectionMetadata(snapshot: Snapshot, now: number, allExpired: boolean, staleRouteSlugs: string[]) {
+  if (!allExpired && !staleRouteSlugs.length) return {};
+  return { ...metadata(snapshot, now), staleRouteSlugs: allExpired ? undefined : staleRouteSlugs };
 }
 function unavailableReadiness<T extends RiverSummaryApiItem['readiness']>(readiness: T, online: boolean): T {
   if (online) return staleSnapshotReadiness(readiness);
@@ -64,20 +77,20 @@ function markDetail(item: RiverDetailApiResult, online: boolean): RiverDetailApi
 
 // These are presentation copies. Never mutate or persist the query's original
 // response, so a successful refresh can restore the server's current decision.
-export function currentSummarySnapshot(response: RiverSummaryResponse, now: number, online = true): RiverSummaryResponse {
+export function currentSummarySnapshot(response: RiverSummaryResponse, now: number, online = true): RiverSummaryResponse & ComparisonSnapshot {
   if (!response.rivers.length) return response;
   const allExpired = !online || expired(response, now);
-  let anyExpired = allExpired;
+  const staleRouteSlugs: string[] = [];
   const rivers = response.rivers.map(item => {
     const stale = allExpired || expired(item, now);
-    anyExpired ||= stale;
+    if (stale && !allExpired) staleRouteSlugs.push(item.river.slug);
     const current = applyRouteAccessSummary(stale ? markSummary(item, online) : item, now);
     if (current.river.scoreEligibility !== 'planning' || current.readiness.status === 'withheld') return current;
     return { ...current, readiness: { ...current.readiness, status: 'withheld' as const, label: 'Withheld' as const,
       reason: current.readiness.status === 'ready' ? 'This route is a planning reference. A current paddling call is unavailable.' : current.readiness.reason } };
   });
   return rivers.some((item, index) => item !== response.rivers[index])
-    ? { ...response, ...(anyExpired ? metadata(response, now) : {}), rivers } : response;
+    ? { ...response, ...collectionMetadata(response, now, allExpired, staleRouteSlugs), rivers } : response;
 }
 
 // Catalog availability does not imply fresh conditions. A catalog can arrive
@@ -127,16 +140,16 @@ export function currentDetailSnapshot(response: RiverDetailResponse, now: number
   if (online && !expired(response, now) && !expired(item, now)) return item === response.result ? response : { ...response, result: item };
   return { ...response, ...metadata(response, now), result: markDetail(item, online) };
 }
-export function currentGroupSnapshot(response: RiverGroupResponse, now: number, online = true): RiverGroupResponse {
+export function currentGroupSnapshot(response: RiverGroupResponse, now: number, online = true): RiverGroupResponse & ComparisonSnapshot {
   if (!response.result.routes.length) return response;
   const allExpired = !online || expired(response, now);
-  let anyExpired = allExpired;
+  const staleRouteSlugs: string[] = [];
   const routes = response.result.routes.map(item => {
     const current = currentDetail(item, now);
     const stale = allExpired || expired(item, now);
-    anyExpired ||= stale;
+    if (stale && !allExpired) staleRouteSlugs.push(item.river.slug);
     return stale ? markDetail(current, online) : current;
   });
   return allExpired || routes.some((item, index) => item !== response.result.routes[index])
-    ? { ...response, ...(anyExpired ? metadata(response, now) : {}), result: { ...response.result, routes } } : response;
+    ? { ...response, ...collectionMetadata(response, now, allExpired, staleRouteSlugs), result: { ...response.result, routes } } : response;
 }
