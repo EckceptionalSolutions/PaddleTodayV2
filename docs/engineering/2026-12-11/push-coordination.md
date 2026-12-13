@@ -7,7 +7,7 @@ The individual alert history still suppresses Today for two hours. Read subscrip
 ## Failure handling
 
 * Each worker rechecks ownership before reading the final subscription. A lost or unverifiable reservation or a delay of 60 seconds or more prevents dispatch. A known non-send after reserving the attempt can be rejected so a fresh generation can qualify.
-* After a safe non-send, definite rejection or persisted ticket, remove only the caller's random owner ID. A write conflict must reread and retry. A stale release cannot clear a replacement.
+* After a safe non-send, definite rejection or persisted ticket, remove only the caller's random owner ID. A write conflict must reread and retry. This includes HTTP 412 and a create-only HTTP 409 with the BlobAlreadyExists storage code. Other 409 responses remain failures. A stale release cannot clear a replacement.
 * A crash, lost acknowledgement, timeout or missing ticket write leaves up to 120 seconds of exclusion measured from acquisition start. Keep the underlying pending attempt for reconciliation. Expiry alone never clears that attempt. The other notification type may subsequently qualify under its own rules.
 * The one-minute margin includes the ten-second provider timeout and time for persistence. These bounds are initial settings. Long process pauses, clock skew, a delayed provider result or lost storage can exceed them. This mechanism cannot guarantee exactly-once delivery. Investigate deferrals, failed writes and uncertain outcomes before retrying.
 
