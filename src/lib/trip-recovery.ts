@@ -1,8 +1,8 @@
 import type { TripPlan, PaddleLogInput } from '@paddletoday/api-contract';
 
-export const planReviewFields = ['title', 'route', 'date', 'launch', 'expected', 'timeZone', 'itinerary', 'preparation'] as const;
+export const planReviewFields = ['title', 'route', 'date', 'launch', 'expected', 'expectedDate', 'timeZone', 'itinerary', 'preparation'] as const;
 export const logReviewFields = ['route', 'date', 'time', 'timeZone', 'notes', 'paddleAgain', 'water', 'track'] as const;
-export const reviewLabels: Record<string, string> = { preparation: 'Shared trip notes', track: 'Recorded paddle', title: 'Trip title', route: 'Route & access points', date: 'Date', launch: 'Launch', expected: 'Expected return', time: 'Launch', timeZone: 'Time zone', itinerary: 'Meeting stops', notes: 'Private notes', paddleAgain: 'Would paddle again', water: 'Water observations' };
+export const reviewLabels: Record<string, string> = { preparation: 'Shared trip notes', track: 'Recorded paddle', title: 'Trip title', route: 'Route & access points', date: 'Date', launch: 'Launch', expected: 'Expected return', expectedDate: 'Return date', time: 'Launch', timeZone: 'Time zone', itinerary: 'Meeting stops', notes: 'Private notes', paddleAgain: 'Would paddle again', water: 'Water observations' };
 
 export function reviewText(value: unknown): string {
   if (value == null || value === '') return 'Not set';

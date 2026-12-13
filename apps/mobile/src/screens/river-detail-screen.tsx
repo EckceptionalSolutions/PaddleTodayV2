@@ -22,8 +22,9 @@ import {
   campingClassificationLabel,
   callStateForDecision,
   winterSuggestionAllowed,
+  isRouteLanding,
   routeAccessPoints,
-  parsePaddleTimeHours,
+  routeSelectionFacts,
   signedPoints,
   type ApprovedCommunityPhoto,
   type ApprovedTripReport,
@@ -43,7 +44,6 @@ import {
   type ScoreBreakdown,
 } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { parseDistanceMiles } from '@paddletoday/trip-pack';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -94,7 +94,6 @@ import {
   callForRating,
   qualityForRating,
   formatGaugeValue,
-  formatPaddleTimeRange,
   formatPercent,
   formatTemperature,
   formatTimestamp,
@@ -266,11 +265,13 @@ export default function RiverDetailScreen() {
   const history = historyQuery.data?.result ?? null;
   const community = communityQuery.data ?? null;
   const checklist = useMemo(() => (detail ? detail.checklist.slice(0, 4) : []), [detail]);
-  const accessPoints = useMemo(() => (detail ? routeAccessPoints(detail.river) : []), [detail]);
+  const routePoints = useMemo(() => (detail ? routeAccessPoints(detail.river) : []), [detail]);
+  const accessPoints = useMemo(() => routePoints.filter(isRouteLanding), [routePoints]);
+  const landmarks = routePoints.filter(point => point.accessPointRole === 'navigation-waypoint');
   const selectedPutInAccess = selectedPutInId ? accessPoints.find((point) => point.id === selectedPutInId) : undefined;
   const selectedTakeOutAccess = selectedTakeOutId ? accessPoints.find((point) => point.id === selectedTakeOutId) : undefined;
-  const selectedPutIn = selectedPutInAccess ?? detail?.river.putIn;
-  const selectedTakeOut = selectedTakeOutAccess ?? detail?.river.takeOut;
+  const selectedPutIn = selectedPutInAccess ?? (detail?.river.putIn && isRouteLanding(detail.river.putIn) ? detail.river.putIn : undefined);
+  const selectedTakeOut = selectedTakeOutAccess ?? (detail?.river.takeOut && isRouteLanding(detail.river.takeOut) ? detail.river.takeOut : undefined);
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
   const siblingRouteCount = knownSiblingCount ?? groupQuery.data?.result.routes.length ?? 0;
@@ -288,8 +289,10 @@ export default function RiverDetailScreen() {
       return;
     }
 
-    const points = routeAccessPoints(detail.river);
-    setDraftResumeError('');
+    const points = accessPoints;
+    const landmarkLink = landmarks.some(point => point.id === deepLinkPutInId || point.id === deepLinkTakeOutId);
+    setDraftResumeError(landmarkLink ? 'This link uses a navigation landmark. Review the published launch and landing before planning.' : '');
+    if (landmarkLink) setActiveSection('Access');
     const linkedPutIn = points.find((point) => point.id === deepLinkPutInId);
     const linkedTakeOut = points.find((point) => point.id === deepLinkTakeOutId);
     const validDeepLink = Boolean(
@@ -1166,6 +1169,11 @@ export default function RiverDetailScreen() {
                     updatePlannerParams(selectedPutIn?.id ?? null, point.id, selectedPutInAccess ? point.mileFromStart - selectedPutInAccess.mileFromStart : null);
                   }}
                 />
+                {landmarks.map(point => (
+                  <Text key={point.id} style={styles.subtitle}>
+                    {point.name} · Navigation only. No launch or landing here.{point.note ? ' ' + point.note : ''}
+                  </Text>
+                ))}
                 <AccessCard label="Put-in" point={selectedPutIn} emptyLabel="Put-in not mapped yet." />
                 <AccessCard label="Take-out" point={selectedTakeOut} emptyLabel="Take-out not mapped yet." />
                 {accessPoints.length <= 2 ? (
@@ -1225,7 +1233,7 @@ export default function RiverDetailScreen() {
         detail={detail}
         putIn={selectedPutIn}
         takeOut={selectedTakeOut}
-        accessPoints={accessPoints}
+        accessPoints={routePoints}
         onClose={() => { setPrepareTripVisible(false); setOfflineFirst(false); }}
         onAction={(action) => trackAppEvent('prepare_trip_action', {
           slug: riverSlug,
@@ -2215,9 +2223,9 @@ function AccessPlanner({
 
   const selectedPutIn = points.find((point) => point.id === selectedPutInId) ?? points[0];
   const selectedTakeOut = points.find((point) => point.id === selectedTakeOutId) ?? points[points.length - 1];
-  const distance = Math.max(0, selectedTakeOut.mileFromStart - selectedPutIn.mileFromStart);
-  const distanceLabel = formatSegmentDistance(distance);
-  const paddleTime = estimateSegmentPaddleTime(detail, distance);
+  const { distanceMiles, minutes, timeLabel } = routeSelectionFacts(detail.river, routeAccessPoints(detail.river), selectedPutIn.id, selectedTakeOut.id);
+  const distanceLabel = distanceMiles ? formatSegmentDistance(distanceMiles) : 'Unknown';
+  const paddleTime = minutes && timeLabel ? timeLabel : 'Time unknown';
   const takeOutOptions = points.filter((point) => point.mileFromStart > selectedPutIn.mileFromStart);
 
   return (
@@ -2406,21 +2414,6 @@ function formatSegmentDistance(distance: number) {
   return `${distance.toFixed(distance >= 10 ? 0 : 1).replace(/\.0$/, '')} mi`;
 }
 
-
-function estimateSegmentPaddleTime(detail: RiverDetailApiResult, distanceMiles: number) {
-  const fullDistance =
-    parseDistanceMiles(detail.river.distanceLabel) ??
-    routeAccessPoints(detail.river).at(-1)?.mileFromStart ??
-    null;
-  const fullTime = parsePaddleTimeHours(detail.river.estimatedPaddleTime);
-
-  if (!fullDistance || !fullTime || !Number.isFinite(distanceMiles) || distanceMiles <= 0) {
-    return detail.river.estimatedPaddleTime || 'Not tracked';
-  }
-
-  const ratio = Math.min(1, Math.max(0, distanceMiles / fullDistance));
-  return formatPaddleTimeRange(fullTime.min * ratio, fullTime.max * ratio);
-}
 
 function openGaugeSource(detail: RiverDetailApiResult, url: string, target: 'detail' | 'hydrograph') {
   trackAppEvent('gauge_source_opened', {

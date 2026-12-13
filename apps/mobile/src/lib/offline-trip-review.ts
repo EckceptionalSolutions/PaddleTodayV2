@@ -1,0 +1,139 @@
+import { boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
+import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
+import { distanceReview } from '../../../../src/data/route-distance-review';
+import { fullRouteOnly, mileageExceptions, navigationWaypoints } from './offline-access.generated';
+import type { OfflineTrip } from './offline-trips';
+import type { TripDraftTarget } from './trip-drafts';
+
+const withheld = new Set<string>(coordinateWithheldRouteSlugs);
+const bases = new Map(mileageExceptions);
+const sections = new Map<string, typeof fullRouteOnly[number]>(fullRouteOnly.map(row => [row[0], row]));
+export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'section' | 'waypoint';
+
+// The previous 11-mile itineraries used the same IDs AND coordinates.
+// Check the revised access names and measurements as well as the pins.
+const corrected = new Map<string, {
+  start: string; end: string; pins: number[]; miles: number; distanceLabel?: string; outlineNotice?: string;
+}>([
+  ['penobscot-river-lincoln-howland', { start: 'South Lincoln Boat Launch', end: 'Howland Boat Launch at Tannery Park',
+    pins: [45.34172, -68.56991, 45.236493, -68.653777], miles: 9.6,
+    distanceLabel: '9.6 river-mile span including a mandatory portage',
+    outlineNotice: 'Route outline withdrawn. Verify the mandatory West Enfield Dam portage and re-entry before launching.' }],
+  ['cahaba-river-old-overton-highway-280', { start: 'Old Overton Road canoe launch', end: 'US Highway 280 Blueway access reference above the dam',
+    pins: [33.485112, -86.701893, 33.43202, -86.713973], miles: 6.5,
+    outlineNotice: 'Route outline withdrawn. Verify the Highway 280 landing upstream of the dam before launching.' }],
+  ['penobscot-river-winn-lincoln', { start: 'Winn Boat Launch', end: 'South Lincoln Boat Launch',
+    pins: [45.46761, -68.39326, 45.34172, -68.56991], miles: 13 }],
+  ['penobscot-river-eddington-orrington', { start: 'Eddington Boat Launch', end: 'South Orrington Boat Launch',
+    pins: [44.8433, -68.696, 44.69094, -68.81878], miles: 15.8 }],
+]);
+
+// These two routes previously placed the landing at Station Rapids. Check
+// the shared endpoint even when the stored access ID did not change.
+const winneboujou = new Map<string, 'putIn' | 'takeOut'>([
+  ['bois-brule-river-stones-winneboujou', 'takeOut'],
+  ['bois-brule-river-winneboujou-bois-brule', 'putIn'],
+]);
+
+export const offlineOutlineNotice = (slug: string) => corrected.get(slug)?.outlineNotice;
+
+// Keep the stored missing marker readable by older app versions. An intentional
+// hold is not a failed download and cannot be resolved by retrying.
+export function missingOfflineDetails(packet: Pick<OfflineTrip, 'target' | 'missing'>) {
+  return offlineOutlineNotice(packet.target.routeSlug)
+    ? packet.missing.filter(item => item !== 'Route geometry') : packet.missing;
+}
+
+export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug);
+
+export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts'] }): OfflineReview | undefined {
+  const { routeSlug, putInId, takeOutId } = target;
+  if (withheld.has(routeSlug)) return 'withdrawn';
+  if (navigationWaypoints.some(([slug, id]) => slug === routeSlug && (putInId === id || takeOutId === id))) return 'waypoint';
+  const section = sections.get(routeSlug);
+  if (section && (putInId !== section[1] || takeOutId !== section[2])) return section[3] ? 'section' : 'pair';
+  const side = winneboujou.get(routeSlug);
+  if (side) {
+    const point = packet?.[side];
+    if (point?.latitude !== 46.51654 || point.longitude !== -91.60344) return 'landing';
+  }
+  const current = corrected.get(routeSlug);
+  if (current) {
+    const { pins, start, end, miles } = current;
+    if (!packet || packet.putIn.name !== start || packet.takeOut.name !== end ||
+      packet.putIn.latitude !== pins[0] || packet.putIn.longitude !== pins[1] ||
+      packet.takeOut.latitude !== pins[2] || packet.takeOut.longitude !== pins[3]) return 'landing';
+    const saved = packet.facts?.find(f => f.label === 'Full route distance');
+    if (current.outlineNotice && packet.facts && !saved) return 'landing';
+    if ((saved && (current.distanceLabel ? saved.text !== current.distanceLabel : publishedMiles(saved.text) !== miles)) ||
+      (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
+  }
+  if (distanceReview.has(routeSlug)) return 'distance';
+}
+
+export function notesOnly(review?: OfflineReview) {
+  return review === 'waypoint' || review === 'withdrawn' || review === 'pair' || review === 'landing';
+}
+
+export const reviewTitle = {
+  section: 'Unverified section',
+  waypoint: 'Navigation landmark only',
+  withdrawn: 'Route withdrawn',
+  pair: 'Unverified access pair',
+  landing: 'Route details changed',
+  distance: 'Distance and paddle time under review',
+};
+
+export const reviewMessage = {
+  section: 'The map and route notes describe the full route. Verify the connection between these access points before planning this section.',
+  waypoint: 'A selected point is a landmark on the water. Choose a public landing before using this plan.',
+  withdrawn: 'PaddleToday removed this itinerary from the route catalog. Choose another route before using this plan.',
+  pair: 'PaddleToday cannot confirm a continuous route between these landings. Choose a verified pair before using this plan.',
+  landing: 'The access description or mileage has changed. Review the updated access points and download the route again.',
+  distance: 'The listed mileage conflicts with the mapped endpoints. Verify distance and timing before using this plan.',
+};
+
+// Apply the bundled catalog to every public read. Preserve the original
+// storage revision so a note edit cannot silently rewrite historical evidence.
+export function reviewOfflineTrip(packet: OfflineTrip): OfflineTrip {
+  const review = offlineReview(packet.target, packet);
+  const result = { ...packet, review };
+  if (notesOnly(review)) {
+    return { ...result, geometry: null, segment: undefined, facts: [], conditions: undefined };
+  }
+  if (offlineOutlineNotice(packet.target.routeSlug)) {
+    result.geometry = null;
+    result.missing = missingOfflineDetails(packet);
+    if (packet.segment) result.segment = { ...packet.segment, geometry: null,
+      missing: packet.segment.missing.filter(item => item !== 'Selected segment geometry') };
+  }
+  const section = review === 'section';
+  const held = review === 'distance';
+  if (held) {
+    result.facts = packet.facts.filter(f => ['Safety notes', 'Watch for', 'Access caveats', 'Permits'].includes(f.label));
+  }
+  const duration = packet.facts.find(f => f.label === 'Full route paddle time')?.text;
+  const segment = result.segment;
+  if (!segment) return result;
+  const hours = boundedPaddleTimeHours(duration);
+  // Older versions clamped short sections to 30 minutes and rounded the upper
+  // bound down. Use access mileage when the display label is insufficient.
+  const basis = bases.get(packet.target.routeSlug);
+  const miles = basis === undefined ? publishedMiles(packet.facts.find(f => f.label === 'Full route distance')?.text) : basis;
+  const unmeasured = basis === null;
+  const minutes = held || section || unmeasured || !hours || !segment.distanceMiles || !segment.estimatedPaddleMinutes
+    ? null : segment.timeBasis === 'access-miles' ? segment.estimatedPaddleMinutes
+    : miles ? segmentPaddleMinutes(hours, miles, segment.distanceMiles) : null;
+  if (minutes) {
+    result.segment = { ...segment, estimatedPaddleMinutes: minutes };
+  } else if (held || section || unmeasured || segment.estimatedPaddleMinutes) {
+    const missing = new Set(segment.missing);
+    if (section) missing.add('Selected segment geometry');
+    if (held || section || unmeasured) missing.add('Selected segment distance');
+    missing.add('Selected segment time estimate');
+    result.segment = { ...segment, geometry: section ? null : segment.geometry,
+      distanceMiles: held || section || unmeasured ? null : segment.distanceMiles,
+      estimatedPaddleMinutes: null, missing: [...missing] };
+  }
+  return result;
+}

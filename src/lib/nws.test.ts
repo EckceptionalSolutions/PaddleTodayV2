@@ -12,6 +12,7 @@ const stationsUrl = `${gridUrl}/stations`;
 
 describe('NWS weather fallback', () => {
   let observation: Record<string, unknown>;
+  let history: Record<string, unknown>[] | undefined;
   let gridFails: boolean;
   let gridAvailable: boolean;
   let forecastOffsetHours: number;
@@ -26,6 +27,8 @@ describe('NWS weather fallback', () => {
       windGust: { value: 16, unitCode: 'wmoUnit:km_h-1' },
       textDescription: 'Clear',
     };
+    history = undefined;
+    vi.mocked(fetchJson).mockClear();
     gridFails = false;
     gridAvailable = true;
     forecastOffsetHours = 0;
@@ -50,6 +53,7 @@ describe('NWS weather fallback', () => {
         return { properties: { windGust: { values: [{ validTime: '2026-10-23T00:00:00Z/PT12H', value: 20 }] } } };
       }
       if (url === stationsUrl) return { features: [{ properties: { stationIdentifier: 'TEST' } }] };
+      if (url.includes('/observations?') && history) return { features: history.map(properties => ({ properties })) };
       if (url.includes('/observations?')) return { features: [{ properties: observation },
         { properties: { timestamp: '2026-10-22T06:00:00Z', temperature: { value: -2, unitCode: 'wmoUnit:degC' } } }] };
       if (url.includes('/observations/latest')) return { properties: observation };
@@ -59,6 +63,7 @@ describe('NWS weather fallback', () => {
 
   afterEach(() => {
     forgetCache('https://api.weather.gov/', { prefix: true });
+    forgetCache('TEST');
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -77,6 +82,71 @@ describe('NWS weather fallback', () => {
     expect(result?.stationTemperature?.value).toBe(50);
     expect(result?.lastObservedFreezeAt).toBe('2026-10-22T06:00:00Z');
     expect(result?.hourlyAir?.values).toEqual([68, 68, 68]);
+    expect(vi.mocked(fetchJson).mock.calls.some(([url]) => url.endsWith('/latest'))).toBe(false);
+  });
+
+  const reading = (age: number, value: number | null, unitCode = 'wmoUnit:degC') => ({
+    timestamp: new Date(+now - age * 3_600_000).toISOString(), temperature: { value, unitCode },
+  });
+
+  it.each([8, 48])('retains a %i-hour freeze from latest without replacing live conditions', async age => {
+    history = [];
+    observation = reading(age, -2);
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.lastObservedFreezeAt).toBe(observation.timestamp);
+    expect(result?.stationTemperature).toBeUndefined();
+    expect(result?.temperatureF).toBe(68);
+    expect(result?.observedAt).toBe('2026-10-23T00:00:00.000Z');
+  });
+
+  it.each([reading(49, -2), reading(-0.01, -2), reading(2, null), reading(2, -2, 'unknown'), reading(1, 3)])(
+    'rejects unsupported fallback evidence %#', async row => {
+      history = [];
+      observation = row;
+      expect((await fetchNwsWeatherSnapshot(44, -90, true))?.lastObservedFreezeAt).toBeUndefined();
+    });
+
+  it('uses a newer warm report without losing a freeze from delayed history', async () => {
+    history = [reading(12, -3)];
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.lastObservedFreezeAt).toBe(history[0].timestamp);
+    expect(result?.stationTemperature?.value).toBe(50);
+  });
+
+  it.each([reading(12, 5), reading(0.2, null)])('recovers from incomplete station history %#', async row => {
+    history = [row];
+    observation = reading(0.5, -2);
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.lastObservedFreezeAt).toBe(observation.timestamp);
+    expect(result?.stationTemperature?.value).toBeCloseTo(28.4);
+  });
+
+  it('ages out a cached freeze without discarding the current station report', async () => {
+    history = [reading(0.1, 10), reading(48, -2)];
+    expect((await fetchNwsWeatherSnapshot(44, -90, true))?.lastObservedFreezeAt).toBe(history[1].timestamp);
+    vi.setSystemTime(+now + 1);
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.lastObservedFreezeAt).toBeUndefined();
+    expect(result?.stationTemperature?.value).toBe(50);
+    expect(vi.mocked(fetchJson).mock.calls.filter(([url]) => url.includes('/observations'))).toHaveLength(1);
+  });
+
+  it.each([true, false])('keeps the colder temperature for conflicting reports with the same timestamp (%s)', async reverse => {
+    history = [reading(1, 12), reading(1, -2)];
+    if (reverse) history.reverse();
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.stationTemperature?.value).toBeCloseTo(28.4);
+    expect(result?.lastObservedFreezeAt).toBe(history[0].timestamp);
+  });
+
+  it('keeps newer wind when the most recent usable thermometer is in a different report', async () => {
+    history = [{ ...reading(0.1, null), windSpeed: { value: 80, unitCode: 'wmoUnit:km_h-1' } }, reading(0.4, -3)];
+    observation = reading(0.5, 15);
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.windMph).toBeCloseTo(49.71);
+    expect(result?.stationTemperature).toEqual({ time: history[1].timestamp, value: 26.6 });
+    expect(result?.temperatureF).toBeCloseTo(26.6);
+    expect(result?.lastObservedFreezeAt).toBe(history[1].timestamp);
   });
 
   it('keeps recent station observations, including calm wind', async () => {

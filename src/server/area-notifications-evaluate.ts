@@ -2,9 +2,10 @@ import { evaluateAreaNotifications } from '../lib/area-notification-evaluator';
 
 evaluateAreaNotifications()
   .then((stats) => {
-    console.log(`[area-notifications] evaluated ${stats.evaluated}, sent ${stats.sent}, failures ${stats.failures}, skipped ${stats.skipped}`);
+    if (stats.pushMode === 'invalid' || stats.pushDeferred || stats.failures || stats.uncertain || stats.unavailable) process.exitCode = 1;
+    console.log('[area-notifications]', JSON.stringify(stats));
   })
-  .catch((error) => {
-    console.error('[area-notifications] evaluation failed', error);
+  .catch(() => {
+    console.error('[area-notifications] evaluation failed');
     process.exitCode = 1;
   });

@@ -1,4 +1,5 @@
-import { winterEnabled } from './winter-rating';
+import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
+import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -29,13 +30,15 @@ import { todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotRea
 import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
+import { beginPublication, planPublication, type PublicationJournal } from './snapshot-publication';
 import { assertSnapshotQuality } from './snapshot-quality';
+import { readAlertCommit, readAreaAlertBoards } from './alert-publication';
 import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
 import { gaugeDisplayForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
 import { isScoreEligible } from '../data/route-publication';
 import { corridorForSlug } from '../data/route-corridors';
-import { mapWithConcurrency } from './async-concurrency';
+import { prepareSnapshotWriter, publishDetails } from './snapshot-order';
 import { forgetCache, remember } from './server-cache';
 import { detailFromSummaryItem, normalizeSummarySnapshotItem, winneboujouAccess } from './snapshot-summary-fallback';
 import type { RiverScoreResult } from './types';
@@ -165,6 +168,7 @@ export async function captureRiverSnapshots(args: {
   results: RiverScoreResult[];
   generatedAt?: string;
   writeConcurrency?: number;
+  publication?: PublicationJournal;
   detailLayout?: 'legacy' | typeof DETAIL_BATCH_FORMAT;
 }): Promise<{
   generatedAt: string;
@@ -193,12 +197,20 @@ export async function captureRiverSnapshots(args: {
   // Keep upstream/storage fan-out bounded so a refresh cannot starve normal API
   // traffic. Group responses are derived from the summary instead of writing a
   // duplicate collection for every river family. Publish summaries last.
-  await mapWithConcurrency(routeBlobs, args.writeConcurrency ?? 12, ({ name, payload }) => storage.writeJson(name, payload));
-  await storage.writeJson(weekendSummaryBlobName(), weekendSummary);
-  await storage.writeJson(summaryBlobName(), summary);
+  const plan = args.publication && planPublication(args.publication, summary, storage, snapshotPrefix(), routeBlobs);
+  const write = await prepareSnapshotWriter(storage, summaryBlobName(), generatedAt);
+  const confirmation = plan && await beginPublication(plan);
+  await publishDetails(routeBlobs, args.writeConcurrency ?? 12, write);
+  await write(weekendSummaryBlobName(), weekendSummary);
+  const writeStarted = args.publication?.clock();
+  await write(summaryBlobName(), summary);
   // The worker may share a process with an API in local/dev deployments. Never
   // let a just-published generation remain hidden behind a read cache.
   forgetCache('snapshot:', { prefix: true });
+  if (confirmation) {
+    try { await confirmation(writeStarted!); }
+    catch { throw new Error('Summary committed but publication evidence is incomplete'); }
+  }
 
   return {
     generatedAt,
@@ -225,13 +237,16 @@ export async function getStoredRiverSummarySnapshot(
     .map(normalizeSummarySnapshotItem)
     .map((item) => metadata.snapshotStatus === 'stale' ? markSummarySnapshotItemStale(item) : item);
   normalizedSummaries.set(snapshot, versions);
+  // The river's calendar can change while this generation remains fresh.
+  const now = Date.now();
+  const current = rivers.map(item => applyRouteAccessSummary(winterExpired(item) ? markSummarySnapshotItemStale(item) : item, now));
   if (rivers.length === 0) return null;
 
   return {
     ...snapshot,
     ...metadata,
     riverCount: rivers.length,
-    rivers: rivers.some(winterExpired) ? rivers.map(item => winterExpired(item) ? markSummarySnapshotItemStale(item) : item) : rivers,
+    rivers: current.every((item, i) => item === rivers[i]) ? rivers : current,
   };
 }
 
@@ -254,15 +269,18 @@ async function readLocalSummaryFallback(): Promise<RiverSummarySnapshot | null> 
 
 export async function getStoredRiverDetailSnapshot(
   slug: string,
-  options: StoredSnapshotReadOptions = {},
+  options: StoredSnapshotReadOptions & { publication?: Pick<RiverSummarySnapshot, 'generatedAt' | 'detailLayout'> } = {},
 ): Promise<StoredSnapshot<RiverDetailSnapshot> | null> {
   const route = getRiverBySlug(slug);
   if (!route || !isScoreEligible(route)) {
     return null;
   }
 
-  const snapshot = await readCachedSnapshot(`detail:${slug}`, async () => {
-    const summary = await readStoredOrLocalSummary();
+  // A worker has already read the authoritative summary. Reuse its layout,
+  // isolate the detail cache per commit and never synthesize a missing detail.
+  const key = options.publication ? `alert-detail:${options.publication.generatedAt}:${slug}` : `detail:${slug}`;
+  const snapshot = await readCachedSnapshot(key, async () => {
+    const summary = options.publication ?? await readStoredOrLocalSummary();
     if (summary?.detailLayout === DETAIL_BATCH_FORMAT) {
       const bucket = detailBucketForSlug(slug);
       const batch = await readCachedSnapshot<RiverDetailBatch>(`detail-bucket:${bucket}:${summary.generatedAt}`,
@@ -273,10 +291,10 @@ export async function getStoredRiverDetailSnapshot(
         && Date.parse(batch.generatedAt) >= Date.parse(summary.generatedAt)
         ? batch.results.find(item => item.river.slug === slug) : null;
       if (batch && result) return { generatedAt: batch.generatedAt, result };
-      return readSummaryDetailFallback(slug);
+      return options.publication ? null : readSummaryDetailFallback(slug);
     }
     return (await snapshotStorage().readJson<RiverDetailSnapshot>(detailBlobName(slug)))
-      ?? readSummaryDetailFallback(slug);
+      ?? (options.publication ? null : readSummaryDetailFallback(slug));
   });
   const metadata = snapshot ? storedSnapshotMetadata(snapshot) : null;
   if (!snapshot || !metadata || !isCurrentScoreSnapshot(snapshot.result.river) || (metadata.snapshotStatus === 'stale' && !options.allowStale)) {
@@ -310,7 +328,9 @@ export async function getStoredWeekendSummarySnapshot(
     .map(normalizeWeekendSnapshotItem)
     .map((item) => metadata.snapshotStatus === 'stale' ? markWeekendSnapshotItemStale(item) : item);
   normalizedWeekends.set(snapshot, versions);
-  const current = rivers.some(winterExpired) ? rivers.filter(item => !winterExpired(item)) : rivers;
+  const now = Date.now();
+  const eligible = rivers.map(item => winterExpired(item) ? null : applyRouteAccessWeekend(item, now));
+  const current = eligible.every((item, i) => item === rivers[i]) ? rivers : eligible.filter(item => item !== null);
   if (rivers.length === 0) return null;
 
   return {
@@ -364,6 +384,7 @@ async function readSummaryWeekendFallback(): Promise<WeekendSummarySnapshot | nu
   const rivers = summary.rivers
     .filter((item) => isCurrentScoreSnapshot(item.river))
     .map(normalizeSummarySnapshotItem)
+    .filter(item => !item.gaugeContext)
     .map((item) => ({
       river: {
         riverId: item.river.riverId,
@@ -465,7 +486,7 @@ export function storedSnapshotMetadata(snapshot: { generatedAt: string }): Store
 }
 
 function winterExpired(item: { winterValidUntil?: string; river: { slug: string } }) {
-  return (item.winterValidUntil !== undefined || winterEnabled(item.river.slug)) && !(Date.parse(item.winterValidUntil ?? '') > Date.now());
+  return winterEvidenceExpired(item.river.slug, item.winterValidUntil);
 }
 
 function markSummarySnapshotItemStale(item: RiverSummaryApiItem): RiverSummaryApiItem {
@@ -560,7 +581,7 @@ function winneboujouDetailAccess(river: ReturnType<typeof getRiverBySlug>) {
 
 function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetailApiResult {
   const river = getRiverBySlug(result.river.slug);
-  return {
+  return applyRouteAccessDetail({
     ...result,
     readiness: result.readiness ?? {
       status: result.liveData.gauge.state !== 'live' ? 'withheld' : result.rating === 'No-go' ? 'skip' : 'verify',
@@ -578,7 +599,7 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
       routeType: result.river.routeType || river?.routeType || 'recreational',
       safetyProfile: result.river.safetyProfile || river?.safetyProfile,
       accessPoints: result.river.accessPoints || river?.accessPoints,
-      logistics: result.river.logistics || river?.logistics,
+      logistics: hasRouteAccessRules(result.river.slug) && river?.logistics ? river.logistics : result.river.logistics || river?.logistics,
       gaugeSource:
         river && !result.river.gaugeSource.display
           ? {
@@ -588,7 +609,7 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
           : result.river.gaugeSource,
       ...winneboujouDetailAccess(river),
     },
-  };
+  }, Date.now());
 }
 
 function buildSummarySnapshot(results: RiverScoreResult[], generatedAt: string): RiverSummarySnapshot {
@@ -649,6 +670,21 @@ function buildDetailSnapshots(results: RiverScoreResult[], generatedAt: string) 
       }),
     } satisfies RiverDetailSnapshot,
   }));
+}
+
+export function openAlertCommit() {
+  return readAlertCommit(snapshotStorage(), summaryBlobName(), {
+    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
+  });
+}
+
+export async function openAreaAlertBoards(includeWeekend: boolean) {
+  const boards = await readAreaAlertBoards(snapshotStorage(), summaryBlobName(), weekendSummaryBlobName(), {
+    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
+  }, includeWeekend);
+  const eligible = (item: RiverSummaryApiItem | WeekendSummaryApiItem) =>
+    isCurrentScoreSnapshot(item.river) && !winterExpired(item);
+  return { ...boards, today: boards.today.filter(eligible), weekend: boards.weekend?.filter(eligible) ?? null };
 }
 
 function summaryBlobName() {

@@ -215,7 +215,9 @@ export function ExploreRouteDrawer({
               icon="clock-outline"
               label={selectedRiver.selectedSegment ? 'Selected paddle time' : 'Paddle time'}
               value={selectedRiver.selectedSegment
-                ? formatPaddleTimeRange(selectedRiver.selectedSegment.estimatedHours.min, selectedRiver.selectedSegment.estimatedHours.max)
+                ? selectedRiver.selectedSegment.estimatedHours
+                  ? formatPaddleTimeRange(selectedRiver.selectedSegment.estimatedHours.min, selectedRiver.selectedSegment.estimatedHours.max)
+                  : 'Unknown for this segment'
                 : selectedRiver.river.estimatedPaddleTime || 'Unknown'}
             />
             <DrawerDetailItem

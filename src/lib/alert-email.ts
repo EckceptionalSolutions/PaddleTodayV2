@@ -1,6 +1,7 @@
+import { requireAffirmativeAlert } from './alert-policy';
 import type { RiverAlertThreshold, RiverThresholdAlert } from './alerts';
 import { riverAlertManageUrl } from './alert-links';
-import { riverAlertDeliveryKey } from './alert-delivery';
+import { allowAlertDelivery, AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
 import { escapeEmailHtml as escapeHtml, isAzureEmailProvider, sendAzureEmail } from './email-transport';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { routePageHref } from '../data/route-page-consolidations';
@@ -8,6 +9,7 @@ import { routePageHref } from '../data/route-page-consolidations';
 export interface AlertEmailPayload {
   alert: RiverThresholdAlert;
   snapshot: RiverDetailSnapshot;
+  now?: Date;
 }
 
 export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
@@ -15,33 +17,38 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
   id: string;
   subject: string;
   deliveryKey: string;
-  deliveryStatus: 'delivered';
+  deliveryStatus: 'accepted' | 'simulated';
 }> {
+  const now = args.now ?? new Date();
+  requireAffirmativeAlert(args.snapshot, args.alert.threshold, now);
+  // Direct calls and claims made just before a hold must obey the same boundary.
+  if (!allowAlertDelivery('email', args.snapshot.generatedAt, now)) throw new AlertNotSent('Email delivery held');
   const deliveryKey = riverAlertDeliveryKey(args.alert, args.snapshot);
   const subject = subjectForAlert(args.alert, args.snapshot);
-  const text = textBody(args.alert, args.snapshot);
-  const html = htmlBody(args.alert, args.snapshot);
+  let text: string, html: string;
+  try {
+    text = textBody(args.alert, args.snapshot);
+    html = htmlBody(args.alert, args.snapshot);
+  } catch {
+    throw new AlertNotSent('email_configuration');
+  }
   const provider = configuredProvider();
 
   if (provider === 'log') {
-    console.log('[alerts] email log delivery', {
-      to: args.alert.email,
-      subject,
-      text,
-    });
+    console.log('[alerts] simulated email only');
     return {
       provider: 'log',
       id: deliveryKey,
       subject,
       deliveryKey,
-      deliveryStatus: 'delivered',
+      deliveryStatus: 'simulated',
     };
   }
 
   const connectionString = process.env.ACS_EMAIL_CONNECTION_STRING;
   const from = process.env.ALERTS_FROM_EMAIL;
   if (!connectionString || !from) {
-    throw new Error('Missing ACS_EMAIL_CONNECTION_STRING or ALERTS_FROM_EMAIL for river alerts email delivery.');
+    throw new AlertNotSent('Missing ACS_EMAIL_CONNECTION_STRING or ALERTS_FROM_EMAIL for river alerts email delivery.');
   }
 
   const delivery = await sendAzureEmail({
@@ -60,7 +67,7 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
     id: delivery.id,
     subject,
     deliveryKey,
-    deliveryStatus: 'delivered',
+    deliveryStatus: 'accepted',
   };
 }
 

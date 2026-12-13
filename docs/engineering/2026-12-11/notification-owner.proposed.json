@@ -1,0 +1,19 @@
+{
+  "mode": "offline-only",
+  "enabled": false,
+  "producer": "verified river snapshot publication",
+  "utcMinutes": [
+    7,
+    37
+  ],
+  "generation": "immutable generatedAt plus detail manifest",
+  "consumer": "single ordered generation consumer",
+  "maxConcurrentGenerations": 1,
+  "checkpointRequired": true,
+  "watchdogMinutes": 10,
+  "adviceWindowMinutes": 30,
+  "history": "first qualified publication per UTC hour",
+  "receiptOwner": "independent reconciler",
+  "liveDelivery": false,
+  "cutoverRequiresSeparateApproval": true
+}

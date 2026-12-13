@@ -5,6 +5,10 @@ const DAY = 24 * HOUR;
 
 export interface WinterTripEvidence {
   representative: boolean;
+  /** No usable current reading from the usual reviewed thermometer at generation time. */
+  waterUnavailable?: true;
+  /** A geographically matched thermometer can inform caution but cannot clear a restriction. */
+  waterUnverified?: true;
   water: WinterWater | null;
   iceObservedAt?: string;
   notices: readonly WinterNotice[];
@@ -96,10 +100,15 @@ export function winterWaterStatus(gauge: WinterWater | null, representative: boo
 
 export function assessWinterConditions(input: {
   slug: string; accessIds: string[]; notices: readonly WinterNotice[];
-  water: WinterWater | null; representative: boolean; iceObservedAt?: string;
+  water: WinterWater | null; representative: boolean; waterUnavailable?: true; waterUnverified?: true; iceObservedAt?: string;
   weather: WeatherSnapshot | null; now: number; window: WinterWindow; forecastFresh: boolean;
+  /** Limit reuse of the current call to the lifetime of evidence actually used. */
+  onExpiry?: (time: number) => void;
 }): WinterAssessment | null {
-  const { window, now, water } = input;
+  const { now, water } = input;
+  // A station observation is a point in the original outing. Only the
+  // remaining hours matter for forecast coverage and access notices.
+  const window = { start: Math.max(now, input.window.start), end: input.window.end };
   let possibleIce: WinterAssessment | null = null;
   for (const notice of input.notices) {
     if (!notice.routes.includes(input.slug) || (notice.accessIds && !notice.accessIds.some(id => input.accessIds.includes(id)))) continue;
@@ -118,16 +127,23 @@ export function assessWinterConditions(input: {
   const evidence = { evidenceAt: water?.waterTempObservedAt ?? undefined, source: water?.waterTempSource ?? undefined };
   const air = winterAirCoverage(input.forecastFresh ? input.weather : null, window);
   const observed = Date.parse(input.weather?.stationTemperature?.time ?? '');
-  const freezingObservation = (input.weather?.stationTemperature?.value ?? Infinity) <= 32 && observed <= now
-    && observed >= Math.floor(window.start / HOUR) * HOUR && observed < window.end
-    && window.start <= now && now < window.end && now - observed <= HOUR;
+  const temperature = input.weather?.stationTemperature?.value;
+  const stationFreeze = typeof temperature === 'number' && Number.isFinite(temperature) && temperature <= 32 && observed <= now;
+  const freezingObservation = stationFreeze && observed >= input.window.start && now < window.end
+    && now - observed <= HOUR && air.minimum > 32;
+  if (freezingObservation) input.onExpiry?.(observed + HOUR);
   const airWarning = air.minimum <= 32
     ? 'Freezing air during the trip. Forecast low ' + formatTemperature(air.minimum, 33) + '.'
     : freezingObservation ? 'Freezing air observed during the trip window.' : '';
   const iceTime = Date.parse(input.iceObservedAt ?? '');
-  const freezeTime = Date.parse(input.weather?.lastObservedFreezeAt ?? '');
-  if (!possibleIce && ((iceTime <= now && window.end - iceTime <= DAY)
-    || (status !== 'fresh' && freezeTime <= now && window.start - freezeTime <= 2 * DAY))) {
+  const history = Date.parse(input.weather?.lastObservedFreezeAt ?? '');
+  // Older snapshots can contain the station reading without the history field.
+  const freezeTime = Math.max(history <= now ? history : -Infinity, stationFreeze ? observed : -Infinity);
+  // Either source independently supports the same possible-ice warning.
+  const iceUntil = Math.max(iceTime <= now ? iceTime + DAY : -Infinity,
+    status !== 'fresh' || input.waterUnverified ? freezeTime + 2 * DAY : -Infinity);
+  if (!possibleIce && iceUntil >= window.start) {
+    input.onExpiry?.(iceUntil);
     possibleIce = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Possible ice. Check the channel and both access points before launch.' };
   }
 
@@ -140,26 +156,35 @@ export function assessWinterConditions(input: {
   if (freshWater && value < 65) {
     waterCode = cold ? 'water' : 'cold-water';
     const label = severe ? 'Severe cold-water exposure' : cold ? 'Cold-water exposure' : 'Cold water';
-    const temperature = cold && !severe && Number(value.toFixed(1)) === 40
-      ? 'above 40°F' : formatTemperature(value, cold ? 60 : 65);
+    const temperature = waterTemperatureLabel(value);
     warnings.push(label + ' · ' + temperature + '.'
       + (cold ? ' A capsize can cause cold shock.' : '') + ' Wear immersion protection appropriate for the water.');
   } else if (status === 'stale' && value != null && value < 65) {
     waterCode = 'stale-water';
-    warnings.push('Last measured ' + formatTemperature(value, 65) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.');
+    warnings.push('Last measured ' + waterTemperatureLabel(value) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.');
   }
   if (airWarning) warnings.push(airWarning);
-  if ((airWarning || possibleIce) && !freshWater) warnings.push('Current water temperature unknown.');
+  if (input.waterUnverified) {
+    warnings.unshift('Water temperature unverified. Confirm locally.');
+  } else if (input.waterUnavailable && !waterCode) {
+    warnings.push('Current water temperature unavailable at the usual station. Recheck before launch.');
+  } else if ((airWarning || possibleIce) && !freshWater) warnings.push('Current water temperature unknown.');
   if (!air.complete) warnings.push('Trip-window air forecast incomplete. Verify temperatures before launch.');
   if (possibleIce) return { ...possibleIce, reason: [possibleIce.reason, ...warnings].join(' ') };
-  const code = waterCode ?? (airWarning ? 'air' : !air.complete ? 'coverage' : null);
+  const incomplete = !air.complete || input.waterUnavailable || input.waterUnverified;
+  const code = waterCode ?? (airWarning ? 'air' : incomplete ? 'coverage' : null);
   if (code) {
-    const unresolved = !air.complete || waterCode === 'stale-water' || Boolean(airWarning && !freshWater);
+    const unresolved = incomplete || waterCode === 'stale-water' || Boolean(airWarning && !freshWater);
     return { code, cap: 74, exclude: cold || unresolved, reason: warnings.join(' '),
       ...(cold && !severe && !unresolved && { allowColdWaterTrip: true }),
       ...(waterCode ? evidence : freezingObservation ? { evidenceAt: input.weather?.stationTemperature?.time } : {}) };
   }
   return null;
+}
+
+export function waterTemperatureLabel(value: number) {
+  if (value > 40 && Number(value.toFixed(1)) === 40) return 'above 40°F';
+  return formatTemperature(value, value < 60 ? 60 : 65);
 }
 
 function formatTemperature(value: number, upper: number) {

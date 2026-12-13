@@ -85,6 +85,7 @@ describe('board presenters', () => {
       kind: 'route',
       cardRoute: {
         rating: 'Strong',
+        readiness: { status: 'ready' },
         score: 92,
         gaugeBand: 'ideal',
         liveData: { overall: 'live' },
@@ -129,6 +130,7 @@ describe('board presenters', () => {
       selectedSegment: { distanceMiles: 4.25 },
       cardRoute: {
         rating: 'Fair',
+        readiness: { status: 'ready' },
         score: 60,
         gaugeBand: 'ideal',
         weather: { temperatureF: 70 },
@@ -141,6 +143,7 @@ describe('board presenters', () => {
     const stronger = {
       score: 85,
       rating: 'Strong',
+      readiness: { status: 'ready' },
       river: { riverId: 'stronger', slug: 'stronger-a' },
       confidence: { label: 'High' },
       liveData: { overall: 'live' },
@@ -197,6 +200,7 @@ describe('board presenters', () => {
       travelMinutes: 1500,
       cardRoute: {
         rating: 'Strong',
+        readiness: { status: 'ready' },
         gaugeBand: 'ideal',
         liveData: { overall: 'live' },
         summary: { shortExplanation: 'Ideal level • Steady • Dry' },

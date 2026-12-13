@@ -1,22 +1,16 @@
-import {
-  getAreaNotificationSubscription,
-  listAreaNotificationEvents,
-  updateAreaNotificationEvent,
-  updateAreaNotificationSubscription,
-} from './area-notifications';
+import { readReceiptLedgers } from './receipt-ledgers';
+import { listRiverAlertEvents } from './alerts';
+import { areaReceiptStore } from './area-notifications';
 import { reconcileExpoPushReceipts, type ReceiptLookupOptions } from './expo-push-receipts';
 
-export async function reconcileAreaNotificationPushReceipts(options: ReceiptLookupOptions = {}) {
-  const { deactivated, ...stats } = await reconcileExpoPushReceipts(listAreaNotificationEvents, options, {
-    updateEvent: updateAreaNotificationEvent,
+export async function reconcileAreaNotificationPushReceipts(
+  options: ReceiptLookupOptions = {}, ledgers = readReceiptLedgers(),
+) {
+  const { river, area } = await ledgers;
+  const { deactivated, ...stats } = await reconcileExpoPushReceipts(async () => area, options, {
+    otherEvents: river, refreshOther: listRiverAlertEvents,
+    ...areaReceiptStore(),
     lookupError: 'Expo area receipt lookup failed',
-    formatError: error => String(error).slice(0, 500),
-    async deactivate(event, updatedAt) {
-      const subscription = await getAreaNotificationSubscription(event.subscriptionId);
-      if (!subscription?.isActive) return false;
-      await updateAreaNotificationSubscription(subscription.id, { isActive: false }, updatedAt);
-      return true;
-    },
   });
   return { ...stats, subscriptionsDeactivated: deactivated };
 }

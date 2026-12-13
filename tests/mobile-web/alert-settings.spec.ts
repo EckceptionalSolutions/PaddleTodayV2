@@ -1,6 +1,24 @@
 import { test, expect, type Route } from '@playwright/test';
 const subscription = { id: 'qa-only', managementToken: 'qa-token', locationLabel: 'Duluth', maxTravelMinutes: 120, todayEnabled: true, weekendEnabled: true, isActive: true };
 
+test('explains both nearby limits before opt-in and reflects enabled windows after enrollment', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 46.78, longitude: -92.1, label: 'Duluth', source: 'search' }));
+  });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.goto('/notifications');
+  await expect(page.getByText(/Today alert up to once a day and a Weekend outlook up to once a week/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn on alerts', exact: true })).toBeEnabled();
+  await page.evaluate(value => localStorage.setItem('paddletoday:area-notification-preferences', JSON.stringify(value)), subscription);
+  await page.reload();
+  await expect(page.getByText(/Up to one Today alert per day/)).toBeVisible();
+  await expect(page.getByText(/Thursday afternoon or Friday morning/)).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Weekend alerts', exact: true })).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 for (const raw of ['{"unfinished":', '[]', JSON.stringify({ ...subscription, managementToken: '' })]) {
   test(`malformed alert settings preserve storage and recover through retry: ${raw}`, async ({ page }) => {
     await page.addInitScript((raw) => {
@@ -84,6 +102,8 @@ test('incomplete alert confirmation preserves manageable settings and supports r
   confirm = true;
   await today.click();
   await expect(today).not.toBeChecked();
+  await expect(page.getByText(/Up to one Today alert per day/)).toHaveCount(0);
+  await expect(page.getByText(/Thursday afternoon or Friday morning/)).toBeVisible();
   await expect(page.getByText('Nearby alert settings updated.', { exact: true })).toBeVisible();
 });
 test('alert controls recover after a failed update', async ({ page }) => {

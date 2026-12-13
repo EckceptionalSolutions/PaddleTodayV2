@@ -5692,12 +5692,13 @@ export const riverOutfitterReviews: Record<string, RiverReview> = {
     }],
   },
   'wisconsin-river': {
-    reviewedOn: '2026-11-24',
+    reviewedOn: '2026-12-12',
     outfitters: [{
       name: 'Wisconsin River Outings',
       url: 'https://canoe-camping.com/transport-service/',
-      service: 'Transports private boats and drivers on the lower Wisconsin. The Boscobel shop lists landings from Sauk City and Arena through Muscoda, Blue River, Woodman, Bridgeport and Wyalusing. Confirm availability for the downstream trips.',
-      routes: ['wisconsin-river-blue-river-boscobel', 'wisconsin-river-boscobel-bridgeport', 'wisconsin-river-muscoda-blue-river', 'wisconsin-river-muscoda-woodman', 'wisconsin-river-millville-wyalusing-beach', 'wisconsin-river-spring-green-muscoda', 'wisconsin-river-arena-spring-green', 'wisconsin-river-gotham-muscoda-west', 'wisconsin-river-sauk-city-arena'],
+      service: 'Private boat shuttles carry drivers only. Arrange to move your own boats and gear. For Boscobel to Bridgeport, confirm the Highway 18 ramp, shuttle direction and timing before you launch. No private shuttles on Saturday mornings in July and August.',
+      routes: ['wisconsin-river-boscobel-bridgeport'],
+      sources: ['https://canoe-camping.com/3-day-2-night-trips/', 'https://canoe-camping.com/wp-content/uploads/2018/01/2018-WRO-Boat-Landing-and-Shop-Directions.pdf#page=12'],
     }],
   },
   'wolf-river': {

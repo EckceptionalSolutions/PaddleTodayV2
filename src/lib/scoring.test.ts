@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { scoreRiverCondition } from './scoring';
+import { conditionZoneIdForRiver } from './condition-zones';
+import { isReviewedWaterStation } from './winter-rating';
+import { reviewedWaterStations } from '../data/winter-evidence';
 import type { GaugeReading, River, WeatherSnapshot } from './types';
 import { rivers } from '../data/rivers';
 import { scoringCalibrationCases } from '../data/scoring-calibrations';
@@ -116,11 +119,12 @@ function makeRiverGauge(
   river: River,
   current: number,
   trend: GaugeReading['trend'],
-  delta24h: number
+  delta24h: number,
+  date = '2026-05-10',
 ): GaugeReading {
   return {
     sourceId: river.gaugeSource.id,
-    observedAt: '2026-06-10T11:00:00Z',
+    observedAt: date + 'T11:00:00Z',
     current,
     unit: river.gaugeSource.unit,
     trend,
@@ -130,7 +134,7 @@ function makeRiverGauge(
     gaugeHeightNow: river.gaugeSource.unit === 'ft' ? current : null,
     dischargeNow: river.gaugeSource.unit === 'cfs' ? current : null,
     waterTempF: 58,
-    waterTempObservedAt: '2026-06-10T11:00:00Z',
+    waterTempObservedAt: date + 'T11:00:00Z',
     gaugeSource: 'USGS Water Data',
     waterTempSource: 'USGS Water Data',
   };
@@ -427,6 +431,7 @@ describe('scoreRiverCondition', () => {
       ...baseRiver,
       gaugeSource: {
         ...baseRiver.gaugeSource,
+        id: 'mn-dnr-1',
         provider: 'mn_dnr',
       },
     };
@@ -932,7 +937,7 @@ describe('scoreRiverCondition', () => {
     expect(weekend?.explanation).toContain('low-water mark');
   });
 
-  it('uses the active fallback gauge kind when computing evidence strength', () => {
+  it('withholds unreviewed proxy readings even at a matching station', () => {
     const river: River = {
       ...baseRiver,
       fallbackGaugeSources: [{ ...baseRiver.gaugeSource, id: 'proxy-fallback', kind: 'proxy' }],
@@ -945,7 +950,8 @@ describe('scoreRiverCondition', () => {
     });
 
     expect(result.confidence.reasons).not.toContain('Direct gauge available.');
-    expect(result.confidence.warnings).toContain('Using a nearby gauge instead of one on this reach.');
+    expect(result.gaugeContext?.reason).toBe('incompatible');
+    expect(result.readiness.status).toBe('withheld');
   });
 
   it('returns directional outlook ranges instead of false point precision', () => {
@@ -1085,7 +1091,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: riceCreek as River,
-      gauge: makeRiverGauge(riceCreek as River, 7.27, 'steady', -0.02),
+      gauge: makeRiverGauge(riceCreek as River, 7.27, 'steady', -0.02, '2026-04-01'),
       weather: {
         ...weather,
         observedAt: '2026-04-01T11:15:00Z',
@@ -1180,7 +1186,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: wolfRiver as River,
-      gauge: makeRiverGauge(wolfRiver as River, 500, 'steady', 20),
+      gauge: makeRiverGauge(wolfRiver as River, 500, 'steady', 20, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1198,7 +1204,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: redCedarRiver as River,
-      gauge: makeRiverGauge(redCedarRiver as River, 6.7, 'steady', 0.08),
+      gauge: makeRiverGauge(redCedarRiver as River, 6.7, 'steady', 0.08, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1218,7 +1224,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: stCroixFox70 as River,
-      gauge: makeRiverGauge(stCroixFox70 as River, 1100, 'steady', 30),
+      gauge: makeRiverGauge(stCroixFox70 as River, 1100, 'steady', 30, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1257,7 +1263,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: rumRiver as River,
-      gauge: makeRiverGauge(rumRiver as River, 1400, 'steady', 80),
+      gauge: makeRiverGauge(rumRiver as River, 1400, 'steady', 80, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1277,7 +1283,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: saukRiver as River,
-      gauge: makeRiverGauge(saukRiver as River, 15.9, 'steady', 0.2),
+      gauge: makeRiverGauge(saukRiver as River, 15.9, 'steady', 0.2, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1295,7 +1301,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: snakeRiver as River,
-      gauge: makeRiverGauge(snakeRiver as River, 4, 'steady', 0.3),
+      gauge: makeRiverGauge(snakeRiver as River, 4, 'steady', 0.3, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1315,7 +1321,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: northForkCrow as River,
-      gauge: makeRiverGauge(northForkCrow as River, 1020, 'steady', 35),
+      gauge: makeRiverGauge(northForkCrow as River, 1020, 'steady', 35, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1335,7 +1341,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: minnehahaCreek as River,
-      gauge: makeRiverGauge(minnehahaCreek as River, 110, 'steady', 8),
+      gauge: makeRiverGauge(minnehahaCreek as River, 110, 'steady', 8, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1355,7 +1361,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     const result = scoreRiverCondition({
       river: cloquetRiver as River,
-      gauge: makeRiverGauge(cloquetRiver as River, 1488, 'steady', 0.1),
+      gauge: makeRiverGauge(cloquetRiver as River, 1488, 'steady', 0.1, '2026-06-10'),
       weather: {
         ...weather,
         observedAt: '2026-06-10T11:15:00Z',
@@ -1495,6 +1501,222 @@ describe('winter policy through route scoring', () => {
     expect(scoreRiverCondition({ ...input, independentIce: now.toISOString() }).winter?.code).toBe('possible-ice');
     expect(scoreRiverCondition({ ...input, winterPolicy: false, independentWater: measured }).winter).toBeUndefined();
   });
+  const rice = rivers.find(river => river.slug === 'rice-creek-peltier-to-long-lake')!;
+  const river = { ...baseRiver, slug: rice.slug, gaugeSource: rice.gaugeSource };
+  const gauge = { ...station, ...measured, sourceId: rice.gaugeSource.id, unit: rice.gaugeSource.unit };
+  const sample = (waterTempF: number, minutes = 0) => ({
+    ...measured, waterTempF, waterTempObservedAt: new Date(+now - minutes * 60000).toISOString(),
+  });
+
+  it('retains the latest valid ice observation across cache formats and expires it at the actual deadline', () => {
+    const at = (ms: number) => new Date(+now - 86_400_000 + ms).toISOString();
+    const latest = at(60_000);
+    const observed = { ...gauge, ...sample(70), iceObservedAt: latest };
+    for (const independentIce of [at(0), 'invalid', new Date(+now + 1).toISOString(), '2026-06-10T00:00:00+08:00']) {
+      const result = scoreRiverCondition({ ...input, river, gauge: observed, independentIce });
+      expect(result.winter).toMatchObject({ code: 'possible-ice', exclude: true });
+      expect(result.winterValidUntil).toBe(new Date(+now + 60_000).toISOString());
+    }
+    const offset = '2026-06-09T11:01:00-05:00';
+    const result = scoreRiverCondition({ ...input, river, gauge: { ...observed, iceObservedAt: at(0) }, independentIce: offset });
+    expect(result.winterValidUntil).toBe(new Date(+now + 60_000).toISOString());
+    const recovered = scoreRiverCondition({ ...input, river, gauge: { ...observed, iceObservedAt: at(-1) }, independentIce: at(-2) });
+    expect(recovered.winter?.code).not.toBe('possible-ice');
+  });
+
+  it('keeps the ice warning when the newer flow cannot be used for this profile', () => {
+    const iceObservedAt = new Date(+now - 3_600_000).toISOString();
+    const result = scoreRiverCondition({ ...input, river, gauge: { ...gauge, current: NaN, iceObservedAt },
+      independentIce: new Date(+now - 26 * 3_600_000).toISOString() });
+    expect(result.gauge).toBeNull();
+    expect(result.winterTrip?.iceObservedAt).toBe(iceObservedAt);
+    expect(result.winter).toMatchObject({ code: 'possible-ice', exclude: true });
+  });
+
+  it('uses an unverified thermometer only for caution and retains fresh conflicting cold evidence', () => {
+    const route = rivers.find(r => r.slug === 'fox-river-landing-road-riverside-berlin')!;
+    const flow = { ...makeRiverGauge(route, 952, 'steady', 0), observedAt: now.toISOString() };
+    expect(conditionZoneIdForRiver(route)).toContain('usgs-04073500:unverified');
+    for (const [cached, separate] of [[sample(38, 15), sample(70)], [sample(70), sample(38, 15)]]) {
+      const result = scoreRiverCondition({ ...input, river: route, gauge: { ...flow, ...cached }, independentWater: separate });
+      expect(result.gauge?.current).toBe(952);
+      expect(result.winterTrip).toMatchObject({ waterUnverified: true, waterUnavailable: true, water: { waterTempF: 38 } });
+      expect(result.winter).toMatchObject({ code: 'water', exclude: true });
+      expect(result.winter?.reason).toMatch(/unverified.*38°F/i);
+      expect(result.winter?.allowColdWaterTrip).toBeUndefined();
+    }
+    const warm = { ...input, river: route, gauge: { ...flow, ...sample(38, 1500) }, independentWater: sample(70) };
+    const recentFreeze = { ...warm, weather: { ...forecast, lastObservedFreezeAt: new Date(+now - 3600000).toISOString() } };
+    const result = scoreRiverCondition(recentFreeze);
+    expect(result.winterTrip?.water?.waterTempF).toBe(70);
+    expect(result.winter).toMatchObject({ code: 'possible-ice', exclude: true });
+    expect(result.winter?.reason).toMatch(/unverified/i);
+    expect(result.outlooks.every(item => item.availability !== 'available')).toBe(true);
+    expect(scoreRiverCondition({ ...warm, winterPolicy: false }).winter).toBeUndefined();
+  });
+
+  it.each([['weather', 180], ['water', 1440], ['water', 10080]] as const)(
+    'does not renew %s evidence at the exact %i-minute deadline', (kind, minutes) => {
+      const reading = { ...gauge, observedAt: new Date(+now - 2).toISOString(),
+        ...sample(70, kind === 'water' ? minutes : 1) };
+      // Hold the other observation just before the cutoff so neither is in the future.
+      const observedAt = new Date(+now - (kind === 'weather' ? minutes * 60_000 : 2)).toISOString();
+      const args = { ...input, river, gauge: reading, weather: { ...forecast, observedAt } };
+      const score = (ms: number) => scoreRiverCondition({ ...args, now: new Date(+now + ms) });
+      expect(score(-1).winterValidUntil).toBe(now.toISOString());
+      expect(score(0).winterValidUntil).toBe(now.toISOString());
+      const later = score(1);
+      if (minutes === 1440) expect(later.winterTrip?.waterUnavailable).toBe(true);
+      if (kind === 'weather') expect(later.liveData.weather.state).toBe('stale');
+      expect(Date.parse(later.winterValidUntil!)).toBeGreaterThan(+now);
+    });
+
+  it('keeps recent observations across the hour and expires only active winter evidence', () => {
+    const at = (minutes: number) => new Date(+now + minutes * 60_000).toISOString();
+    const evaluate = (value: number, time = at(-55)) => scoreRiverCondition({ ...input,
+      independentWater: sample(70), weather: { ...forecast, stationTemperature: { value, time } } });
+    expect(evaluate(32)).toMatchObject({ winter: { code: 'air' }, winterValidUntil: at(5) });
+    expect(evaluate(32, at(-60)).winterValidUntil).toBe(at(0));
+    expect(evaluate(32, at(-61)).winter).toBeUndefined();
+    expect(evaluate(33).winterValidUntil).toBe(at(120));
+    const history = { ...forecast, lastObservedFreezeAt: at(-48 * 60 + 9) };
+    expect(scoreRiverCondition({ ...input, weather: history })).toMatchObject({
+      winter: { code: 'possible-ice' }, winterValidUntil: at(9) });
+    expect(scoreRiverCondition({ ...input, weather: history, independentWater: sample(70) }).winterValidUntil).toBe(at(120));
+    expect(scoreRiverCondition({ ...input, independentIce: at(-24 * 60 + 7) }).winterValidUntil).toBe(at(7));
+  });
+
+  it('requires the reviewed direct instrument and the exact itinerary', () => {
+    for (const [slug, stationId] of Object.entries(reviewedWaterStations)) {
+      const route = rivers.find(r => r.slug === slug)!;
+      expect(isReviewedWaterStation(route, stationId), slug).toBe(true);
+      expect(isReviewedWaterStation({ ...route, gaugeSource: { ...route.gaugeSource, kind: 'proxy' } }, stationId)).toBe(false);
+      expect(isReviewedWaterStation({ ...route, gaugeSource: { ...route.gaugeSource, siteId: 'other' } }, stationId)).toBe(false);
+    }
+    expect(isReviewedWaterStation({ ...rice, slug: 'another-itinerary' }, rice.gaugeSource.id)).toBe(false);
+  });
+
+  it('authorizes the reviewed Badger Mill series without accepting other IDs or metrics', () => {
+    const route = rivers.find(r => r.slug === 'badger-mill-creek-old-county-pb-highway-69')!;
+    const id = 'usgs-05435943-stage';
+    expect(isReviewedWaterStation(route, id)).toBe(true);
+    expect(isReviewedWaterStation(route, 'usgs-05435943')).toBe(false);
+    expect(isReviewedWaterStation({ ...route, gaugeSource: {
+      ...route.gaugeSource, siteId: '05435943-stage',
+    } }, id)).toBe(false);
+    expect(isReviewedWaterStation({ ...route, gaugeSource: {
+      ...route.gaugeSource, unit: 'cfs', metric: 'discharge_cfs',
+    } }, id)).toBe(false);
+    expect(isReviewedWaterStation({ ...route, gaugeSource: {
+      ...route.gaugeSource, id: id + '-other',
+    } }, id + '-other')).toBe(false);
+  });
+
+  it.each([
+    ['russell-creek-milltown-russell-creek-road', 'usgs-03307000'],
+    ['russell-creek-hatcher-todd-ford-russell-creek-road', 'usgs-03307000'],
+    ['skagit-river-goodell-howard-miller', 'usgs-12181000'],
+    ['eagle-river-lower-edwards-eagle', 'usgs-394220106431500'],
+    ['west-fork-trinity-river-river-legacy-trammell-crow', 'usgs-08049500'],
+    ['lower-salmon-lucile-hammer-creek', 'usgs-13317000'],
+  ])('uses only the reviewed primary water series on %s', (slug, sourceId) => {
+    const route = rivers.find(r => r.slug === slug)!;
+    expect(isReviewedWaterStation(route, sourceId)).toBe(true);
+    expect(isReviewedWaterStation(route, sourceId + '-stage')).toBe(false);
+    const observed = { ...gauge, ...sample(44), sourceId, unit: route.gaugeSource.unit };
+    const scored = scoreRiverCondition({ ...input, river: route, gauge: observed });
+    expect(scored.winter).toMatchObject({ code: 'water', exclude: true, allowColdWaterTrip: true });
+    const ice = scoreRiverCondition({ ...input, river: route, gauge: observed, independentIce: now.toISOString() });
+    expect(ice.winter?.code).toBe('possible-ice');
+    expect(ice.winter?.allowColdWaterTrip).toBeUndefined();
+  });
+
+  it.each(['russell-creek-hatcher-todd-ford-milltown', 'russell-creek-russell-creek-road-green-river-russell-creek-vpa',
+    'little-pee-dee-carmichaels-huggins', 'green-river-tailwater-greensburg-city-ramp',
+    'loyalhanna-creek-tailwater-saltsburg-rivers-edge', 'muskegon-river-croton-dam-thornapple',
+  ])('keeps unconfirmed water out of %s', slug => {
+    const route = rivers.find(r => r.slug === slug)!;
+    expect(isReviewedWaterStation(route, route.gaugeSource.id)).toBe(false);
+  });
+
+  it.each(['sugar-river-belleville-county-x', 'sugar-river-highway-x-attica',
+    'pigeon-river-hemlock-crossing-sheldon-landing', 'kansas-river-topeka-water-plant-seward',
+  ])('keeps a distant or barrier-separated station off the temperature list for %s', slug => {
+    const route = rivers.find(r => r.slug === slug)!;
+    expect(isReviewedWaterStation(route, route.gaugeSource.id)).toBe(false);
+  });
+
+  it.each([null, sample(70, -1), sample(70, 1441), sample(42, 1441), sample(48, 10081), sample(NaN)])(
+    'withholds suggestions when the usual thermometer has no current reading (%j)', reading => {
+      const flow = { ...station, sourceId: gauge.sourceId, unit: gauge.unit, ...reading };
+      const lost = scoreRiverCondition({ ...input, river, gauge: flow });
+      expect(lost.gauge?.current).toBe(flow.current);
+      expect(lost.winterTrip?.waterUnavailable).toBe(true);
+      expect(lost.winter).toMatchObject({ exclude: true, cap: 74 });
+      expect(lost.winter?.allowColdWaterTrip).toBeUndefined();
+      expect(lost.explanation).toMatch(/water temperature/i);
+      expect(lost.readiness.status).toBe('withheld');
+      expect(lost.outlooks.every(o => o.availability === 'withheld')).toBe(true);
+      const recovered = scoreRiverCondition({ ...input, river, gauge: flow, independentWater: sample(48) });
+      expect(recovered.winterTrip?.waterUnavailable).toBeUndefined();
+      expect(recovered.winter?.allowColdWaterTrip).toBe(true);
+      expect(recovered.readiness.status).toBe('verify');
+    });
+
+  it('distinguishes a thermometer gap from a future forecast, another gauge or a flow hazard', () => {
+    const fresh = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(69) } });
+    expect(fresh.winterTrip?.waterUnavailable).toBeUndefined();
+    expect(fresh.winter).toBeUndefined();
+    const boundary = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(50, 1440) } });
+    expect(boundary.winterTrip?.waterUnavailable).toBeUndefined();
+    expect(boundary.winter?.code).toBe('stale-water');
+    const lost = { ...gauge, waterTempF: null, waterTempObservedAt: null };
+    const ice = scoreRiverCondition({ ...input, river, gauge: lost, independentIce: now.toISOString() });
+    expect(ice.winter?.code).toBe('possible-ice');
+    expect(ice.winter?.reason).toMatch(/water temperature/i);
+    expect(scoreRiverCondition({ ...input, river, gauge: { ...lost, current: 0 } }).readiness.status).toBe('skip');
+    expect(scoreRiverCondition({ ...input, river, gauge: lost, winterPolicy: false }).winterTrip).toBeUndefined();
+    expect(scoreRiverCondition(input).winterTrip?.waterUnavailable).toBeUndefined();
+    const alternate = { ...river, fallbackGaugeSources: [{ ...river.gaugeSource, id: 'other', kind: 'proxy' as const }] };
+    const fallback = scoreRiverCondition({ ...input, river: alternate, gauge: { ...gauge, sourceId: 'other', ...sample(75) } });
+    expect(fallback.winterTrip?.waterUnavailable).toBe(true);
+    expect(fallback.winter?.exclude).toBe(true);
+  });
+
+  it('uses the same freshest reviewed sample for points, cap and saved trip evidence', () => {
+    const cold = sample(38);
+    const result = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(70, 20) }, independentWater: cold });
+    expect(result.scoreBreakdown.temperatureAdjustment).toBe(-4);
+    expect(result.winterTrip?.water).toEqual(cold);
+    expect(result.winter?.reason).toContain('38°F');
+    expect(result.winter?.allowColdWaterTrip).toBeUndefined();
+    expect(result.gauge?.waterTempF).toBe(70); // preserve the original gauge payload
+    const warm = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(38, 10) }, independentWater: sample(70) });
+    expect(warm.scoreBreakdown.temperatureAdjustment).toBe(0);
+    expect(warm.winter).toBeUndefined();
+    expect(warm.scoreBreakdown.capReasons.join(' ')).not.toContain('below 45');
+  });
+
+  it('does not let an older, invalid, future or conflicting sample hide severe cold', () => {
+    for (const independentWater of [sample(75, 1), sample(75, -1), sample(75), sample(125), sample(NaN)]) {
+      const result = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(38) }, independentWater });
+      expect(result.winterTrip?.water?.waterTempF).toBe(38);
+      expect(result.winter?.reason).toContain('Severe');
+      expect(result.scoreBreakdown.temperatureAdjustment).toBe(-4);
+    }
+  });
+
+  it('distinguishes a station precaution from a verified trip temperature', () => {
+    const result = scoreRiverCondition({ ...input, gauge: { ...station, ...sample(38) } });
+    expect(result.winterTrip?.representative).toBe(false);
+    expect(result.winter).toBeUndefined();
+    expect(result.scoreBreakdown.temperatureExplanation).toContain('unverified');
+    expect(result.scoreBreakdown.capReasons.join(' ')).toContain('precaution');
+    expect(result.scoreBreakdown.temperatureAdjustment).toBe(-4);
+    const stale = scoreRiverCondition({ ...input, gauge: { ...station, ...sample(38, 1441) } });
+    expect(stale.scoreBreakdown.temperatureAdjustment).toBe(0);
+  });
+
   it('keeps a later water observation dated and caps both ends of the forecast range', () => {
     const result = scoreRiverCondition({ ...input, independentWater: measured });
     const tomorrow = result.outlooks.find(o => o.id === 'tomorrow');

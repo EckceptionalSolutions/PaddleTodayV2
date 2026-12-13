@@ -41,6 +41,6 @@ export async function activateTripSession(user: TripUser | null) {
   await loading;
   return current;
 }
-export const TRIP_RETURN_KEY = 'paddletoday:trip-return';
+export { TRIP_RETURN_KEY } from './onboarding';
 export async function syncTrips() { await current?.sync(); }
 export function hasPendingTrips() { return Boolean(current?.getSnapshot().pending.length); }

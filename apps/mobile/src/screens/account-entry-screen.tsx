@@ -15,7 +15,7 @@ import { PENDING_EMAIL, PENDING_EMAIL_ACTION, PENDING_EMAIL_RETURN_TO } from '..
 import { emailLinkSettings } from '../lib/email-link-domain';
 import { incomingEmailLink } from '../lib/incoming-email-link';
 import { appleSignInCredential, googleSignInCredential, nativeSignInMethods } from '../lib/native-sign-in';
-import { completeWelcome, consumePendingLaunchTarget } from '../lib/onboarding';
+import { completeWelcome, consumeAccountDestination, consumePendingLaunchTarget, safeLaunchTarget } from '../lib/onboarding';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
@@ -293,7 +293,8 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
 
   const continueAfterSignIn = async () => {
     await SecureStore.deleteItemAsync(PENDING_EMAIL_RETURN_TO).catch(() => {});
-    router.dismissTo((safeReturnTo(completionReturnTo.current ?? (await consumePendingLaunchTarget()) ?? undefined, returnTo)) as never);
+    const destination = await consumeAccountDestination(safeReturnTo(completionReturnTo.current ?? undefined, returnTo));
+    router.replace(destination as never);
   };
 
   return (
@@ -387,7 +388,7 @@ async function hasGuestBackupData() {
 }
 
 function safeReturnTo(value: string | undefined, fallback: string) {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/sign-in') || value.startsWith('/welcome') || value.startsWith('/auth/callback')) return fallback;
+  if (!safeLaunchTarget(value)) return fallback;
   return value;
 }
 

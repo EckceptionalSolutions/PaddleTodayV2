@@ -21,6 +21,11 @@ const inferredMileageRiver = {
   accessPoints: demoRiver.accessPoints.map((point) => ({ ...point, mileFromStart: 0 })),
 };
 
+const aliased = {
+  ...demoRiver, slug: 'aliased',
+  putIn: { name: 'Old ramp', latitude: 44, longitude: -92 },
+  segmentEdges: [{ fromId: 'put-in', toId: 'take-out', status: 'verified' }],
+};
 const generalizedRiver = { ...demoRiver, slug: 'generalized-river' };
 const geometryReview = vi.hoisted(() => ({ description: undefined as string | undefined }));
 
@@ -35,7 +40,7 @@ const segmentedRiver = {
 };
 
 vi.mock('../../lib/rivers', () => ({
-  getRiverBySlug: (slug: string) => [demoRiver, inferredMileageRiver, segmentedRiver, generalizedRiver].find((river) => river.slug === slug),
+  getRiverBySlug: (slug: string) => [demoRiver, aliased, inferredMileageRiver, segmentedRiver, generalizedRiver].find((river) => river.slug === slug),
 }));
 
 vi.mock('./river-geometry', () => ({
@@ -59,6 +64,23 @@ function calendarTimestamp(body: string, key: string) {
 }
 
 describe('trip-pack route', () => {
+  it('preserves a saved alias of the exact same launch without adding a duplicate waypoint', async () => {
+    const response = mockResponse();
+    await handleRiverTripPack(new URL('https://paddletoday.com/api/rivers/aliased/trip.gpx?putin=Old%20ramp:44:-92'), response, 'req_trip', true, 'aliased', 'gpx');
+    const body = String(vi.mocked(response.end).mock.calls[0]?.[0]);
+    expect(body.match(/<wpt /g)).toHaveLength(2);
+    expect(body).toContain('Planned distance: 8.0 mi.');
+  });
+
+  it('exports the selected mileage and paddle time in the GPX metadata', async () => {
+    const response = mockResponse();
+    await handleRiverTripPack(new URL('https://paddletoday.com/api/rivers/segmented-river/trip.gpx?putin=middle&takeout=take-out'), response, 'req_trip', true, 'segmented-river', 'gpx');
+    const body = String(vi.mocked(response.end).mock.calls[0]?.[0]);
+    expect(body).toContain('Planned distance: 4.0 mi.');
+    expect(body).toContain('Paddle time: About 90–120 min for selected segment');
+    expect(body).not.toContain('About 3 to 4 hr');
+  });
+
   it('preserves a route-specific partial-approach qualification in both GPX descriptions', async () => {
     geometryReview.description = 'Approach illustration only; no marked turnaround & no measured option distance.';
     try {
@@ -141,8 +163,11 @@ describe('trip-pack route', () => {
     const previousLabel = segmentedRiver.logistics.estimatedPaddleTime;
     segmentedRiver.logistics.estimatedPaddleTime = 'One long day with stops';
     try {
+      const missing = mockResponse();
+      await handleRiverTripPack(new URL('https://paddletoday.com/api/rivers/segmented-river/trip.ics?putin=middle&takeout=take-out'), missing, 'req_trip', true, 'segmented-river', 'ics');
+      expect(missing.writeHead).toHaveBeenCalledWith(400, expect.anything());
       const response = mockResponse();
-      await handleRiverTripPack(new URL('https://paddletoday.com/api/rivers/segmented-river/trip.ics?putin=middle&takeout=take-out'), response, 'req_trip', true, 'segmented-river', 'ics');
+      await handleRiverTripPack(new URL('https://paddletoday.com/api/rivers/segmented-river/trip.ics?putin=middle&takeout=take-out&start=2026-09-05T14:00:00Z&end=2026-09-05T18:00:00Z'), response, 'req_trip', true, 'segmented-river', 'ics');
       const body = String(vi.mocked(response.end).mock.calls[0]?.[0]).replace(/\r\n[ \t]/g, '');
       expect(body).toContain('Estimated paddle time: Full route: One long day with stops');
     } finally {

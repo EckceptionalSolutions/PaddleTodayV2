@@ -31,7 +31,7 @@ import {
 import { createBoardLocationService } from './board-location-service.js';
 import { createBoardLocationController } from './board-location-controller.js';
 import { createBoardGeolocationController } from './board-geolocation-controller.js';
-import { areaCovers, homeRequestArea, readHomeSnapshot, readLargeHomeSnapshot, writeHomeSnapshot } from './home-board-cache.js';
+import { areaCovers, createHomeExpiryTimer, homeRequestArea, readHomeSnapshot, readLargeHomeSnapshot, writeHomeSnapshot } from './home-board-cache.js';
 import { createBoardLoaderController } from './board-loader-controller.js';
 import { createBoardStatusController } from './board-status-controller.js';
 import { createBoardPreferenceController } from './board-preference-controller.js';
@@ -1425,6 +1425,14 @@ function updateFeaturedHero(nearbyItems, overallItems, unavailableState = null) 
     if (featuredJumpLink instanceof HTMLElement) {
       featuredJumpLink.hidden = locationReady;
     }
+    if (locationReady && unavailableState) {
+      if (featuredName) featuredName.textContent = unavailableState.title;
+      if (featuredReach) featuredReach.textContent = unavailableState.detail;
+      if (featuredDistance) featuredDistance.hidden = true;
+      setText(document, 'featured-rating', 'Not enough data');
+      setText(document, 'featured-verdict', 'Call unavailable');
+      setText(document, 'featured-reason', 'Check current sources before planning your trip.');
+    }
     renderScoreBreakdownDisclosure(featuredPanel, null);
     return;
   }
@@ -2182,6 +2190,10 @@ async function renderRequestedSummaryMap(items, { preserveViewport = false } = {
   }
 }
 
+const homeExpiry = createHomeExpiryTimer(() => {
+  renderHomepage(latestResults, { preserveMapViewport: true, animateResults: false });
+});
+
 function renderHomepage(results, { preserveMapViewport = false, animateResults = true } = {}) {
   // Filter changes can arrive while the first request is pending. Keep the
   // initial loading/error presentation until there is an actual board to filter.
@@ -2197,6 +2209,7 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
   const inRangeResults = locationReady
     ? nearbyPreferenceResults.filter(resultWithinSelectedRadius)
     : nearbyPreferenceResults;
+  homeExpiry.schedule(inRangeResults);
   // Keep explicit Skip/No call browsing available. Filter winter suggestions before grouping reaches.
   const matchingPreferenceResults = inRangeResults.filter(row => includeInPicks(row)
     || ['No-go', 'unavailable'].includes(boardConditionCategory(row)));
@@ -2489,6 +2502,9 @@ export function initSummaryBoard() {
     return;
   }
   initialized = true;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) homeExpiry.recheck();
+  });
 
   setupFilters();
   setupLocationControls();

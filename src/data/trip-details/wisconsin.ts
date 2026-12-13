@@ -674,7 +674,7 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific day-paddling permit is known. Follow St. Croix National Scenic Riverway rules, Wisconsin/Minnesota boating and PFD rules, and all posted landing, campsite, glass-container, pet, sanitation, and quiet-hour restrictions.",
       "camping": "NPS/WTG support two individual and two group Riverway campsites in the SC3 corridor. Use only designated first-come Riverway campsites, respect the three-night limit, and do not treat private banks or unsigned islands as camping options.",
       "campingClassification": "on_route_campsite",
-      "summary": "Launch at Riverside Landing and take out at Thayers Landing for the missing SC3 link below the existing Gordon-to-Riverside card. This is a long scenic St. Croix day with one Class I-II rapid area, official campsite support, and a currently low Danbury gauge.",
+      "summary": "Paddle from Riverside Landing to Thayers Landing on the St. Croix. Allow a full day and check the latest Danbury gauge reading and National Park Service notices before you launch.",
       "accessCaveats": [
         "The Danbury DNR gauge is at the put-in corridor and is the product gauge, but several tributaries enter before Thayers. Make same-day visual and wind checks rather than trusting the number alone.",
         "NPS says river conditions vary along the 255-mile Riverway and tells paddlers to check USGS/river levels or contact a ranger before launching.",
@@ -1544,13 +1544,15 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
       "shuttle": "Use a two-car shuttle from Landing 12 near Rockton to Landing 20 in La Farge. Outfitters commonly serve the Ontario-to-La Farge corridor, but confirm pickup rules if you are not using your own vehicle shuttle.",
       "permits": "Kickapoo Valley Reserve requires a day-use, annual, camping, or vehicle-parking permit for vehicles left at Landing 12. The La Farge take-out is outside the Reserve boundary in MilesPaddled notes, but still confirm posted rules before leaving a vehicle.",
       "camping": "KVR has designated campsites elsewhere in the reserve, but this route should be treated as a day trip unless you reserve or confirm a legal campsite in advance.",
-      "summary": "Launch at Landing 12 in Rockton and finish at Landing 20 in La Farge for the second classic upper-Kickapoo day. The route has fewer access points than Ontario-to-Rockton, but it keeps the sandstone scenery, riffles, and bridge-number navigation.",
+      "summary": "Skip Rockton to La Farge. Kickapoo Valley Reserve reported a blockage between Bridge 19 and Landing 20 on December 8, 2026. Check the Reserve for clearance before planning this trip.",
       "accessCaveats": [
+        "Skip Rockton to La Farge. Kickapoo Valley Reserve reported a blockage between Bridge 19 and Landing 20 on December 8, 2026. Check the Reserve for clearance before planning this trip.",
         "Landing 12 is a KVR managed carry-in access with permit requirements and limited space, so do not treat it like an unregulated roadside shoulder.",
         "Landing 20 can be less obvious from the road than from the river; MilesPaddled describes it as tucked back through a field approach near Bridge 20.",
         "The route has one practical intermediate public landing at Landing 14 / County Highway P, so plan the shuttle and bailout options before launching."
       ],
       "watchFor": [
+        "The Reserve reported a blockage after Bridge 19, before the Landing 20 take-out.",
         "Scraping and dragging if the La Farge gauge is well below the 60 cfs scrape-free guidance.",
         "Flash-flooding and pushy current after storms; KVR explicitly warns the Kickapoo can rise quickly.",
         "Strainers, snags, cold-water exposure, and a reported tree hazard in the riffles below Bridge 19."
@@ -2074,8 +2076,8 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
     "logistics": {
       "distanceLabel": "10 mi",
       "estimatedPaddleTime": "About 3 hr to 4 hr, longer with sandbar stops",
-      "shuttle": "Plan a vehicle shuttle between Blue River and Boscobel. The route is straightforward by road, but confirm current landing parking and any local construction before leaving a vehicle.",
-      "permits": "No route-specific day paddling permit is known. Follow Lower Wisconsin State Riverway rules and posted landing guidance.",
+      "shuttle": "Confirm the Blue River Landing pin with your driver. Port Andrew is on the other bank. Stage a vehicle at the Boscobel city landing and check parking before launching.",
+      "permits": "At Boscobel, get a daily or seasonal launch pass before launching or retrieving a canoe. Display it on your dashboard or rearview mirror. Park only in designated spaces. Follow Lower Wisconsin State Riverway rules.",
       "camping": "Wisconsin DNR allows camping on state-owned Lower Wisconsin islands and sandbars for up to three days when you arrive by watercraft, with no camping permit required. For this route, treat overnight plans as level-dependent and avoid high-water sandbars.",
       "summary": "Put in at Blue River Landing and finish at Boscobel. This is an easy Lower Wisconsin day through islands, sandbars, and bluff country when the Muscoda gauge is in the normal summer range.",
       "accessCaveats": [
@@ -2312,8 +2314,8 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
     "logistics": {
       "distanceLabel": "23 mi",
       "estimatedPaddleTime": "About 6 hr to 8 hr, or split as an overnight",
-      "shuttle": "Long lower-river shuttle from Boscobel to Bridgeport. Plan vehicle logistics before launching; there are fewer easy bailout options than on the busier Sauk-to-Spring Green corridor.",
-      "permits": "No route-specific day paddling permit is known. Follow Lower Wisconsin State Riverway rules, posted landing rules, and current camping/trash/PFD guidance.",
+      "shuttle": "Confirm the Highway 18 takeout and arrange your return before launching at Boscobel. A shuttle for drivers may require staging your vehicle at Bridgeport first.",
+      "permits": "At Boscobel, get a daily or seasonal launch pass before launching or retrieving a canoe. Display it on your dashboard or rearview mirror. Park only in designated spaces. Follow Lower Wisconsin State Riverway rules.",
       "camping": "Overnight sandbar camping may be practical at suitable flows, but use current DNR rules and avoid high-water sandbars. The route is long enough that a late start can force an unplanned overnight.",
       "summary": "Put in at Boscobel and take out at Bridgeport near the Highway 18 bridge. This is a quieter lower-river commitment with flatwater, wooded islands, sloughs, and fewer crowds than upstream segments.",
       "accessCaveats": [
@@ -8405,7 +8407,7 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
       "accessCaveats": [
         "Landing Road access is named in the DNR inventory, but its endpoint is adjacent to private properties; use only the signed public access and do not stage on private drives or banks.",
         "Riverside Park is a public boat-launch endpoint with seasonal campground and park operations; confirm hours, events, parking, and water access before departure.",
-        "The direct gauge lies downstream of the former Berlin dam; never approach dam remnants, bridge piers, outfalls, flooded banks, or fast water during rising conditions."
+        "Never approach dam remnants, bridge piers, outfalls, flooded banks, or fast water during rising conditions."
       ],
       "watchFor": [
         "Berlin gauge below 350 cfs, a rising hydrograph, flood warnings, rain, debris, ice, or unsafe current",

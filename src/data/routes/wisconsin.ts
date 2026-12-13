@@ -4641,8 +4641,8 @@ export const wisconsinRoutes: River[] = [
     "reach": "Rockton Landing to La Farge Landing",
     "state": "Wisconsin",
     "region": "Driftless Wisconsin",
-    "summary": "Second classic upper-Kickapoo day through the Kickapoo Valley Reserve from Landing 12 at Rockton to Landing 20 at La Farge, with sandstone walls, riffles, bridge-number navigation, and a direct La Farge gauge near the take-out.",
-    "statusText": "Use the Kickapoo River at La Farge gauge. Treat roughly 60 to 120 cfs as the best broad target, expect scrape risk below 60 cfs, and be cautious or skip the route around 200+ cfs or any fast rise after rain.",
+    "summary": "Skip Rockton to La Farge. Kickapoo Valley Reserve reported a blockage between Bridge 19 and Landing 20 on December 8, 2026. Check the Reserve for clearance before planning this trip.",
+    "statusText": "Check the Kickapoo Valley Reserve river update. A favorable La Farge gauge reading cannot establish that the channel is clear.",
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4652,6 +4652,7 @@ export const wisconsinRoutes: River[] = [
         "access_uncertain"
       ],
       "safetyNotes": [
+        "Skip Rockton to La Farge. Kickapoo Valley Reserve reported a blockage between Bridge 19 and Landing 20 on December 8, 2026. Check the Reserve for clearance before planning this trip.",
         "Use the direct La Farge gauge and preserve the existing two-sided model: 42 cfs is too low, roughly 60-120 cfs is the broad target, and 200 cfs is too high. Below the scrape-free range, expect dragging; at or above the high-water cutoff, or during a fast rise, postpone rather than relying on a single reading.",
         "KVR warns that the Kickapoo can rise quickly, and the route evidence identifies strainers, snags, riffles, cold water, and a tree hazard below Bridge 19. Scout bridge-number landmarks and give fresh wood room; the narrow valley leaves less forgiving choices when current increases.",
         "Launch only from the managed Landing 12 access and confirm the KVR permit/parking requirement before leaving a vehicle. Landing 20 can be less obvious from the road, so verify the take-out and any posted access rules before launch; do not substitute private banks or informal pull-offs."
@@ -4727,6 +4728,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      { "label": "Kickapoo Valley Reserve river updates", "url": "https://kickapoovalley.wi.gov/Home" },
       {
         "label": "MilesPaddled Kickapoo River II",
         "url": "https://milespaddled.com/kickapoo-river-ii/",
@@ -6746,6 +6748,11 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      {
+        "label": "City of Boscobel landing passes and parking (§9.17)",
+        "url": "https://boscobelwisconsin.com/wp-content/uploads/2025/05/Chapter-9-orderly-conduct-2025-05-30.pdf#page=14",
+        "provider": "local"
+      },
       { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide Lower Wisconsin Riverway LWSR3",
@@ -7403,6 +7410,11 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      {
+        "label": "City of Boscobel landing passes and parking (§9.17)",
+        "url": "https://boscobelwisconsin.com/wp-content/uploads/2025/05/Chapter-9-orderly-conduct-2025-05-30.pdf#page=14",
+        "provider": "local"
+      },
       { ...routeSources["Wisconsin DNR Lower Wisconsin boating and canoeing"] },
       {
         "label": "Wisconsin Trail Guide LWSR4",
@@ -22397,7 +22409,7 @@ export const wisconsinRoutes: River[] = [
       "riskLevel": "caution",
       "hazards": ["fast_rise", "flash_flood", "cold_water", "private_banks", "access_uncertain"],
       "safetyNotes": [
-        "The direct gauge is 0.4 miles downstream of the former Berlin government dam; never approach dam remnants, bridge piers, outfalls, or flooded banks.",
+        "Never approach dam remnants, bridge piers, outfalls, or flooded banks.",
         "Treat 350 cfs as a conservative low-water screen only. Rising water, heavy rain, flood warnings, debris, ice, and local current override the screen.",
         "Confirm the Landing Road access and Riverside Park launch are open and legal on the day of travel; wear a Coast Guard-approved PFD and plan a vehicle shuttle."
       ],

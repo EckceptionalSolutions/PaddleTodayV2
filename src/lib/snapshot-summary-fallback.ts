@@ -161,6 +161,7 @@ export function detailFromSummaryItem(item: RiverSummaryApiItem): RiverDetailApi
     ],
     outlooks: [],
     gauge: null,
+    gaugeContext: item.gaugeContext,
     weather: null,
     generatedAt: item.generatedAt,
   };

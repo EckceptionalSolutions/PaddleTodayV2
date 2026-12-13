@@ -1,0 +1,121 @@
+{
+  "week": {
+    "expected": 336,
+    "published": 334,
+    "checked": 332,
+    "timely": 331,
+    "evaluated": 20853,
+    "eligible": 567,
+    "accepted": 440,
+    "receipts": 377,
+    "unresolved": 63,
+    "failed": 126,
+    "suppressed": 1,
+    "timelyPercent": 99.10179640718563,
+    "simulatedProviderAcceptances": 441,
+    "unknownAfterCrash": 1,
+    "historyBuckets": 168,
+    "duplicateAcceptances": 0,
+    "ineligibleSends": 0,
+    "intervals": [
+      {
+        "slot": 7,
+        "issues": [
+          "consumer_stalled"
+        ]
+      },
+      {
+        "slot": 17,
+        "issues": [
+          "outside_window",
+          "consumer_stalled"
+        ]
+      },
+      {
+        "slot": 47,
+        "issues": [
+          "producer_stalled",
+          "quota_deferred"
+        ]
+      },
+      {
+        "slot": 48,
+        "issues": [
+          "provider_configuration"
+        ]
+      },
+      {
+        "slot": 77,
+        "issues": [
+          "producer_stalled"
+        ]
+      },
+      {
+        "slot": 96,
+        "issues": [
+          "rate_limited"
+        ]
+      },
+      {
+        "slot": 144,
+        "issues": [
+          "receipt_pending"
+        ]
+      },
+      {
+        "slot": 192,
+        "issues": [
+          "consumer_stalled",
+          "outcome_unknown"
+        ]
+      }
+    ]
+  },
+  "benchmarks": [
+    {
+      "n": 63,
+      "control": {
+        "reads": 65,
+        "writes": 63,
+        "readBytes": 1665583,
+        "writeBytes": 1639323
+      },
+      "proposed": {
+        "reads": 66,
+        "writes": 3,
+        "readBytes": 26260,
+        "writeBytes": 353
+      }
+    },
+    {
+      "n": 630,
+      "control": {
+        "reads": 632,
+        "writes": 630,
+        "readBytes": 164515821,
+        "writeBytes": 164254860
+      },
+      "proposed": {
+        "reads": 633,
+        "writes": 3,
+        "readBytes": 260961,
+        "writeBytes": 354
+      }
+    },
+    {
+      "n": 6300,
+      "control": {
+        "reads": 6302,
+        "writes": 6300,
+        "readBytes": 16467046241,
+        "writeBytes": 16464432600
+      },
+      "proposed": {
+        "reads": 6303,
+        "writes": 3,
+        "readBytes": 2613641,
+        "writeBytes": 355
+      }
+    }
+  ]
+}

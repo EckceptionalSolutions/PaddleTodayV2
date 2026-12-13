@@ -1,5 +1,9 @@
+import { discontinuedThermometers, reviewedWaterStations, unverifiedThermometers } from '../data/winter-evidence';
+
 type ConditionZoneInput = {
+  slug?: string;
   riverId?: string;
+  fallbackGaugeSources?: readonly { id: string; siteId: string; provider: string; metric: string; unit: string; datum?: string; sameSeriesAs?: string }[];
   name: string;
   gaugeSource: {
     provider: string;
@@ -12,6 +16,8 @@ type ConditionZoneInput = {
     idealMax?: number;
     tooLow?: number;
     tooHigh?: number;
+    tooHighInclusive?: boolean;
+    recommendedMaxExclusive?: boolean;
     rainfallSensitivity: string;
     windSensitivity?: number;
     rainSensitivity?: number;
@@ -40,7 +46,23 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     profile.rainSensitivity,
     profile.tempSensitivity,
     profile.seasonMonths.join(','),
+    // Preserve all other cache keys. A numeric boundary alone cannot tell
+    // whether equality used to be allowed or whether the rule is advisory.
+    ...(profile.tooHighInclusive ? ['closed-high-v1'] : []),
+    ...(profile.recommendedMaxExclusive ? ['recommended-max-v1'] : []),
   ].map((value) => value ?? '').join(':');
 
-  return `${riverKey}::${source.provider}:${source.siteId}:${source.metric}:${threshold}`;
+  // Reject pre-guard persisted scores for routes with alternate series.
+  const alternates = river.fallbackGaugeSources?.length
+    ? '::series-v2:' + river.fallbackGaugeSources.map(s =>
+      [s.id, s.provider, s.siteId, s.metric, s.unit, s.datum, s.sameSeriesAs].join(':')).join('|')
+    : '';
+  // Two reaches can share a gauge while only one has a reviewed thermometer.
+  // Keep this independent of process flags so writers and readers agree.
+  const station = river.slug && Object.hasOwn(reviewedWaterStations, river.slug)
+    ? reviewedWaterStations[river.slug] : undefined;
+  const state = station && discontinuedThermometers.has(station) ? 'historical'
+    : station && unverifiedThermometers.has(station) ? 'unverified' : 'active';
+  const temperature = station ? '::thermometer-v1:' + station + ':' + state : '';
+  return `${riverKey}::${source.provider}:${source.siteId}:${source.metric}:${threshold}${alternates}${temperature}`;
 }

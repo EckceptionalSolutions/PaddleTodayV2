@@ -89,6 +89,9 @@ export interface SourceLink {
 }
 
 export interface RiverGaugeSource {
+  /** Explicitly reviewed alternate name for the identical instrument series. */
+  sameSeriesAs?: string;
+  datum?: string;
   id: string;
   provider: GaugeProvider;
   siteId: string;
@@ -116,6 +119,8 @@ export interface RiverScoringProfile {
   tooHigh?: number;
   /** Treat the high threshold as a closed boundary when the source prohibits use at that exact reading. */
   tooHighInclusive?: boolean;
+  /** A recommendation to stay below tooHigh, distinct from a legal closure. */
+  recommendedMaxExclusive?: boolean;
   thresholdSource: SourceLink;
   thresholdSourceStrength: SourceStrength;
   rainfallSensitivity: RainfallSensitivity;
@@ -224,6 +229,7 @@ export interface GaugeReading {
 }
 
 export interface RiverScoreResult {
+  gaugeContext?: import('@paddletoday/api-contract').GaugeContext;
   winterValidUntil?: string;
   winterTrip?: import('@paddletoday/api-contract').WinterTripEvidence;
   winter?: import('@paddletoday/api-contract').WinterAssessment;

@@ -4,9 +4,9 @@ import {
   isAccountSyncRequest,
 } from '@paddletoday/api-contract';
 import { AccountGoneError, AccountSizeLimitError, AccountStorageUnavailableError, accountSyncStorage, StaleSyncEpochError } from '../../lib/account-sync-storage';
-import { deleteFirebaseUser, FirebaseAuthUnavailableError, firebaseUserExists, verifyAccountIdToken } from '../account-auth';
+import { FirebaseAuthUnavailableError, verifyAccountIdToken } from '../account-auth';
 import { readJsonBody, sendJson, sendRequestBodyErrorResponse } from '../http';
-import { tripStorage } from '../../lib/trip-storage';
+import { advanceDeletion, deletionResponse } from '../account-deletion';
 
 const attempts = new Map<string, { count: number; resetAt: number }>();
 
@@ -29,9 +29,7 @@ export async function handleAccountRoute(
     const storage = accountSyncStorage();
 
     if (pathname === '/api/account/deletion' && request.method === 'GET') {
-      const deletionRequested = await storage.isDeleted(token.uid);
-      const deletionComplete = deletionRequested ? await progressAccountDeletion(token.uid, storage) : false;
-      return sendJson(response, 200, { requestId, deletionRequested, deletionComplete }, includeBody, 'no-store');
+      return sendJson(response, 200, { requestId, ...deletionResponse(await storage.deletion(token.uid)) }, includeBody, 'no-store');
     }
 
     if (pathname === '/api/account' && request.method === 'POST') {
@@ -78,12 +76,18 @@ export async function handleAccountRoute(
     }
 
     if (pathname === '/api/account' && request.method === 'DELETE') {
-      if (!Number.isInteger(token.auth_time) || Math.floor(Date.now() / 1000) - token.auth_time! > 300) {
+      if (!Number.isInteger(token.auth_time) || Math.abs(Math.floor(Date.now() / 1000) - token.auth_time!) > 300) {
         return sendJson(response, 401, { requestId, error: 'recent_authentication_required' }, includeBody, 'no-store');
       }
-      await storage.deleteAccount(token.uid);
-      const deletionComplete = await progressAccountDeletion(token.uid, storage);
-      return sendJson(response, deletionComplete ? 200 : 202, { requestId, deletionRequested: true, deletionComplete, deleted: deletionComplete }, includeBody, 'no-store');
+      const job = await storage.requestDeletion(token.uid);
+      // Once accepted, failures are pending work. The server keeps the job
+      // even if the device disappears or the ID token expires.
+      const result = await advanceDeletion(token.uid).catch(() => 'retry-needed' as const);
+      const status = deletionResponse(await storage.deletion(token.uid).catch(() => ({
+        ...job, status: 'retry-needed' as const,
+      })));
+      if (result === 'retry-needed' && !status.deletionComplete) status.deletionStatus = 'retry-needed';
+      return sendJson(response, status.deletionComplete ? 200 : 202, { requestId, ...status }, includeBody, 'no-store');
     }
     return sendJson(response, 405, { requestId, error: 'method_not_allowed' }, includeBody, 'no-store');
   } catch (error) {
@@ -97,17 +101,6 @@ export async function handleAccountRoute(
     console.error('Account operation failed.', { requestId, error: error instanceof Error ? error.name : 'unknown' });
     return sendJson(response, 503, { requestId, error: 'account_operation_failed' }, includeBody, 'no-store');
   }
-}
-
-async function progressAccountDeletion(uid: string, storage: ReturnType<typeof accountSyncStorage>) {
-  const tripDataDeleted = await tripStorage().deleteAccount(uid);
-  if (!tripDataDeleted) return false;
-  await deleteFirebaseUser(uid).catch((error: unknown) => {
-    if (!(error && typeof error === 'object' && 'code' in error && error.code === 'auth/user-not-found')) throw error;
-  });
-  const deletionComplete = !(await firebaseUserExists(uid));
-  if (deletionComplete) await storage.completeDeletion(uid);
-  return deletionComplete;
 }
 
 function rateLimit(uid: string) {

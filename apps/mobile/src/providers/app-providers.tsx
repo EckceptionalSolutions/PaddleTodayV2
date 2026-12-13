@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { queryFamily } from '../lib/diagnostic-fields';
 import { SNAPSHOT_MAX_AGE_MS } from '@paddletoday/api-contract';
 import Constants from 'expo-constants';
 import { focusManager, hydrate, MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query';
@@ -19,9 +19,7 @@ import { refreshFreshnessClock } from '../hooks/use-freshness-clock';
 import { createConnectivityMonitor } from '../lib/connectivity';
 import { deactivateAccountLocalData, flushAccountBackup, registerAccountBackupAuthProvider } from '../lib/account-backup';
 import { restoreGuestLocalState } from '../lib/account-local-state';
-import { activateTripSession, syncTrips, TRIP_RETURN_KEY } from '../lib/trip-session';
-import { router } from 'expo-router';
-import { WELCOME_COMPLETED_STORAGE_KEY } from '../lib/onboarding';
+import { activateTripSession, syncTrips } from '../lib/trip-session';
 import { setAccountUnavailable, setAccountUser } from '../lib/account-status';
 
 const QUERY_CACHE_BUSTER = queryCacheBuster(
@@ -38,7 +36,7 @@ export function AppProviders({ children }: PropsWithChildren) {
             captureAppException(error, {
               name: 'query_error',
               extra: {
-                queryKey: JSON.stringify(query.queryKey),
+                family: queryFamily(query.queryKey),
               },
             });
           },
@@ -48,7 +46,7 @@ export function AppProviders({ children }: PropsWithChildren) {
             captureAppException(error, {
               name: 'mutation_error',
               extra: {
-                mutationKey: mutation.options.mutationKey ? JSON.stringify(mutation.options.mutationKey) : 'unkeyed',
+                family: queryFamily(mutation.options.mutationKey),
               },
             });
           },
@@ -107,8 +105,6 @@ export function AppProviders({ children }: PropsWithChildren) {
           void activateTripSession(user).then(async () => {
             if (!user) return;
             void flushAccountBackup().then(() => syncTrips()).catch(() => {});
-            const target = await AsyncStorage.getItem(TRIP_RETURN_KEY);
-            if (target?.startsWith('/trips?') && await AsyncStorage.getItem(WELCOME_COMPLETED_STORAGE_KEY) === '1') { await AsyncStorage.removeItem(TRIP_RETURN_KEY); router.replace(target as '/trips'); }
           }).catch(() => {});
           if (!user) void deactivateAccountLocalData().then(() => restoreGuestLocalState()).catch(() => {});
         });

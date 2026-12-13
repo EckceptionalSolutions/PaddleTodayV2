@@ -1,0 +1,41 @@
+import { ServerResponse, type IncomingMessage } from 'node:http';
+import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { expect, it, vi } from 'vitest';
+
+it('exports only route families and outcomes through the installed OTel SDK', async () => {
+  vi.stubEnv('DISABLE_REQUEST_TELEMETRY', '1');
+  const { observeRequest } = await import('./telemetry');
+  vi.unstubAllEnvs();
+  const exporter = new InMemorySpanExporter();
+  const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
+  const tracer = provider.getTracer('test');
+  const marker = 'secret point 44.954321';
+  for (const [target, code] of [
+    ['/api/mobile/summary.json?latitude=44.954321&city=' + encodeURIComponent(marker), 200],
+    ['/api/trips/' + marker + '#share', 403],
+    ['/api/account/' + encodeURIComponent(marker), 502],
+    ['http://[bad/' + marker, 400],
+    ['/api/route-contributions?image=' + marker, 0],
+  ] as const) {
+    const response = new ServerResponse({ method: 'GET' } as IncomingMessage);
+    Object.assign(response, { custom: { token: marker, nested: [new Error(marker)] } });
+    response.setHeader('referer', marker);
+    response.statusCode = code;
+    Object.defineProperty(response, 'writableFinished', { value: !!code });
+    observeRequest(target, response, tracer);
+    if (code) response.emit('finish');
+    response.emit('close');
+  }
+  await provider.forceFlush();
+  const spans = exporter.getFinishedSpans();
+  expect(spans.map(s => s.name)).toEqual(['/api/mobile/summary.json', '/api/trips', '/api/account', '/other', '/api/route-contributions']);
+  expect(spans[0].attributes['http.response.status_code']).toBe(200);
+  expect(spans[4].attributes['error.type']).toBe('interrupted');
+  for (const { name, attributes, status, events, links, duration } of spans) {
+    expect(JSON.stringify({ name, attributes, status, events, links, duration })).not.toMatch(/secret|44\.954321|latitude|referer|share|token|image/i);
+    expect(events).toEqual([]);
+    expect(links).toEqual([]);
+    expect(duration).toHaveLength(2);
+  }
+  await provider.shutdown();
+});

@@ -51,13 +51,11 @@ export async function verifyAccountIdToken(authorization: string | undefined, op
 }
 
 export async function deleteFirebaseUser(uid: string) {
-  if (!app) throw new FirebaseAuthUnavailableError();
-  await getAuth(app).deleteUser(uid);
+  await getAuth(firebaseAuthApp()).deleteUser(uid);
 }
 
 export async function firebaseUserExists(uid: string) {
-  if (!app) throw new FirebaseAuthUnavailableError();
-  try { await getAuth(app).getUser(uid); return true; }
+  try { await getAuth(firebaseAuthApp()).getUser(uid); return true; }
   catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === 'auth/user-not-found') return false;
     throw error;

@@ -119,6 +119,80 @@ describe('display freshness of cached snapshots', () => {
       expect(currentDetailSnapshot(source, capturedAt).result.readiness.status).toBe('withheld');
     }
   });
+  it('rechecks Idaho access on cached and offline routes without rewriting the saved observations', () => {
+    const now = Date.parse('2027-08-15T06:00:00Z');
+    const slug = 'salmon-river-stanley-sunbeam';
+    const source = detail();
+    source.result.river = { ...source.result.river, slug };
+    const card = summary();
+    card.rivers[0].river = { ...card.rivers[0].river, slug };
+    source.generatedAt = source.result.generatedAt = card.generatedAt = card.rivers[0].generatedAt = new Date(now - 60000).toISOString();
+    for (const online of [true, false]) {
+      const current = currentDetailSnapshot(source, now, online).result;
+      expect(current.readiness.status).toBe('skip');
+      expect(current.checklist[0].detail).toContain('Mormon Bend');
+      expect(currentSummarySnapshot(card, now, online).rivers[0].summary.cardText).toContain('Mormon Bend');
+      expect(current.gauge).toBe(source.result.gauge);
+    }
+    expect(source.result.rating).toBe('Strong');
+    expect(card.rivers[0].readiness.status).toBe('ready');
+  });
+
+  it('overrides cached positive Rockton decisions even offline without mutating the download', () => {
+    const now = Date.parse('2026-12-12T18:00:00Z');
+    const slug = 'kickapoo-river-rockton-la-farge';
+    const source = detail();
+    source.result.river = { ...source.result.river, slug };
+    const card = summary();
+    card.rivers[0].river = { ...card.rivers[0].river, slug };
+    const generatedAt = new Date(now - 60000).toISOString();
+    source.generatedAt = source.result.generatedAt = card.generatedAt = card.rivers[0].generatedAt = generatedAt;
+    const weekend = { requestId: 'sample', generatedAt, riverCount: 1, withheldCount: 0, label: 'Weekend',
+      rivers: [{ river: card.rivers[0].river, generatedAt, current: { score: 95, rating: 'Strong' },
+        liveData: card.rivers[0].liveData, weekend: { score: 80, rating: 'Good', label: 'Weekend' } }] } as WeekendSummaryResponse;
+    for (const online of [true, false]) {
+      const current = currentDetailSnapshot(source, now, online).result;
+      expect(current.readiness.status).toBe('skip');
+      expect(current.checklist[0].detail).toContain('Bridge 19 and Landing 20');
+      const projected = currentSummarySnapshot(card, now, online).rivers[0];
+      expect(projected.summary.primaryFactor).toBe('Reported blockage');
+      expect(projected.summary.cardText).toContain('Bridge 19 and Landing 20');
+      expect(currentWeekendSnapshot(weekend, now, online)).toMatchObject({ riverCount: 0, withheldCount: 1 });
+    }
+    expect(source.result.rating).toBe('Strong');
+    expect(card.rivers[0].readiness.status).toBe('ready');
+    expect(weekend.rivers).toHaveLength(1);
+  });
+
+  it('drops a restricted weekend without marking the other rows stale', () => {
+    const row = { river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(),
+      current: { score: 95, rating: 'Strong' }, liveData: summary().rivers[0].liveData,
+      weekend: { score: 80, rating: 'Good', label: 'Weekend', forecastStartDate: '2030-08-14', forecastEndDate: '2030-08-15' } };
+    const source = { requestId: 'test', generatedAt: row.generatedAt, riverCount: 2, label: 'Weekend', withheldCount: 3,
+      rivers: [row, { ...row, river: { ...row.river, slug: 'salmon-river-stanley-sunbeam' } }] } as WeekendSummaryResponse;
+    const projected = currentWeekendSnapshot(source, capturedAt);
+    expect(projected).toMatchObject({ riverCount: 1, withheldCount: 4 });
+    expect(projected.rivers[0]).toBe(row);
+    expect(source.rivers).toHaveLength(2);
+  });
+
+  it.each([true, false])('withdraws only expired winter forecasts from Weekend, online=%s', online => {
+    const row = { river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(),
+      current: { score: 95, rating: 'Strong' }, liveData: summary().rivers[0].liveData,
+      weekend: { score: 80, rating: 'Good', label: 'Weekend' } };
+    const first = { ...row, winterValidUntil: new Date(capturedAt + 5000).toISOString() };
+    const second = { ...row, river: { ...row.river, slug: 'other' }, winterValidUntil: new Date(capturedAt + 40000).toISOString() };
+    const source = { requestId: 'test', generatedAt: row.generatedAt, riverCount: 2, label: 'Weekend', withheldCount: 3,
+      snapshotStatus: 'fresh', rivers: [first, second] } as WeekendSummaryResponse;
+    expect(currentWeekendSnapshot(source, capturedAt + 4999, online).riverCount).toBe(2);
+    const at = currentWeekendSnapshot(source, capturedAt + 5000, online);
+    expect(at).toMatchObject({ riverCount: 1, withheldCount: 4, snapshotStatus: online ? 'fresh' : 'stale' });
+    expect(at.rivers[0].river.slug).toBe('other');
+    expect(currentWeekendSnapshot(source, capturedAt + 40000, online)).toMatchObject({ riverCount: 0, withheldCount: 5 });
+    expect(source.rivers).toHaveLength(2);
+    expect(source.withheldCount).toBe(3);
+  });
+
   it('retains forecast fields while marking an expired weekend snapshot degraded', () => {
     const source = { requestId: 'test', generatedAt: new Date(capturedAt).toISOString(), riverCount: 1, label: 'Weekend', withheldCount: 0,
       rivers: [{ river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(), current: { score: 95, rating: 'Strong' },

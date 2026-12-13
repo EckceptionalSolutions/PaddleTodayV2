@@ -30,6 +30,19 @@ describe('winter ratings', () => {
     expect(assess({ water: water(40.01) })?.reason).toContain('above 40°F');
     expect(assess({ water: water(54), iceObservedAt: new Date(now).toISOString() })?.reason).toContain('54°F');
   });
+  it.each([38, 54, 66])('keeps an ice flag that overlaps launch, including with %s°F water', value => {
+    const iceObservedAt = new Date(now - 21 * HOUR).toISOString();
+    const input = { iceObservedAt, water: water(value) };
+    for (const offset of [0, 3 * HOUR - 1, 3 * HOUR]) {
+      const warning = assess({ ...input, window: { ...window, start: now + offset } });
+      expect(warning?.code).toBe('possible-ice');
+      expect(winterSuggestionAllowed(warning)).toBe(false);
+      expect(winterSuggestionAllowed(warning, true)).toBe(false);
+    }
+    expect(assess({ ...input, window: { ...window, start: now + 3 * HOUR + 1 } })?.code).not.toBe('possible-ice');
+    expect(assess({ ...input, iceObservedAt: new Date(now + 1).toISOString() })?.code).not.toBe('possible-ice');
+  });
+
   it('retains cold water without weather and ignores invalid or unreviewed observations', () => {
     expect(assessWinterConditions({ ...base, weather: null, water: water(40) })?.code).toBe('water');
     for (const observation of [water(-99999), water(NaN), water(40, -1), water(null)]) expect(assess({ water: observation })).toBeNull();
@@ -46,6 +59,21 @@ describe('winter ratings', () => {
     expect(assess({ weather: limited, window: { start: now + 2.9 * HOUR, end: now + 4 * HOUR } })?.code).toBe('air');
     expect(assess({ weather: limited, forecastFresh: false })?.code).toBe('coverage');
   });
+  it('checks point readings against launch, separately from overlapping forecast hours', () => {
+    const time = new Date(now + 5 * 60_000).toISOString();
+    const latest = { ...weather, stationTemperature: { time, value: 32 } };
+    const launch = now + 46 * 60_000;
+    const active = { now: launch, weather: latest, window: { start: launch, end: window.end } };
+    expect(assess(active)).toBeNull();
+    expect(assess({ ...active, water: null })?.code).toBe('possible-ice');
+    expect(assess({ ...active, weather: { ...latest, hourlyAir: { ...weather.hourlyAir!, values: [31, 60, 60, 60, 60, 60] } } })?.reason).toContain('Forecast low');
+    const during = { weather: latest, window: { start: Date.parse(time), end: window.end } };
+    expect(assess({ ...during, now: Date.parse(time) + HOUR })).toMatchObject({ code: 'air', evidenceAt: time });
+    expect(assess({ ...during, now: Date.parse(time) + HOUR + 1 })).toBeNull();
+    expect(assess({ ...during, now, water: null })?.code).not.toBe('possible-ice');
+    expect(assess({ ...during, now: launch, weather: { ...weather, stationTemperature: { time, value: -Infinity } } })).toBeNull();
+  });
+
   it('uses previous freezes only for unresolved water and scopes closures to required access', () => {
     const history = { ...weather, lastObservedFreezeAt: new Date(now - HOUR).toISOString() };
     expect(assess({ weather: history })).toBeNull();
@@ -75,10 +103,23 @@ it('rechecks selected trip hours and required landings from the recorded evidenc
     winterTrip: { water: water(66), representative: true, notices: [] },
     weather: { ...weather, observedAt: new Date(now).toISOString(), hourlyAir: { start: new Date(now).toISOString(), values: [31, 65, 65, 65] } } } as unknown as import('./index').RiverDetailApiResult;
   expect(tripWinterMessage(trip, detail, now)).toContain('Freezing air');
+  const current = now + 46 * 60_000;
+  const station = { ...detail, generatedAt: new Date(current).toISOString(), weather: { ...weather,
+    observedAt: new Date(current).toISOString(), stationTemperature: { time: new Date(now + 5 * 60_000).toISOString(), value: 31 } } };
+  expect(tripWinterMessage({ ...trip, launch: '10:46' }, station, current)).toBeNull();
+  expect(tripWinterMessage(trip, station, now + HOUR)).toContain('Freezing air observed');
+  expect(tripWinterMessage({ ...trip, launch: '10:06' }, station, current)).toBeNull();
   const later = { ...trip, launch: '11:00' };
   expect(tripWinterMessage(later, detail, now)).toBeNull();
+  const uncertain = { ...detail, winterTrip: { ...detail.winterTrip!, waterUnverified: true as const } };
+  expect(tripWinterMessage(later, uncertain, now)).toMatch(/unverified/i);
+  const outage = { ...detail, winterTrip: { ...detail.winterTrip!, water: null, waterUnavailable: true as const } };
+  expect(tripWinterMessage(later, outage, now)).toMatch(/water temperature/i);
+  expect(tripWinterMessage(later, outage, now + 3 * HOUR)).toContain('Refresh');
   detail.winterTrip!.notices = [{ routes: ['reach'], accessIds: ['end'], location: 'Oak Landing', sourceUrl: 'https://example.org/notice', effectiveAt: new Date(now).toISOString() }];
   expect(tripWinterMessage(later, detail, now)).toContain('Oak Landing');
+  expect(tripWinterMessage(later, { ...detail, winterTrip: { ...outage.winterTrip, notices: detail.winterTrip!.notices } }, now))
+    .toMatch(/No-go.*Oak Landing/);
   expect(tripWinterMessage({ ...later, route: { ...later.route, takeOutId: 'other' } }, detail, now)).toBeNull();
   expect(tripWinterMessage(later, detail, now + HOUR * 3)).toContain('Refresh');
 });

@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { sawtoothPermitNote, routeWindowRestriction, routeRestrictionNow } from '@paddletoday/api-contract';
+import { needsFlowRefresh } from '../lib/offline-flow-review';
 import { projectOfflineOutline } from '../lib/offline-route-outline';
+import { notesOnly, offlineOutlineNotice, reviewMessage, reviewTitle } from '../lib/offline-trip-review';
 import { type OfflineTrip } from '../lib/offline-trips';
 import { offlineTripDraftFreshnessLabel, type OfflineTripDraftFreshness } from '../lib/offline-trip-freshness';
 import { openExternalUrl } from '../lib/external-links';
@@ -17,12 +20,22 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
   const [shareText, setShareText] = useState('');
   const [showFullRoute, setShowFullRoute] = useState(!packet.segment?.geometry);
   const [showConditions, setShowConditions] = useState(false);
+  const slug = packet.target.routeSlug;
+  const permits = sawtoothPermitNote(slug);
+  const start = packet.draft.launch?.split(/[ T]/)[0];
+  const end = packet.draft.expected?.split(/[ T]/)[0] || start;
+  const access = start ? routeWindowRestriction(slug, start, end) : routeRestrictionNow(slug);
   const draftFields = [ ['Launch (local time)', packet.draft.launch], ['Expected take-out (local time)', packet.draft.expected],
     ['Check-in (local time)', packet.draft.checkIn], ['Group size', packet.draft.groupSize], ['Boat / gear', packet.draft.boat],
     ['Vehicle / shuttle notes', packet.draft.vehicle], ['Group note', packet.draft.note] ];
+  const outlineNotice = offlineOutlineNotice(packet.target.routeSlug);
+  const restricted = notesOnly(packet.review);
   async function share() {
+    if (restricted) return;
     const text = [packet.name, `${packet.putIn.name} to ${packet.takeOut.name}`,
       ...[packet.putIn, packet.takeOut].map(p => `${p.name}: ${p.latitude}, ${p.longitude}`),
+      ...[access, permits, outlineNotice].filter(Boolean),
+      ...(packet.review ? [reviewMessage[packet.review]] : []),
       ...draftFields.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`),
       `Offline plan saved ${packet.savedAt}. Current conditions unavailable. PaddleToday does not monitor this trip.`].join('\n');
     try { await Share.share({ title: `Float plan - ${packet.name}`, message: text }); }
@@ -33,15 +46,23 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
       <AppButton label="Close offline trip" variant="secondary" onPress={onClose} />
       <Text accessibilityRole="header" style={styles.title}>{packet.name}</Text>
       <Text style={styles.body}>{packet.putIn.name} to {packet.takeOut.name}</Text>
-      <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(bytes / 1024)} KB on this device</Text>
+      <Text style={styles.body}>{packet.review ? 'Offline copy' : offlineStatus(packet)} · {Math.ceil(bytes / 1024)} KB on this device</Text>
       <Text style={styles.body}>Saved {new Date(packet.savedAt).toLocaleString()}</Text>
       {freshness ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
+      {packet.review ? <SectionCard title={reviewTitle[packet.review]} subtitle={reviewMessage[packet.review]}>
+        {restricted ? <Text style={styles.body}>Your timing and notes are still available below. Directions, maps and sharing are unavailable for this copy.</Text> : null}
+      </SectionCard> : null}
+      {!restricted ? <>
       <SectionCard title="Current conditions unavailable" subtitle="This offline plan does not update automatically. Any conditions below are a historical snapshot, not a current launch recommendation.">
+        {access ? <Text style={styles.label}>{access}</Text> : null}
+        {permits ? <Text style={styles.body}>{permits}</Text> : null}
         <Text style={styles.body}>Check current gauge, weather, closures and access before launching. PaddleToday does not monitor your trip or check-in.</Text>
         <Text style={styles.body}>Route reference: {packet.referenceGeneratedAt ? new Date(packet.referenceGeneratedAt).toLocaleString() : 'date unavailable'}. Access information may have changed.</Text>
       </SectionCard>
       <SectionCard title="Conditions saved at download" subtitle="Historical reference only — these conditions are not current.">
-        {packet.conditions ? <>
+        {needsFlowRefresh(packet.target.routeSlug, packet.conditions?.conditionZoneId) ? (
+          <Text style={styles.body}>The gauge or flow guidance changed for this launch. The previous reading and call are hidden. Download the trip again when connected. Your saved plan and notes are still available.</Text>
+        ) : packet.conditions ? <>
           <Text style={styles.label}>Downloaded: {new Date(packet.conditions.downloadedAt).toLocaleString()}</Text>
           <Text style={styles.body}>Conditions generated: {packet.conditions.generatedAt ? new Date(packet.conditions.generatedAt).toLocaleString() : 'time unavailable'}. Readings may already have been old when downloaded.</Text>
           <AppButton label={showConditions ? 'Hide downloaded conditions' : 'Show downloaded conditions'} variant="secondary" expanded={showConditions} onPress={() => setShowConditions(value => !value)} />
@@ -54,6 +75,7 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
         </> : <Text style={styles.body}>This older download has no conditions snapshot. Refresh the offline download from the route page when connected to include one.</Text>}
       </SectionCard>
       {packet.missing.length ? <SectionCard title="Download incomplete" subtitle={`Missing: ${packet.missing.join(', ')}. Available details are saved; this packet is not complete.`} /> : null}
+      {outlineNotice ? <SectionCard title="Offline map unavailable" subtitle={outlineNotice} /> : null}
       <SectionCard title="Selected landings" subtitle="Coordinates and access notes are available without a connection.">
         {[['Put-in', packet.putIn], ['Take-out', packet.takeOut]] .map(([label, value]) => {
           const p = value as OfflineTrip['putIn'];
@@ -70,29 +92,34 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
       <SectionCard title="Your selected segment" subtitle="The downloaded put-in to take-out portion, when route data supports it.">
         {packet.segment?.distanceMiles ? <Text style={styles.body}>Distance: {packet.segment.distanceMiles} miles</Text> : <Text style={styles.body}>Selected segment distance is unavailable for this route.</Text>}
         {packet.segment?.estimatedPaddleMinutes ? <Text style={styles.body}>Planning estimate: {formatMinutes(packet.segment.estimatedPaddleMinutes.min)}–{formatMinutes(packet.segment.estimatedPaddleMinutes.max)} on the water, before shuttle or staging time.</Text> : <Text style={styles.body}>Selected segment time estimate is unavailable; confirm timing with the group.</Text>}
-        {packet.segment?.geometry ? <OfflineRouteOutline packet={packet} segmentOnly /> : <Text style={styles.body}>The selected outline was not downloaded. Retry the offline download when connected.</Text>}
+        {outlineNotice ? null : packet.segment?.geometry ? <OfflineRouteOutline packet={packet} segmentOnly /> : <Text style={styles.body}>{packet.geometry ? 'The available map does not confirm a continuous line between these landings.' : 'The selected outline was not downloaded. Retry the offline download when connected.'}</Text>}
         {packet.segment?.missing.length ? <Text style={styles.body}>Unavailable here: {packet.segment.missing.join(', ')}.</Text> : null}
       </SectionCard>
-      <SectionCard title="Reference route geometry" subtitle="Full route outline with your selected launch and landing. No background map or live navigation.">
+      {!outlineNotice ? <SectionCard title="Reference route geometry" subtitle="Full route outline with your selected launch and landing. No background map or live navigation.">
         <AppButton label={showFullRoute ? 'Hide full route outline' : 'Show full route outline'} variant="secondary" expanded={showFullRoute} onPress={() => setShowFullRoute(value => !value)} />
         {showFullRoute ? <OfflineRouteOutline packet={packet} /> : null}
         {packet.geometry ? <Text style={styles.body}>Source: {packet.geometry.source}. This is full-route context; the selected segment is shown above when available.</Text> : <Text style={styles.body}>Route geometry was not downloaded. Retry from Saved when connected.</Text>}
-      </SectionCard>
-      <SectionCard title="Your saved plan" subtitle="Timing and notes saved on this device. Use Update offline copy to include later draft edits, even without a connection.">
+      </SectionCard> : null}
+      </> : null}
+      <SectionCard title="Your saved plan" subtitle={restricted ? 'Your original timing and notes.' : 'Timing and notes saved on this device. Use Update offline copy to include later draft edits, even without a connection.'}>
         {draftFields.filter(([, value]) => value).map(([label, value]) => <View style={styles.group} key={label}>
           <Text style={styles.label}>{label}</Text><Text selectable style={styles.body}>{value}</Text>
         </View>)}
-        <AppButton label="Share saved float plan" onPress={() => void share()} />
+        {!restricted ? <AppButton label="Share saved float plan" onPress={() => void share()} /> : null}
         {shareText ? <Text selectable style={styles.body}>{shareText}</Text> : null}
       </SectionCard>
-      <SectionCard title="Route and shuttle reference" subtitle={packet.reach}>
-        {packet.facts.map(fact => <View key={fact.label} style={styles.group}><Text style={styles.label}>{fact.label}</Text><Text style={styles.body}>{fact.text}</Text></View>)}
+      {!restricted ? <SectionCard title="Route and shuttle reference" subtitle={packet.reach}>
+        {packet.facts.filter(fact => !permits || fact.label !== 'Permits').map(fact => <View key={fact.label} style={styles.group}><Text style={styles.label}>{fact.label}</Text><Text style={styles.body}>{fact.text}</Text></View>)}
         <Text style={styles.body}>Full-route distance and time may differ from your selected access segment.</Text>
-      </SectionCard>
+      </SectionCard> : null}
     </ScrollView>
   </Modal>;
 }
-export function offlineStatus(packet: Pick<OfflineTrip, 'missing'>) { return packet.missing.length ? 'Incomplete offline trip' : 'Ready for offline reference'; }
+export function offlineStatus(packet: Pick<OfflineTrip, 'target' | 'missing' | 'review'>) {
+  if (packet.review) return reviewTitle[packet.review];
+  if (packet.missing.length) return 'Incomplete offline trip';
+  return offlineOutlineNotice(packet.target.routeSlug) ? 'Saved without a route outline' : 'Ready for offline reference';
+}
 function formatMinutes(minutes: number) { return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60 ? `${minutes % 60}m` : ''}`.trim() : `${minutes} min`; }
 
 // Platform-independent coordinate drawing: no map SDK, tiles, fonts or network

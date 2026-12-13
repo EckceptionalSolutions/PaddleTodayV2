@@ -47,6 +47,7 @@ function flushPendingSites() {
 const EXPECTED_UNITS = { '00065': 'ft', '00060': 'ft^3/s', '00010': 'degC' } as const;
 type ParameterCode = keyof typeof EXPECTED_UNITS;
 type ObservationPage = {
+  numberReturned?: number;
   features: Array<{ properties?: Record<string, unknown> }>;
   links?: Array<{ rel?: string; href?: string }>;
 };
@@ -108,16 +109,22 @@ export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
 export async function fetchUsgsWinterEvidence(source: RiverGaugeSource) {
   const data = await getSiteReadings(source.siteId);
   const code = source.metric === 'discharge_cfs' ? '00060' : '00065';
-  const flagged = data.iceTime?.[code];
-  const latest = data[code]?.observedAt;
-  return { water: data.water && { ...data.water, waterTempSource: source.detailUrl ?? data.water.waterTempSource }, iceObservedAt: flagged && (!latest || flagged >= latest) ? flagged : undefined };
+  // A later numeric sample does not establish that the reach is clear.
+  // Keep the flag's own timestamp. Trip assessment applies the 24-hour limit.
+  return {
+    water: data.water && { ...data.water, waterTempSource: source.detailUrl ?? data.water.waterTempSource },
+    iceObservedAt: data.iceTime?.[code],
+  };
 }
 
 export async function fetchUsgsGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
   const readings = await getSiteReadings(source.siteId);
-  const reading = readings[source.metric === 'discharge_cfs' ? '00060' : '00065'];
+  const code = source.metric === 'discharge_cfs' ? '00060' : '00065';
+  const reading = readings[code];
   return reading && {
     ...reading,
+    // Keep direct station history on cached reads without relabelling the latest sample.
+    iceObservedAt: source.kind === 'direct' ? readings.iceTime?.[code] : reading.iceObservedAt,
     sourceId: source.id,
     unit: source.unit,
     gaugeSource: readingSourceLabelForProvider(source.provider),
@@ -258,6 +265,11 @@ function decodeObservationPage(body: unknown): ObservationPage {
   const page = body as Partial<ObservationPage> | null;
   if (!Array.isArray(page?.features) || (page.links !== undefined && !Array.isArray(page.links))) {
     throw new Error('Invalid USGS scoring observation response');
+  }
+  // A partial response can retain a valid flow while dropping the cold-water
+  // or ice evidence. Check each raw page before filtering or caching a site.
+  if (page.numberReturned !== undefined && page.numberReturned !== page.features.length) {
+    throw new Error('USGS scoring observation count mismatch');
   }
   return page as ObservationPage;
 }

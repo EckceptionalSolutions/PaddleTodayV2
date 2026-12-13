@@ -19,6 +19,7 @@ export interface PutJsonBlobOptions {
   retryDelayMs?: number;
   ifMatch?: string;
   ifNoneMatch?: string;
+  generatedAt?: string;
   accessTier?: 'Hot' | 'Cool' | 'Cold';
 }
 
@@ -28,8 +29,10 @@ export interface JsonStorage {
   listJsonNames(prefix?: string): Promise<string[]>;
   listJsonPage(prefix: string, cursor: string | null, pageSize: number): Promise<{ names: string[]; nextCursor: string | null }>;
   readJson<T>(blobName: string): Promise<T | null>;
+  readBlobVersion?(blobName: string): Promise<{ etag: string | null; generatedAt: string | null } | null>;
+  readEtag?(blobName: string): Promise<string | null>;
   readJsonWithEtag<T>(blobName: string): Promise<{ value: T | null; etag: string | null }>;
-  writeJson(blobName: string, value: unknown, options?: { ifMatch?: string; ifNoneMatch?: string }): Promise<void>;
+  writeJson(blobName: string, value: unknown, options?: { ifMatch?: string; ifNoneMatch?: string; generatedAt?: string }): Promise<void>;
 }
 
 export class BlobPreconditionError extends Error {
@@ -43,6 +46,8 @@ export class BlobPreconditionError extends Error {
 
 export interface CreateJsonStorageOptions {
   containerSasUrl?: string | null;
+  /** Disallow fallback to disk or treating an unknown 404 as a missing blob. */
+  requireBlobContainer?: boolean;
   localDirectory: string;
   validate: (value: unknown) => boolean;
   label: string;
@@ -79,6 +84,7 @@ export async function mutateJson<T>(args: {
   blobName: string;
   initial: T;
   mutate: (current: T) => T | Promise<T>;
+  skipUnchanged?: boolean;
   attempts?: number;
 }): Promise<T> {
   return withJsonStorageLock(`${args.storage.kind}:${args.blobName}`, () => mutateJsonUnlocked(args));
@@ -89,13 +95,16 @@ async function mutateJsonUnlocked<T>(args: {
   blobName: string;
   initial: T;
   mutate: (current: T) => T | Promise<T>;
+  skipUnchanged?: boolean;
   attempts?: number;
 }): Promise<T> {
   const attempts = Math.max(1, args.attempts ?? 5);
   let lastConflict: unknown;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const current = await args.storage.readJsonWithEtag<T>(args.blobName);
+    const prior = args.skipUnchanged ? JSON.stringify(current.value) : undefined;
     const next = await args.mutate(current.value ?? structuredClone(args.initial));
+    if (args.skipUnchanged && prior === JSON.stringify(next)) return next;
     try {
       await args.storage.writeJson(
         args.blobName,
@@ -163,6 +172,7 @@ export async function putJsonBlob(
       'x-ms-blob-type': 'BlockBlob',
       'content-type': 'application/json; charset=utf-8',
       ...(options.accessTier ? { 'x-ms-access-tier': options.accessTier } : {}),
+      ...(options.generatedAt ? { 'x-ms-meta-generatedat': options.generatedAt } : {}),
       ...(options.ifMatch ? { 'if-match': options.ifMatch } : {}),
       ...(options.ifNoneMatch ? { 'if-none-match': options.ifNoneMatch } : {}),
     },
@@ -245,10 +255,19 @@ async function delay(milliseconds: number) {
 
 export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorage {
   const container = parseContainerSas(options.containerSasUrl);
+  if (options.requireBlobContainer && (!container || !/^https?:\/\//i.test(container.base))) {
+    throw new Error(`Invalid ${options.label} storage configuration`);
+  }
   const fetchImplementation = options.fetchImplementation ?? fetch;
   const space = options.space ?? 2;
 
   if (container) {
+    const readBlobVersion = async (blobName: string) => {
+      const response = await fetchWithRetry(fetchImplementation, blobUrl(container, blobName), { method: 'HEAD' }, options);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error('Failed to verify blob version');
+      return { etag: response.headers.get('etag'), generatedAt: response.headers.get('x-ms-meta-generatedat') };
+    };
     return {
       kind: 'blob',
       async deleteJson(blobName) {
@@ -289,6 +308,10 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
         const nextCursor = decodeXml(/<NextMarker>([^<]*)<\/NextMarker>/.exec(xml)?.[1] ?? '') || null;
         return { names, nextCursor };
       },
+      readBlobVersion,
+      async readEtag(blobName) {
+        return (await readBlobVersion(blobName))?.etag ?? null;
+      },
       async readJsonWithEtag<T>(blobName: string) {
         const response = await fetchWithRetry(
           fetchImplementation,
@@ -299,7 +322,9 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
           },
           options,
         );
-        if (response.status === 404) return { value: null, etag: null };
+        if (response.status === 404 && (!options.requireBlobContainer || response.headers.get('x-ms-error-code') === 'BlobNotFound')) {
+          return { value: null, etag: null };
+        }
         if (!response.ok) {
           throw new Error(`Failed to read ${options.label} blob ${blobName}: HTTP ${response.status}`);
         }
@@ -322,7 +347,11 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
           accessTier: options.accessTier,
           ...writeOptions,
         });
-        if (response.status === 412) {
+        // A competing first write can return BlobAlreadyExists instead of
+        // PreconditionFailed. Reread the winner only for a create-only PUT.
+        const lostCreate = response.status === 409 && writeOptions.ifNoneMatch === '*' &&
+          response.headers.get('x-ms-error-code') === 'BlobAlreadyExists';
+        if (response.status === 412 || lostCreate) {
           throw new BlobPreconditionError(`Blob ${blobName} changed before it could be written.`);
         }
         if (!response.ok) {

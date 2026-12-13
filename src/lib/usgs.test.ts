@@ -43,6 +43,40 @@ describe('USGS scoring observations', () => {
     expect(winter).toMatchObject({ water: { waterTempF: 39.2 }, iceObservedAt: now.toISOString() });
   });
 
+  it.each([['00060', discharge], ['00065', stage]] as const)(
+    'retains the latest ice timestamp separately from a newer %s number', async (code, source) => {
+      const other = code === '00060' ? '00065' : '00060';
+      const direct = { ...source, kind: 'direct' as const };
+      const fetch = vi.fn()
+        .mockResolvedValueOnce(page([
+          point(code, 0, 7), point(code, 24, 7), point(code, 2, null, { qualifier: 'eqp, Ice' }),
+          point(other, 0.5, 4, { qualifier: 'ICE' }), point('00010', 0, 21),
+          point(code, -0.5, null, { qualifier: 'Ice' }),
+        ], '?cursor=second'))
+        .mockResolvedValueOnce(page([
+          point(code, 1, 6, { qualifier: 'Ice' }), point(code, 6, null, { qualifier: 'Ice' }),
+          point(code, 0.25, 7, { qualifier: 'Ice', monitoring_location_id: 'USGS-00000000' }),
+        ]));
+      vi.stubGlobal('fetch', fetch);
+      const [reading, winter] = await Promise.all([fetchUsgsGaugeReading(direct), fetchUsgsWinterEvidence(direct)]);
+      const iceObservedAt = new Date(+now - 3_600_000).toISOString();
+      expect(winter).toMatchObject({ iceObservedAt, water: { waterTempF: 69.8 } });
+      expect(reading).toMatchObject({ iceObservedAt, current: 7, observedAt: now.toISOString(), delta24h: 0 });
+      expect(reading?.recentSamples.at(-1)?.iceAffected).toBeUndefined();
+      expect((await fetchUsgsGaugeReading(source))?.iceObservedAt).toBeUndefined();
+      expect(fetch).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('preserves an ice qualifier without a number and never transfers it to another metric', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(page([
+      point('00065', 0, 7), point('00060', 0, 75), point('00065', 3, null, { qualifier: 'Ice' }),
+      point('00010', 1, 23, { qualifier: 'Ice' }),
+    ])));
+    expect((await fetchUsgsWinterEvidence(stage)).iceObservedAt).toBe(new Date(+now - 3 * 3_600_000).toISOString());
+    expect((await fetchUsgsWinterEvidence(discharge)).iceObservedAt).toBeUndefined();
+  });
+
   it('reads all pages, shares a site across metrics, and keeps matching sensor history and units', async () => {
     vi.stubEnv('USGS_API_KEY', 'test-key');
     vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
@@ -172,6 +206,54 @@ describe('USGS scoring observations', () => {
     expect(await fetchUsgsGaugeReading(stage)).toMatchObject({ current: -0.2, delta24h: null,
       trend: 'unknown', dischargeNow: null, waterTempF: null });
     expect(await fetchUsgsGaugeReading(discharge)).toBeNull();
+  });
+
+  it.each([3, 1, -1, null, '2', 2.5])('rejects a page declaring %j observations for two returned features', async numberReturned => {
+    const fetch = vi.fn(async () => Response.json({
+      numberReturned, features: [point('00060', 0, 200), point('00065', 0, 4)],
+    }));
+    vi.stubGlobal('fetch', fetch);
+    const readings = await Promise.allSettled([fetchUsgsGaugeReading(discharge), fetchUsgsWinterEvidence(discharge)]);
+    expect(readings.map(result => result.status)).toEqual(['rejected', 'rejected']);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries the whole page before accepting flow and cold water together', async () => {
+    const flow = point('00060', 0, 200);
+    const fetch = vi.fn()
+      .mockImplementationOnce(async () => Response.json({ numberReturned: 2, features: [flow] }))
+      .mockImplementationOnce(async () => Response.json({ numberReturned: 2, features: [flow, point('00010', 1, 5)] }));
+    vi.stubGlobal('fetch', fetch);
+    const [gauge, evidence] = await Promise.all([fetchUsgsGaugeReading(discharge), fetchUsgsWinterEvidence(discharge)]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(gauge).toMatchObject({ current: 200, waterTempF: 41 });
+    expect(evidence.water?.waterTempF).toBe(41);
+  });
+
+  it('discards a partial continuation without caching earlier pages or mixing in their temperatures', async () => {
+    const fetch = vi.fn()
+      .mockImplementationOnce(async () => Response.json({ numberReturned: 1, features: [point('00010', 1, 23)],
+        links: [{ rel: 'next', href: '?page=2' }] }))
+      .mockImplementationOnce(async () => Response.json({ numberReturned: 2, features: [point('00060', 0, 200)] }))
+      .mockImplementationOnce(async () => Response.json({ numberReturned: 2, features: [
+        point('00060', 0, 190), point('00010', 0, null, { qualifier: ['DISCONTINUED'] }),
+      ] }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchUsgsGaugeReading(discharge)).rejects.toThrow('observation count');
+    expect(await fetchUsgsGaugeReading(discharge)).toMatchObject({ current: 190, waterTempF: null });
+    expect((await fetchUsgsWinterEvidence(discharge)).water).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('allows empty complete pages and counts all raw features before filtering', async () => {
+    const fetch = vi.fn()
+      .mockImplementationOnce(async () => Response.json({ numberReturned: 0, features: [], links: [{ rel: 'next', href: '?page=2' }] }))
+      .mockImplementationOnce(async () => Response.json({ numberReturned: 2, features: [
+        point('00060', 0, 190), point('00010', 0, 14, { unit_of_measure: 'degF' }),
+      ] }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await fetchUsgsGaugeReading(discharge)).toMatchObject({ current: 190, waterTempF: null });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('rejects a foreign pagination link without sending the API key to it', async () => {

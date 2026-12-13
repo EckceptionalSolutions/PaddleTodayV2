@@ -1,4 +1,4 @@
-import { newTripPlan, validTripDate, validTripTime, validTimeZone, type TripPlan, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { tripLandingChoices, type RoutePlanningRiver, newTripPlan, validTripDate, validTripTime, validTimeZone, type TripPlan, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { routePageHref } from '../data/route-page-consolidations';
 
 /** Route links carry IDs, never a second copy of route metadata. */
@@ -19,9 +19,8 @@ export function planFromRouteLink(params: URLSearchParams): TripPlan | null {
   return plan;
 }
 
-export function routeAccessPoints(river: RiverDetailApiResult['river']) {
-  const points = [...(river.accessPoints || []), river.putIn, river.takeOut].filter(p => p != null);
-  return points.filter((point, index) => points.findIndex(p => point.id ? p.id === point.id : p.name === point.name) === index);
+export function routeAccessPoints(river: RoutePlanningRiver) {
+  return tripLandingChoices(river);
 }
 
 /** Preserve saved selections and edits; missing IDs must be reviewed, not silently replaced. */

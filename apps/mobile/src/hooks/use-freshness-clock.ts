@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
+import { nextSnapshotDeadline, scheduleSnapshotDeadline, type TimedSnapshot } from '../lib/snapshot-deadline';
 
 const initialTime = Date.now();
 let now = initialTime;
@@ -33,4 +34,18 @@ const skipSubscription = () => () => {};
 
 export function useFreshnessClock(enabled = true) {
   return useSyncExternalStore(enabled ? subscribe : skipSubscription, snapshot, serverSnapshot);
+}
+
+// The shared minute tick still updates observation ages and clock changes.
+// Only mounted, enabled queries can request an earlier refresh.
+export function useSnapshotDeadline(data: TimedSnapshot | undefined | (TimedSnapshot | undefined)[], projectedAt: number, enabled: boolean) {
+  const deadline = useMemo(() => {
+    if (!enabled) return Infinity;
+    if (!Array.isArray(data)) return nextSnapshotDeadline(data, projectedAt);
+    return data.reduce<number>((next, part) => Math.min(next, nextSnapshotDeadline(part, projectedAt)), Infinity);
+  }, [data, projectedAt, enabled]);
+  useLayoutEffect(() => scheduleSnapshotDeadline(deadline, () => {
+    // Multiple mounted queries can share a generation and wake together.
+    if (now < deadline) refreshFreshnessClock();
+  }), [deadline]);
 }

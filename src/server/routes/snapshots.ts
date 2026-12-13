@@ -4,6 +4,7 @@ import type { ApiRequest } from '../http';
 import { clean, sendJson } from '../http';
 import { captureHistorySnapshotForResults } from '../../lib/history';
 import { captureRiverSnapshots, scoreRoutesForSnapshot } from '../../lib/river-snapshots';
+import { manualPublicationJournal, type PublicationJournal } from '../../lib/snapshot-publication';
 import { UsgsQuotaDeferred } from '../../lib/usgs-quota';
 import { getAllRiverScores } from '../../lib/rivers';
 
@@ -78,60 +79,51 @@ export async function handleRiverSnapshotRefresh(
   }
 
   const isAsync = new URL(request.url || '/', 'http://localhost').searchParams.get('async') === '1';
-  if (isAsync) {
-    const existing = activeRiverSnapshotRefresh;
-    if (existing) {
-      return sendJson(
-        response,
-        202,
-        {
-          requestId,
-          ok: true,
-          status: 'running',
-          startedAt: existing.startedAt,
-        },
-        includeBody,
-        'no-store'
-      );
+  const existing = activeRiverSnapshotRefresh;
+  let current = existing;
+  if (!current) {
+    const started = Date.now();
+    let publication: PublicationJournal | undefined;
+    try {
+      publication = manualPublicationJournal(started, process.env);
+    } catch {
+      return sendJson(response, 503, { requestId, error: 'snapshot_configuration',
+        message: 'Snapshot refresh is unavailable.' }, includeBody, 'no-store');
     }
 
-    const startedAt = new Date().toISOString();
     const state = {
-      startedAt,
-      promise: captureProductionRiverSnapshots(),
+      startedAt: new Date(started).toISOString(),
+      promise: captureProductionRiverSnapshots(publication),
     };
+    current = state;
     activeRiverSnapshotRefresh = state;
+    // Both request modes share one active writer in this process. Register
+    // cleanup even if the initiating client disconnects before completion.
     void state.promise.then(
-      (captured) => {
-        console.log(`[snapshots] async refresh completed at ${captured.generatedAt} using ${captured.storage} storage`);
+      captured => {
         if (activeRiverSnapshotRefresh === state) activeRiverSnapshotRefresh = null;
+        if (isAsync) console.log(`[snapshots] async refresh completed at ${captured.generatedAt} using ${captured.storage} storage`);
       },
-      (error: unknown) => {
-        console.error('[snapshots] async refresh failed', error);
+      () => {
         if (activeRiverSnapshotRefresh === state) activeRiverSnapshotRefresh = null;
-      }
+        console.error('[snapshots] manual refresh failed. Reconcile storage before retrying.', state.startedAt);
+      },
     );
+  }
 
-    return sendJson(
-      response,
-      202,
-      {
-        requestId,
-        ok: true,
-        status: 'started',
-        startedAt,
-      },
-      includeBody,
-      'no-store'
-    );
+  if (isAsync) {
+    return sendJson(response, 202, {
+      requestId, ok: true, status: existing ? 'running' : 'started', startedAt: current.startedAt,
+    }, includeBody, 'no-store');
   }
 
   let captured: RiverSnapshotCapture;
   try {
-    captured = await captureProductionRiverSnapshots();
+    captured = await current.promise;
   } catch (error) {
     if (error instanceof UsgsQuotaDeferred) return sendJson(response, 503, { requestId, status: 'deferred', message: error.message }, includeBody, 'no-store');
-    throw error;
+    return sendJson(response, 500, { requestId, error: 'snapshot_failed',
+      message: 'Refresh failed. Check the publication before retrying.' }, includeBody, 'no-store');
   }
 
   return sendJson(
@@ -147,9 +139,9 @@ export async function handleRiverSnapshotRefresh(
   );
 }
 
-async function captureProductionRiverSnapshots(): Promise<RiverSnapshotCapture> {
+async function captureProductionRiverSnapshots(publication?: PublicationJournal): Promise<RiverSnapshotCapture> {
   const results = await scoreRoutesForSnapshot(12);
-  const captured = await captureRiverSnapshots({ results });
+  const captured = await captureRiverSnapshots({ results, publication });
 
   if (captured.storage !== 'blob') {
     throw new Error('Production snapshot refresh requires Blob Storage configuration.');

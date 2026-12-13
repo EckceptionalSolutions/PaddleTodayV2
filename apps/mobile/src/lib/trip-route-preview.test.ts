@@ -11,6 +11,17 @@ const detail = (extra: Partial<typeof river> = {}) => ({ river: { ...river, ...e
 const route: TripRoute = { slug: 'river', name: 'River', putInId: 'start', putInName: 'Launch', takeOutId: 'middle', takeOutName: 'Bridge' };
 const geometry: RiverGeometryResponse = { requestId: 'map', routeId: 'river', state: null, source: 'test', geometry: { type: 'LineString', coordinates: points.map(p => [p.longitude, p.latitude]) } };
 describe('saved trip route preview', () => {
+  it('keeps a navigation landmark in the route but never previews it as a landing', () => {
+    const withBridge = { river: { ...river, accessPoints: points.map(point => point.id === 'middle'
+      ? { ...point, accessPointRole: 'navigation-waypoint' as const } : point) } };
+    for (const takeOutId of ['middle', '']) {
+      const result = tripRoutePreview({ ...route, takeOutId }, withBridge, geometry)!;
+      expect(result.points.map(p => p.kind)).toEqual(['putIn']);
+      expect(result).toMatchObject({ missingEndpoints: true, distanceMiles: null, estimatedMinutes: null, lines: [] });
+    }
+    const full = tripRoutePreview({ ...route, takeOutId: 'end', takeOutName: 'Landing' }, withBridge, geometry)!;
+    expect(full).toMatchObject({ fullRoute: true, distanceMiles: 10, estimatedMinutes: { min: 240, max: 360 } });
+  });
   it('uses the selected section’s distance, time, and clipped geometry', () => {
     const result = tripRoutePreview(route, detail(), geometry)!;
     expect(result.distanceMiles).toBe(4);

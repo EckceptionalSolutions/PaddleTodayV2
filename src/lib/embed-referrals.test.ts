@@ -26,6 +26,10 @@ describe('partner-tagged route-card referrals', () => {
       const url = new URL(tagged); url.searchParams.set(key, value);
       expect(incomingEmbedReferral(url, now)).toBeNull();
     }
+    const mismatched = new URL(tagged); mismatched.searchParams.set('utm_content', 'private-marker');
+    expect(incomingEmbedReferral(mismatched)).toBeNull();
+    const duplicate = new URL(tagged); duplicate.searchParams.append('utm_source', 'other');
+    expect(incomingEmbedReferral(duplicate)).toBeNull();
     const privateUrl = new URL(tagged); privateUrl.pathname = '/trips/private-token/';
     expect(incomingEmbedReferral(privateUrl, now)).toBeNull();
     const noSource = new URL(tagged); noSource.searchParams.delete('utm_source');

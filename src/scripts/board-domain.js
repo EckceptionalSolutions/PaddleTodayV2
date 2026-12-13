@@ -8,7 +8,8 @@ import {
   winterSuggestionAllowed,
   distancePenalty,
   estimateTravelMinutes,
-  parsePaddleTimeHours,
+  boundedPaddleTimeHours,
+  paddleTimeBucketForRoute,
   normalizeSearchText,
 } from '@paddletoday/api-contract';
 import {
@@ -436,21 +437,12 @@ export function formatHomeChoiceSummary(values, formatter, fallbackLabel) {
 }
 
 export function parseEstimatedPaddleTimeRange(label) {
-  const range = parsePaddleTimeHours(label);
+  const range = boundedPaddleTimeHours(label);
   return range ? { minMinutes: range.min * 60, maxMinutes: range.max * 60 } : null;
 }
 
 export function paddleTimeBucketForLabel(label) {
-  const range = parseEstimatedPaddleTimeRange(label);
-  if (!range) {
-    return 'unknown';
-  }
-
-  const midpointMinutes = (range.minMinutes + range.maxMinutes) / 2;
-  if (midpointMinutes < 180) return 'up-to-3';
-  if (midpointMinutes < 300) return '3-to-5';
-  if (midpointMinutes < 420) return '5-to-7';
-  return '7-plus';
+  return paddleTimeBucketForRoute({ estimatedPaddleTime: label }) || 'unknown';
 }
 
 export function estimatedPaddleMinutesForItem(item) {

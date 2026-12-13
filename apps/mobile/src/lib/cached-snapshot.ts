@@ -1,4 +1,5 @@
-import { snapshotFreshnessMetadata, staleSnapshotReadiness, type ExploreCatalogResponse, type RiverDetailApiResult, type RiverDetailResponse,
+import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, sawtoothPermitNote, routeRestrictionNow,
+  snapshotFreshnessMetadata, staleSnapshotReadiness, type ExploreCatalogResponse, type RiverDetailApiResult, type RiverDetailResponse,
   type RiverGroupResponse, type RiverSummaryApiItem, type RiverSummaryResponse, type SnapshotResponseMetadata,
   type WeekendSummaryApiItem, type WeekendSummaryResponse, type DataFreshness } from '@paddletoday/api-contract';
 
@@ -18,6 +19,11 @@ function currentFreshness(value: DataFreshness, observedAt: string | null | unde
   return ageMinutes === value.ageMinutes && detail === value.detail ? value : { ...value, ageMinutes, detail };
 }
 function currentDetail(item: RiverDetailApiResult, now: number): RiverDetailApiResult {
+  item = applyRouteAccessDetail(item, now);
+  const permits = sawtoothPermitNote(item.river.slug);
+  if (permits && item.river.logistics && !item.river.logistics.permits?.includes(permits)) {
+    item = { ...item, river: { ...item.river, logistics: { ...item.river.logistics, permits } } };
+  }
   const gauge = currentFreshness(item.liveData.gauge, item.gauge?.observedAt, now);
   const weather = currentFreshness(item.liveData.weather, item.weather?.observedAt, now);
   let summary = item.liveData.summary;
@@ -65,7 +71,7 @@ export function currentSummarySnapshot(response: RiverSummaryResponse, now: numb
   const rivers = response.rivers.map(item => {
     const stale = allExpired || expired(item, now);
     anyExpired ||= stale;
-    const current = stale ? markSummary(item, online) : item;
+    const current = applyRouteAccessSummary(stale ? markSummary(item, online) : item, now);
     if (current.river.scoreEligibility !== 'planning' || current.readiness.status === 'withheld') return current;
     return { ...current, readiness: { ...current.readiness, status: 'withheld' as const, label: 'Withheld' as const,
       reason: current.readiness.status === 'ready' ? 'This route is a planning reference. A current paddling call is unavailable.' : current.readiness.reason } };
@@ -85,7 +91,7 @@ export function currentExploreSnapshot(response: ExploreCatalogResponse, now: nu
   const snapshotStatus = response.generatedAt && projected.snapshotStatus === 'stale' ? 'stale' : response.snapshotStatus;
   const rivers = projected.rivers.map<RiverSummaryApiItem>((item, index) => {
     const original = response.rivers[index];
-    if (original.river.scoreEligibility !== 'planning') return item;
+    if (original.river.scoreEligibility !== 'planning' || routeRestrictionNow(item.river.slug, now)) return item;
     // Planning records have no score timestamp to expire. Preserve their
     // explanation while keeping them out of current-condition calls.
     const current = online ? original : item;
@@ -102,8 +108,19 @@ export function currentExploreSnapshot(response: ExploreCatalogResponse, now: nu
 export function currentWeekendSnapshot(response: WeekendSummaryResponse, now: number, online = true): WeekendSummaryResponse {
   if (!response.rivers.length) return response;
   const allExpired = !online || expired(response, now);
-  const rivers = response.rivers.map(item => allExpired || expired(item, now) ? markSummary(item, online) : item);
-  return allExpired || rivers.some((item, index) => item !== response.rivers[index]) ? { ...response, ...metadata(response, now), rivers } : response;
+  let anyExpired = allExpired;
+  const rivers = response.rivers.map(item => {
+    // A favorable expired forecast must not remain in rankings or on the
+    // Weekend map. A different route can still have fresh evidence.
+    if (item.winterValidUntil !== undefined && !(Date.parse(item.winterValidUntil) > now)) return null;
+    const stale = allExpired || expired(item, now);
+    anyExpired ||= stale;
+    return applyRouteAccessWeekend(stale ? markSummary(item, online) : item, now);
+  }).filter(item => item !== null);
+  const withheld = response.rivers.length - rivers.length;
+  if (!withheld && rivers.every((item, index) => item === response.rivers[index])) return response;
+  return { ...response, ...(anyExpired ? metadata(response, now) : {}), rivers,
+    riverCount: rivers.length, withheldCount: response.withheldCount + withheld };
 }
 export function currentDetailSnapshot(response: RiverDetailResponse, now: number, online = true): RiverDetailResponse {
   const item = currentDetail(response.result, now);

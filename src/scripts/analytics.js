@@ -3,17 +3,21 @@ import { EMBED_REFERRAL_STORAGE_KEY, resolveEmbedReferral, embedReferralProperti
 const ANALYTICS_EVENT_ATTRIBUTE = 'data-analytics-event';
 const analyticsAllowed = document.body?.dataset.analyticsEnabled === 'true';
 let referral = null;
-let referralArrival = false;
-if (analyticsAllowed) {
+async function loadReferral() {
   let stored = null;
   try { stored = sessionStorage.getItem(EMBED_REFERRAL_STORAGE_KEY); } catch { /* Storage may be blocked. */ }
   const resolved = resolveEmbedReferral(new URL(location.href), stored, document.referrer);
-  referral = resolved.referral;
-  referralArrival = resolved.arrival;
-  try {
-    if (referral) sessionStorage.setItem(EMBED_REFERRAL_STORAGE_KEY, JSON.stringify(referral));
-    else sessionStorage.removeItem(EMBED_REFERRAL_STORAGE_KEY);
-  } catch { /* Direct landing attribution still works without storage. */ }
+  try { sessionStorage.removeItem(EMBED_REFERRAL_STORAGE_KEY); } catch { /* Optional storage. */ }
+  const candidate = resolved.referral;
+  if (!candidate) return;
+  // Check both arrivals and previously stored attribution against the current build.
+  const response = await fetch('/embed-attribution.json', { credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (!response.ok) return;
+  const { routes, partners } = await response.json();
+  if (!Array.isArray(routes) || !routes.includes(candidate.sourceRoute) || !Array.isArray(partners)) return;
+  referral = { ...candidate, partner: partners.includes(candidate.partner) ? candidate.partner : 'unattributed' };
+  try { sessionStorage.setItem(EMBED_REFERRAL_STORAGE_KEY, JSON.stringify(referral)); } catch { /* Optional storage. */ }
+  if (resolved.arrival) trackEvent('Route card referral');
 }
 
 // The deferred provider may load after page modules. Retain a small startup
@@ -28,7 +32,7 @@ function analyticsEnabled() {
 
 function sendEvent(name, properties) {
   try {
-    const pending = window.umami.track(name, properties);
+    const pending = name ? window.umami.track(name, properties) : window.umami.track();
     if (pending && typeof pending.catch === 'function') pending.catch(() => {});
   } catch { /* Analytics must never interrupt a successful action. */ }
 }
@@ -46,116 +50,100 @@ function flushEvents() {
 document.querySelector('script[data-website-id]')?.addEventListener('load', flushEvents, { once: true });
 window.addEventListener('pagehide', () => { clearTimeout(trackerTimer); pendingEvents.length = 0; });
 
-function pageContext() {
-  const route = document.querySelector('[data-river-detail]');
-  const riverGroup = document.querySelector('[data-river-group-page]');
-  const path = window.location.pathname;
+const allowedEvents = new Set([
+  "Dismiss app download",
+  "Download route share card",
+  "Edit location",
+  "Explore filter render",
+  "Explore map render",
+  "Explore map results expanded",
+  "Export GPX",
+  "Guide-to-route click",
+  "Open app download",
+  "Open condition report",
+  "Open photo contribution",
+  "Open related route",
+  "Open request email",
+  "Open route",
+  "Open route alert",
+  "Open route directions",
+  "Open route map",
+  "Open route planner",
+  "Open route update",
+  "Open route update email",
+  "Open site search",
+  "Route card referral",
+  "Route planner view",
+  "Route view",
+  "Select route segment",
+  "Share float plan",
+  "Share route",
+  "Submit condition report",
+  "Submit location search",
+  "Submit route alert",
+  "Submit route photos",
+  "Submit route request",
+  "Toggle favorite",
+  "Use current location",
+  "View app download",
+  "corridor_trip_selected",
+  "river_hub_no_results",
+  "river_hub_viewed",
+]);
 
-  if (route instanceof HTMLElement) {
-    return {
-      path,
-      route: route.dataset.riverSlug || undefined,
-      river: route.dataset.riverName || undefined,
-      state: route.dataset.riverState || undefined,
-      region: route.dataset.riverRegion || undefined,
-      score_eligibility: route.dataset.routeScoreEligibility || 'scored',
-      readiness: route.dataset.routeReadiness || undefined,
-      live_data_overall: route.dataset.routeLiveDataOverall || undefined,
-    };
+// Use the generated page path even after a search, history update or fragment navigation.
+const publicPath = document.body?.dataset.publicPath;
+const routeSlug = document.querySelector('[data-river-detail]')?.dataset.riverSlug;
+const dimensions = {
+  platform: ['android', 'ios', 'web'],
+  threshold: ['good', 'strong'],
+  label: ['save', 'unsave'],
+  readiness: ['ready', 'verify', 'skip', 'withheld'],
+  live_data_overall: ['live', 'degraded', 'offline'],
+  score_eligibility: ['scored', 'planning'],
+};
+
+function eventData(properties) {
+  const data = { ...embedReferralProperties(referral) };
+  if (routeSlug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(routeSlug)) data.route = routeSlug;
+  for (const [key, values] of Object.entries(dimensions)) {
+    if (values.includes(properties?.[key])) data[key] = properties[key];
   }
-
-  if (riverGroup instanceof HTMLElement) {
-    return {
-      path,
-      river: riverGroup.dataset.riverName || undefined,
-      state: riverGroup.dataset.riverState || undefined,
-      region: riverGroup.dataset.riverRegion || undefined,
-    };
-  }
-
-  return { path };
+  const ms = properties?.duration_ms;
+  if (Number.isInteger(ms) && ms >= 0 && ms <= 600000) data.duration_ms = ms;
+  return data;
 }
 
-function cleanProperties(properties) {
-  return Object.fromEntries(
-    Object.entries(properties).filter(([, value]) => value !== undefined && value !== null && value !== '')
-  );
-}
+// Tracker auto-collection is off. Rebuild even a custom event before serialization.
+window.paddleTelemetry = (type, payload) => {
+  if (!analyticsAllowed || !publicPath || type !== 'event') return null;
+  if (payload.name && !allowedEvents.has(payload.name)) return null;
+  const page = { website: payload.website, hostname: location.hostname, url: publicPath };
+  return payload.name ? { ...page, name: payload.name, data: eventData(payload.data) } : page;
+};
 
-function eventProperties(target) {
-  const element = target instanceof HTMLElement ? target : null;
-  const properties = {
-    ...pageContext(),
+function eventProperties(element) {
+  const route = document.querySelector('[data-river-detail]')?.dataset;
+  return {
+    platform: element.dataset.analyticsPlatform || element.closest('[data-platform]')?.dataset.platform,
+    threshold: element.dataset.alertSubmit,
+    label: element.dataset.analyticsLabel,
+    readiness: route?.routeReadiness,
+    live_data_overall: route?.routeLiveDataOverall,
+    score_eligibility: route?.routeScoreEligibility,
   };
-
-  if (!element) {
-    return properties;
-  }
-
-  const analyticsLabel = element.dataset.analyticsLabel;
-  const analyticsGuide = element.dataset.analyticsGuide || element.closest('[data-guide-name]')?.dataset.guideName;
-  const analyticsRoute = element.dataset.analyticsRoute || element.dataset.favoriteSlug || element.closest('[data-guide-slug]')?.dataset.guideSlug;
-  const analyticsRiver = element.dataset.analyticsRiver || element.dataset.favoriteName;
-  const analyticsState = element.dataset.analyticsState || element.dataset.favoriteState;
-  const analyticsRegion = element.dataset.analyticsRegion || element.dataset.favoriteRegion;
-  const analyticsCorridor = element.dataset.analyticsCorridor;
-  const analyticsTripCount = element.dataset.analyticsTripCount;
-  const analyticsSource = element.dataset.analyticsSource;
-  const analyticsPlatform = element.dataset.analyticsPlatform || element.closest('[data-platform]')?.dataset.platform;
-  const analyticsSourcePage = element.dataset.analyticsSourcePage || document.body?.className || undefined;
-  const rawHref = element instanceof HTMLAnchorElement ? element.href : undefined;
-  const href = rawHref && !rawHref.startsWith('mailto:') ? rawHref : undefined;
-  const submitter = element instanceof HTMLButtonElement ? element : null;
-
-  if (analyticsLabel) {
-    properties.label = analyticsLabel;
-  }
-
-  if (href) {
-    properties.href = href;
-  }
-  if (analyticsGuide) {
-    properties.guide = analyticsGuide;
-  }
-  if (analyticsRoute) {
-    properties.route = analyticsRoute;
-  }
-  if (analyticsRiver) {
-    properties.river = analyticsRiver;
-  }
-  if (analyticsState) {
-    properties.state = analyticsState;
-  }
-  if (analyticsRegion) {
-    properties.region = analyticsRegion;
-  }
-  if (analyticsCorridor) {
-    properties.corridor_id = analyticsCorridor;
-  }
-  if (analyticsTripCount) {
-    properties.trip_option_count = Number(analyticsTripCount);
-  }
-  if (analyticsSource) {
-    properties.source = analyticsSource;
-  }
-  if (analyticsPlatform) {
-    properties.platform = analyticsPlatform;
-  }
-  if (analyticsSourcePage) {
-    properties.source_page = analyticsSourcePage;
-  }
-
-  if (submitter?.dataset.alertSubmit) {
-    properties.threshold = submitter.dataset.alertSubmit;
-  }
-
-  return cleanProperties(properties);
 }
 
 export function trackEvent(name, properties = {}) {
   try {
-    if (!name || !analyticsAllowed) return;
-    const data = cleanProperties({ ...pageContext(), ...properties, ...embedReferralProperties(referral) });
+    if (!allowedEvents.has(name)) return;
+    enqueueEvent(name, eventData(properties));
+  } catch { /* Ignore malformed optional metadata. */ }
+}
+
+function enqueueEvent(name, data) {
+  try {
+    if (!analyticsAllowed || !publicPath) return;
     if (analyticsEnabled()) { flushEvents(); sendEvent(name, data); }
     else if (Date.now() < trackerDeadline && pendingEvents.length < 32) {
       pendingEvents.push({ name, properties: data });
@@ -197,4 +185,5 @@ document.addEventListener('submit', (event) => {
   trackEvent(name, eventProperties(submitter ?? target));
 });
 
-if (referralArrival) trackEvent('Route card referral');
+enqueueEvent(null);
+if (analyticsAllowed) void loadReferral().catch(() => {});

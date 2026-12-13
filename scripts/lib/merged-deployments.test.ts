@@ -5,6 +5,17 @@ import { deploymentSource, dispatchMergedDeployments, githubClient, matchesDeplo
 
 const repository = 'owner/repo', tested = 'a'.repeat(40), merged = 'b'.repeat(40), old = 'c'.repeat(40), newer = 'd'.repeat(40);
 const names = productionWorkflows.map(file => parse(fs.readFileSync(`.github/workflows/${file}`, 'utf8')).name);
+it('requires stored rosters and attempts both evaluations while preserving failure and receipt reconciliation', () => {
+  const workflow = parse(fs.readFileSync('.github/workflows/river-alerts.yml', 'utf8'));
+  const steps = workflow.jobs.evaluate_alerts.steps;
+  const evaluation = steps.find((step: any) => step.run?.includes('npm run alerts:evaluate')).run;
+  expect(evaluation).toContain('export RIVER_ALERTS_REQUIRE_ROSTER=true');
+  expect(evaluation).toContain('npm run alerts:evaluate || threshold_status=$?');
+  expect(evaluation).toContain('npm run area-notifications:evaluate || area_status=$?');
+  expect(evaluation).toContain('if [ "$threshold_status" -ne 0 ] || [ "$area_status" -ne 0 ]; then');
+  expect(steps.find((step: any) => step.run?.includes('npm run alerts:reconcile-push')).if).toContain('always()');
+});
+
 function fixture(options: any = {}) {
   const writes: any[] = [], reports: any[] = [], reads: string[] = []; let mainReads = 0;
   const target = options.newer ? newer : merged;

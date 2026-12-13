@@ -214,6 +214,7 @@ export interface GaugeSourceDisplay {
 }
 
 export interface RiverAccessPoint {
+  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id?: string;
   name: string;
   latitude?: number;
@@ -222,7 +223,6 @@ export interface RiverAccessPoint {
 }
 
 export interface RiverRouteAccessPoint extends RiverAccessPoint {
-  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id: string;
   mileFromStart: number;
   segmentKind: 'lake' | 'transition' | 'creek';
@@ -543,7 +543,21 @@ export interface ExploreCatalogResponse {
   };
 }
 
+/** Display-only measurement. Never apply the route profile to this value. */
+export interface GaugeContext {
+  reason: 'incompatible' | 'stale' | 'invalid';
+  sourceId: string;
+  provider?: string;
+  siteId?: string;
+  siteName?: string;
+  metric?: string;
+  current: number;
+  unit: GaugeUnit;
+  observedAt: string;
+}
+
 export interface RiverSummaryApiItem {
+  gaugeContext?: GaugeContext;
   winterValidUntil?: string;
   winter?: import('./winter-conditions').WinterAssessment;
   river: {
@@ -663,9 +677,18 @@ export interface WeekendSummaryApiItem {
 }
 
 export * from './route-planning';
+export * from './sawtooth-access';
+export * from './route-access';
+// Preserve the original access transform names for existing app builds.
+export {
+  applyRouteAccessSummary as applySawtoothSummary,
+  applyRouteAccessDetail as applySawtoothDetail,
+  applyRouteAccessWeekend as applySawtoothWeekend,
+} from './route-access';
 export * from './day-trip-agent';
 
 export interface RiverDetailApiResult {
+  gaugeContext?: GaugeContext;
   winterValidUntil?: string;
   winterTrip?: import('./winter-conditions').WinterTripEvidence;
   winter?: import('./winter-conditions').WinterAssessment;
@@ -1066,7 +1089,7 @@ export interface CreateRouteContributionResponse {
 
 export * from './saved-route-changes';
 
-export { parsePaddleTimeHours, formatPaddleTimeLabel, fitsPaddleTimeLimit } from './paddle-duration';
+export { boundedPaddleTimeHours, segmentPaddleMinutes, parsePaddleTimeHours, formatPaddleTimeLabel, fitsPaddleTimeLimit } from './paddle-duration';
 export { normalizeSearchText } from './search-text';
 
 /** Public route metadata, independent of live scoring and snapshot coverage. */

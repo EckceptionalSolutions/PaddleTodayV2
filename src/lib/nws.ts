@@ -75,6 +75,7 @@ type NwsStationCollection = {
 
 type NwsObservationResponse = {
   lastObservedFreezeAt?: string;
+  thermometer?: WeatherSnapshot['stationTemperature'];
   properties?: {
     timestamp?: string;
     textDescription?: string;
@@ -149,9 +150,13 @@ export async function fetchNwsWeatherSnapshot(
     stationAgeMs >= -5 * 60_000 && stationAgeMs <= WEATHER_STALE_MINUTES * 60_000
     ? latestObservation?.properties
     : undefined;
-  const observedAt =
-    typeof observationProps?.timestamp === 'string' ? observationProps.timestamp : nowPeriod.startTime ?? null;
-  const observationTempF = convertTemperatureToF(
+  // Wind and temperature may come from different reports at this station.
+  // Never extend either report's lifetime using the other timestamp.
+  const reading = latestObservation?.thermometer;
+  const thermometer = reading && now - Date.parse(reading.time) <= WEATHER_STALE_MINUTES * 60_000 ? reading : undefined;
+  const observedAt = observationProps?.timestamp
+    ? thermometer?.time ?? observationProps.timestamp : nowPeriod.startTime ?? null;
+  const observationTempF = thermometer?.value ?? convertTemperatureToF(
     observationProps?.temperature?.value ?? null,
     observationProps?.temperature?.unitCode ?? null
   );
@@ -215,12 +220,12 @@ export async function fetchNwsWeatherSnapshot(
       ? nowPeriod.probabilityOfPrecipitation.value
       : next12h[0]?.precipProbability ?? null;
 
-  const stationTemperature = observationTempF != null && observationProps?.timestamp
-    ? { value: observationTempF, time: observationProps.timestamp } : undefined;
+  const stationTemperature = thermometer ?? (observationTempF != null && observationProps?.timestamp
+    ? { value: observationTempF, time: observationProps.timestamp } : undefined);
   return {
     hourlyAir: winter ? compactAirForecast(periods) : undefined,
     stationTemperature,
-    lastObservedFreezeAt: latestObservation?.lastObservedFreezeAt ?? (stationTemperature && stationTemperature.value <= 32 ? stationTemperature.time : undefined),
+    lastObservedFreezeAt: latestObservation?.lastObservedFreezeAt ?? (stationTemperature && stationTemperature.value <= 32 && stationAgeMs >= 0 ? stationTemperature.time : undefined),
     timeZone: forecastTimeZone,
     observedAt,
     temperatureF: nowTempF,
@@ -263,35 +268,57 @@ async function fetchLatestObservation(observationStationsUrl: string | undefined
     return null;
   }
 
-  if (winter) {
-    // Cache the small derived evidence, not hundreds of full observation records.
-    const evidence = await remember<NwsObservationResponse | null>({
-      namespace: 'nws-winter-station', key: stationId, ttlMs: 600_000, maxEntries: 1024, staleWhileErrorMs: 0,
-      load: async () => {
-        const now = Date.now();
-        const from = new Date(now - 48 * 3_600_000).toISOString();
-        const url = new URL(`https://api.weather.gov/stations/${stationId}/observations`);
-        url.search = new URLSearchParams({ start: from, limit: '500' }).toString();
-        const response = await fetchJson<{ features?: NwsObservationResponse[] }>(url.href, {
-          timeoutMs: 10_000, retries: 1, headers: NWS_HEADERS,
-        });
-        const valid = (response.features ?? []).filter(row => {
-          const t = Date.parse(row.properties?.timestamp ?? '');
-          return t <= now && t >= now - 48 * 3_600_000;
-        }).sort((a, b) => Date.parse(b.properties!.timestamp!) - Date.parse(a.properties!.timestamp!));
-        const freeze = valid.find(row => {
-          const temp = row.properties?.temperature;
-          return (convertTemperatureToF(temp?.value ?? null, temp?.unitCode ?? null) ?? Infinity) <= 32;
-        });
-        return valid[0] ? { ...valid[0], lastObservedFreezeAt: freeze?.properties?.timestamp } : null;
-      },
-    }).catch(() => null);
-    if (evidence) return evidence;
-  }
-  return fetchNwsResource<NwsObservationResponse>(
+  const latest = () => fetchNwsResource<NwsObservationResponse>(
     `https://api.weather.gov/stations/${stationId}/observations/latest`,
     'observation'
   ).catch(() => null);
+  if (!winter) return latest();
+
+  // Cache only the derived fields and the most recent report.
+  const history = await remember<NwsObservationResponse>({
+    namespace: 'nws-winter-evidence', key: stationId, ttlMs: 600_000, maxEntries: 1024, staleWhileErrorMs: 0,
+    load: async () => {
+      const now = Date.now();
+      const from = new Date(now - 48 * 3_600_000).toISOString();
+      const url = new URL(`https://api.weather.gov/stations/${stationId}/observations`);
+      url.search = new URLSearchParams({ start: from, limit: '500' }).toString();
+      const response = await fetchJson<{ features?: NwsObservationResponse[] }>(url.href, {
+        timeoutMs: 10_000, retries: 1, headers: NWS_HEADERS,
+      });
+      return stationEvidence(response.features ?? [], now);
+    },
+  }).catch((): NwsObservationResponse => ({}));
+  const now = Date.now();
+  if (history.thermometer && now - Date.parse(history.thermometer.time) <= WEATHER_STALE_MINUTES * 60_000) {
+    return stationEvidence([], now, history);
+  }
+  const fallback = await latest();
+  return stationEvidence(fallback ? [fallback] : [], Date.now(), history);
+}
+
+// Keep the newest report, usable temperature and freeze independently. An
+// older temperature can document a freeze without replacing live weather.
+function stationEvidence(rows: NwsObservationResponse[], now: number, prior?: NwsObservationResponse): NwsObservationResponse {
+  const recent = (time?: string) => {
+    const t = Date.parse(time ?? '');
+    return t <= now && now - t <= 48 * 3_600_000 ? t : -Infinity;
+  };
+  let properties = prior?.properties;
+  let thermometer = prior?.thermometer;
+  let lastObservedFreezeAt = prior?.lastObservedFreezeAt;
+  for (const row of rows) {
+    const time = row.properties?.timestamp;
+    const t = recent(time);
+    if (!time || !Number.isFinite(t)) continue;
+    if (t > recent(properties?.timestamp)) properties = row.properties;
+    const temp = row.properties?.temperature;
+    const value = convertTemperatureToF(temp?.value ?? null, temp?.unitCode ?? null);
+    if (value == null) continue;
+    const previous = recent(thermometer?.time);
+    if (!thermometer || t > previous || (t === previous && value < thermometer.value)) thermometer = { time, value };
+    if (value <= 32 && t > recent(lastObservedFreezeAt)) lastObservedFreezeAt = time;
+  }
+  return { properties, thermometer, lastObservedFreezeAt: Number.isFinite(recent(lastObservedFreezeAt)) ? lastObservedFreezeAt : undefined };
 }
 
 function buildHourlyForecastPoints(args: {

@@ -152,8 +152,16 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
       <View style={styles.copy}>
         <Text style={styles.title}>{active ? 'Nearby paddle alerts' : selectedLocation ? `Get alerts near ${selectedLocation.label}` : 'Nearby paddle alerts'}</Text>
         <Text style={styles.body}>
-          {active ? `We will check routes within about ${Math.round((preferences?.maxTravelMinutes ?? 120) / 60 * 10) / 10} hours of ${preferences?.locationLabel || 'your saved alert area'}.` : 'We’ll let you know when routes within about 2 hours look good. Usually no more than twice a week.'}
+          {active ? `We will check routes within about ${Math.round((preferences?.maxTravelMinutes ?? 120) / 60 * 10) / 10} hours of ${preferences?.locationLabel || 'your saved alert area'}.` : 'Get a Today alert up to once a day and a Weekend outlook up to once a week for routes within about 2 hours.'}
         </Text>
+        {active && (preferences?.todayEnabled || preferences?.weekendEnabled) ? (
+          <Text style={styles.body}>
+            {[
+              preferences?.todayEnabled && 'Up to one Today alert per day.',
+              preferences?.weekendEnabled && 'Up to one Weekend outlook on Thursday afternoon or Friday morning.',
+            ].filter(Boolean).join(' ')}
+          </Text>
+        ) : null}
             {active && areaSyncPending ? <Text accessibilityLiveRegion="polite" style={styles.message}>Updating your alert area…</Text> : null}
             {active && areaSyncFailed ? (
               <View style={styles.syncNotice}>

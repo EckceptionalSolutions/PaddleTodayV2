@@ -27,15 +27,40 @@ export async function resetWelcome() {
   await AsyncStorage.removeItem(WELCOME_CHOICE_STORAGE_KEY);
 }
 
+export function safeLaunchTarget(target: string | null | undefined): target is string {
+  if (!target || !target.startsWith('/') || target.startsWith('//') || target.includes('\\')
+    || /^\/(welcome|sign-in|auth\/callback)/.test(target)) return false;
+  if (/^\/trips(?:[/?#]|$)/.test(target)) {
+    return /^\/trips(?:\?(?:shared=(?:invalid|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})|id=[a-zA-Z0-9_-]{16,80}))?$/.test(target);
+  }
+  return !/[?#&](view|invite|token|emailLink)=/i.test(target);
+}
+
 export async function savePendingLaunchTarget(target: string) {
-  if (!target.startsWith('/') || target.startsWith('//') || target.startsWith('/welcome') || target.startsWith('/sign-in')) return;
+  if (!safeLaunchTarget(target)) return;
   await AsyncStorage.setItem(PENDING_LAUNCH_TARGET_KEY, target);
 }
 
 export async function consumePendingLaunchTarget() {
   const target = await AsyncStorage.getItem(PENDING_LAUNCH_TARGET_KEY);
   await AsyncStorage.removeItem(PENDING_LAUNCH_TARGET_KEY);
-  return target && target.startsWith('/') && !target.startsWith('//') ? target : null;
+  return safeLaunchTarget(target) ? target : null;
+}
+
+export const TRIP_RETURN_KEY = 'paddletoday:trip-return';
+
+// The sign-in screen owns navigation after local account setup. Consume both
+// keys once, including old raw URLs which must never be restored.
+export async function consumeAccountDestination(returnTo: string) {
+  const pending = await consumePendingLaunchTarget();
+  const trip = await AsyncStorage.getItem(TRIP_RETURN_KEY);
+  if (trip) await AsyncStorage.removeItem(TRIP_RETURN_KEY);
+  if (pending) return pending;
+  if (returnTo === '/account' && trip?.startsWith('/trips?')) {
+    if (trip === '/trips?') return '/trips';
+    if (safeLaunchTarget(trip)) return trip;
+  }
+  return safeLaunchTarget(returnTo) ? returnTo : '/account';
 }
 
 export async function migrateOnboardingStorage() {

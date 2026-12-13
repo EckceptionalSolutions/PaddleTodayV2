@@ -144,7 +144,7 @@ describe('getAllRiverScores', () => {
   it('tries a configured fallback gauge source when the primary provider is unavailable', async () => {
     const fallbackGauge: GaugeReading = {
       sourceId: 'usgs-05286000',
-      observedAt: '2026-05-10T11:00:00Z',
+      observedAt: new Date().toISOString(),
       current: 1500,
       unit: 'cfs',
       trend: 'steady',
@@ -166,7 +166,9 @@ describe('getAllRiverScores', () => {
 
     const result = await getRiverScore('rum-river-martins-north-county-park');
 
-    expect(result?.gauge?.sourceId).toBe('usgs-05286000');
+    expect(result?.gauge).toBeNull();
+    expect(result?.gaugeContext?.sourceId).toBe('usgs-05286000');
+    expect(result?.readiness.status).toBe('withheld');
     expect(vi.mocked(fetchGaugeReading).mock.calls[0]?.[0].provider).toBe('mn_dnr');
     expect(vi.mocked(fetchGaugeReading).mock.calls[1]?.[0].provider).toBe('usgs');
   });

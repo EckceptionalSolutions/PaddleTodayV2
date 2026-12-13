@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { endpointSnappedRiverGeometry, endpointSnappedRiverNetwork, stitchRiverLines, type Coordinate as Point } from '@paddletoday/geo';
+import { routeEndpointLimitFeet, endpointSnappedRiverGeometry, endpointSnappedRiverNetwork, stitchRiverLines, type Coordinate as Point } from '@paddletoday/geo';
 import { listAllRiversForAudit, listRivers } from '../src/lib/rivers';
 import type { River } from '../src/lib/types';
 import { compactGeometryCoordinates } from './lib/compact-geometry';
@@ -493,103 +493,7 @@ async function main() {
       const networkRoutePoints = route.putIn && route.takeOut
         ? [route.putIn, ...(officialNetworkWaypoints[route.id] ?? []), route.takeOut]
         : [];
-      // The Salida endpoint is an independently verified public access-area
-      // water-entry anchor. The refreshed NHD artificial-path geometry sits
-      // farther inland than the mapped slipway, so allow a bounded 2,000 ft
-      // snap for this route only and retain the access-area caveat in route
-      // evidence rather than silently treating the coordinate as a riverbank.
-      const maxSnapDistanceMiles = route.id === 'horicon-marsh-greenhead-nebraska'
-        ? 1000 / 5280
-        : route.id === 'arkansas-river-stone-bridge-salida'
-        || route.id === 'staunton-river-long-island-brookneal'
-        || route.id === 'blackfoot-river-whitaker-johnsrud'
-        || route.id === 'blackfoot-river-russell-gates-roundup'
-        || route.id === 'blackfoot-river-johnsrud-weigh-station'
-        || route.id === 'blackfoot-river-roundup-johnsrud'
-        || route.id === 'blackfoot-river-russell-gates-marco-flats'
-        || route.id === 'blackfoot-river-whitaker-marco-flats'
-        || route.id === 'saco-river-bartlett-cooks-crossing'
-        || route.id === 'saco-river-first-bridge-davis-park'
-        || route.id === 'saco-river-davis-park-smith-eastman'
-        || route.id === 'saco-river-first-bridge-smith-eastman'
-        || route.id === 'saco-river-bartlett-davis-park'
-        || route.id === 'saco-river-bartlett-smith-eastman'
-        || route.id === 'saco-river-cooks-crossing-davis-park'
-        || route.id === 'saco-river-cooks-crossing-smith-eastman'
-        || route.id === 'saco-river-bartlett-first-bridge'
-        || route.id === 'saco-river-cooks-crossing-first-bridge'
-        || route.id === 'truckee-river-idlewild-lockwood'
-        || route.id === 'lamoille-river-upper-access-morrisville-oxbow'
-        || route.id === 'lamoille-river-cadyville-waterman-brook'
-        || route.id === 'lamoille-river-dog-head-dorothy-smith'
-        || route.id === 'lamoille-river-dorothy-smith-fairfax-falls'
-        || route.id === 'lamoille-river-fairfax-arrowhead'
-        || route.id === 'lamoille-river-upper-access-cadyville'
-        || route.id === 'lamoille-river-upper-access-waterman'
-        || route.id === 'lamoille-river-upper-access-dog-head'
-        || route.id === 'lamoille-river-upper-access-dorothy-smith'
-        || route.id === 'lamoille-river-upper-access-fairfax'
-        || route.id === 'lamoille-river-oxbow-waterman'
-        || route.id === 'lamoille-river-cadyville-dog-head'
-        || route.id === 'lamoille-river-waterman-dorothy-smith'
-        || route.id === 'lamoille-river-dog-head-fairfax'
-        || route.id === 'lamoille-river-dorothy-smith-arrowhead'
-        || route.id === 'woonasquatucket-river-georgiaville-waterplace'
-        || route.id === 'woonasquatucket-river-georgiaville-south-water'
-        || route.id === 'woonasquatucket-river-cricket-waterplace'
-        || route.id === 'blackstone-river-rivers-edge-kelly-house'
-        || route.id === 'blackstone-river-rivers-edge-central-falls'
-        || route.id === 'blackstone-river-manville-kelly-house'
-        || route.id === 'blackstone-river-manville-central-falls'
-        || route.id === 'blackstone-river-sycamore-central-falls'
-        || route.id === 'blackstone-river-albion-kelly-house'
-        || route.id === 'blackstone-river-albion-central-falls'
-        || route.id === 'winooski-river-bolton-canoe-jonesville'
-        || route.id === 'winooski-river-bolton-canoe-floodplain'
-        || route.id === 'winooski-river-bolton-dam-jonesville'
-        || route.id === 'winooski-river-bolton-dam-bolton-canoe'
-        || route.id === 'winooski-river-jonesville-floodplain'
-        || route.id === 'winooski-river-bolton-dam-floodplain'
-        || route.id === 'snoqualmie-river-fall-city-tolt'
-        || route.id === 'skagit-river-goodell-copper'
-        || route.id === 'skagit-river-copper-marblemount'
-        || route.id === 'skagit-river-marblemount-howard-miller'
-        || route.id === 'skagit-river-goodell-marblemount'
-        || route.id === 'skagit-river-copper-howard-miller'
-        || route.id === 'skagit-river-goodell-howard-miller'
-        || route.id === 'verde-river-white-bridge-childs'
-        || route.id === 'verde-river-clear-creek-childs'
-        || route.id === 'south-fork-stillaguamish-river-river-meadows-twin-rivers'
-        || route.id === 'stillaguamish-river-twin-rivers-haller'
-        || route.id === 'stillaguamish-river-river-meadows-haller'
-        || route.id === 'rio-grande-john-dunn-taos-junction'
-        || route.id === 'rio-grande-calabacillas-central'
-        || route.id === 'rio-grande-central-rio-bravo'
-        || route.id === 'rio-grande-calabacillas-rio-bravo'
-        || route.id === 'rio-grande-county-line-embudo-gauge'
-        || route.id === 'san-juan-river-navajo-dam-blanco'
-        || route.id === 'san-juan-river-blanco-vereda'
-        || route.id === 'san-juan-river-vereda-among-waters'
-        || route.id === 'san-juan-river-navajo-dam-vereda'
-        || route.id === 'san-juan-river-navajo-dam-among-waters'
-        || route.id === 'san-juan-river-blanco-among-waters'
-        || route.id === 'animas-river-aztec-riverside-penny-lane'
-        || route.id === 'animas-river-penny-lane-animas-park'
-        || route.id === 'animas-river-animas-park-boyd'
-        || route.id === 'animas-river-aztec-riverside-animas-park'
-        || route.id === 'animas-river-aztec-riverside-boyd'
-        || route.id === 'animas-river-penny-lane-boyd'
-        || route.id === 'sipsey-fork-highway-33-county-road-b15'
-        || route.id === 'american-river-sailor-bar-howe'
-        || route.id === 'american-river-harrington-howe'
-        || route.id === 'american-river-upper-sunrise-watt'
-        || route.id === 'american-river-upper-sunrise-howe'
-        || route.id === 'american-river-sailor-bar-upper-sunrise'
-        || route.id === 'black-creek-old-highway-49-janice'
-        || route.id === 'black-creek-old-highway-49-cypress'
-        || route.id === 'black-creek-old-highway-49-fairley'
-        ? 2000 / 5280
-        : 500 / 5280;
+      const maxSnapDistanceMiles = routeEndpointLimitFeet(route.id) / 5280;
       const networkTrace = networkRoutePoints.length >= 2
         ? endpointSnappedRiverNetwork(
             networkLines,

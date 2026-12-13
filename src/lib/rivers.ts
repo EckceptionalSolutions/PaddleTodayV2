@@ -1,3 +1,5 @@
+import { qualifyRouteEstimate } from './route-estimate-review';
+import { gaugeAuthority, gaugeCacheKey } from './gauge-compatibility';
 import { distanceMiles } from '@paddletoday/api-contract';
 import { publicRivers, routeInventory } from '../data/rivers';
 import { hasQualifyingGauge, isScoreEligible } from '../data/route-publication';
@@ -7,8 +9,7 @@ import { scoreRiverCondition } from './scoring';
 import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
-import { reviewedWaterStations } from '../data/winter-evidence';
-import { winterEnabled } from './winter-rating';
+import { isReviewedWaterStation, winterEnabled } from './winter-rating';
 import { fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
@@ -152,7 +153,7 @@ export function getRiverGroupById(riverId: string): RiverGroup | undefined {
 function getRouteIndexes(): RouteIndexes {
   if (routeIndexes) return routeIndexes;
 
-  const indexedRoutes = publicRivers.filter((river) => !WITHHELD_ROUTE_SLUGS.has(river.slug)).map(enrichRiver);
+  const indexedRoutes = publicRivers.filter((river) => !WITHHELD_ROUTE_SLUGS.has(river.slug)).map(enrichRiver).map(qualifyRouteEstimate);
   const bySlug = new Map(indexedRoutes.map((river) => [river.slug, river]));
   const routesByRiverId = new Map<string, River[]>();
   const routesByState = new Map<string, River[]>();
@@ -237,7 +238,7 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
     river,
     gauge,
     weather,
-    independentWater: reviewedWaterStations[river.slug] === source.id ? stationEvidence?.water : undefined,
+    independentWater: isReviewedWaterStation(river, source.id) ? stationEvidence?.water : undefined,
     independentIce: stationEvidence?.iceObservedAt,
   });
 }
@@ -248,34 +249,31 @@ async function getCachedGaugeReading(river: River) {
     namespace: 'gauge',
     maxEntries: getUpstreamCacheLimits().gauge,
     ttlMs: GAUGE_CACHE_TTL_MS,
-    staleWhileErrorMs: STALE_WHILE_ERROR_MS,
+    staleWhileErrorMs: river.fallbackGaugeSources?.length ? 0 : STALE_WHILE_ERROR_MS,
     load: () => fetchGaugeReadingWithFallback(river),
   });
 }
 
-async function fetchGaugeReadingWithFallback(river: River) {
+export async function fetchGaugeReadingWithFallback(river: River, load = fetchGaugeReading, now = Date.now()) {
+  let context: Awaited<ReturnType<typeof fetchGaugeReading>> = null;
   const sources = [river.gaugeSource, ...(river.fallbackGaugeSources ?? [])];
 
   let upstreamError: unknown;
   for (const source of sources) {
     try {
-      const reading = await fetchGaugeReading(source);
-      if (reading) return reading;
+      const reading = await load(source);
+      if (!reading || reading.sourceId !== source.id || reading.unit !== source.unit) continue;
+      const { state } = gaugeAuthority(river, reading, now);
+      if (state === 'comparable') return reading;
+      if (state !== 'invalid' && (!context || Date.parse(reading.observedAt) > Date.parse(context.observedAt))) context = reading;
     } catch (error) {
       if (!(upstreamError instanceof UsgsQuotaDeferred)) upstreamError = error;
     }
   }
 
-  // Let the route cache retain its previous reading after an upstream error.
+  if (context && !(upstreamError instanceof UsgsQuotaDeferred)) return context;
   if (upstreamError !== undefined) throw upstreamError;
   return null;
-}
-
-function gaugeCacheKey(river: River) {
-  const sources = [river.gaugeSource, ...(river.fallbackGaugeSources ?? [])];
-  return sources
-    .map((source) => `${source.provider}:${source.siteId}:${source.metric}`)
-    .join('|');
 }
 
 async function getCachedWeatherSnapshot(river: River) {

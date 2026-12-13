@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import type { RiverAccessPoint, TripRoute } from '@paddletoday/api-contract';
+import { tripLandingChoices, type RiverAccessPoint, type TripRoute } from '@paddletoday/api-contract';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiClient } from '../api/client';
 import { AppButton } from './app-button';
@@ -29,7 +29,7 @@ export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCu
     let active = true;
     setLoading(true); setError(''); setPoints([]);
     void apiClient.getRiverDetail(route.slug).then(({ result }) => {
-      if (active) setPoints(result.river.accessPoints ?? [result.river.putIn, result.river.takeOut].filter((p): p is RiverAccessPoint => !!p));
+      if (active) setPoints(tripLandingChoices(result.river));
     }).catch(() => { if (active) setError('Access points could not load. Reopen this picker to retry, or enter a name below.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };

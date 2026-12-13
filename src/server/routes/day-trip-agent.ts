@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import {
-  isDayTripRequest, isDayTripTurn, localDayTripAction, plannerDays, plannerQuestions,
+  routeWindowRestriction, isDayTripRequest, isDayTripTurn, localDayTripAction, plannerDays, plannerQuestions,
   type PlannerReply, type DayTripTurn,
 } from '@paddletoday/api-contract';
 import { readJsonBody, sendJson, sendRequestBodyErrorResponse, type ApiRequest } from '../http';
@@ -128,6 +128,7 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
   ip: string, port: number, cancelled: () => boolean, owner?: string): Promise<PlannerReply | undefined> {
   const model = plannerModel();
   const conditions = plannerConditions(port, turn.settings.includeColdWaterTrips);
+  let weekendSearch = /\bweekend\b/i.test(turn.message);
   const seen = new Map<string, PlannerCard>();
   let overnightCandidates: Map<string, PlannerCard> | undefined;
   const observations: Observation[] = [];
@@ -166,14 +167,22 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
       if (overnightPage) nextPages.push(overnightPage);
       while (nextPages.length && JSON.stringify(nextPages).length > 850) nextPages.shift();
       const answer = explorationAnswer(args, overnightCandidates ?? seen, turn.message, turn.exploration);
-      const winterBlocks = await Promise.all(answer.routes.map(async route => {
+      // Resolve all outstanding requests before checking the deadlines for the final answer.
+      await Promise.all(answer.routes.map(route => conditions(route.slug)));
+      const blocks = await Promise.all(answer.routes.map(async route => {
         const current = await conditions(route.slug);
-        return current.status === 'current' && current.winterBlock ? { slug: route.slug, reason: route.name + ' — ' + current.winterBlock } : null;
+        const requested = answer.date ? routeWindowRestriction(route.slug, answer.date, answer.date)
+          : weekendSearch ? current.weekendBlock || (current.status !== 'current' && routeWindowRestriction(route.slug)) : null;
+        const access = requested || current.accessBlock;
+        const reason = access || current.winterBlock;
+        return reason ? { slug: route.slug, access: !!access, reason: route.name + ' — ' + reason } : null;
       }));
-      if (winterBlocks.some(Boolean)) {
-        const blocked = winterBlocks.filter(block => block !== null);
+      const blocked = blocks.filter(block => block !== null);
+      if (blocked.length) {
         answer.routes = answer.routes.filter(route => !blocked.some(block => block.slug === route.slug));
-        answer.answer = 'Winter conditions rule out or require a recheck on these outings. ' + blocked.map(block => block.reason).join(' ');
+        const intro = blocked.some(block => block.access) ? 'Check access before planning these outings. '
+          : 'Winter conditions rule out or require a recheck on these outings. ';
+        answer.answer = intro + blocked.map(block => block.reason).join(' ');
         if (answer.routes.length) answer.answer += ' Other routes to review: ' + answer.routes.map(route => route.name).join(', ') + '.';
       }
       const note = await plannerConditionsNote(answer.routes, conditions);
@@ -188,6 +197,7 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
       await lookupOvernight(args);
       continue;
     }
+    if (args.period === 'weekend') weekendSearch = true;
     const result = await readPlannerTool(name, args, seen, port, owner);
     if (Array.isArray(result)) for (const [index, row] of result.entries()) {
       if ('nextOffset' in row && typeof row.nextOffset === 'number') {

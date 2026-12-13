@@ -1,3 +1,5 @@
+import { isRouteLanding, publishedMiles, routeSelectionFacts } from '@paddletoday/api-contract';
+import { detailWaterTemperature } from './detail-water.js';
 import { gaugeBandVisualModel } from '../lib/gauge-band-visual';
 import { routeCallExplanation } from '../lib/route-call-explanation.js';
 ﻿import {
@@ -14,6 +16,7 @@ import { routeCallExplanation } from '../lib/route-call-explanation.js';
   syncGeoJsonOverlay,
   waitForMapReady,
 } from './map-runtime.js';
+import { createDetailRenderer } from './detail-expiry.js';
 import { readCachedPayload, writeCachedPayload } from './client-cache.js';
 import { bindFavoriteButtons } from './favorites-ui.js';
 import { trackEvent } from './analytics.js';
@@ -246,11 +249,13 @@ let approvedCommunityRequested = false;
 let contributionControlsBound = false;
 let currentChartWindowHours = 72;
 let latestResult = null;
-let plannerAccessPoints = [];
+let routePoints = [];
 let plannerViewTracked = false;
 let activeAccessContext = {
   putIn: riverContext.putIn,
   takeOut: riverContext.takeOut,
+  distanceMiles: publishedMiles(riverContext.defaultDistanceLabel),
+  timeLabel: riverContext.paddleTimeLabel,
   distanceLabel: riverContext.defaultDistanceLabel || 'Check source links',
   putInNote: riverContext.defaultPutInNote || 'Check parking, launch, and access rules on the ground.',
   takeOutNote: riverContext.defaultTakeOutNote || 'Check parking, launch, and access rules on the ground.',
@@ -291,11 +296,10 @@ function routeAnalyticsProperties(extra = {}) {
 }
 
 function plannerAnalyticsProperties(extra = {}) {
-  const distanceMatch = String(activeAccessContext.distanceLabel || '').match(/(\d+(?:\.\d+)?)/);
   return routeAnalyticsProperties({
     put_in_id: activeAccessContext.putIn?.id,
     take_out_id: activeAccessContext.takeOut?.id,
-    segment_distance_miles: distanceMatch ? distanceMatch[1] : undefined,
+    segment_distance_miles: activeAccessContext.distanceMiles ?? undefined,
     ...extra,
   });
 }
@@ -2248,7 +2252,7 @@ function renderLaunchReadiness(result) {
   const items = [
     {
       label: 'River score',
-      value: `${decisionLabel(result)} - ${result.score}`,
+      value: result.score == null ? decisionLabel(result) : `${decisionLabel(result)} - ${result.score}`,
       detail: decisionStatement(result),
       status: verdict,
     },
@@ -2745,14 +2749,6 @@ function temperatureSummary(weather) {
   return 'Air: No reading';
 }
 
-function waterTemperatureSummary(gauge) {
-  if (typeof gauge?.waterTempF === 'number') {
-    return `Water: ${Math.round(gauge.waterTempF)}°F`;
-  }
-
-  return 'Water: No reading';
-}
-
 function windDescriptor(mph) {
   if (typeof mph !== 'number') {
     return 'Wind';
@@ -3114,8 +3110,8 @@ function activeAccessPoints() {
 }
 
 function fullRouteAccessPoints() {
-  const accessPoints = Array.isArray(plannerAccessPoints)
-    ? plannerAccessPoints
+  const accessPoints = Array.isArray(routePoints)
+    ? routePoints
         .filter(hasCoordinates)
         .slice()
         .sort((left, right) => Number(left.mileFromStart) - Number(right.mileFromStart))
@@ -3290,15 +3286,8 @@ function renderActiveAccessContext() {
   setElementText(activeFactTakeOut, context.takeOut?.name || 'Check source links');
   setElementText(activeFactDistance, context.distanceLabel || 'Check source links');
   setElementText(overviewDistance, context.distanceLabel || 'Check source');
-  const isFullRoute = context.putIn?.latitude === riverContext.putIn.latitude
-    && context.putIn?.longitude === riverContext.putIn.longitude
-    && context.takeOut?.latitude === riverContext.takeOut.latitude
-    && context.takeOut?.longitude === riverContext.takeOut.longitude;
-  const distance = Number(context.distanceLabel?.match(/\d+(?:\.\d+)?/)?.[0]);
-  const estimatedTime = Number.isFinite(distance) && distance > 0
-    ? `About ${formatDuration(Math.max(0.5, distance / 3))}` : 'Check route notes';
-  setElementText(overviewTime, isFullRoute && riverContext.paddleTimeLabel
-    ? riverContext.paddleTimeLabel.split(/[;,]/)[0].trim() : estimatedTime);
+  setElementText(overviewTime, context.timeLabel || 'Time unknown');
+  if (overviewTime instanceof HTMLElement) overviewTime.title = context.timeLabel || '';
 
   setCopyButtonState(activePutInCopy, context.putIn, 'Put-in');
   setCopyButtonState(activeTakeOutCopy, context.takeOut, 'Take-out');
@@ -3356,20 +3345,29 @@ function bindCopyCoordinateButtons() {
 }
 
 function initializeAccessPlanner() {
-  if (!(accessPlanner instanceof HTMLElement)) {
+  if (!(accessPointData instanceof HTMLScriptElement)) return;
+  const planningRiver = {
+    distanceLabel: riverContext.distanceLabel,
+    estimatedPaddleTime: riverContext.paddleTimeLabel,
+    continuityStatus: accessPointData.dataset.continuityStatus,
+  };
+  try {
+    routePoints = JSON.parse(accessPointData.textContent || '[]');
+    if (accessPointData.dataset.segmentEdges) planningRiver.segmentEdges = JSON.parse(accessPointData.dataset.segmentEdges);
+  } catch (error) {
+    console.error('Failed to parse access planner data.', error);
     return;
   }
-
-  if (accessPointData instanceof HTMLScriptElement) {
-    try {
-      plannerAccessPoints = JSON.parse(accessPointData.textContent || '[]');
-    } catch (error) {
-      console.error('Failed to parse access planner points.', error);
-      plannerAccessPoints = [];
-    }
+  const plannerAccessPoints = routePoints.filter(isRouteLanding);
+  const initialParams = new URL(window.location.href).searchParams;
+  const deepLinkPutIn = initialParams.get('putin');
+  const deepLinkTakeOut = initialParams.get('takeout');
+  const warning = root.querySelector('[data-invalid-landing]');
+  if (warning && routePoints.some(point => !isRouteLanding(point) && [deepLinkPutIn, deepLinkTakeOut].includes(point.id))) {
+    warning.hidden = false;
   }
-
   if (
+    !(accessPlanner instanceof HTMLElement) ||
     !(accessPutInSelect instanceof HTMLSelectElement) ||
     !(accessTakeOutSelect instanceof HTMLSelectElement) ||
     plannerAccessPoints.length < 2
@@ -3377,9 +3375,6 @@ function initializeAccessPlanner() {
     return;
   }
 
-  const initialParams = new URL(window.location.href).searchParams;
-  const deepLinkPutIn = initialParams.get('putin');
-  const deepLinkTakeOut = initialParams.get('takeout');
   const deepLinkPutInIndex = plannerAccessPoints.findIndex((point) => point.id === deepLinkPutIn);
   const deepLinkTakeOutIndex = plannerAccessPoints.findIndex((point) => point.id === deepLinkTakeOut);
   const hasValidDeepLink =
@@ -3414,19 +3409,23 @@ function initializeAccessPlanner() {
       return;
     }
 
-    const distance = Math.max(0.1, Number((end.mileFromStart - start.mileFromStart).toFixed(1)));
-    const paceFast = Math.max(0.5, distance / 3);
-    const paceEasy = Math.max(paceFast + 0.25, distance / 2.2);
-    const fullAccessPair = start.id === plannerAccessPoints[0]?.id
-      && end.id === plannerAccessPoints[plannerAccessPoints.length - 1]?.id;
+    const { distanceMiles: distance, timeLabel, fullRoute: fullAccessPair, connected, minutes } =
+      routeSelectionFacts(planningRiver, routePoints, start.id, end.id);
+    const distanceLabel = distance ? distance.toFixed(1) + ' mi' : 'Distance unknown';
+    const selectedTime = !connected ? 'Unverified section'
+      : !fullAccessPair && !minutes && timeLabel ? 'Section time unknown. ' + timeLabel
+      : timeLabel || 'Time unknown';
+    if (warning && source === 'manual') warning.hidden = true;
     const stageLabel = fullAccessPair ? 'Full route' : 'Shorter segment';
     const shuttleText = fullAccessPair ? riverContext.defaultShuttleLabel : 'Confirm shuttle for this pair';
-    const summaryText = `${start.name} to ${end.name} is about ${distance.toFixed(1)} mi. Check the access notes and directions for this pair before launching.`;
+    const summaryText = start.name + ' to ' + end.name
+      + (distance ? ' is about ' + distanceLabel + '.' : ' has no verified distance.')
+      + ' Check the access notes and directions for this pair before launching.';
     const noteText = [start.note, end.note].filter(Boolean).join(' ');
 
-    setElementText(accessDistance, `${distance.toFixed(1)} mi`);
+    setElementText(accessDistance, distanceLabel);
     setElementText(accessShape, 'Selected segment');
-    setElementText(accessTime, `About ${formatDuration(paceFast)} to ${formatDuration(paceEasy)}`);
+    setElementText(accessTime, selectedTime);
     setElementText(accessStage, stageLabel);
     setElementText(accessShuttle, shuttleText);
     setElementText(accessNote, noteText || 'Use this to shorten the day without changing the route recommendation.');
@@ -3435,7 +3434,9 @@ function initializeAccessPlanner() {
     activeAccessContext = {
       putIn: start,
       takeOut: end,
-      distanceLabel: `${distance.toFixed(1)} mi`,
+      distanceLabel,
+      distanceMiles: distance,
+      timeLabel: selectedTime,
       putInNote: start.note || riverContext.defaultPutInNote,
       takeOutNote: end.note || riverContext.defaultTakeOutNote,
       mapMode: hasCoordinates(start) && hasCoordinates(end) ? 'Selected segment' : 'Selected segment (partial map)',
@@ -3443,11 +3444,8 @@ function initializeAccessPlanner() {
     renderActiveAccessContext();
     renderAccessMaps(latestResult);
 
-    const fullRoute =
-      start.id === plannerAccessPoints[0]?.id &&
-      end.id === plannerAccessPoints[plannerAccessPoints.length - 1]?.id;
     const nextUrl = new URL(window.location.href);
-    if (fullRoute) {
+    if (fullAccessPair) {
       nextUrl.searchParams.delete('putin');
       nextUrl.searchParams.delete('takeout');
     } else {
@@ -3488,32 +3486,6 @@ function setElementText(element, value) {
   if (element instanceof HTMLElement) {
     element.textContent = value;
   }
-}
-
-function formatDuration(hours) {
-  if (!Number.isFinite(hours) || hours <= 0) {
-    return '0 hr';
-  }
-
-  const whole = Math.floor(hours);
-  const minutes = Math.round((hours - whole) * 60);
-  if (whole <= 0) {
-    return `${minutes} min`;
-  }
-  if (minutes === 0) {
-    return `${whole} hr`;
-  }
-  return `${whole} hr ${minutes} min`;
-}
-
-function distanceMilesFromLabel(label) {
-  const match = String(label || '').match(/(\d+(?:\.\d+)?)/);
-  if (!match) {
-    return null;
-  }
-
-  const distance = Number(match[1]);
-  return Number.isFinite(distance) && distance > 0 ? distance : null;
 }
 
 function routeLineColor(result) {
@@ -4379,18 +4351,19 @@ function bindChartControls() {
   }
 }
 
-function renderWeatherVisual(weather, winter = latestResult?.winter) {
+function renderWeatherVisual(weather, waterTemperature, winter = latestResult?.winter) {
+  setText('weather-water-temp', waterTemperature ?? 'No reading');
+  setText('weather-water-temp-detail', 'Water: ' + (waterTemperature ?? 'No reading'));
   if (!weather) {
     setText('weather-condition', 'No current weather data');
     setText('weather-air-temp-summary', 'Air: No reading');
-    setText('weather-water-temp-detail', 'Water: No reading');
     setText('weather-wind-summary', 'No reading');
     setText('weather-gusts-detail', 'Gusts: No reading');
     setText('weather-rain-risk', 'No reading');
     setText('weather-rain-summary', 'Recent rain: No reading');
     setText('weather-hourly-note', "Hourly forecast isn't available right now.");
     setText('weather-window', 'Best short-route window unavailable right now.');
-    setFieldGroupHidden('temperature', true);
+    setFieldGroupHidden('temperature', waterTemperature == null);
     setFieldGroupHidden('weather-condition', true);
     setFieldGroupHidden('wind', true);
     setFieldGroupHidden('weather-wind', true);
@@ -4403,7 +4376,6 @@ function renderWeatherVisual(weather, winter = latestResult?.winter) {
 
   setText('weather-condition', weatherConditionLabel(weather.conditionLabel ?? weather.weatherCode));
   setText('weather-air-temp-summary', temperatureSummary(weather));
-  setText('weather-water-temp-detail', waterTemperatureSummary(latestResult?.gauge ?? null));
   setText('weather-wind-summary', windSummary(weather));
   setText('weather-gusts-detail', gustSummary(weather));
   setText('weather-rain-risk', rainTimingLabel(weather));
@@ -4412,11 +4384,11 @@ function renderWeatherVisual(weather, winter = latestResult?.winter) {
   setText('weather-window', winter?.reason || bestShortRouteWindow(weather));
   setFieldGroupHidden(
     'temperature',
-    weather.temperatureF == null && latestResult?.gauge?.waterTempF == null
+    weather.temperatureF == null && waterTemperature == null
   );
   setFieldGroupHidden(
     'weather-condition',
-    weather.temperatureF == null && latestResult?.gauge?.waterTempF == null
+    weather.temperatureF == null && waterTemperature == null
   );
   setFieldGroupHidden('wind', weather.windMph == null && weather.gustMph == null);
   setFieldGroupHidden('weather-wind', weather.windMph == null && weather.gustMph == null);
@@ -4468,7 +4440,7 @@ function cancelTripGpxCheck() {
 function bindTripPackActions() {
   void refreshWinneboujouGpx(slug);
   tripPlanController = bindRouteTripPlan(root, {
-    getContext: () => ({ slug, name: riverContext.name, reach: riverContext.reach, putIn: activeAccessContext.putIn, takeOut: activeAccessContext.takeOut, distanceMiles: distanceMilesFromLabel(activeAccessContext.distanceLabel) }),
+    getContext: () => ({ slug, name: riverContext.name, reach: riverContext.reach, putIn: activeAccessContext.putIn, takeOut: activeAccessContext.takeOut, distanceMiles: activeAccessContext.distanceMiles }),
     copyText: copyTextToClipboard,
     onShared: () => trackEvent('Share float plan', plannerAnalyticsProperties()),
   });
@@ -4515,8 +4487,8 @@ function bindTripPackActions() {
 }
 
 function renderDetailResult(result) {
-  const callWithheld = currentCallReadiness(result) === 'withheld';
-  if (callWithheld && result.readiness?.status !== 'withheld') {
+  const callWithheld = currentCallReadiness(result) === 'withheld' || result.score == null;
+  if (callWithheld && !['withheld', 'skip'].includes(result.readiness?.status)) {
     result = {
       ...result,
       readiness: {
@@ -4647,7 +4619,6 @@ function renderDetailResult(result) {
   setText('recent-rain-72h', formatRainTotal(result.weather?.recentRain72hIn, 'No reading'));
   setText('weather-freshness', effectiveLiveData.weather.detail);
   setText('weather-air-temp', result.weather?.temperatureF != null ? `${Math.round(result.weather.temperatureF)}°F` : 'No reading');
-  setText('weather-water-temp', result.gauge?.waterTempF != null ? `${Math.round(result.gauge.waterTempF)}°F` : 'No reading');
   setText('weather-wind', result.weather?.windMph != null ? `${Math.round(result.weather.windMph)} mph` : 'No reading');
   setText('weather-gusts', result.weather?.gustMph != null ? `${Math.round(result.weather.gustMph)} mph` : 'No reading');
   setText('gauge-source', result.gauge?.gaugeSource ?? gaugeSourceDisplay(result).label ?? 'No reading');
@@ -4660,7 +4631,7 @@ function renderDetailResult(result) {
   renderDetailBanner(result);
   renderLaunchReadiness(result);
   renderGaugeChart(result);
-  renderWeatherVisual(result.weather);
+  renderWeatherVisual(result.weather, detailWaterTemperature(result));
   renderAccessMaps(result);
   renderFactors(result.factors);
   renderChecklist(result.checklist);
@@ -4669,6 +4640,11 @@ function renderDetailResult(result) {
   renderScoreBreakdown(result);
 }
 
+const detailRenderer = createDetailRenderer(renderDetailResult);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) detailRenderer.recheck();
+});
+
 function hydrateDetailFromCache() {
   const cached = readCachedPayload(detailCacheKey);
   const result = cached?.payload?.result;
@@ -4676,7 +4652,7 @@ function hydrateDetailFromCache() {
     return false;
   }
 
-  renderDetailResult(result);
+  detailRenderer.show(result);
   hasLoadedDetailOnce = true;
   lastDetailSuccessAt = cached.fetchedAt;
   setDetailFetchBannerState(
@@ -4750,7 +4726,7 @@ async function loadDetail({ silent = false } = {}) {
       return;
     }
     writeCachedPayload(detailCacheKey, payload);
-    renderDetailResult(result);
+    detailRenderer.show(result);
     lastDetailSuccessAt = Date.now();
     hasLoadedDetailOnce = true;
     setDetailFetchBannerState('hidden');

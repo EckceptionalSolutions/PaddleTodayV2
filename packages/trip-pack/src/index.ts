@@ -1,4 +1,4 @@
-import { parsePaddleTimeHours } from '@paddletoday/api-contract';
+import { boundedPaddleTimeHours, segmentPaddleMinutes } from '@paddletoday/api-contract';
 export { parsePaddleTimeHours } from '@paddletoday/api-contract';
 
 export interface TripPackAccessPoint {
@@ -162,6 +162,10 @@ export function buildGpx(plan: GpxTripPlan) {
     throw new Error('A canonical route geometry with at least two points is required for GPX export.');
   }
 
+  const estimates = [
+    plan.distanceMiles && Number.isFinite(plan.distanceMiles) ? 'Planned distance: ' + plan.distanceMiles.toFixed(1) + ' mi.' : '',
+    plan.estimatedPaddleTime ? 'Paddle time: ' + plan.estimatedPaddleTime : '',
+  ].filter(Boolean).join(' ');
   const waypoints = [plan.putIn, ...(plan.intermediateAccessPoints ?? []), plan.takeOut]
     .filter(finiteCoordinate)
     .map((point) => [
@@ -184,7 +188,7 @@ export function buildGpx(plan: GpxTripPlan) {
     '<gpx version="1.1" creator="PaddleToday" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 https://www.topografix.com/GPX/1/1/gpx.xsd">',
     '  <metadata>',
     `    <name>${xmlEscape(`${plan.riverName} - ${plan.reach}`)}</name>`,
-    `    <desc>${xmlEscape(`PaddleToday route plan. Put-in: ${plan.putIn.name}. Take-out: ${plan.takeOut.name}.${plan.geometryDescription ? ` ${plan.geometryDescription}` : ''}`)}</desc>`,
+    `    <desc>${xmlEscape(`PaddleToday route plan. Put-in: ${plan.putIn.name}. Take-out: ${plan.takeOut.name}.${estimates ? ' ' + estimates : ''}${plan.geometryDescription ? ` ${plan.geometryDescription}` : ''}`)}</desc>`,
     `    <link href="${xmlEscape(plan.routeUrl)}"><text>PaddleToday route</text></link>`,
     '  </metadata>',
     ...waypoints,
@@ -269,13 +273,7 @@ export function estimateSegmentDurationMinutes(
   segmentDistanceMiles: number,
 ) {
   const fullDistance = parseDistanceMiles(fullDistanceLabel);
-  const fullTime = parsePaddleTimeHours(fullPaddleTimeLabel);
-  if (!fullDistance || !fullTime || !Number.isFinite(segmentDistanceMiles) || segmentDistanceMiles <= 0) return null;
-  const ratio = Math.min(1, Math.max(0, segmentDistanceMiles / fullDistance));
-  return {
-    min: Math.max(30, Math.round(fullTime.min * ratio * 60)),
-    max: Math.max(30, Math.round(fullTime.max * ratio * 60)),
-  };
+  return fullDistance ? segmentPaddleMinutes(boundedPaddleTimeHours(fullPaddleTimeLabel), fullDistance, segmentDistanceMiles) : null;
 }
 
 export function tripPackFilename(plan: Pick<TripPlanInput, 'riverName' | 'reach'>, extension: string) {

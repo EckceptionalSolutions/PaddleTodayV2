@@ -49,6 +49,7 @@ function todayRoute(slug: string, rating: string, score: number, readiness: stri
     river: { slug, name: slug, latitude, longitude, scoreEligibility: 'scored' },
     rating,
     score,
+    generatedAt: new Date().toISOString(),
     readiness: { status: readiness },
     confidence: { label: confidence },
     liveData: { overall },
@@ -58,7 +59,7 @@ function todayRoute(slug: string, rating: string, score: number, readiness: stri
 function weekendRoute(slug: string, rating: string, confidence: string, overall: string, latitude: number, longitude: number) {
   return {
     river: { slug, name: slug, latitude, longitude, scoreEligibility: 'scored' },
-    weekend: { rating, confidence, score: 90 },
+    weekend: { rating, confidence, score: 90, forecastStartDate: '2026-08-22', forecastEndDate: '2026-08-23' },
     liveData: { overall },
   };
 }
