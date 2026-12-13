@@ -1,3 +1,4 @@
+import { referralSessionCounts } from '../../scripts/lib/referral-sessions';
 import { statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -19,15 +20,16 @@ const slug = 'bois-brule-river-stones-winneboujou';
 const partner = 'test-partner';
 const storageKey = 'paddletoday.embed-referral.v1';
 
-for (const scenario of ['save', 'opt out', 'timeout', 'unknown partner']) {
+for (const scenario of ['save', 'opt out', 'timeout', 'unknown partner', 'late tracker']) {
   test('pending partner lookup with ' + scenario, async ({ page }) => {
     await page.route('https://cloud.umami.is/script.js', route => route.fulfill({
       contentType: 'text/javascript',
       body: `window.events = [];
-        window.umami = { track(name, data) {
+        window.startTestTracker = () => { window.umami = { track(name, data) {
           const event = window.paddleTelemetry('event', { website: 'test', name, data });
           if (event) window.events.push(event);
-        } };`,
+        } }; };
+        ${scenario === 'late tracker' ? '' : 'window.startTestTracker();'}`,
     }));
     let resume!: () => void;
     const pause = new Promise<void>(resolve => { resume = resolve; });
@@ -45,8 +47,10 @@ for (const scenario of ['save', 'opt out', 'timeout', 'unknown partner']) {
     const button = page.locator('[data-favorite-button]:visible').first();
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => events('route_save_added')).toHaveLength(1);
-    expect((await events('route_save_added'))[0].data).toEqual({});
+    if (scenario !== 'late tracker') {
+      await expect.poll(() => events('route_save_added')).toHaveLength(1);
+      expect((await events('route_save_added'))[0].data).toEqual({});
+    }
     if (scenario === 'timeout') {
       // Leave validation suspended. The original action must still be counted once without a tag.
       await expect.poll(() => events('Toggle favorite'), { timeout: 5000 }).toHaveLength(1);
@@ -65,10 +69,24 @@ for (const scenario of ['save', 'opt out', 'timeout', 'unknown partner']) {
       expect(await events('Toggle favorite')).toHaveLength(0);
       return;
     }
+    if (scenario === 'late tracker') {
+      await expect.poll(stored).not.toBeNull();
+      await page.evaluate(() => (window as any).startTestTracker());
+      await expect.poll(() => events('route_save_added')).toHaveLength(1);
+      expect((await events('route_save_added'))[0].data).toEqual({});
+    }
     await expect.poll(() => events('Route card referral')).toHaveLength(1);
     await expect.poll(() => events('Toggle favorite')).toHaveLength(1);
+    const tagged = await page.evaluate(() => (window as any).events
+      .filter((item: { name: string }) => ['Route card referral', 'Toggle favorite'].includes(item.name))
+      .map(({ name, data }: { name: string; data: object }) => ({ name, data, offsetMs: 0 })));
+    expect(tagged.map((event: { name: string }) => event.name)).toEqual(['Route card referral', 'Toggle favorite']);
+    const count = scenario === 'unknown partner' ? 0 : 1;
+    expect(referralSessionCounts([{ partner, slug }], {
+      population: 'controlled', complete: true, sessions: [{ audience: 'controlled', events: tagged }],
+    })).toEqual({ controlled: { referredSessions: count, sessionsWithNewSave: count }, external: null });
     expect((await events('Toggle favorite'))[0].data).toMatchObject({
-      label: 'save', embed_route: slug, embed_partner: scenario === 'save' ? partner : 'unattributed',
+      label: 'save', embed_route: slug, embed_partner: scenario === 'unknown partner' ? 'unattributed' : partner,
     });
   });
 }

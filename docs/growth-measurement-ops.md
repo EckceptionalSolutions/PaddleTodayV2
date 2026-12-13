@@ -72,6 +72,17 @@ These are observed event counts, not unique paddlers, bookings, completed trips,
 
 Umami documents the [UTM view](https://docs.umami.is/docs/utm), [event properties](https://docs.umami.is/docs/event-data), and [property filters](https://docs.umami.is/docs/filters).
 
+### Count referred sessions separately from event totals
+
+Use [referralSessionCounts](../scripts/lib/referral-sessions.ts) only inside an approved measurement environment, or with controlled browser fixtures. Inputs are the exact partner and route pairs under review and a complete, nonoverlapping set of independently grouped sessions for one population. A public tag alone cannot verify external traffic. The weekly event totals do not contain these groups. Leave external sessions and conversions unknown if this coverage is unavailable.
+
+- Exclude staff, bots and tests from external counts. Supply each session once, with events in occurrence order and elapsed milliseconds from the session start. Preserve the original order for ties. If the source only provides arrival order at the server and it could differ, mark the batch incomplete.
+- Project only **Route card referral** and **Toggle favorite** with their campaign, partner, source route, entry, current route and label fields. Keep unmatched referrals in sequence to end prior attribution. Never transfer raw analytics, URLs, identifiers, absolute times or user records to a report.
+- Count one referred session when an approved pair arrives. Credit at most one successful save per session, only on the source route with matching tags before the 30-minute window ends. A new referral replaces the previous one. Reloads, removals, restores, anonymous outcomes, directions and saves on comparison pages cannot add conversions. A save followed by removal still records the initial action. This does not measure continued ownership.
+- Report the two population totals separately. A complete empty population yields zero. Missing coverage, unknown audience, mixed test and external sessions, or reversed time yields unknown. Exclude the whole referred session from organic controls. Do not infer a referred 28-day return from the global return event.
+
+For local verification run `node node_modules/vitest/vitest.mjs run scripts/lib/referral-sessions.test.ts`. After building, run `node node_modules/@playwright/test/cli.js test tests/visual/referral-validation.spec.ts` with a loopback PADDLETODAY_BASE_URL. The spec serves the local build and intercepts the tracker and validation calls. It checks browser dispatch order, which cannot guarantee network delivery order. To roll back, revert the event queue change and withhold session estimates until ordering and coverage are reverified.
+
 ### Cloudflare Traffic Summary
 
 Cloudflare is edge and operational traffic measurement, not product analytics. Use it to validate request volume, visits, transfer, regional spikes, bot pressure, and API/error changes.

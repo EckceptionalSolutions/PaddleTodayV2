@@ -30,12 +30,16 @@ async function loadReferral() {
     if (!Array.isArray(routes) || !routes.includes(candidate.sourceRoute) || !Array.isArray(partners)) return;
     referral = { ...candidate, partner: partners.includes(candidate.partner) ? candidate.partner : 'unattributed' };
     try { sessionStorage.setItem(EMBED_REFERRAL_STORAGE_KEY, JSON.stringify(referral)); } catch { /* Optional storage. */ }
+    // Reserve one leading entry for the validated arrival. A fast save can
+    // already be in the queue when the lookup or the tracker finishes.
+    if (resolved.arrival && publicPath && (analyticsEnabled() || Date.now() < trackerDeadline)) {
+      pendingEvents.unshift({ name: 'Route card referral', properties: {} });
+    }
   } finally {
     clearTimeout(timeout);
     referralLookup = undefined;
     flushEvents();
   }
-  if (resolved.arrival) trackEvent('Route card referral');
 }
 
 // The deferred provider may load after page modules. Retain a small startup
