@@ -63,6 +63,37 @@ test('West Fork withdrawal warns visitors and retires only previously cached dow
     await expect(notice).toContainText('Indian Hot Springs');
     await expect.poll(() => hits.slice().sort()).toEqual([...westForkGpxPaths, ...westForkGpxPaths].sort());
     await expect.poll(statuses).toEqual([404, 404]);
+
+    withdrawn = false;
+    // Simulate a browser that partitions anonymous and ordinary link caches.
+    // Keep the real HTTP cache for the normal lane, including its network misses.
+    await page.addInitScript(() => {
+      const original = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        if (input instanceof Request && input.cache === 'only-if-cached' && input.credentials === 'omit') {
+          return Promise.reject(new TypeError('Separate cache'));
+        }
+        return original(input, init);
+      };
+    });
+    await page.goto(origin);
+    await page.evaluate(async path => {
+      const response = await fetch(path, { cache: 'reload' });
+      await response.arrayBuffer();
+    }, westForkGpxPaths[1]);
+    hits.length = 0;
+    await page.goto(route);
+    const refresh = page.getByRole('button', { name: 'Refresh old GPX links' });
+    await expect(refresh).toBeVisible();
+    expect(hits).toEqual([]);
+    await refresh.click();
+    await expect(page.getByText(/Could not verify all links/)).toBeVisible();
+    await expect(refresh).toBeEnabled();
+    hits.length = 0;
+    withdrawn = true;
+    await refresh.click();
+    await expect(refresh).toHaveCount(0);
+    expect(hits).toEqual([westForkGpxPaths[1], westForkGpxPaths[1]]);
   } finally {
     server.close();
     server.closeAllConnections();
