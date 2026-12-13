@@ -94,9 +94,13 @@ const AUTO_REFRESH_MS = 5 * 60 * 1000;
 const BULLET = ' \u2022 ';
 const DEG_F = '\u00B0F';
 const initialParams = new URLSearchParams(window.location.search);
+// A held line can still have a public planning page. Only a held trip
+// absent from this hub's current catalog has been withdrawn here.
+const tripSlugs = new Set(JSON.parse(root.dataset.tripSlugs || '[]'));
+const withdrawnTrip = slug => isRouteGeometryHeld(slug) && !tripSlugs.has(slug);
 // Keep previously saved/shared modal URLs useful after trip details moved to pages.
 const legacyDetailsSlug = initialParams.get('details');
-if (legacyDetailsSlug && JSON.parse(root.dataset.tripSlugs || '[]').includes(legacyDetailsSlug)) {
+if (legacyDetailsSlug && tripSlugs.has(legacyDetailsSlug)) {
   const context = new URLSearchParams();
   for (const key of ['putin', 'takeout', 'date', 'launch', 'expected', 'timeZone']) {
     if (initialParams.has(key)) context.set(key, initialParams.get(key));
@@ -106,15 +110,17 @@ if (legacyDetailsSlug && JSON.parse(root.dataset.tripSlugs || '[]').includes(leg
 if (isAccessPlanningHub) {
   for (const key of ['distance', 'area', 'difficulty', 'camping', 'type', 'sort']) initialParams.delete(key);
 }
-const anchorSelectedSlug = window.location.hash.match(/^#trip-(.+)$/)?.[1] || null;
-const initialSelectedSlug = initialParams.get('details') || initialParams.get('route') || anchorSelectedSlug;
+const anchorSelectedSlug = () => window.location.hash.match(/^#trip-(.+)$/)?.[1] || null;
+const initialSelectedSlug = initialParams.get('details') || initialParams.get('route') || anchorSelectedSlug();
 const distanceFilterValues = new Set(['all', 'short', 'medium', 'long']);
 const sortModeValues = new Set(['recommended', 'shortest', 'longest', 'easiest', 'confidence']);
 
 let lastSuccessAt = null;
 let currentResult = null;
 let riverHubViewTracked = false;
-let selectedSlug = initialSelectedSlug || null;
+let awaitingChoice = false;
+let selectedSlug = initialSelectedSlug;
+const withdrawalNotice = root.querySelector('[data-group-withdrawal]');
 let mapRuntime = null;
 let mapHasFittedResults = false;
 let retryFocusSelected = false;
@@ -166,6 +172,7 @@ function activeFilterTotal() {
 }
 
 function syncPickerUrl({ selectTrip = false } = {}) {
+  if (awaitingChoice) return;
   const url = new URL(window.location.href);
   const params = [
     ['distance', distanceFilter === 'all' ? null : distanceFilter],
@@ -183,6 +190,9 @@ function syncPickerUrl({ selectTrip = false } = {}) {
     } else {
       url.searchParams.delete(key);
     }
+  }
+  if (withdrawnTrip(initialSelectedSlug)) {
+    for (const key of ['details', 'putin', 'takeout']) url.searchParams.delete(key);
   }
   url.searchParams.delete('route');
   const hasSectionAnchor = Boolean(url.hash) && !/^#trip-/.test(url.hash);
@@ -1092,10 +1102,10 @@ async function renderGroupMap(routes, { preserveViewport = false, focusSelected 
       return;
     }
 
-    const selectedRoute = routes.find((route) => route.slug === selectedSlug) ?? routes[0];
+    const selectedRoute = routes.find((route) => route.slug === selectedSlug);
     if (!mapRuntime) {
       mapHasFittedResults = false;
-      const center = midpointForRoute(selectedRoute);
+      const center = selectedRoute && midpointForRoute(selectedRoute);
       mapRuntime = createPaddleMap(maplibregl, {
         container: groupMap,
         ...(center ? { center: [center.longitude, center.latitude] } : {}),
@@ -1316,6 +1326,10 @@ function nearbyPickerRoutes(route) {
 
 function renderSelectedSummary(route) {
   if (!(selectedSummary instanceof HTMLElement)) return;
+  if (awaitingChoice) {
+    selectedSummary.textContent = 'Choose another trip to see its access points.';
+    return;
+  }
   if (!route) {
     selectedSummary.innerHTML = `
       <div class="river-route-picker__selected-copy">
@@ -1547,11 +1561,11 @@ function updatePickerControls(routes, totalCount) {
 function renderPicker({ fitMap = false, focusSelected = false } = {}) {
   if (!currentResult) return;
   const routes = visiblePickerRoutes(currentResult.routes);
-  if (!routes.some((route) => route.slug === selectedSlug)) {
+  if (!awaitingChoice && !routes.some((route) => route.slug === selectedSlug)) {
     selectedSlug = routes[0]?.slug || null;
   }
   renderRouteList(routes);
-  renderSelectedSummary(routes.find((route) => route.slug === selectedSlug) || routes[0]);
+  renderSelectedSummary(routes.find((route) => route.slug === selectedSlug));
   updatePickerControls(routes, currentResult.routes.length);
   renderGroupMap(routes, { preserveViewport: !fitMap, focusSelected });
   syncPickerUrl();
@@ -1562,6 +1576,8 @@ function selectPickerRoute(slug, { focusMap = true, reveal = null, scrollToSelec
   const focusBeforeSelection = document.activeElement;
   const selectedRoute = currentResult.routes.find((route) => route.slug === slug);
   if (!selectedRoute) return;
+  awaitingChoice = false;
+  if (withdrawalNotice) withdrawalNotice.hidden = true;
   selectedSlug = slug;
   syncSelectedRouteLayerFilters();
   if (!routeMatchesDistanceFilter(selectedRoute)) distanceFilter = 'all';
@@ -1654,7 +1670,9 @@ async function loadGroup({ silent = false } = {}) {
       signal: controller.signal,
     });
     const result = payload?.result;
-    const routes = Array.isArray(result?.routes) ? normalizeRoutes(result.routes).sort(compareRoutes) : [];
+    const routes = Array.isArray(result?.routes)
+      ? normalizeRoutes(result.routes).filter(route => !withdrawnTrip(route.slug)).sort(compareRoutes)
+      : [];
     if (!groupRequestGuard.isCurrent(requestId)) {
       return;
     }
@@ -1677,7 +1695,7 @@ async function loadGroup({ silent = false } = {}) {
       });
     }
 
-    if (!selectedSlug || !routes.some((route) => route.slug === selectedSlug)) {
+    if (!awaitingChoice && (!selectedSlug || !routes.some((route) => route.slug === selectedSlug))) {
       selectedSlug = routes[0].slug;
     }
 
@@ -1781,6 +1799,34 @@ phoneBreakpoint.addEventListener('change', () => {
   setMobileView(mobileView);
 });
 
+function showWithdrawal(slug) {
+  awaitingChoice = true;
+  selectedSlug = null;
+  if (withdrawalNotice) {
+    withdrawalNotice.querySelector('p').textContent = routeGeometryReviewHolds.get(slug);
+    withdrawalNotice.hidden = false;
+  }
+  if (currentResult) {
+    renderPicker({ fitMap: true });
+    return;
+  }
+  // Clear the static first choice before the request, including when offline.
+  const active = routeList?.querySelector('.route-choice--active');
+  active?.classList.remove('route-choice--active');
+  active?.querySelector('[data-group-route-select]')?.setAttribute('aria-pressed', 'false');
+  active?.querySelector('.route-choice__on-map')?.remove();
+  renderSelectedSummary(null);
+}
+if (withdrawnTrip(initialSelectedSlug)) showWithdrawal(initialSelectedSlug);
+window.addEventListener('hashchange', () => {
+  const slug = anchorSelectedSlug();
+  if (withdrawnTrip(slug)) {
+    showWithdrawal(slug);
+    withdrawalNotice?.scrollIntoView({ block: 'nearest' });
+  } else if (awaitingChoice && tripSlugs.has(slug)) {
+    selectPickerRoute(slug);
+  }
+});
 bindFavoriteButtons(document);
 setMobileView(mobileView, { persist: false });
 loadGroup();

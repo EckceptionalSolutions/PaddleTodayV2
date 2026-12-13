@@ -972,6 +972,12 @@ const groupStructuredData = [
           <span>{stateDisplay}</span>
         </p>
         <h1 class="river-group-page__title">{group.name}</h1>
+        <div class="status-banner status-banner--degraded status-banner--compact" data-group-withdrawal role="alert" hidden>
+          <div class="status-banner__body">
+            <strong>This trip was withdrawn. Choose another trip below.</strong>
+            <p></p>
+          </div>
+        </div>
         <p class="river-group-page__lede" data-group-headline>
           {isAccessPlanningHub
             ? publicationReview.guide.introduction
