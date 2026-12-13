@@ -7,7 +7,7 @@ import { westForkSlug, westForkGpxPaths } from '../../src/data/routes/bruneau-ho
 
 // Playwright request interception disables the browser cache. Serve the real
 // static error page and assets here to exercise the previously published keys.
-test('West Fork withdrawal warns visitors and retires only previously cached downloads', async ({ page }) => {
+test('West Fork withdrawal warns visitors and retires only previously cached downloads', async ({ page }, testInfo) => {
   const root = resolve('dist');
   let withdrawn = false;
   const hits: string[] = [];
@@ -54,6 +54,14 @@ test('West Fork withdrawal warns visitors and retires only previously cached dow
     expect(hits).toEqual([]);
 
     await page.goto(route);
+    const manual = testInfo.project.name === 'mobile-iphone-chromium';
+    const action = page.getByRole('button', { name: 'Refresh old GPX links' });
+    if (manual) {
+      await expect(action).toBeVisible();
+      expect(hits).toEqual([]);
+      await action.click();
+      await expect(page.getByText(/Could not verify all links/)).toBeVisible();
+    }
     await expect.poll(() => hits.slice().sort()).toEqual(westForkGpxPaths);
     expect(await statuses()).toEqual([200, 200]);
     expect(hits).toHaveLength(2);
@@ -61,6 +69,12 @@ test('West Fork withdrawal warns visitors and retires only previously cached dow
     hits.length = 0;
     await page.goto(route + '/?putin=ignored#access');
     await expect(notice).toContainText('Indian Hot Springs');
+    if (manual) {
+      await expect(action).toBeVisible();
+      expect(hits).toEqual([]);
+      await action.click();
+      await expect(action).toHaveCount(0);
+    }
     await expect.poll(() => hits.slice().sort()).toEqual([...westForkGpxPaths, ...westForkGpxPaths].sort());
     await expect.poll(statuses).toEqual([404, 404]);
 
@@ -93,7 +107,8 @@ test('West Fork withdrawal warns visitors and retires only previously cached dow
     withdrawn = true;
     await refresh.click();
     await expect(refresh).toHaveCount(0);
-    expect(hits).toEqual([westForkGpxPaths[1], westForkGpxPaths[1]]);
+    const changed = manual ? westForkGpxPaths : [westForkGpxPaths[1]];
+    expect(hits.slice().sort()).toEqual([...changed, ...changed].sort());
   } finally {
     server.close();
     server.closeAllConnections();

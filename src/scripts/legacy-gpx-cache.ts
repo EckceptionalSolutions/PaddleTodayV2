@@ -1,5 +1,5 @@
 // Some browsers separate anonymous entries from the cache used by ordinary
-// links. Both probes are local. Only an explicit click can send site cookies.
+// links. Only probe automatically where cache-only reads have been verified.
 const options = { mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' } as const;
 type Credentials = 'omit' | 'same-origin';
 
@@ -43,10 +43,13 @@ async function replace(path: string, credentials: Credentials, retired: boolean)
 
 export async function refreshLegacyGpx(paths: string[], notice: Element, status: 'corrected' | 'withdrawn') {
   const retired = status === 'withdrawn';
-  const pending = await Promise.all(paths.map(async path => {
+  // WebKit can report "only-if-cached" yet issue a credentialed request on
+  // a miss. Keep Safari, iOS browser variants and unknown clients opt-in.
+  const canProbe = /\b(?:(?:Headless)?Chrome|Firefox)\/\d+/.test(navigator.userAgent);
+  const pending = canProbe ? await Promise.all(paths.map(async path => {
     if (await hasOldFile(path, 'omit')) await replace(path, 'omit', retired);
     return await hasOldFile(path, 'same-origin') ? path : null;
-  }));
+  })) : paths;
   const remaining = pending.filter((path): path is string => path !== null);
   if (!remaining.length || notice.querySelector('[data-gpx-refresh]')) return;
 
@@ -64,7 +67,7 @@ export async function refreshLegacyGpx(paths: string[], notice: Element, status:
     button.disabled = true;
     note.textContent = ' Checking saved links… ';
     const checks = await Promise.all(remaining.map(async path =>
-      await replace(path, 'same-origin', retired) && !await hasOldFile(path, 'same-origin')));
+      await replace(path, 'same-origin', retired) && (!canProbe || !await hasOldFile(path, 'same-origin'))));
     if (checks.every(Boolean)) {
       note.textContent = retired ? ' Old links checked. Discard any saved copies.' : ' Links checked. Replace files saved on your device.';
       button.remove();
