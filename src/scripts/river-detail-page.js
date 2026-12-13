@@ -1,3 +1,4 @@
+import { detailWaterTemperature } from './detail-water.js';
 import { gaugeBandVisualModel } from '../lib/gauge-band-visual';
 import { routeCallExplanation } from '../lib/route-call-explanation.js';
 ﻿import {
@@ -2743,14 +2744,6 @@ function temperatureSummary(weather) {
   return 'Air: No reading';
 }
 
-function waterTemperatureSummary(gauge) {
-  if (typeof gauge?.waterTempF === 'number') {
-    return `Water: ${Math.round(gauge.waterTempF)}°F`;
-  }
-
-  return 'Water: No reading';
-}
-
 function windDescriptor(mph) {
   if (typeof mph !== 'number') {
     return 'Wind';
@@ -4377,18 +4370,19 @@ function bindChartControls() {
   }
 }
 
-function renderWeatherVisual(weather, winter = latestResult?.winter) {
+function renderWeatherVisual(weather, waterTemperature, winter = latestResult?.winter) {
+  setText('weather-water-temp', waterTemperature ?? 'No reading');
+  setText('weather-water-temp-detail', 'Water: ' + (waterTemperature ?? 'No reading'));
   if (!weather) {
     setText('weather-condition', 'No current weather data');
     setText('weather-air-temp-summary', 'Air: No reading');
-    setText('weather-water-temp-detail', 'Water: No reading');
     setText('weather-wind-summary', 'No reading');
     setText('weather-gusts-detail', 'Gusts: No reading');
     setText('weather-rain-risk', 'No reading');
     setText('weather-rain-summary', 'Recent rain: No reading');
     setText('weather-hourly-note', "Hourly forecast isn't available right now.");
     setText('weather-window', 'Best short-route window unavailable right now.');
-    setFieldGroupHidden('temperature', true);
+    setFieldGroupHidden('temperature', waterTemperature == null);
     setFieldGroupHidden('weather-condition', true);
     setFieldGroupHidden('wind', true);
     setFieldGroupHidden('weather-wind', true);
@@ -4401,7 +4395,6 @@ function renderWeatherVisual(weather, winter = latestResult?.winter) {
 
   setText('weather-condition', weatherConditionLabel(weather.conditionLabel ?? weather.weatherCode));
   setText('weather-air-temp-summary', temperatureSummary(weather));
-  setText('weather-water-temp-detail', waterTemperatureSummary(latestResult?.gauge ?? null));
   setText('weather-wind-summary', windSummary(weather));
   setText('weather-gusts-detail', gustSummary(weather));
   setText('weather-rain-risk', rainTimingLabel(weather));
@@ -4410,11 +4403,11 @@ function renderWeatherVisual(weather, winter = latestResult?.winter) {
   setText('weather-window', winter?.reason || bestShortRouteWindow(weather));
   setFieldGroupHidden(
     'temperature',
-    weather.temperatureF == null && latestResult?.gauge?.waterTempF == null
+    weather.temperatureF == null && waterTemperature == null
   );
   setFieldGroupHidden(
     'weather-condition',
-    weather.temperatureF == null && latestResult?.gauge?.waterTempF == null
+    weather.temperatureF == null && waterTemperature == null
   );
   setFieldGroupHidden('wind', weather.windMph == null && weather.gustMph == null);
   setFieldGroupHidden('weather-wind', weather.windMph == null && weather.gustMph == null);
@@ -4645,7 +4638,6 @@ function renderDetailResult(result) {
   setText('recent-rain-72h', formatRainTotal(result.weather?.recentRain72hIn, 'No reading'));
   setText('weather-freshness', effectiveLiveData.weather.detail);
   setText('weather-air-temp', result.weather?.temperatureF != null ? `${Math.round(result.weather.temperatureF)}°F` : 'No reading');
-  setText('weather-water-temp', result.gauge?.waterTempF != null ? `${Math.round(result.gauge.waterTempF)}°F` : 'No reading');
   setText('weather-wind', result.weather?.windMph != null ? `${Math.round(result.weather.windMph)} mph` : 'No reading');
   setText('weather-gusts', result.weather?.gustMph != null ? `${Math.round(result.weather.gustMph)} mph` : 'No reading');
   setText('gauge-source', result.gauge?.gaugeSource ?? gaugeSourceDisplay(result).label ?? 'No reading');
@@ -4658,7 +4650,7 @@ function renderDetailResult(result) {
   renderDetailBanner(result);
   renderLaunchReadiness(result);
   renderGaugeChart(result);
-  renderWeatherVisual(result.weather);
+  renderWeatherVisual(result.weather, detailWaterTemperature(result));
   renderAccessMaps(result);
   renderFactors(result.factors);
   renderChecklist(result.checklist);
