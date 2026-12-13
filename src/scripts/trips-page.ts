@@ -1,5 +1,5 @@
 /// <reference types="astro/client" />
-import { routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
+import { isTripToken, routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
 import { getWebAuth } from '../lib/web-account-session';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, type User } from 'firebase/auth';
 import { createTripsClient, createPaddleTodayApiClient, TripRepository, tripJoinFailure, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
@@ -66,8 +66,25 @@ function timeZoneField(value: string) {
 const params = new URLSearchParams(location.search), fragment = new URLSearchParams(location.hash.slice(1));
 let selected = params.get('id') || '', invite = fragment.get('invite') || '', view = fragment.get('view') || '';
 const invitationId = selected;
-if (!invite && selected && location.pathname === '/account/web/') {
-  try { const pending = JSON.parse(getLocal('trip-pending-invite') || 'null'); if (pending?.id === selected) invite = pending.token; } catch { /* An original invite can be reopened. */ }
+// Only the matching email callback may use a stored fallback. A newer
+// invitation to the same trip can arrive while the first email is in transit.
+const inviteRequest = params.get('inviteRequest');
+function pendingInvite() {
+  try {
+    const pending = JSON.parse(getLocal('trip-pending-invite') || 'null');
+    if (invitationId && pending?.id === invitationId && isTripToken(pending.token)) {
+      return { token: pending.token as string, request: pending.request ?? null };
+    }
+  } catch { /* An original invite can be reopened. */ }
+  return null;
+}
+if (!invite && authPage && configuredAuth && isSignInWithEmailLink(configuredAuth, location.href)) {
+  const pending = pendingInvite();
+  if (pending && pending.request === inviteRequest) invite = pending.token;
+}
+function clearMatchingInvite() {
+  const pending = pendingInvite();
+  if (pending && (inviteRequest ? pending.request === inviteRequest : pending.token === invite)) removeLocal('trip-pending-invite');
 }
 let user: User | null = null, repo: TripRepository | null = null, unsubscribe: (() => void) | null = null;
 let authStateInitialized = false;
@@ -370,7 +387,11 @@ async function run(action: string, id: string) {
     if (invite || selected) destinationUrl.searchParams.set('id', invite ? invitationId : selected);
     // Keep invite credentials in the fragment so the API/CDN never receives
     // them in request paths or query strings during email-link sign-in.
-    if (invite) destinationUrl.hash = `invite=${encodeURIComponent(invite)}`;
+    const request = invite ? uuid() : null;
+    if (request) {
+      destinationUrl.searchParams.set('inviteRequest', request);
+      destinationUrl.hash = `invite=${encodeURIComponent(invite)}`;
+    }
     if (settingsPage) destinationUrl.searchParams.set('next', 'settings');
     else if (params.get('next') === 'saved') destinationUrl.searchParams.set('next', 'saved');
     const destination = destinationUrl.toString();
@@ -380,7 +401,7 @@ async function run(action: string, id: string) {
     // Only an explicit email handoff needs a fallback if the callback loses
     // its fragment. Previewing or retrying a link must not persist the token.
     if (requestedInvite && invite === requestedInvite) {
-      setLocal('trip-pending-invite', JSON.stringify({ id: invitationId, token: requestedInvite }));
+      setLocal('trip-pending-invite', JSON.stringify({ id: invitationId, token: requestedInvite, request }));
     }
     pendingEmail = email;
     const remembered = setLocal('trip-email', email) && setLocal('trip-email-mode', linkEmail && user ? 'link' : 'sign-in') && (!user || setLocal('trip-email-uid', user.uid));
@@ -458,8 +479,7 @@ async function run(action: string, id: string) {
       error = true;
       if (!failure.unavailable) return;
     }
-    // A different tab may already have staged a replacement invitation.
-    if (getLocal('trip-pending-invite') === JSON.stringify({ id: invitationId, token: invite })) removeLocal('trip-pending-invite');
+    clearMatchingInvite();
     invite = '';
     history.replaceState(null, '', `/trips/?id=${encodeURIComponent(selected)}`);
     return;
@@ -638,7 +658,7 @@ function finishEmailSignIn() {
   if (params.get('next') === 'saved') { location.replace('/favorites/'); return; }
   if (params.get('next') === 'settings') { location.replace('/account/settings/'); return; }
   if (invite && invitationId) {
-    if (getLocal('trip-pending-invite') === JSON.stringify({ id: invitationId, token: invite })) removeLocal('trip-pending-invite');
+    clearMatchingInvite();
     history.replaceState(null, '', `/trips/?id=${encodeURIComponent(invitationId)}#invite=${encodeURIComponent(invite)}`);
     return;
   }
@@ -703,6 +723,10 @@ async function start() {
     if (!next) {
       logEdit = null;
       if (wasSignedIn) {
+        removeLocal('trip-pending-invite');
+        invite = '';
+        invitation = null;
+        if (new URLSearchParams(location.hash.slice(1)).has('invite')) history.replaceState(null, '', location.pathname + location.search);
         editing = null;
         try { await restoreGuestEditor(); } catch { notice = 'Browser storage is unavailable. Guest drafts cannot be restored on this device.'; error = true; }
       } else if (!initialAuthState) {
