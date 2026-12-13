@@ -14,6 +14,7 @@ const hour = 3_600_000;
 // This is an isolated, single-process rehearsal. The latest commit is read
 // separately from the immutable event source. There is no sender argument.
 interface Observation {
+  capture?: import('./notification-capture').CaptureBinding;
   storage: JsonStorage;
   source: LocalReader;
   latest: Pick<JsonStorage, 'kind' | 'readJsonWithEtag' | 'readEtag'>;
@@ -47,7 +48,7 @@ export async function observeOpenPublication(args: Omit<Observation, 'commit' | 
     ? await frozenPublication(await producer.readJson(rawPublicationKey(generated)), slot, generated)
     : { kind: 'local', readJson: name => producer.readJson('raw/' + generated + '/' + name) };
   return observe({ storage, latest, slot, clock, catalog: args.catalog, stillActive: args.stillActive,
-    commit, source, subscribers, audienceKey }, true);
+    commit, source, subscribers, audienceKey, capture: args.capture }, true);
 }
 
 async function observe(args: Observation, beforeClosure: boolean) {
@@ -86,7 +87,8 @@ async function observe(args: Observation, beforeClosure: boolean) {
       await archiveVerifiedDetails(storage, source, catalog, slot, commit);
       throw error;
     }
-    if (!expected || expected.audienceMac !== actual.audienceMac) {
+    if (!expected || expected.audienceMac !== actual.audienceMac || (args.capture &&
+        (received < args.capture.ready || actual.audienceMac !== args.capture.audienceMac))) {
       await archiveVerifiedDetails(storage, source, catalog, slot, commit);
       throw new Error('Unconfirmed shadow audience');
     }
@@ -94,7 +96,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
     const prior = await storage.readJson<ShadowCheckpoint>(checkpointKey(generated));
     if (prior) {
       if (prior.audienceMac !== actual.audienceMac) throw new Error('Conflicting shadow audience');
-      if (prior.state === 'checked' && !verifiedThresholdCheckpoint(prior, { slot, commit }, audienceKey)) {
+      if (prior.state === 'checked' && !verifiedThresholdCheckpoint(prior, { slot, commit, capture: args.capture }, audienceKey)) {
         throw new Error('Conflicting threshold checkpoint evidence');
       }
       const events = await storage.readJson<PublicationEvent[]>('publications.json');
@@ -120,7 +122,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
     const now = clock();
     if (!Number.isSafeInteger(now) || now < received) throw new Error('Invalid observation clock');
     return shadowGeneration({
-      storage, published: generated, now, clock, subscribers, audienceKey, publication: { slot, commit }, ...publication,
+      storage, published: generated, now, clock, subscribers, audienceKey, publication: { slot, commit, capture: args.capture }, ...publication,
       stillActive: args.stillActive, superseded: !matches,
       current: async () => matches && version === (latest.readEtag ? await latest.readEtag('summary.json')
         : (await latest.readJsonWithEtag('summary.json')).etag),

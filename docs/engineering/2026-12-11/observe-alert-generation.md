@@ -3,7 +3,7 @@
 Use this command after copying a writer acknowledgement into a private local fixture. Run once for every confirmed generation, including manual publications and empty audiences. It observes threshold crossings and both area modes without sending, reading credentials or updating the producer. Nothing here schedules work.
 
 ```sh
-node --import tsx scripts/observe-alert-generation.ts SOURCE EVIDENCE SLOT_MS GENERATED_MS KEY_FILE
+node --import tsx scripts/observe-alert-generation.ts SOURCE EVIDENCE SLOT_MS GENERATED_MS KEY_FILE PINS_FILE
 ```
 
 Use two separate existing directories. Keep a 32-byte private random audit key outside both. Use trusted local files, no directory links, atomic replacements for mutable inputs and one pinned scoring revision for the window. A generation can contain multiple private location records. Keep all inputs and evidence out of version control. Never supply email addresses, destination tokens or signing credentials.
@@ -18,9 +18,30 @@ Use Unix milliseconds. The slot is the UTC minute 07 or 37 boundary assigned by 
 - SOURCE/rosters/area/GEN.json holds active [AreaMember](../../../src/lib/area-shadow.ts) records, including deduplication history, window and attempt fields. Locations remain in this private input. The area counts describe decisions at observation time. They do not predict later cancellations.
 - Before evaluation, an independent exporter must supply EVIDENCE/audience/GEN.json from audienceProof and EVIDENCE/area/source/GEN.json from areaProof. Use the same audit key and confirmed commit. The effective area setting must be signed even when disabled. Never manufacture the proofs from the roster being evaluated to compensate for missing evidence.
 
-## Threshold export
+## Signed source captures
 
-Use private, immutable copies of the alert store's `alerts.json` and `events.json` at the publication boundary. Include an explicit empty events array if there were no events. Missing data is unknown. Prepare separate restricted directories for each export and keep the random 32-byte key outside them. The two original captures must be independent. The command cannot verify the origin or completeness of the inputs.
+Run each role separately on its own trusted host and immutable private copy. Provision one Ed25519 private PEM per role under separate custody. Share a 32-byte binary audit key for comparing the projections. Pin both public keys in an independently distributed JSON file with exactly two properties, `collector` and `witness`, each a PEM public key string. Keep all keys and pins outside the inputs, staging and evidence. Never derive pins from evidence. Use restricted, existing directories without links. Use separate staging directories on the two hosts.
+
+```sh
+node --import tsx scripts/capture-notification-source.ts collector PRIVATE_A STAGE_A SLOT_MS GENERATED_MS KEY_FILE COLLECTOR_PRIVATE_PEM
+node --import tsx scripts/capture-notification-source.ts witness PRIVATE_B STAGE_B SLOT_MS GENERATED_MS KEY_FILE WITNESS_PRIVATE_PEM
+```
+
+Both copies need `producer/SLOT.json` with the open acknowledgement, `alerts.json`, `events.json`, `area-notifications/subscriptions.json`, and `acquisition.json`. Include the corresponding `weekend-summary.json` when area notifications are enabled. Each acquisition must come from its own read of the same publication. Record these fields at collection time.
+
+- `slot` and `generated` match the arguments. `captureId` is a fresh random 16-byte identifier encoded as 32 lowercase hexadecimal digits. `areaEnabled` is the effective boolean setting.
+- `startedAt` and `finishedAt` are Unix milliseconds from the acquisition clock. Start at or after generation and by the start of the summary write. Finish at or after acknowledgement and before signing. This requires coordinated collection during publication. A later copy cannot establish the original state.
+- `before` and `after` each contain nonempty revision strings for `alerts`, `events`, `subscriptions`, `configuration` and `weekend`. Use `disabled` for the weekend revision when disabled. Require stable versions throughout and agreement across both hosts. Preserve disagreements for investigation.
+
+Transfer the collector's `source/rosters` into SOURCE and both hosts' `evidence` contents into EVIDENCE, preserving paths. The witness supplies the audience and area proofs. Each role writes its own `captures/ROLE/GEN.json` last. Never overwrite partial staging outputs. Retain failures and use a fresh directory for reconciliation. Treat the location and history projections as private even after removing addresses and tokens.
+
+Always supply PINS_FILE to both observer and combined audit. Even an empty audience with area disabled requires both signatures. Signed checkpoints bind the exact pair. The no-pins observer is a diagnostic for older fixtures. Keep it in a separate directory because these checkpoints cannot be upgraded. The combined command without pins exits 1.
+
+Signatures establish which keys endorsed an acquisition. They cannot establish host independence, clock accuracy, honest collection, the completeness of upstream stores or fresh cancellation data. Verify those controls separately. No live collectors, key provisioning or device delivery are included.
+
+## Threshold refresh and diagnostic exports
+
+Use private, immutable copies of the alert store's `alerts.json` and `events.json` at the publication boundary. Include an explicit empty events array if there were no events. Missing data is unknown. Prepare separate restricted directories for each export and keep the random 32-byte key outside them. Use only the refreshed roster command with signed captures. The first two commands below are for older diagnostic fixtures. The command cannot verify the origin or completeness of the inputs.
 
 ```sh
 node --import tsx scripts/export-threshold-audience.ts --roster PRIVATE_COPY GEN SOURCE/rosters/threshold/GEN.json
@@ -38,7 +59,7 @@ Use fresh exports and an empty observation directory when moving to version 2 of
 
 The threshold observer authenticates each completed check with the existing 32-byte audit key. The authentication covers the generation, slot, producer timestamps, summary and detail identity, audience, completion time, outcomes and reasons. Keep the key outside both export folders. The independent recipient count can arrive at closure. The audit compares it with the authenticated count, including an empty audience.
 
-Use `--include-area KEY_FILE` for the combined gate. Use `--threshold-only KEY_FILE` for the threshold diagnostic alone. A keyless report marks integrity unchecked and exits 1. Missing, altered or unsigned completions receive no credit in either keyed report. Retain older records as diagnostics and start a new observation window. Never sign a historical checkpoint after collection or discard an unresolved claim to force a retry.
+Use `--include-area KEY_FILE PINS_FILE` for the combined gate. Use `--threshold-only KEY_FILE` for older threshold diagnostics alone. The threshold-only command cannot verify checkpoints bound to the paired signatures. A keyless report marks integrity unchecked and exits 1. Missing, altered or unsigned completions receive no credit in either keyed report. Retain older records as diagnostics and start a new observation window. Never sign a historical checkpoint after collection or discard an unresolved claim to force a retry.
 
 A matching code cannot prove that the trusted observer clock was accurate, the key stayed private or the producer exported every attempt. Reconcile independent exports before relying on the report.
 
@@ -50,4 +71,4 @@ The command reports aggregate counts and elapsed milliseconds from the start of 
 - Exit 2 indicates invalid inputs, an unconfirmed publication or a local failure. Check directories, clocks, key size and ledger without logging private records.
 - Exit 3 indicates another invocation holds the evidence directory. Retry after it finishes. An interrupted process can leave an empty .observe-generation.lock directory. Confirm the process exited and inspect pending claims before removing just that empty directory. Never delete the journal to retry.
 
-Use one ordered consumer per evidence directory. The local lock does not coordinate different directories or hosts. Keep history and receipt reconciliation independent. Close and reconcile producer slots separately, at least 30 minutes after each slot opens and only after every admitted attempt is accounted for, then run the [combined coverage audit](../../../scripts/audit-alert-publications.ts) with --include-area and the private key file. A single result cannot prove that the exporter captured every generation or meet the seven-day target.
+Use one ordered consumer per evidence directory. The local lock does not coordinate different directories or hosts. Keep history and receipt reconciliation independent. Close and reconcile producer slots separately, at least 30 minutes after each slot opens and only after every admitted attempt is accounted for, then run the [combined coverage audit](../../../scripts/audit-alert-publications.ts) with `--include-area KEY_FILE PINS_FILE`. A single result cannot prove that the exporter captured every generation or meet the seven-day target.

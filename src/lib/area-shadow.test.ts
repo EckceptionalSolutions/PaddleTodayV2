@@ -1,8 +1,10 @@
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { areaArchiveKey, areaCheckpointKey, areaProof, areaProofKey, collectCombinedCoverage, observeOpenArea,
   type AreaMember } from './area-shadow';
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import { observeNotificationGeneration } from './alert-open-observer';
+import { capturePath, capturePins, signCapture } from './notification-capture';
 import { audiencePath, audienceProof } from './alert-audience';
 import { closeProducerSlot, producerCommit, producerKey } from './alert-producer-inventory';
 import { observeOpenPublication, recordPublicationHour } from './alert-generation-owner';
@@ -39,7 +41,7 @@ function local(): JsonStorage {
   };
 }
 
-async function fixture(storage = local(), i = 0, active = [member], enabled = true) {
+async function fixture(storage = local(), i = 0, active = [member], enabled = true, thresholdCount: 0 | 1 = 1) {
   const slot = start + (7 + 30 * i) * minute;
   const generated = slot + 100;
   const generatedAt = new Date(generated).toISOString();
@@ -51,14 +53,14 @@ async function fixture(storage = local(), i = 0, active = [member], enabled = tr
   const weekend = { generatedAt, riverCount: 1, withheldCount: 0, rivers: [{ ...row, current: { score: 88, rating: 'Good' },
     weekend: { forecastStartDate: '2026-12-12', forecastEndDate: '2026-12-13', rating: 'Good', score: 85, confidence: 'High' } }] };
   const producer = local(), latest = local();
-  const commit = { ...producerCommit(summary, generated + 1000, 1), writeStarted: generated + 500 };
+  const commit = { ...producerCommit(summary, generated + 1000, thresholdCount), writeStarted: generated + 500 };
   const clock = () => generated + minute;
   await producer.writeJson(producerKey(slot), { slot, pending: [], commits: [commit] });
   await producer.writeJson('raw/' + generated + '/summary.json', summary);
   await producer.writeJson('raw/' + generated + '/details/sample.json', { generatedAt, result: row });
   await latest.writeJson('summary.json', summary);
   await latest.writeJson('weekend-summary.json', weekend);
-  const subscribers = [{ id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const,
+  const subscribers = thresholdCount === 0 ? [] : [{ id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const,
     attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
     updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     isActive: true, lastState: 'below_threshold' as const, lastTriggeredAt: null }];
@@ -74,9 +76,101 @@ async function fixture(storage = local(), i = 0, active = [member], enabled = tr
   await producer.writeJson('rosters/threshold/' + generated + '.json', subscribers);
   await producer.writeJson('rosters/area/' + generated + '.json', active);
   await latest.writeJson('threshold.json', subscribers);
-  return { ...args, commit, weekend, closedAt, close, route, today, outlook, subscribers };
+  return { ...args, commit, weekend, closedAt, close, route, today, outlook, subscribers, enabled };
 }
 
+const identities = { collector: generateKeyPairSync('ed25519'), witness: generateKeyPairSync('ed25519') };
+const pins = capturePins({
+  collector: identities.collector.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+  witness: identities.witness.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+});
+
+async function signFixture(f: Awaited<ReturnType<typeof fixture>>) {
+  const { slot, generated, commit, enabled, active, weekend, subscribers, storage } = f;
+  const versions = { alerts: 'a', events: 'b', subscriptions: 'c', configuration: 'd', weekend: 'e' };
+  const context = { slot, commit, audience: audienceProof(generated, subscribers, key),
+    areaSeal: areaProof(commit, enabled, active, weekend, key).seal };
+  for (const role of ['collector', 'witness'] as const) {
+    const receipt = signCapture(role, context, { slot, generated, areaEnabled: enabled,
+      captureId: randomBytes(16).toString('hex'), before: versions, after: versions,
+      startedAt: commit.writeStarted, finishedAt: commit.published }, identities[role].privateKey, key, commit.published + 1);
+    await storage.writeJson(capturePath(role, generated), receipt);
+  }
+}
+
+it('verifies a week of signed observations and rejects a receipt replayed across generations', async () => {
+  const storage = local();
+  const audit = () => collectCombinedCoverage(storage, catalog, start, 168, start + 168 * hour + 7 * minute, key, pins);
+  const first = await fixture(storage);
+  for (let i = 0; i < 336; i++) {
+    const f = i ? await fixture(storage, i) : first;
+    await signFixture(f);
+    const observed = await observeNotificationGeneration({ ...f, pins });
+    expect(observed.timely).toBe(true);
+    if (!i) {
+      expect(await observeNotificationGeneration({ ...f, pins, clock: () => f.generated + 12 * minute })).toEqual(observed);
+    }
+    await f.close();
+    if (!(i % 2)) await recordPublicationHour(storage, catalog, Math.floor(f.slot / hour), () => f.closedAt);
+  }
+  const full = await audit();
+  expect(full).toMatchObject({ captures: 336, published: 336, required: 336, unknown: 0, issues: [],
+    threshold: { checked: 336, timelyPercent: 100, issues: [], totals: { accepted: 0, receipts: 0 } },
+    today: { checked: 336, timelyPercent: 100 }, weekend: { checked: 336, timelyPercent: 100 },
+    combined: { checked: 336, timelyPercent: 100 } });
+  expect(JSON.stringify(full)).not.toMatch(/signature|audienceMac|private-member|private-registration/);
+  await storage.writeJson(capturePath('witness', first.generated),
+    await storage.readJson(capturePath('witness', first.generated + 30 * minute)));
+  await expect(observeNotificationGeneration({ ...first, pins })).rejects.toThrow();
+  expect(await audit()).toMatchObject({ captures: 335, published: 336, unknown: 1,
+    issues: [{ generated: first.generated, reason: 'independent_capture_unverified' }],
+    threshold: { checked: 335 }, combined: { checked: 335, timelyPercent: null } });
+}, 30_000);
+
+it('requires both receipts and the empty audience proof even when area delivery is disabled', async () => {
+  const f = await fixture(local(), 0, [], false, 0);
+  const observe = () => observeNotificationGeneration({ ...f, pins });
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key, pins);
+  await expect(observe()).rejects.toThrow();
+  expect(await f.storage.readJson(checkpointKey(f.generated))).toBeNull();
+  await signFixture(f);
+  expect(await observe()).toMatchObject({ timely: true, threshold: { evaluated: 0, wouldSend: 0 },
+    today: { status: 'disabled' }, weekend: { status: 'disabled' } });
+  await f.close();
+  expect(await audit()).toMatchObject({ captures: 1, required: 0, unknown: 0, combined: { timelyPercent: 100 } });
+  for (const path of [audiencePath(f.generated), areaProofKey(f.generated),
+    capturePath('collector', f.generated), capturePath('witness', f.generated)]) {
+    const original = await f.storage.readJson(path);
+    await f.storage.deleteJson(path);
+    await expect(observe()).rejects.toThrow();
+    expect(await audit()).toMatchObject({ captures: 0, unknown: 1, threshold: { checked: 0 },
+      combined: { checked: 0, timelyPercent: null } });
+    await f.storage.writeJson(path, original);
+  }
+  // The edited time is still plausible, but the original signature no longer covers it.
+  const path = capturePath('witness', f.generated);
+  const receipt = await f.storage.readJson<ReturnType<typeof signCapture>>(path);
+  await f.storage.writeJson(path, { ...receipt, signedAt: f.commit.published });
+  await expect(observe()).rejects.toThrow('Unverified capture');
+  expect(await audit()).toMatchObject({ captures: 0, unknown: 1, combined: { checked: 0, timelyPercent: null } });
+});
+
+it('never upgrades diagnostic checkpoints or transfers credit to a replacement pair of valid receipts', async () => {
+  for (const signed of [false, true]) {
+    const f = await fixture();
+    if (signed) await signFixture(f);
+    expect((await observeNotificationGeneration(signed ? { ...f, pins } : f)).timely).toBe(true);
+    await f.close();
+    const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key, pins);
+    expect((await audit()).combined.checked).toBe(signed ? 1 : 0);
+    // Even receipts dated before the original evaluation must match its checkpoint seals.
+    await signFixture(f);
+    expect(await observeNotificationGeneration({ ...f, pins })).toMatchObject({ timely: false,
+      threshold: { status: 'unverified' }, today: { status: 'unverified' }, weekend: { status: 'unverified' } });
+    expect(await audit()).toMatchObject({ captures: 1, threshold: { checked: 0 }, today: { checked: 0 },
+      weekend: { checked: 0 }, combined: { checked: 0, timelyPercent: 0 } });
+  }
+});
 
 it('checks all modes before closure, reuses the first timestamps and reports late work', async () => {
   const f = await fixture();
