@@ -8405,7 +8405,7 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
       "accessCaveats": [
         "Landing Road access is named in the DNR inventory, but its endpoint is adjacent to private properties; use only the signed public access and do not stage on private drives or banks.",
         "Riverside Park is a public boat-launch endpoint with seasonal campground and park operations; confirm hours, events, parking, and water access before departure.",
-        "The direct gauge lies downstream of the former Berlin dam; never approach dam remnants, bridge piers, outfalls, flooded banks, or fast water during rising conditions."
+        "Never approach dam remnants, bridge piers, outfalls, flooded banks, or fast water during rising conditions."
       ],
       "watchFor": [
         "Berlin gauge below 350 cfs, a rising hydrograph, flood warnings, rain, debris, ice, or unsafe current",
