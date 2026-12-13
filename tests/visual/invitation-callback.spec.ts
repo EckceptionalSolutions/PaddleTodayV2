@@ -166,3 +166,124 @@ test('account-menu sign-in carries the current replacement link without exposing
   await expect(page.getByText('Replacement invitation')).toBeVisible();
   expect(await pending(page)).toBeNull();
 });
+
+test('returning guests lose revoked invitation previews without losing sign-in input', async ({ page }) => {
+  await setup(page);
+  let calls = 0;
+  await page.route('**/api/trips/invitation', route => ++calls === 1
+    ? route.fulfill({ json: { invitation: { title: 'Private Saturday paddle', date: trip.date } } })
+    : route.fulfill({ status: 410, json: { error: 'expired' } }));
+  await page.goto(url(a));
+  const preview = page.getByText('Private Saturday paddle', { exact: true });
+  await expect(preview).toBeVisible();
+  await page.getByRole('button', { name: 'Continue with email' }).click();
+  const input = page.getByPlaceholder('you@example.com');
+  await input.fill(email);
+  const visibility = (hidden: boolean) => page.evaluate(value => {
+    Object.defineProperty(document, 'hidden', { value, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  await visibility(true);
+  await expect(preview).toHaveCount(0);
+  await visibility(false);
+  await expect(page.getByRole('button', { name: 'Retry invitation' })).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  await expect(input).toHaveValue(email);
+  await expect(input).toBeFocused();
+  expect(calls).toBe(2);
+});
+
+test('removing an invitation fragment removes the old preview and join action', async ({ page }) => {
+  const { joins, sent } = await setup(page);
+  const callback = await requestEmail(page, sent);
+  await page.goto(callback.href);
+  await expect(join(page)).toBeEnabled();
+  await page.evaluate(() => { location.hash = ''; });
+  await expect(join(page)).toHaveCount(0);
+  await expect(page.getByText('Earlier invitation', { exact: true })).toHaveCount(0);
+  expect(joins).toEqual([]);
+});
+
+test('restoring an invitation from browser history rechecks the original link', async ({ page }) => {
+  const { previews } = await setup(page);
+  await page.goto(url(a));
+  const title = page.getByText('Earlier invitation', { exact: true });
+  await expect(title).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await expect(title).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(title).toBeVisible();
+  expect(previews).toEqual([a, a]);
+});
+test('an interrupted invitation page starts saving the last guest edit before the debounce', async ({ page }) => {
+  await setup(page);
+  await page.goto(url(a));
+  await expect(page.getByText('Earlier invitation')).toBeVisible();
+  await page.getByRole('button', { name: 'Plan a trip', exact: true }).click();
+  const title = page.getByLabel('Trip title', { exact: true });
+  if (!await title.isVisible()) await page.getByText('More details', { exact: true }).click();
+  const saved = await title.evaluate(async input => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('paddletoday-trips');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    (input as HTMLInputElement).value = 'Last guest edit';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    // Queue this read right behind the hide handler without waiting for its timer.
+    await Promise.resolve();
+    return new Promise<string | null>((resolve, reject) => {
+      const read = db.transaction('state').objectStore('state').get('trip-editor:guest');
+      read.onsuccess = () => { db.close(); resolve(read.result ?? null); };
+      read.onerror = () => reject(read.error);
+    });
+  });
+  expect(JSON.parse(saved ?? '{}').editing?.title).toBe('Last guest edit');
+  expect(saved).not.toContain(a);
+  await page.reload();
+  await expect(title).toHaveValue('Last guest edit');
+  await expect(page.getByText('Earlier invitation')).toHaveCount(0);
+});
+
+test('an earlier preview cannot restore a revoked invitation after a return', async ({ page }) => {
+  await setup(page);
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  let calls = 0;
+  await page.route('**/api/trips/invitation', async route => {
+    if (++calls > 1) return route.fulfill({ status: 410, json: { error: 'expired' } });
+    await wait;
+    return route.fulfill({ json: { invitation: { title: 'Stale preview', date: trip.date } } });
+  });
+  await page.goto(url(a));
+  await expect.poll(() => calls).toBe(1);
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  const retry = page.getByRole('button', { name: 'Retry invitation' });
+  await expect(retry).toBeVisible();
+  const earlier = page.waitForResponse(r => r.url().endsWith('/api/trips/invitation') && r.ok());
+  release();
+  await (await earlier).finished();
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(retry).toBeVisible();
+  await expect(page.getByText('Stale preview')).toHaveCount(0);
+  expect(calls).toBe(2);
+});
+test('starting another plan detaches the invitation even on a later return', async ({ page }) => {
+  const { previews } = await setup(page);
+  await page.goto(url(a));
+  const preview = page.getByText('Earlier invitation', { exact: true });
+  await expect(preview).toBeVisible();
+  await page.getByRole('button', { name: 'Plan a trip', exact: true }).click();
+  expect(new URL(page.url()).hash).toBe('');
+  await expect(preview).toHaveCount(0);
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(preview).toHaveCount(0);
+  expect(previews).toEqual([a]);
+});
