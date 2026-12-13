@@ -30,6 +30,7 @@ import {
 import { createRequestGuard, isAbortError } from './request-guard.js';
 import {
   gaugeBandDisplayLabel,
+  createDecisionDisplay,
   currentDecision,
   buildRiverReadinessViewModel,
   buildRiverWeatherViewModel,
@@ -4730,16 +4731,13 @@ function updateDetailMapToggle() {
   }
 }
 
-let viewedDecision = false;
-let pendingDecision;
-function recordVisibleDecision() {
-  if (viewedDecision || document.visibilityState !== 'visible' || !navigator.onLine
-    || !currentDecision(pendingDecision, slug)) return;
-  viewedDecision = true;
-  pendingDecision = undefined;
-  void recordDecisionView();
+const decisionDisplay = createDecisionDisplay();
+let visiblePayload;
+function recordVisibleDecision(requested) {
+  if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+  if (decisionDisplay(requested, currentDecision(visiblePayload, slug))) void recordDecisionView();
 }
-document.addEventListener('visibilitychange', recordVisibleDecision);
+document.addEventListener('visibilitychange', () => recordVisibleDecision(true));
 
 async function loadDetail({ silent = false, userRecheck = false, initial = false } = {}) {
   const { requestId, controller } = detailRequestGuard.begin();
@@ -4761,10 +4759,8 @@ async function loadDetail({ silent = false, userRecheck = false, initial = false
     }
     writeCachedPayload(detailCacheKey, payload);
     renderDetailResult(result);
-    if (!viewedDecision && (initial || userRecheck || pendingDecision)) {
-      pendingDecision = payload;
-      recordVisibleDecision();
-    }
+    visiblePayload = payload;
+    recordVisibleDecision(initial || userRecheck);
     if (userRecheck) trackEvent(navigator.onLine && currentDecision(payload, slug) ? 'decision_recheck' : 'decision_recheck_failed');
     lastDetailSuccessAt = Date.now();
     hasLoadedDetailOnce = true;
@@ -4778,7 +4774,7 @@ async function loadDetail({ silent = false, userRecheck = false, initial = false
     if (!detailRequestGuard.isCurrent(requestId)) {
       return;
     }
-    pendingDecision = undefined;
+    visiblePayload = undefined;
     if (userRecheck) trackEvent('decision_recheck_failed');
     console.error('Failed to load river score on detail page.', error);
     setDetailLoadingState(false);

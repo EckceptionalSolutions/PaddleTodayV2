@@ -23,3 +23,17 @@ export function decisionVisit(previous: string | null, now: number) {
   const elapsed = previous && /^[1-9]\d*$/.test(previous) ? today - Number(previous) : NaN;
   return { day, changed: previous !== day, returning: elapsed >= 1 && elapsed <= 28 };
 }
+
+// One instance per mounted route. A later foreground visit or explicit retry
+// can qualify. A timer crossing midnight cannot start a new visit on its own.
+export function createDecisionDisplay() {
+  let requestedDay: number | undefined;
+  let countedDay: number | undefined;
+  return (requested: boolean, eligible: boolean, now = Date.now()) => {
+    const day = Math.floor(now / 86_400_000);
+    if (requested) requestedDay = day;
+    if (!eligible || requestedDay !== day || countedDay === day) return false;
+    countedDay = day;
+    return true;
+  };
+}
