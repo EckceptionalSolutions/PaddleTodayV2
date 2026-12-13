@@ -1,5 +1,5 @@
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
-import { sawtoothRestrictionNow, sawtoothWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
+import { routeRestrictionNow, routeWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
 import { winterEvidenceExpired } from '../lib/winter-rating';
 import { listRivers, getRiverBySlug } from '../lib/rivers';
 import type { River } from '../lib/types';
@@ -31,13 +31,13 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
   const client = createPaddleTodayApiClient({ baseUrl: 'http://127.0.0.1:' + port, timeoutMs: routeApiTimeoutMs });
   const cache = new Map<string, ReturnType<typeof client.getRiverDetail>>();
   return async (slug: string): Promise<PlannerReading> => {
-    const initial = sawtoothRestrictionNow(slug);
+    const initial = routeRestrictionNow(slug);
     if (initial) return { status: 'unavailable', accessBlock: initial };
     try {
       const request = cache.get(slug) ?? client.getRiverDetail(slug);
       cache.set(slug, request);
       const { result, generatedAt, snapshotStatus } = await request;
-      const accessBlock = sawtoothRestrictionNow(slug);
+      const accessBlock = routeRestrictionNow(slug);
       if (accessBlock) return { status: 'unavailable', accessBlock };
       if (result.river.slug !== slug || result.river.scoreEligibility === 'planning') return { status: 'unavailable' };
       if (winterEvidenceExpired(slug, result.winterValidUntil) || (result.winter && !result.winterValidUntil)) {
@@ -49,13 +49,13 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
       const noGo = result.rating === 'No-go' || result.readiness?.status === 'skip';
       return {
         status: snapshotStatus === 'stale' ? 'stale' : 'current',
-        weekendBlock: sawtoothWindowRestriction(slug, result.weather?.weekend?.startDate, result.weather?.weekend?.endDate) ?? undefined,
+        weekendBlock: routeWindowRestriction(slug, result.weather?.weekend?.startDate, result.weather?.weekend?.endDate) ?? undefined,
         winterBlock: snapshotStatus !== 'stale' && result.winter && (!winterSuggestionAllowed(result.winter, includeColdWaterTrips)
           || noGo) ? result.winter.reason : undefined,
         winterWarning: result.winter?.reason, noGo, date: generatedAt.slice(0, 10),
       };
     } catch {
-      return { status: 'unavailable', accessBlock: sawtoothRestrictionNow(slug) ?? undefined };
+      return { status: 'unavailable', accessBlock: routeRestrictionNow(slug) ?? undefined };
     }
   };
 }
@@ -114,11 +114,11 @@ export async function catalogSearch(args: Record<string, unknown>, seen: Map<str
         if (winterEvidenceExpired(row.slug, row.winterValidUntil)) continue;
         if ('weekend' in row) {
           const w = row.weekend;
-          if (sawtoothWindowRestriction(row.slug, w.forecastStartDate, w.forecastEndDate)) continue;
+          if (routeWindowRestriction(row.slug, w.forecastStartDate, w.forecastEndDate)) continue;
           if (w.forecastStartDate && w.forecastEndDate && (w.rating === 'Good' || w.rating === 'Strong')) {
             calls.set(row.slug, { rating: w.rating, score: w.score, start: w.forecastStartDate, end: w.forecastEndDate });
           }
-        } else if (!sawtoothRestrictionNow(row.slug) && callStateForDecision(row.rating, row.readiness?.status) === 'paddle') {
+        } else if (!routeRestrictionNow(row.slug) && callStateForDecision(row.rating, row.readiness?.status) === 'paddle') {
           calls.set(row.slug, { rating: row.rating, score: row.score });
         }
       }

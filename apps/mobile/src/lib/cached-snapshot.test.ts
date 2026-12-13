@@ -138,6 +138,32 @@ describe('display freshness of cached snapshots', () => {
     expect(card.rivers[0].readiness.status).toBe('ready');
   });
 
+  it('overrides cached positive Rockton decisions even offline without mutating the download', () => {
+    const now = Date.parse('2026-12-12T18:00:00Z');
+    const slug = 'kickapoo-river-rockton-la-farge';
+    const source = detail();
+    source.result.river = { ...source.result.river, slug };
+    const card = summary();
+    card.rivers[0].river = { ...card.rivers[0].river, slug };
+    const generatedAt = new Date(now - 60000).toISOString();
+    source.generatedAt = source.result.generatedAt = card.generatedAt = card.rivers[0].generatedAt = generatedAt;
+    const weekend = { requestId: 'sample', generatedAt, riverCount: 1, withheldCount: 0, label: 'Weekend',
+      rivers: [{ river: card.rivers[0].river, generatedAt, current: { score: 95, rating: 'Strong' },
+        liveData: card.rivers[0].liveData, weekend: { score: 80, rating: 'Good', label: 'Weekend' } }] } as WeekendSummaryResponse;
+    for (const online of [true, false]) {
+      const current = currentDetailSnapshot(source, now, online).result;
+      expect(current.readiness.status).toBe('skip');
+      expect(current.checklist[0].detail).toContain('Bridge 19 and Landing 20');
+      const projected = currentSummarySnapshot(card, now, online).rivers[0];
+      expect(projected.summary.primaryFactor).toBe('Reported blockage');
+      expect(projected.summary.cardText).toContain('Bridge 19 and Landing 20');
+      expect(currentWeekendSnapshot(weekend, now, online)).toMatchObject({ riverCount: 0, withheldCount: 1 });
+    }
+    expect(source.result.rating).toBe('Strong');
+    expect(card.rivers[0].readiness.status).toBe('ready');
+    expect(weekend.rivers).toHaveLength(1);
+  });
+
   it('drops a restricted weekend without marking the other rows stale', () => {
     const row = { river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(),
       current: { score: 95, rating: 'Strong' }, liveData: summary().rivers[0].liveData,

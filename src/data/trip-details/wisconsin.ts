@@ -1544,13 +1544,15 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
       "shuttle": "Use a two-car shuttle from Landing 12 near Rockton to Landing 20 in La Farge. Outfitters commonly serve the Ontario-to-La Farge corridor, but confirm pickup rules if you are not using your own vehicle shuttle.",
       "permits": "Kickapoo Valley Reserve requires a day-use, annual, camping, or vehicle-parking permit for vehicles left at Landing 12. The La Farge take-out is outside the Reserve boundary in MilesPaddled notes, but still confirm posted rules before leaving a vehicle.",
       "camping": "KVR has designated campsites elsewhere in the reserve, but this route should be treated as a day trip unless you reserve or confirm a legal campsite in advance.",
-      "summary": "Launch at Landing 12 in Rockton and finish at Landing 20 in La Farge for the second classic upper-Kickapoo day. The route has fewer access points than Ontario-to-Rockton, but it keeps the sandstone scenery, riffles, and bridge-number navigation.",
+      "summary": "Skip Rockton to La Farge. Kickapoo Valley Reserve reported a blockage between Bridge 19 and Landing 20 on December 8, 2026. Check the Reserve for clearance before planning this trip.",
       "accessCaveats": [
+        "Skip Rockton to La Farge. Kickapoo Valley Reserve reported a blockage between Bridge 19 and Landing 20 on December 8, 2026. Check the Reserve for clearance before planning this trip.",
         "Landing 12 is a KVR managed carry-in access with permit requirements and limited space, so do not treat it like an unregulated roadside shoulder.",
         "Landing 20 can be less obvious from the road than from the river; MilesPaddled describes it as tucked back through a field approach near Bridge 20.",
         "The route has one practical intermediate public landing at Landing 14 / County Highway P, so plan the shuttle and bailout options before launching."
       ],
       "watchFor": [
+        "The Reserve reported a blockage after Bridge 19, before the Landing 20 take-out.",
         "Scraping and dragging if the La Farge gauge is well below the 60 cfs scrape-free guidance.",
         "Flash-flooding and pushy current after storms; KVR explicitly warns the Kickapoo can rise quickly.",
         "Strainers, snags, cold-water exposure, and a reported tree hazard in the riffles below Bridge 19."

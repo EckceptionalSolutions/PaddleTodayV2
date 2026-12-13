@@ -1,5 +1,3 @@
-import type { RiverDetailApiResult, RiverSummaryApiItem, WeekendSummaryApiItem, RiverOutlook } from './index';
-
 // Signed order, prohibitions 8–11 and Exhibit D. Ordinary recreational trips
 // only. Check the order again if superseded or extended beyond 2031.
 export const sawtoothOrderUrl = 'https://www.fs.usda.gov/r04/sawtooth/alerts/boating-swimming-and-salmon-river-corridor-use-prohibitions';
@@ -27,7 +25,7 @@ function riverDate(time: number) {
   return ['year', 'month', 'day'].map(key => parts.find(part => part.type === key)!.value).join('-');
 }
 
-const unknownDates = 'Check trip dates against Sawtooth order 0414-04-164 before planning this reach.';
+export const sawtoothUnknownDates = 'Check trip dates against Sawtooth order 0414-04-164 before planning this reach.';
 const order = ' See Sawtooth order 0414-04-164.';
 function validDate(value: string | null | undefined): value is string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -40,7 +38,7 @@ function validDate(value: string | null | undefined): value is string {
 // closure of the tributary or of the entire quiet zone.
 export function sawtoothWindowRestriction(slug: string, start?: string | null, end?: string | null): string | null {
   if (!affected.has(slug)) return null;
-  if (!validDate(start) || !validDate(end) || start > end) return unknownDates;
+  if (!validDate(start) || !validDate(end) || start > end) return sawtoothUnknownDates;
   for (let year = 2026; year <= 2031; year++) {
     if (end < year + '-08-15' || start > year + '-09-22') continue;
     if (slug === 'yankee-fork-pole-flat-salmon') {
@@ -65,62 +63,7 @@ export function sawtoothWindowRestriction(slug: string, start?: string | null, e
 
 export function sawtoothRestrictionNow(slug: string, time = Date.now()): string | null {
   if (!affected.has(slug)) return null;
-  if (!Number.isFinite(time)) return unknownDates;
+  if (!Number.isFinite(time)) return sawtoothUnknownDates;
   const day = riverDate(time);
   return sawtoothWindowRestriction(slug, day, day);
-}
-
-type Decision = Pick<RiverSummaryApiItem, 'rating' | 'readiness' | 'score' | 'scoreBreakdown' | 'explanation'>;
-function skipTrip<T extends Decision>(item: T, reason: string): T {
-  if (item.readiness?.reason === reason && item.readiness.status === 'skip' && item.score === 0 && item.rating === 'No-go') return item;
-  const breakdown = item.scoreBreakdown;
-  return {
-    ...item, score: 0, rating: 'No-go', explanation: reason,
-    readiness: { status: 'skip', label: 'Skip', reason },
-    ...(breakdown ? { scoreBreakdown: { ...breakdown, finalScore: 0, capReasons: [reason, ...breakdown.capReasons] } } : {}),
-  };
-}
-
-export function applySawtoothSummary<T extends RiverSummaryApiItem>(item: T, time: number): T {
-  const reason = sawtoothRestrictionNow(item.river?.slug, time);
-  if (!reason) return item;
-  const current = skipTrip(item, reason);
-  if (current === item && item.summary.cardText === reason) return item;
-  return { ...current, summary: { ...item.summary, cardText: reason, shortExplanation: reason, primaryFactor: 'Seasonal access' } };
-}
-
-type Detail = Decision & Pick<RiverDetailApiResult, 'weather' | 'outlooks' | 'factors' | 'checklist'> & { river: { slug: string } };
-export function applySawtoothDetail<T extends Detail>(item: T, time: number): T {
-  const slug = item.river?.slug;
-  if (!affected.has(slug)) return item;
-  const outlooks = item.outlooks.map((outlook): RiverOutlook => {
-    const window = item.weather?.[outlook.id];
-    const reason = sawtoothWindowRestriction(slug, window?.startDate, window?.endDate);
-    if (!reason || (reason === unknownDates && outlook.availability === 'withheld')
-      || (outlook.availability === 'withheld' && outlook.explanation === reason)) return outlook;
-    return { id: outlook.id, label: outlook.label, availability: 'withheld', score: null,
-      rating: null, confidence: null, scoreRange: null, direction: 'uncertain', explanation: reason };
-  });
-  const result = outlooks.some((o, i) => o !== item.outlooks[i]) ? { ...item, outlooks } : item;
-  const reason = sawtoothRestrictionNow(slug, time);
-  if (!reason) return result;
-  const current = skipTrip(result, reason);
-  if (current === result && item.factors[0]?.id === 'seasonal-access') return result;
-  return {
-    ...current,
-    factors: [{ id: 'seasonal-access', label: 'Seasonal access', value: 'Skip this trip', detail: reason, impact: 'negative' },
-      ...item.factors.filter(factor => factor.id !== 'seasonal-access')],
-    checklist: [{ status: 'skip', label: 'Seasonal access', detail: reason },
-      ...item.checklist.filter(check => check.label !== 'Seasonal access')],
-  };
-}
-
-export function applySawtoothWeekend(item: WeekendSummaryApiItem, time: number): WeekendSummaryApiItem | null {
-  const slug = item.river?.slug;
-  if (!affected.has(slug)) return item;
-  if (sawtoothWindowRestriction(slug, item.weekend.forecastStartDate, item.weekend.forecastEndDate)) return null;
-  if (sawtoothRestrictionNow(slug, time) && item.current.rating !== 'No-go') {
-    return { ...item, current: { ...item.current, score: 0, rating: 'No-go' } };
-  }
-  return item;
 }
