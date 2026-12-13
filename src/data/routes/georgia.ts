@@ -89,6 +89,7 @@ function buildGeorgiaRoute(spec: GeorgiaRouteSpec): River {
       ...(spec.idealMax !== undefined ? { idealMax: spec.idealMax } : {}),
       tooLow: spec.tooLow,
       ...(spec.tooHigh !== undefined ? { tooHigh: spec.tooHigh } : {}),
+      ...(spec.thresholdProvider === 'nps' && spec.tooHigh === 4000 ? { recommendedMaxExclusive: true } : {}),
       thresholdSource: { label: spec.thresholdLabel, url: spec.thresholdUrl, provider: spec.thresholdProvider ?? 'american_whitewater' },
       thresholdSourceStrength: spec.thresholdStrength,
       rainfallSensitivity: 'medium',
@@ -138,26 +139,26 @@ const npsChattahoocheeAccess = [
   ['Powers Island', 33.904079, -84.442122], ['Paces Mill', 33.870403, -84.452310],
 ] as const;
 
-// NPS says to select the linked USGS gauge from the trip's put-in location.
-const npsChattahoocheePutInGauges: Record<string, { id: string; siteName: string }> = {
-  'McGinnis Ferry': { id: '02334430', siteName: 'Chattahoochee River below Buford Dam, GA' },
-  'Rogers Bridge Park': { id: '02334653', siteName: 'Chattahoochee River above McGinnis Ferry Bridge, GA' },
-  'Abbotts Bridge': { id: '02334653', siteName: 'Chattahoochee River above McGinnis Ferry Bridge, GA' },
-  'Medlock Bridge': { id: '02334653', siteName: 'Chattahoochee River above McGinnis Ferry Bridge, GA' },
-  'Jones Bridge': { id: '02334653', siteName: 'Chattahoochee River above McGinnis Ferry Bridge, GA' },
-  'Garrard Landing': { id: '02335000', siteName: 'Chattahoochee River at Medlock Bridge, GA' },
-  'Island Ford': { id: '02335450', siteName: 'Chattahoochee River above Roswell, GA' },
-  'Don White Park': { id: '02335450', siteName: 'Chattahoochee River above Roswell, GA' },
-  'Riverside Park': { id: '02335450', siteName: 'Chattahoochee River above Roswell, GA' },
-  'Chattahoochee River Park': { id: '02335450', siteName: 'Chattahoochee River above Roswell, GA' },
-  'Chattahoochee Nature Center': { id: '02335450', siteName: 'Chattahoochee River above Roswell, GA' },
-  'Overlook Park': { id: '02335450', siteName: 'Chattahoochee River above Roswell, GA' },
-  'Morgan Falls Dam': { id: '02335815', siteName: 'Chattahoochee River below Morgan Falls Dam, GA' },
-  'Johnson Ferry': { id: '02335815', siteName: 'Chattahoochee River below Morgan Falls Dam, GA' },
-  'Johnson Ferry South': { id: '02335815', siteName: 'Chattahoochee River below Morgan Falls Dam, GA' },
-  'Powers Island': { id: '02335815', siteName: 'Chattahoochee River below Morgan Falls Dam, GA' },
-  'Whitewater Creek': { id: '02335815', siteName: 'Chattahoochee River below Morgan Falls Dam, GA' },
-};
+// NPS groups launch sites by the gauge to check, independent of the take-out.
+// https://www.nps.gov/chat/planyourvisit/river-flow-rate.htm
+export const chattahoocheeGaugeZones = [
+  { label: 'Below Buford Dam', station: '02334430', launches: ['Buford Dam', 'Georgia 20 Bridge', 'Settles Bridge'] },
+  { label: 'Above McGinnis Ferry Bridge', station: '02334653', launches: ['McGinnis Ferry', 'Rogers Bridge', 'Abbotts Bridge'] },
+  { label: 'At Medlock Bridge', station: '02335000', launches: ['Medlock Bridge', 'Jones Bridge', 'Garrard Landing'] },
+  { label: 'Above Roswell', station: '02335450', launches: ['Island Ford', 'Don White Park', 'Riverside Park', 'Chattahoochee River Park', 'Chattahoochee Nature Center', 'Overlook Park'] },
+  { label: 'Below Morgan Falls Dam', station: '02335815', launches: ['Morgan Falls Dam', 'Johnson Ferry', 'Powers Island', 'Whitewater Creek'] },
+];
+
+const npsChattahoocheePutInGauges = Object.fromEntries(chattahoocheeGaugeZones.flatMap(zone =>
+  zone.launches.map(name => [name, {
+    id: zone.station,
+    siteName: `Chattahoochee River ${zone.label[0].toLowerCase()}${zone.label.slice(1)}, GA`,
+  }] as const)
+));
+
+function npsLaunchName(name: string) {
+  return name.replace(/^Rogers Bridge Park$/, 'Rogers Bridge').replace(/^Johnson Ferry South$/, 'Johnson Ferry');
+}
 
 // NPS publishes no put-in-to-gauge assignment for these access points. Keep a
 // nearby station as context, but never treat it as route-specific telemetry.
@@ -170,10 +171,10 @@ const npsChattahoocheeProxyPutInGauges: Record<string, { id: string; siteName: s
 };
 
 function applyNpsChattahoocheePutInGauge(route: River): River {
-  if (route.riverId !== 'chattahoochee-river' || route.region !== 'Chattahoochee River National Recreation Area') return route;
+  if (route.riverId !== 'chattahoochee-river' || !route.region.endsWith('Chattahoochee River National Recreation Area')) return route;
 
   const putInName = route.putIn?.name?.replace(/\s+public(?:\s+river)?\s+(?:launch|access)$/i, '').trim();
-  const directStation = putInName ? npsChattahoocheePutInGauges[putInName] : undefined;
+  const directStation = putInName ? npsChattahoocheePutInGauges[npsLaunchName(putInName)] : undefined;
   const proxyStation = !directStation && putInName ? npsChattahoocheeProxyPutInGauges[putInName] : undefined;
   const station = directStation ?? proxyStation;
   if (!station) return route;
@@ -237,7 +238,7 @@ const npsChattahoocheeRoutes: River[] = (() => {
       const [from, fromLat, fromLon] = npsChattahoocheeAccess[start]; const [to, toLat, toLon] = npsChattahoocheeAccess[end];
       if (from === 'Powers Island' && to === 'Paces Mill') continue;
       const distance = miles.slice(start, end).reduce((sum, value) => sum + value, 0);
-      const putInGauge = npsChattahoocheePutInGauges[from];
+      const putInGauge = npsChattahoocheePutInGauges[npsLaunchName(from)];
       const gauge = putInGauge?.id ?? (end <= 2 ? '02334430' : end <= 4 ? '02334653' : end <= 6 ? '02335000' : '02335815');
       const siteName = putInGauge?.siteName ?? (end <= 2 ? 'Chattahoochee River below Buford Dam, GA' : end <= 4 ? 'Chattahoochee River at McGinnis Ferry, GA' : end <= 6 ? 'Chattahoochee River at Norcross, GA' : 'Chattahoochee River below Morgan Falls Dam, GA');
       out.push(buildGeorgiaRoute({
@@ -245,7 +246,7 @@ const npsChattahoocheeRoutes: River[] = (() => {
         region: 'Chattahoochee River National Recreation Area', distance, time: distance > 12 ? 'About 5–8 hours' : 'About 2–5 hours', difficulty: 'moderate', risk: 'caution', gauge, metric: 'discharge_cfs', siteName,
         putIn: { name: `${from} public launch`, latitude: fromLat, longitude: fromLon }, takeOut: { name: `${to} public launch`, latitude: toLat, longitude: toLon },
         tooLow: 500, idealMin: 800, idealMax: 3000, tooHigh: 4000,
-        thresholdLabel: 'NPS Chattahoochee guidance: canoeing and kayaking below 4,000 cfs; cancel for high or rising flow and account for Buford/Morgan Falls releases', thresholdUrl: 'https://www.nps.gov/chat/planyourvisit/river-flow-rate.htm', thresholdProvider: 'nps', thresholdStrength: 'official',
+        thresholdLabel: 'NPS recommends below 4,000 cfs for unguided canoeing and kayaking. Lower and target ranges are planning estimates. Check dam releases and rising flow.', thresholdUrl: 'https://www.nps.gov/chat/planyourvisit/river-flow-rate.htm', thresholdProvider: 'nps', thresholdStrength: 'mixed',
         routeUrl: 'https://www.nps.gov/chat/planyourvisit/boating.htm', routeSourceLabel: 'NPS Chattahoochee boating access', routeSourceProvider: 'nps',
         summary: `A managed-access Chattahoochee day trip from ${from} to ${to}, using the NPS launch chain and a direct USGS corridor gauge.`,
         status: `Use USGS ${gauge} and the NPS flow table before launching. This route is open only during daylight and must be cancelled for high or rising release-driven flow.`,
@@ -256,7 +257,7 @@ const npsChattahoocheeRoutes: River[] = (() => {
         camping: 'NPS units are day-use; use nearby Atlanta, Roswell, or Buford lodging and established campgrounds.', campingClassification: 'nearby_basecamp',
         shuttle: `Stage the ${to} vehicle first, then return to the signed ${from} access. Expect paid passes, busy fall weekends, and limited parking at some units.`, permits: 'NPS daily or annual park pass may be required; confirm current access hours, closures, and parking rules.',
         accessCaveats: ['NPS identifies this endpoint pair as public launch access; confirm current ramp, parking, pass, and closure status on arrival.', 'Do not use private frontage, deteriorated bridge approaches, or informal pull-offs as substitute access.'],
-        watchFor: ['USGS flow above 4,000 cfs or rising rapidly', 'Buford/Morgan Falls release changes', 'strainers, submerged rocks, water-quality notices, and daylight loss'], evidence: 'NPS boating guidance names both endpoints in the Chattahoochee public launch chain and publishes corridor flow-rate limits and release warnings.'
+        watchFor: ['USGS flow at or above 4,000 cfs or rising rapidly', 'Buford/Morgan Falls release changes', 'strainers, submerged rocks, water-quality notices, and daylight loss'], evidence: 'NPS boating guidance names both endpoints in the Chattahoochee public launch chain and publishes corridor flow-rate limits and release warnings.'
       }));
     }
   }
@@ -515,8 +516,8 @@ const npsDocumentedFloatRoutes: River[] = [
   id: float.id, name: 'Chattahoochee River', riverId: 'chattahoochee-river', reach: `${float.from} to ${float.to}`, region: 'Chattahoochee River National Recreation Area', distance: float.distance, time: float.distance > 10 ? 'About 6–10 hours' : float.distance > 6 ? 'About 4–7 hours' : 'About 1–4 hours', difficulty: 'moderate', risk: 'caution', gauge: float.gauge, metric: 'discharge_cfs', siteName: float.siteName,
   putIn: { name: `${float.from} public launch`, ...float.fromPoint }, takeOut: { name: `${float.to} public launch`, ...float.toPoint },
   tooLow: 500, idealMin: 800, idealMax: 3000, tooHigh: 4000,
-  thresholdLabel: 'NPS Chattahoochee guidance: canoeing and kayaking below 4,000 cfs; cancel for high or rising flow and account for Buford/Morgan Falls releases', thresholdUrl: 'https://www.nps.gov/chat/planyourvisit/river-flow-rate.htm', thresholdProvider: 'nps', thresholdStrength: 'official', routeUrl: float.routeUrl, routeSourceLabel: float.routeSourceLabel, routeSourceProvider: 'nps',
-  summary: `A documented Chattahoochee day float from ${float.from} to ${float.to}, using an NPS launch pair and direct USGS corridor gauge.`, status: `Use USGS ${float.gauge} and the NPS flow table before launching. Cancel for high or rising release-driven flow.`, seasonNotes: 'The NPS corridor is open for boating year-round; fall foliage is attractive, but release timing, weather, water quality, and daylight control the decision.', difficultyNotes: 'Mostly flatwater to Class I–II shoals with submerged rocks, snags, and release-driven current; competent boat handling and continuous PFD use are required.', hazards: ['dam_release', 'strainers', 'fast_rise', 'cold_water', 'urban_water_quality', 'private_banks'], safety: ['Wear a PFD continuously and use only the named NPS or partner launch ramps.', 'Check the relevant USGS gauge and dam release context; water can rise rapidly.', 'Respect the named take-out and do not improvise a private-bank exit after daylight fades.'], camping: 'NPS units are day-use; use nearby Atlanta, Roswell, or Buford lodging and established campgrounds.', campingClassification: 'nearby_basecamp', shuttle: `Stage the ${float.to} vehicle first, then return to the signed ${float.from} access. Expect paid passes, busy fall weekends, and limited parking at some units.`, permits: 'NPS daily or annual park pass may be required; confirm current access hours, closures, and parking rules.', accessCaveats: ['NPS identifies this endpoint pair as public launch access; confirm current ramp, parking, pass, and closure status on arrival.', 'Do not use private frontage, deteriorated bridge approaches, or informal pull-offs as substitute access.'], watchFor: ['USGS flow above 4,000 cfs or rising rapidly', 'Buford/Morgan Falls release changes', 'strainers, submerged rocks, water-quality notices, and daylight loss'], evidence: `NPS documents the ${float.from} and ${float.to} launch context and publishes corridor flow-rate limits and release warnings.`
+  thresholdLabel: 'NPS recommends below 4,000 cfs for unguided canoeing and kayaking. Lower and target ranges are planning estimates. Check dam releases and rising flow.', thresholdUrl: 'https://www.nps.gov/chat/planyourvisit/river-flow-rate.htm', thresholdProvider: 'nps', thresholdStrength: 'mixed', routeUrl: float.routeUrl, routeSourceLabel: float.routeSourceLabel, routeSourceProvider: 'nps',
+  summary: `A documented Chattahoochee day float from ${float.from} to ${float.to}, using an NPS launch pair and direct USGS corridor gauge.`, status: `Use USGS ${float.gauge} and the NPS flow table before launching. Cancel for high or rising release-driven flow.`, seasonNotes: 'The NPS corridor is open for boating year-round; fall foliage is attractive, but release timing, weather, water quality, and daylight control the decision.', difficultyNotes: 'Mostly flatwater to Class I–II shoals with submerged rocks, snags, and release-driven current; competent boat handling and continuous PFD use are required.', hazards: ['dam_release', 'strainers', 'fast_rise', 'cold_water', 'urban_water_quality', 'private_banks'], safety: ['Wear a PFD continuously and use only the named NPS or partner launch ramps.', 'Check the relevant USGS gauge and dam release context; water can rise rapidly.', 'Respect the named take-out and do not improvise a private-bank exit after daylight fades.'], camping: 'NPS units are day-use; use nearby Atlanta, Roswell, or Buford lodging and established campgrounds.', campingClassification: 'nearby_basecamp', shuttle: `Stage the ${float.to} vehicle first, then return to the signed ${float.from} access. Expect paid passes, busy fall weekends, and limited parking at some units.`, permits: 'NPS daily or annual park pass may be required; confirm current access hours, closures, and parking rules.', accessCaveats: ['NPS identifies this endpoint pair as public launch access; confirm current ramp, parking, pass, and closure status on arrival.', 'Do not use private frontage, deteriorated bridge approaches, or informal pull-offs as substitute access.'], watchFor: ['USGS flow at or above 4,000 cfs or rising rapidly', 'Buford/Morgan Falls release changes', 'strainers, submerged rocks, water-quality notices, and daylight loss'], evidence: `NPS documents the ${float.from} and ${float.to} launch context and publishes corridor flow-rate limits and release warnings.`
 }));
 
 export const georgiaRoutes: River[] = [
@@ -541,12 +542,12 @@ export const georgiaRoutes: River[] = [
   buildGeorgiaRoute({
     id: 'chattahoochee-river-powers-island-paces-mill', name: 'Chattahoochee River', riverId: 'chattahoochee-river',
     reach: 'Powers Island to Paces Mill', region: 'Atlanta / Chattahoochee River National Recreation Area', distance: 2.6, time: 'About 1–2 hours', difficulty: 'moderate', risk: 'caution',
-    gauge: '02336000', metric: 'discharge_cfs', siteName: 'Chattahoochee River at Atlanta, GA',
+    gauge: '02335815', metric: 'discharge_cfs', siteName: 'Chattahoochee River below Morgan Falls Dam, GA',
     putIn: { name: 'Powers Island public river access', latitude: 33.902517, longitude: -84.443422 }, takeOut: { name: 'Paces Mill Canoe and Raft Launch', latitude: 33.870228, longitude: -84.45184 },
-    tooLow: 1000, idealMin: 2500,
-    thresholdLabel: 'American Whitewater: runnable around 1,000 cfs; optimal 2,500 cfs and up', thresholdUrl: `${aw}/474/main`, thresholdStrength: 'community', routeUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/474/main',
+    tooLow: 1000, tooHigh: 4000,
+    thresholdLabel: 'NPS recommends below 4,000 cfs for unguided paddling. The 1,000 cfs floor is a reach estimate from American Whitewater, uncalibrated at the dam.', thresholdUrl: 'https://www.nps.gov/chat/planyourvisit/river-flow-rate.htm', thresholdProvider: 'nps', thresholdStrength: 'mixed', routeUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/474/main',
     summary: 'A short, high-value Atlanta float through the Chattahoochee River National Recreation Area, with a managed Powers Island launch and Paces Mill take-out.',
-    status: 'Use USGS 02336000 and check the Morgan Falls release context. Around 1,000 cfs is a conservative runnable floor; American Whitewater calls 2,500 cfs and up optimal. Paces Mill is the last park take-out.',
+    status: 'Check USGS 02335815 below Morgan Falls Dam and confirm releases. NPS recommends unguided canoe and kayak trips below 4,000 cfs. Paces Mill is the last park take-out.',
     seasonNotes: 'The NPS corridor is open for boating year-round. Fall is especially attractive in the wooded Atlanta corridor, but daylight, water quality, and dam-release conditions still control the decision.',
     difficultyNotes: 'Mostly moving Class I–II water, but current around submerged rocks, strainers, releases, and crowded launch areas requires competent boat handling.',
     hazards: ['dam_release', 'strainers', 'fast_rise', 'cold_water', 'urban_water_quality', 'private_banks'],

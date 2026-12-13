@@ -119,6 +119,8 @@ export interface RiverScoringProfile {
   tooHigh?: number;
   /** Treat the high threshold as a closed boundary when the source prohibits use at that exact reading. */
   tooHighInclusive?: boolean;
+  /** A recommendation to stay below tooHigh, distinct from a legal closure. */
+  recommendedMaxExclusive?: boolean;
   thresholdSource: SourceLink;
   thresholdSourceStrength: SourceStrength;
   rainfallSensitivity: RainfallSensitivity;
