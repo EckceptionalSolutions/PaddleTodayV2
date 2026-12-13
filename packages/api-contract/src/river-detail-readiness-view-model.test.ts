@@ -161,6 +161,58 @@ describe('decision activity', () => {
     expect(display(true, true, tomorrow + 86_400_000)).toBe(true);
   });
 
+  it('keeps one display and one return when a pre-midnight callback arrives late', () => {
+    const display = createDecisionDisplay();
+    const midnight = Date.parse('2026-07-28T00:00:00Z');
+    let stored = decisionVisit(null, midnight - 60_000).day;
+    const times = [midnight + 60_000, midnight - 60_000, midnight + 120_000];
+    // Writes can complete out of display order across separate mounts or tabs.
+    const visits = times.map(time => {
+      const visit = decisionVisit(stored, time);
+      if (visit.changed) stored = visit.day;
+      return [visit.changed, visit.returning];
+    });
+    expect(visits).toEqual([[true, true], [false, false], [false, false]]);
+    expect(times.map(time => display(true, true, time))).toEqual([true, false, false]);
+    expect(createDecisionDisplay()(true, true, midnight + 180_000)).toBe(true);
+    expect(decisionVisit(stored, midnight + 180_000)).toEqual({ day: stored, changed: false, returning: false });
+  });
+
+  it('protects a pending eligible display from an older request', () => {
+    const display = createDecisionDisplay();
+    expect(display(true, false, now)).toBe(false);
+    expect(display(true, true, now - 86_400_000)).toBe(false);
+    expect(display(false, true, now)).toBe(true);
+    expect(display(false, true, now + 86_400_000)).toBe(false);
+  });
+
+  it('ignores invalid clocks without erasing the visit history or pending request', () => {
+    const display = createDecisionDisplay();
+    const { day } = decisionVisit(null, now);
+    expect(display(true, false, now)).toBe(false);
+    for (const invalid of [NaN, Infinity, -Infinity, -1, 0, Number.MAX_SAFE_INTEGER]) {
+      expect(display(true, true, invalid)).toBe(false);
+      expect(decisionVisit(day, invalid)).toEqual({ day, changed: false, returning: false });
+      expect(decisionVisit(null, invalid)).toMatchObject({ changed: false, returning: false });
+    }
+    expect(display(false, true, now)).toBe(true);
+  });
+
+  it('retains recent future days but repairs distant or corrupt markers without crediting a return', () => {
+    const { day } = decisionVisit(null, now);
+    const future = String(Number(day) + 28);
+    expect(decisionVisit(future, now)).toEqual({ day: future, changed: false, returning: false });
+    for (const corrupt of [String(Number(day) + 29), '99999999999999999999', 'Infinity', '-1']) {
+      const repaired = decisionVisit(corrupt, now);
+      expect(repaired).toEqual({ day, changed: true, returning: false });
+      expect(decisionVisit(repaired.day, now + 86_400_000).returning).toBe(true);
+    }
+    const display = createDecisionDisplay();
+    expect(display(true, true, now + 29 * 86_400_000)).toBe(true);
+    expect(display(false, true, now)).toBe(false);
+    expect(display(true, true, now)).toBe(true);
+  });
+
   it('requires a prior UTC day within the inclusive window and never sends a date', () => {
     const { day } = decisionVisit(null, now);
     expect(decisionVisit(day, now)).toMatchObject({ changed: false, returning: false });
