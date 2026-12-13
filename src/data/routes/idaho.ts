@@ -1,4 +1,5 @@
 import { roughCreekHolds } from "./rough-creek-holds.js";
+import { bruneauHolds } from "./bruneau-holds.js";
 import type {
   River,
   RiverRouteAccessPoint,
@@ -895,7 +896,7 @@ function withVerifiedCoordinates(access: Access): Access {
   return { ...access, ...(verifiedAccessCoordinates[access.name] ?? {}) };
 }
 
-const accessReview: Readonly<Record<string, string>> = roughCreekHolds;
+const accessReview: Readonly<Record<string, string>> = { ...roughCreekHolds, ...bruneauHolds };
 
 function makeRoute(spec: Spec): River {
   const hold = accessReview[spec.id];
