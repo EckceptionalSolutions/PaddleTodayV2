@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import type { RiverAlertEvent, RiverThresholdAlert } from './alerts';
 import type { AreaAttempt, AreaNotificationSubscription } from './area-notifications';
 import type { AreaMember } from './area-shadow';
@@ -17,10 +18,24 @@ function projectAttempt(attempt?: AreaAttempt) {
   return { window: attempt.window, generatedAt: attempt.generatedAt, state: attempt.state };
 }
 
+// Only the private exporter sees destination, label and attempt identity.
+// Bind them separately per mode so a Weekend change cannot cancel Today.
+function bindings(row: AreaNotificationSubscription, audit: { generated: number; key: Uint8Array }) {
+  const { generated, key } = audit;
+  if (!Number.isSafeInteger(generated) || key.length !== 32 || typeof row.locationLabel !== 'string') {
+    throw Error('Invalid area binding');
+  }
+  const token = (mode: 'today' | 'weekend', attempt?: AreaAttempt) => createHmac('sha256', key)
+    .update(JSON.stringify(['area-routing-v1', generated, row.id, row.expoPushToken, row.locationLabel, mode, attempt?.key ?? null]))
+    .digest('hex');
+  return { today: token('today', row.todayAttempt), weekend: token('weekend', row.weekendAttempt) };
+}
+
 // The destination is a private join key only. Keep the latest signal for
 // each route and let the observer apply its cutoff at actual evaluation time.
 export function exportAreaRoster(subscriptions: readonly AreaNotificationSubscription[],
-  alerts: readonly RiverThresholdAlert[], events: readonly RiverAlertEvent[]): AreaMember[] {
+  alerts: readonly RiverThresholdAlert[], events: readonly RiverAlertEvent[],
+  audit?: { generated: number; key: Uint8Array }): AreaMember[] {
   if (!Array.isArray(subscriptions) || !Array.isArray(alerts) || !Array.isArray(events)) {
     throw new Error('Missing area export');
   }
@@ -67,7 +82,7 @@ export function exportAreaRoster(subscriptions: readonly AreaNotificationSubscri
     if (lastTodaySentAt !== null) timestamp(lastTodaySentAt);
     const routeHistory = Array.from(history.get(expoPushToken) ?? [], ([slug, at]) => ({ slug, at }))
       .sort((a, b) => a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
-    active.push({ id, registration, isActive: true, hasDestination: !!expoPushToken.trim(), timeZone, latitude,
+    active.push({ id, registration, ...(audit && { bindings: bindings(row, audit) }), isActive: true, hasDestination: !!expoPushToken.trim(), timeZone, latitude,
       longitude, maxTravelMinutes, todayEnabled, weekendEnabled, lastTodaySentAt, lastWeekendKey, routeHistory,
       todayAttempt: projectAttempt(row.todayAttempt), weekendAttempt: projectAttempt(row.weekendAttempt) });
   }

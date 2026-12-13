@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { areaArchiveKey, areaCheckpointKey, areaProof, areaProofKey, collectCombinedCoverage, observeOpenArea,
+import { areaRefresh, areaArchiveKey, areaCheckpointKey, areaProof, areaProofKey, collectCombinedCoverage, observeOpenArea,
   type AreaMember } from './area-shadow';
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import { observeNotificationGeneration } from './alert-open-observer';
@@ -18,7 +18,7 @@ const minute = 60_000, hour = 60 * minute;
 const start = Date.parse('2026-12-10T21:00:00Z'); // Thursday at 3pm Central, both windows open.
 const catalog = { revision: 'fixture', slugs: ['sample'] };
 const key = new Uint8Array(32).fill(42);
-const member: AreaMember = { id: 'private-member', registration: 'private-registration', isActive: true,
+const member: AreaMember = { bindings: { today: '1'.repeat(64), weekend: '2'.repeat(64) }, id: 'private-member', registration: 'private-registration', isActive: true,
   todayEnabled: true, weekendEnabled: true, hasDestination: true, timeZone: 'America/Chicago', latitude: 44.003,
   longitude: -93, maxTravelMinutes: 120, lastTodaySentAt: null, lastWeekendKey: null, routeHistory: [] };
 
@@ -41,11 +41,11 @@ function local(): JsonStorage {
   };
 }
 
-async function fixture(storage = local(), i = 0, active = [member], enabled = true, thresholdCount: 0 | 1 = 1) {
+async function fixture(storage = local(), i = 0, active = [member], enabled = true, thresholdCount: 0 | 1 = 1, expire = false) {
   const slot = start + (7 + 30 * i) * minute;
   const generated = slot + 100;
   const generatedAt = new Date(generated).toISOString();
-  const row = { generatedAt, river: { slug: 'sample', latitude: 44, longitude: -93 }, rating: 'Good', score: 88,
+  const row = { ...(expire ? { winterValidUntil: new Date(generated + 2 * minute).toISOString() } : {}), generatedAt, river: { slug: 'sample', latitude: 44, longitude: -93 }, rating: 'Good', score: 88,
     readiness: { status: 'ready' }, confidence: { label: 'High' }, liveData: { overall: 'live' },
     scoreBreakdown: { riverQuality: 85, windAdjustment: 2, temperatureAdjustment: 1, rainAdjustment: 0, comfortAdjustment: 0 },
     gaugeBandLabel: 'In range', gauge: { current: 7.1, unit: 'ft' }, weather: null };
@@ -76,7 +76,10 @@ async function fixture(storage = local(), i = 0, active = [member], enabled = tr
   await producer.writeJson('rosters/threshold/' + generated + '.json', subscribers);
   await producer.writeJson('rosters/area/' + generated + '.json', active);
   await latest.writeJson('threshold.json', subscribers);
-  return { ...args, commit, weekend, closedAt, close, route, today, outlook, subscribers, enabled };
+  const refresh = async (members = active, at = clock(), enabled = true) =>
+    latest.writeJson('area.json', areaRefresh({ generated, startedAt: at, observedAt: at, enabled, members }, key));
+  await refresh();
+  return { ...args, refresh, commit, weekend, closedAt, close, route, today, outlook, subscribers, enabled };
 }
 
 const identities = { collector: generateKeyPairSync('ed25519'), witness: generateKeyPairSync('ed25519') };
@@ -97,6 +100,101 @@ async function signFixture(f: Awaited<ReturnType<typeof fixture>>) {
     await storage.writeJson(capturePath(role, generated), receipt);
   }
 }
+
+it('only vetoes original candidates and checks fresh history separately for each mode', async () => {
+  for (const [changes, today, weekend] of [
+    [[], 0, 0], [[{ ...member, id: 'other' }], 0, 0],
+    [[{ ...member, registration: 'changed' }], 0, 0],
+    [[{ ...member, bindings: { today: '3'.repeat(64), weekend: member.bindings!.weekend } }], 0, 1],
+    [[{ ...member, latitude: 44.004 }], 0, 0],
+    [[{ ...member, hasDestination: false }], 0, 0],
+    [[{ ...member, todayEnabled: false }], 0, 1],
+    [[{ ...member, lastWeekendKey: '2026-12-12' }], 1, 0],
+    [[{ ...member, todayAttempt: { state: 'pending' as const, window: '2026-12-10', generatedAt: new Date(start).toISOString() } }], 0, 1],
+    [[{ ...member, routeHistory: [{ slug: 'sample', at: start }] }], 0, 1],
+    [[{ ...member, routeHistory: [{ slug: 'other', at: start }] }, { ...member, id: 'other' }], 1, 1],
+  ] as const) {
+    const f = await fixture();
+    await signFixture(f);
+    await f.refresh([...changes]);
+    const result = await observeNotificationGeneration({ ...f, pins });
+    expect(result).toMatchObject({ timely: true, threshold: { wouldSend: 1 },
+      today: { evaluated: 1, inWindow: 1, wouldSend: today, suppressed: 1 - today },
+      weekend: { evaluated: 1, inWindow: 1, wouldSend: weekend, suppressed: 1 - weekend } });
+  }
+});
+
+it('withholds credit for unavailable or stale rechecks, retries incomplete modes and seals final evidence', async () => {
+  const f = await fixture();
+  await signFixture(f);
+  const observe = () => observeNotificationGeneration({ ...f, pins });
+  const row = (await f.latest.readJson<Record<string, unknown>>('area.json'))!;
+  for (const invalid of [null, {}, { ...row, generated: f.generated + 1 }, { ...row, members: [] }, { ...row, enabled: false }]) {
+    await f.latest.writeJson('area.json', invalid);
+    expect(await observe()).toMatchObject({ timely: false, today: { status: 'unverified' }, weekend: { status: 'unverified' } });
+    expect(await f.storage.readJson(areaCheckpointKey(f.generated, 'today'))).toBeNull();
+  }
+  await f.refresh([member], f.commit.published);
+  expect((await observe()).timely).toBe(false);
+  await f.refresh([member], f.clock() + 1);
+  expect((await observe()).timely).toBe(false);
+  await f.refresh();
+  expect((await observeNotificationGeneration({ ...f, pins, clock: () => f.clock() + minute + 1 })).timely).toBe(false);
+  await f.refresh([member], f.clock(), false);
+  const first = await observe();
+  expect(first).toMatchObject({ timely: true, today: { wouldSend: 0, suppressed: 1 }, weekend: { wouldSend: 0, suppressed: 1 } });
+  await f.latest.deleteJson('area.json');
+  expect(await observeNotificationGeneration({ ...f, pins, clock: () => f.generated + 12 * minute })).toEqual(first);
+  await f.close();
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key, pins);
+  expect((await audit()).combined.checked).toBe(1);
+  const path = areaCheckpointKey(f.generated, 'today');
+  const stored = await f.storage.readJson<Record<string, unknown>>(path);
+  expect(JSON.stringify(stored)).not.toMatch(/private-|44\.003|routeHistory/);
+  await f.storage.writeJson(path, { ...stored, refresh: undefined });
+  expect((await audit()).combined.checked).toBe(0);
+  expect((await observe()).today.status).toBe('unverified');
+});
+
+it('withholds mixed versions and completes only missing decisions on a stable retry', async () => {
+  const f = await fixture();
+  await signFixture(f);
+  const latest = { ...f.latest, readEtag: async (name: string) =>
+    name === 'area.json' ? 'replaced' : (await f.latest.readJsonWithEtag(name)).etag };
+  expect(await observeNotificationGeneration({ ...f, pins, latest })).toMatchObject({ timely: false,
+    threshold: { status: 'timely' }, today: { status: 'unverified' }, weekend: { status: 'unverified' } });
+  await f.refresh([]);
+  expect(await observeNotificationGeneration({ ...f, pins })).toMatchObject({ timely: true,
+    today: { wouldSend: 0, suppressed: 1 }, weekend: { wouldSend: 0, suppressed: 1 } });
+});
+
+it('charges final processing time and refuses a provider deadline rounded down to the second', async () => {
+  const f = await fixture(local(), 0, [member], true, 1, true);
+  const end = f.generated + 2 * minute - 100;
+  let ticks = 0;
+  // The nominal winter instant is 100 ms later than the last provider second.
+  const result = await observeOpenArea({ ...f, clock: () => ++ticks < 4 ? f.clock() : end });
+  expect(result).toMatchObject({ checked: end, suppressed: 1, wouldSend: 0 });
+});
+
+it('checks expiry and cancellation after board verification, then replays without mutable state', async () => {
+  for (const expires of [true, false]) {
+    const f = await fixture(local(), 0, [member], true, 1, expires);
+    await signFixture(f);
+    let at = f.clock();
+    const latest = { ...f.latest, readEtag: async (name: string) => {
+      if (name === 'summary.json') {
+        at = f.generated + 2 * minute;
+        await f.refresh(expires ? [member] : [], at);
+      }
+      return (await f.latest.readJsonWithEtag(name)).etag;
+    } };
+    const result = await observeNotificationGeneration({ ...f, latest, pins, clock: () => at });
+    expect(result).toMatchObject({ timely: true, today: { wouldSend: 0, suppressed: 1 }, weekend: { wouldSend: 0, suppressed: 1 } });
+    await f.latest.deleteJson('area.json');
+    expect(await observeNotificationGeneration({ ...f, pins, clock: () => f.generated + 12 * minute })).toEqual(result);
+  }
+});
 
 it('verifies a week of signed observations and rejects a receipt replayed across generations', async () => {
   const storage = local();
@@ -182,6 +280,7 @@ it('checks all modes before closure, reuses the first timestamps and reports lat
   expect(JSON.stringify(first)).not.toContain('private');
   expect(await f.storage.readJson(producerKey(f.slot))).toBeNull();
   const late = await fixture();
+  await late.refresh([member], late.generated + 11 * minute);
   expect(await observeNotificationGeneration({ ...late, clock: () => late.generated + 11 * minute })).toMatchObject({
     timely: false, threshold: { status: 'late' }, today: { status: 'late' }, weekend: { status: 'late' },
   });
@@ -194,6 +293,7 @@ it('keeps threshold and Today evidence during a Weekend outage and only fills th
   expect(partial).toMatchObject({ timely: false, threshold: { status: 'timely' }, today: { status: 'timely' },
     weekend: { status: 'unverified' } });
   await f.latest.writeJson('weekend-summary.json', f.weekend);
+  await f.refresh([member], f.generated + 12 * minute);
   expect(await observeNotificationGeneration({ ...f, clock: () => f.generated + 12 * minute })).toMatchObject({
     timely: false, threshold: partial.threshold, today: partial.today, weekend: { status: 'late' },
   });
@@ -307,10 +407,12 @@ it('refuses a substituted roster and a missing acknowledgement without emitting 
 it('reports the first completion at the ten-minute boundary even across competing retries', async () => {
   const f = await fixture();
   const clock = () => f.commit.writeStarted + 10 * minute;
+  await f.refresh([member], clock());
   const [a, b] = await Promise.all([observeNotificationGeneration({ ...f, clock }), observeNotificationGeneration({ ...f, clock })]);
   expect(a).toEqual(b);
   expect(a).toMatchObject({ timely: true, threshold: { elapsedMs: 600_000 } });
   const late = await fixture();
+  await late.refresh([member], clock());
   expect(await observeNotificationGeneration({ ...late, clock: () => clock() + 1 })).toMatchObject({
     timely: false, threshold: { status: 'late' }, today: { status: 'late' }, weekend: { status: 'late' },
   });
@@ -459,6 +561,7 @@ it('rejects a pending publication and credits the slower mode from write start, 
   await f.route();
   await f.today();
   const late = f.commit.writeStarted + 10 * minute + 1;
+  await f.refresh([member], late);
   await observeOpenArea({ ...f, mode: 'weekend', clock: () => late });
   await f.close();
   const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key);

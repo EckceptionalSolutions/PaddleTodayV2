@@ -55,6 +55,20 @@ The projection includes channel, registration, update times, threshold, crossing
 
 Use fresh exports and an empty observation directory when moving to version 2 of threshold evidence. Earlier records cannot establish the event history. Preserve the old records separately and reconcile pending attempts before switching. The observer cannot prove a send is authorized, a device received a message or the refreshed export reflects a later cancellation.
 
+## Final area eligibility
+
+For new observations, export the original collector and witness copies with the same current version. The private projection includes separate keyed comparisons of the destination, label and attempt key for Today and Weekend. Neither the raw values nor the projections belong in public reports. Previously completed positive decisions without recheck evidence cannot earn new credit. Keep the older evidence intact and start a fresh window.
+
+After both publication receipts are signed, take a new private copy of `alerts.json`, `events.json` and `area-notifications/subscriptions.json`. Record a `refresh.json` alongside them with the numeric `generated`, acquisition `startedAt` and `finishedAt` in Unix milliseconds, the effective boolean `areaEnabled`, and two objects named `before` and `after`. Both must contain matching nonempty version strings for `alerts`, `events`, `subscriptions` and `configuration`. Repeat collection on version drift. Use a private staging directory separate from the raw copy and the audit key.
+
+```sh
+node --import tsx scripts/refresh-area-audience.ts REFRESHED_COPY STAGE/area.json GEN KEY_FILE
+```
+
+Atomically replace `SOURCE/latest/area.json` with this staged file. Use a local filesystem with restricted access. Only a new output is created. Allow at most 60 seconds from starting this copy to finishing the decision, a conservative local rehearsal limit. A later retry needs a new copy if that limit passed. Missing, changed or unverifiable evidence leaves affected modes incomplete. Investigate the affected inputs, then rerun the observer. The first successful checkpoint replays without new mutable inputs. A mode with no candidates needs no recheck. A verified empty refresh or a disabled setting suppresses every original candidate.
+
+A refreshed record can cancel a proposal. It cannot add members or substitute routes. Today checks recent push history including pending threshold reservations. Weekend keeps its own attempt and cooldown state. Expiry of any original route or delivery window cancels the entire proposal. The final count includes the time spent checking other members. Refresh evidence uses the audit key and is separate from the two independently signed publication copies. Its integrity does not prove real-time freshness, independent collection or protection against simultaneous provider handoffs. Keep senders disabled during this rehearsal.
+
 ## Checkpoint integrity
 
 The threshold observer authenticates each completed check with the existing 32-byte audit key. The authentication covers the generation, slot, producer timestamps, summary and detail identity, audience, completion time, outcomes and reasons. Keep the key outside both export folders. The independent recipient count can arrive at closure. The audit compares it with the authenticated count, including an empty audience.

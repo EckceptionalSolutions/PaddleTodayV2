@@ -56,19 +56,40 @@ async function setup() {
     await write('alerts.json', { alerts: [alert] });
     await write('events.json', { events: [] });
     await write('area-notifications/subscriptions.json', { subscriptions: [member] });
-    const run = () => {
-      const result = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/capture-notification-source.ts',
-        role, source, target, String(slot), String(generated), keyFile, signingFile], { encoding: 'utf8', windowsHide: true });
+    const command = (args: string[]) => {
+      const result = spawnSync(process.execPath, ['--import', 'tsx', ...args], { encoding: 'utf8', windowsHide: true });
       const logs = result.stdout + result.stderr;
       check(logs);
       expect(logs).not.toContain(alert.id);
       expect(logs).not.toContain(member.id);
       return result.status;
     };
-    return { publicKey, run, write, acquisition };
+    const run = () => command(['scripts/capture-notification-source.ts', role, source, target, String(slot),
+      String(generated), keyFile, signingFile]);
+    const refresh = () => command(['scripts/refresh-area-audience.ts', source, join(target, 'area.json'), String(generated), keyFile]);
+    return { publicKey, run, refresh, write, acquisition };
   }
   return { prepare, target, read, key };
 }
+
+it('stages one stable private refresh and refuses mixed inputs, future history or overwrite', async () => {
+  const { prepare, read, target } = await setup();
+  const { write, refresh, acquisition } = await prepare('collector');
+  const metadata = { ...acquisition, areaEnabled: true };
+  await write('refresh.json', { ...metadata, after: { ...metadata.after, configuration: 'changed' } });
+  expect(refresh()).toBe(2);
+  await write('refresh.json', metadata);
+  await write('area-notifications/subscriptions.json', { subscriptions: [{ ...member, updatedAt: new Date(generated + 30).toISOString() }] });
+  expect(refresh()).toBe(2);
+  expect(await readdir(target)).toEqual([]);
+  await write('area-notifications/subscriptions.json', { subscriptions: [member] });
+  expect(refresh()).toBe(0);
+  const row = await read('area.json');
+  expect(row).toMatchObject({ generated, enabled: true, observedAt: acquisition.finishedAt,
+    members: [{ id: member.id, bindings: { today: expect.any(String), weekend: expect.any(String) } }] });
+  expect(refresh()).toBe(2);
+  expect(await read('area.json')).toEqual(row);
+}, 60_000);
 
 it('verifies two independent captures and keeps private inputs out of logs, rosters and evidence', async () => {
   const { prepare, read, target, key } = await setup();
