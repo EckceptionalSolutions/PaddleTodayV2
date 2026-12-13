@@ -61,7 +61,9 @@ function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]
       // Keep a display-only observation separate from the scored gauge. This
       // also prevents legacy forecasts, planner and charts treating it as flow.
       const base = scoreBaseCondition({ ...args, gauge: null, now }, enabled);
-      const result = enabled ? applyWinterRating(base, evidenceFor(null), args.independentIce ?? gauge.iceObservedAt) : base;
+      const result = enabled
+        ? applyWinterRating(base, { ...evidenceFor(null), iceObservedAt: gauge.iceObservedAt }, args.independentIce)
+        : base;
       const source = authority.source;
       const age = now.getTime() - Date.parse(gauge.observedAt);
       const reason = authority.state === 'stale'

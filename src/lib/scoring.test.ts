@@ -1508,6 +1508,31 @@ describe('winter policy through route scoring', () => {
     ...measured, waterTempF, waterTempObservedAt: new Date(+now - minutes * 60000).toISOString(),
   });
 
+  it('retains the latest valid ice observation across cache formats and expires it at the actual deadline', () => {
+    const at = (ms: number) => new Date(+now - 86_400_000 + ms).toISOString();
+    const latest = at(60_000);
+    const observed = { ...gauge, ...sample(70), iceObservedAt: latest };
+    for (const independentIce of [at(0), 'invalid', new Date(+now + 1).toISOString(), '2026-06-10T00:00:00+08:00']) {
+      const result = scoreRiverCondition({ ...input, river, gauge: observed, independentIce });
+      expect(result.winter).toMatchObject({ code: 'possible-ice', exclude: true });
+      expect(result.winterValidUntil).toBe(new Date(+now + 60_000).toISOString());
+    }
+    const offset = '2026-06-09T11:01:00-05:00';
+    const result = scoreRiverCondition({ ...input, river, gauge: { ...observed, iceObservedAt: at(0) }, independentIce: offset });
+    expect(result.winterValidUntil).toBe(new Date(+now + 60_000).toISOString());
+    const recovered = scoreRiverCondition({ ...input, river, gauge: { ...observed, iceObservedAt: at(-1) }, independentIce: at(-2) });
+    expect(recovered.winter?.code).not.toBe('possible-ice');
+  });
+
+  it('keeps the ice warning when the newer flow cannot be used for this profile', () => {
+    const iceObservedAt = new Date(+now - 3_600_000).toISOString();
+    const result = scoreRiverCondition({ ...input, river, gauge: { ...gauge, current: NaN, iceObservedAt },
+      independentIce: new Date(+now - 26 * 3_600_000).toISOString() });
+    expect(result.gauge).toBeNull();
+    expect(result.winterTrip?.iceObservedAt).toBe(iceObservedAt);
+    expect(result.winter).toMatchObject({ code: 'possible-ice', exclude: true });
+  });
+
   it('uses an unverified thermometer only for caution and retains fresh conflicting cold evidence', () => {
     const route = rivers.find(r => r.slug === 'fox-river-landing-road-riverside-berlin')!;
     const flow = { ...makeRiverGauge(route, 952, 'steady', 0), observedAt: now.toISOString() };

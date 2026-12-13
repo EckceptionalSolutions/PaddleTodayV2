@@ -130,7 +130,13 @@ function winterOutlook(args: WinterInputs, outlook: RiverOutlook): RiverOutlook 
 
 export function applyWinterRating(result: RiverScoreResult, evidence: WinterTripEvidence, independentIce?: string): RiverScoreResult {
   const args = { river: result.river, gauge: result.gauge, weather: result.weather, now: Date.parse(result.generatedAt) };
-  if (independentIce && (!evidence.iceObservedAt || independentIce > evidence.iceObservedAt)) evidence.iceObservedAt = independentIce;
+  // Compare instants across cache formats. A future or malformed report
+  // cannot displace a valid observation from the other read.
+  if (independentIce || evidence.iceObservedAt) {
+    const latest = Math.max(...[independentIce, evidence.iceObservedAt]
+      .map(stamp => Date.parse(stamp ?? '')).filter(time => time <= args.now));
+    evidence = { ...evidence, iceObservedAt: Number.isFinite(latest) ? new Date(latest).toISOString() : undefined };
+  }
   const expiries = [args.now + 2 * 3_600_000];
   for (const time of [Date.parse(evidence.water?.waterTempObservedAt ?? '') + 24 * 3_600_000,
     Date.parse(evidence.water?.waterTempObservedAt ?? '') + 7 * 24 * 3_600_000,
