@@ -9,6 +9,8 @@ export interface ProducerCommit {
   /** Earliest possible commit time, before waiting for the storage acknowledgment. */
   writeStarted?: number;
   summaryHash: string;
+  /** Digest of the summary and all threshold details when private archival is enabled. */
+  detailManifest?: string;
   // Independent registration count at publication. Unknown must never become zero.
   activeRecipients: number | null;
 }
@@ -48,6 +50,7 @@ export function validProducerSlot(value: ProducerSlot | null, slot: number, now:
       row.published < row.generated || row.published > value.closedAt || unique.has(row.generated) ||
       (row.writeStarted !== undefined && (!timestamp(row.writeStarted) || row.writeStarted < row.generated ||
         row.writeStarted > row.published)) ||
+      (row.detailManifest !== undefined && (typeof row.detailManifest !== 'string' || !/^[a-f0-9]{64}$/.test(row.detailManifest))) ||
       typeof row.summaryHash !== 'string' || !/^[a-f0-9]{64}$/.test(row.summaryHash)) return false;
     unique.add(row.generated);
   }
@@ -69,7 +72,8 @@ async function immutable(storage: JsonStorage, name: string, value: unknown) {
 export async function closeProducerSlot(storage: JsonStorage, record: ProducerSlot) {
   if (storage.kind !== 'local' || !validProducerSlot(record, record.slot, record.closedAt)) throw new Error('Invalid producer inventory');
   const { slot, closedAt, commitCount } = record;
-  const commits = record.commits.map(({ generated, published, summaryHash, activeRecipients, writeStarted }) => ({
+  const commits = record.commits.map(({ generated, published, summaryHash, activeRecipients, writeStarted, detailManifest }) => ({
+    ...(detailManifest === undefined ? {} : { detailManifest }),
     generated, published, summaryHash, ...(writeStarted === undefined ? {} : { writeStarted }),
     activeRecipients: Number.isSafeInteger(activeRecipients) && activeRecipients !== null && activeRecipients >= 0
       ? activeRecipients : null,
@@ -119,6 +123,7 @@ export async function archiveVerifiedDetails(
       return value;
     },
   }, catalog, generated);
+  if (commit.detailManifest !== undefined && result.manifest !== commit.detailManifest) throw new Error('Mismatched producer details');
   if (result.summaryHash !== commit.summaryHash) throw new Error('Mismatched producer summary');
   const prefix = 'archive/' + generated + '/';
   for (const [name, value] of raw) {

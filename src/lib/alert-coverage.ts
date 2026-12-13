@@ -123,7 +123,8 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       try {
         const source: LocalReader = { kind: 'local', readJson: path => reader.readJson('archive/' + generated + '/' + path) };
         const actual = await readAlertPublication(source, catalog, generated);
-        if (actual.summaryHash !== summaryHash || (event && actual.manifest !== event.manifest)) throw new Error('Digest mismatch');
+        if ((commit.detailManifest !== undefined && actual.manifest !== commit.detailManifest) ||
+            actual.summaryHash !== summaryHash || (event && actual.manifest !== event.manifest)) throw new Error('Digest mismatch');
         manifests.set(generated, actual.manifest);
         if (first.get(bucket) === commit) {
           const results = [...actual.snapshots.values()].map(row => row.result);

@@ -1,5 +1,6 @@
 // Local, already exported inputs only. Never invoke the snapshot producer,
 // infer commits from consumer state, or issue a notification.
+import { frozenPublication, rawPublicationKey } from '../src/lib/frozen-publication';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -10,7 +11,7 @@ import { catalogRevision } from '../src/lib/catalog-coverage';
 import { listRivers, listScoredRivers } from '../src/lib/rivers';
 
 async function main() {
-  const [source, target, slotText] = process.argv.slice(2);
+  const [source, target, slotText, frozenDirectory] = process.argv.slice(2);
   if (!source || !target || resolve(source) === resolve(target) || !/^\d+$/.test(slotText)) throw new Error();
   const slot = Number(slotText);
   const read = async <T>(name: string) => JSON.parse(await readFile(resolve(source, name), 'utf8')) as T;
@@ -25,7 +26,7 @@ async function main() {
   const catalog = { revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug) };
   const issues: { generated: number; reason: string }[] = [];
   let captured = 0;
-  for (const { generated, published, activeRecipients } of record.commits) {
+  for (const { generated, published, activeRecipients, detailManifest } of record.commits) {
     let reason = 'audience_unavailable';
     try {
       const population = await read<{ generated: number; recipients: number }>('audience/' + generated + '.json');
@@ -33,9 +34,10 @@ async function main() {
         throw new Error();
       }
       reason = 'archive_or_journal_failure';
-      await captureAlertPublication(storage, {
-        kind: 'local', readJson: name => read('raw/' + generated + '/' + name),
-      }, catalog, { slot, generated, published, recipients: population.recipients });
+      const raw = detailManifest
+        ? await frozenPublication(JSON.parse(await readFile(resolve(frozenDirectory ?? source, rawPublicationKey(generated)), 'utf8')), slot, generated)
+        : { kind: 'local' as const, readJson: <T>(name: string) => read<T>('raw/' + generated + '/' + name) };
+      await captureAlertPublication(storage, raw, catalog, { slot, generated, published, recipients: population.recipients });
       captured++;
       if (activeRecipients !== population.recipients) issues.push({ generated, reason: 'population_unconfirmed' });
     } catch {
@@ -48,6 +50,6 @@ async function main() {
 }
 
 main().catch(() => {
-  console.error('Cannot stage a confirmed local publication slot. Supply EXPORT_DIR AUDIT_DIR SLOT_MS.');
+  console.error('Cannot stage a confirmed local publication slot. Supply EXPORT_DIR AUDIT_DIR SLOT_MS [ARCHIVE_DIR].');
   process.exitCode = 2;
 });

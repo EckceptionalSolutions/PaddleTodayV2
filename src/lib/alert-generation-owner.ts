@@ -43,7 +43,8 @@ export async function observeAlertCommit(args: {
     if (prior) {
       const events = await storage.readJson<PublicationEvent[]>('publications.json');
       const matches = events?.filter(event => event.generated === generated);
-      if (prior.published !== generated || !matches?.length || matches.some(event => event.slot !== slot || event.published !== published ||
+      if ((commit.detailManifest !== undefined && prior.manifest !== commit.detailManifest) ||
+          prior.published !== generated || !matches?.length || matches.some(event => event.slot !== slot || event.published !== published ||
           event.recipients !== subscribers.length || event.manifest !== prior.manifest)) throw new Error('Conflicting shadow replay');
       const archived = await storage.readJson<RiverSummarySnapshot>('archive/' + generated + '/summary.json');
       if (!archived || producerCommit(archived, published, subscribers.length).summaryHash !== commit.summaryHash) {
@@ -110,7 +111,8 @@ export async function recordPublicationHour(
     const publication = await readAlertPublication({
       kind: 'local', readJson: path => storage.readJson('archive/' + generated + '/' + path),
     }, catalog, generated);
-    if (first.summaryHash !== publication.summaryHash || manifest !== publication.manifest) throw new Error('Changed history archive');
+    if ((first.detailManifest !== undefined && first.detailManifest !== publication.manifest) ||
+        first.summaryHash !== publication.summaryHash || manifest !== publication.manifest) throw new Error('Changed history archive');
     const results = [...publication.snapshots.values()].map(row => row.result);
     if (existing) {
       if (existing.routes !== results.length || existing.generated !== generated || existing.manifest !== manifest ||

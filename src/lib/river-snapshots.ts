@@ -197,7 +197,7 @@ export async function captureRiverSnapshots(args: {
   // traffic. Group responses are derived from the summary instead of writing a
   // duplicate collection for every river family. Publish summaries last.
   const confirmation = args.publication
-    ? await beginPublication(args.publication, summary, storage, snapshotPrefix())
+    ? await beginPublication(args.publication, summary, storage, snapshotPrefix(), routeBlobs)
     : undefined;
   await mapWithConcurrency(routeBlobs, args.writeConcurrency ?? 12, ({ name, payload }) => storage.writeJson(name, payload));
   await storage.writeJson(weekendSummaryBlobName(), weekendSummary);

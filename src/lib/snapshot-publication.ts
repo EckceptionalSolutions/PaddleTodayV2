@@ -1,3 +1,4 @@
+import { frozenPublication, preservePublication, rawPublicationKey } from './frozen-publication';
 import { createJsonStorage, parseContainerSas, mutateJson, type JsonStorage } from './blob-storage';
 import { producerCommit, producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
 import type { RiverSummarySnapshot } from './river-snapshots';
@@ -14,6 +15,7 @@ export interface PublicationJournal {
   slot: number;
   activeRecipients: number | null;
   clock: () => number;
+  archive?: boolean;
   observe?: (event: LocalObservation) => Promise<void>;
 }
 
@@ -21,6 +23,10 @@ export interface PublicationJournal {
 // The worker can record counts and hashes but cannot load the subscriber list.
 export function workerPublicationJournal(argv: string[], env: NodeJS.ProcessEnv): PublicationJournal | undefined {
   const flags = argv.filter(value => value.startsWith('--publication-slot-ms'));
+  const archiveFlags = argv.filter(value => value.startsWith('--archive-publication'));
+  if (archiveFlags.length && (!flags.length || archiveFlags.length !== 1 || archiveFlags[0] !== '--archive-publication')) {
+    throw Error('Archival requires one explicit archive flag and a publication slot');
+  }
   if (!flags.length) return;
   const match = flags[0].match(/^--publication-slot-ms=(\d{13})$/);
   const slot = Number(match?.[1]);
@@ -38,7 +44,7 @@ export function workerPublicationJournal(argv: string[], env: NodeJS.ProcessEnv)
     containerSasUrl: target, requireBlobContainer: true, localDirectory: '', label: 'publication journal',
     validate: value => !!value && typeof value === 'object' && 'slot' in value && value.slot === slot,
   });
-  return { slot, storage, activeRecipients: null, clock: Date.now };
+  return { slot, storage, activeRecipients: null, clock: Date.now, archive: archiveFlags.length === 1 };
 }
 
 type Attempt = Pick<ProducerCommit, 'generated' | 'summaryHash' | 'activeRecipients'>;
@@ -62,7 +68,7 @@ function open(value: Ledger, slot: number): asserts value is OpenSlot {
 // Use one CAS-protected document per slot. Until explicitly closed it cannot be
 // mistaken for a complete producer inventory, even after a process restart.
 export async function beginPublication(journal: PublicationJournal, summary: RiverSummarySnapshot,
-  snapshots: JsonStorage, prefix: string) {
+  snapshots: JsonStorage, prefix: string, routes: { name: string; payload: unknown }[]) {
   const { slot, activeRecipients, clock, storage, observe } = journal;
   const attemptAt = clock();
   const { generated, summaryHash } = producerCommit(summary, attemptAt, activeRecipients);
@@ -80,11 +86,16 @@ export async function beginPublication(journal: PublicationJournal, summary: Riv
     current.pending.push({ generated, summaryHash, activeRecipients });
     return current;
   } }).catch(() => { throw Error('Unable to reserve publication attempt'); });
+  const detailManifest = journal.archive
+    ? await preservePublication(storage, slot, generated, summary, prefix, routes)
+        .catch(() => { throw Error('Unable to preserve publication archive'); })
+    : undefined;
   return async (writeStarted: number) => {
     const published = clock();
     if (!Number.isSafeInteger(writeStarted) || writeStarted < attemptAt || published < writeStarted ||
         !Number.isSafeInteger(published)) throw Error('Invalid publication clock');
-    const commit: ProducerCommit = { generated, summaryHash, activeRecipients, writeStarted, published };
+    const commit: ProducerCommit = { generated, summaryHash, activeRecipients, writeStarted, published,
+      ...(detailManifest === undefined ? {} : { detailManifest }) };
     await mutateJson<Ledger>({ ...options, mutate(current) {
       open(current, slot);
       const pending = current.pending.find(row => row.generated === generated);
@@ -99,7 +110,9 @@ export async function beginPublication(journal: PublicationJournal, summary: Riv
     // Local-only, read-only views. The worker has no provider or subscriber dependency.
     await observe({
       commit,
-      source: { kind: snapshots.kind, readJson: name => snapshots.readJson(snapshotKey(prefix, name)) },
+      source: detailManifest
+        ? await frozenPublication(await storage.readJson(rawPublicationKey(generated)), slot, generated)
+        : { kind: snapshots.kind, readJson: name => snapshots.readJson(snapshotKey(prefix, name)) },
       latest: { kind: snapshots.kind, readJsonWithEtag: name => snapshots.readJsonWithEtag(snapshotKey(prefix, name)) },
     });
   };
@@ -132,7 +145,8 @@ export function reconcilePublicationSlot(ledger: OpenSlot, closure: PublicationC
       throw Error('Conflicting publication evidence');
     }
     const { generated, published, writeStarted, summaryHash } = row;
-    return { generated, published, writeStarted, summaryHash, activeRecipients: match.activeRecipients };
+    return { generated, published, writeStarted, summaryHash, activeRecipients: match.activeRecipients,
+      ...(row.detailManifest === undefined ? {} : { detailManifest: row.detailManifest }) };
   }).sort((a, b) => a.generated - b.generated);
   const result = { slot, closedAt, commitCount: commits.length, commits };
   if (!validProducerSlot(result, slot, now)) throw Error('Invalid publication closure');

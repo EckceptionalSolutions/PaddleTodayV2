@@ -128,7 +128,7 @@ it('leaves the scheduled writer unchanged by default and requires a distinct pri
   }
 });
 
-it('records only bounded publication metadata in the private container before and after public writes', async () => {
+it.each([false, true])('isolates private writes and explicit create-only archives (archive=%s)', async archive => {
   vi.spyOn(Date, 'now').mockImplementation(clock);
   vi.stubEnv('RIVER_SNAPSHOT_CONTAINER_SAS_URL', settings.RIVER_SNAPSHOT_CONTAINER_SAS_URL);
   let ledger: string | null = null;
@@ -139,7 +139,10 @@ it('records only bounded publication metadata in the private container before an
     const key = endpoint.pathname;
     if (init.method === 'PUT') {
       paths.push(key);
-      if (key.startsWith('/private/')) {
+      if (key.startsWith('/private/raw/')) {
+        expect(new Headers(init.headers).get('if-none-match')).toBe('*');
+        expect(JSON.parse(String(init.body))).toMatchObject({ slot, generated: now, data: expect.any(String) });
+      } else if (key.startsWith('/private/')) {
         expect(key).toBe('/private/' + producerKey(slot));
         const headers = new Headers(init.headers);
         if (ledger) expect(headers.get('if-match')).toBe('one');
@@ -155,14 +158,16 @@ it('records only bounded publication metadata in the private container before an
   });
   vi.stubGlobal('fetch', transport);
   try {
-    const publication = workerPublicationJournal([flag], settings)!;
+    const publication = workerPublicationJournal(archive ? [flag, '--archive-publication'] : [flag], settings)!;
     await capture(publication);
     expect(paths).toEqual([
-      '/private/' + producerKey(slot), expect.stringMatching(/^\/public\/test-prefix\/details\//),
+      '/private/' + producerKey(slot), ...(archive ? ['/private/raw/' + now + '.json'] : []),
+      expect.stringMatching(/^\/public\/test-prefix\/details\//),
       expect.stringMatching(/^\/public\/test-prefix\/details\//), '/public/test-prefix/weekend-summary.json',
       '/public/test-prefix/summary.json', '/private/' + producerKey(slot),
     ]);
     expect(JSON.parse(ledger!)).toMatchObject({ slot, pending: [], commits: [{ activeRecipients: null, generated: now }] });
+    expect(!!JSON.parse(ledger!).commits[0].detailManifest).toBe(archive);
     expect(publication.observe).toBeUndefined();
     await expect(sealPublicationSlot(publication.storage, slot, [now], now)).rejects.toThrow();
   } finally { vi.unstubAllGlobals(); }
@@ -191,6 +196,68 @@ it('joins only the exact independently closed inventory and never forwards untru
   }
   expect(reconcilePublicationSlot(ledger, { ...closure, attempts: [{ ...row, activeRecipients: null }] }, now)
     .commits[0].activeRecipients).toBeNull();
+});
+
+it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('retains %s for a delayed consumer while latest moves on', async layout => {
+  const generated = now;
+  let delayed!: Parameters<NonNullable<PublicationJournal['observe']>>[0];
+  await capture({ storage, slot, activeRecipients: 0, clock, archive: true, observe: async e => { delayed = e; } }, layout);
+  now += 500;
+  await capture({ storage, slot, activeRecipients: 0, clock, archive: true }, layout);
+  expect(await storage.listJsonNames('raw/')).toHaveLength(2);
+  const { commit, latest, source } = delayed;
+  expect((await latest.readJsonWithEtag<{ generatedAt: string }>('summary.json')).value?.generatedAt).toBe(new Date(now).toISOString());
+  expect((await source.readJson<{ generatedAt: string }>('summary.json'))?.generatedAt).toBe(new Date(generated).toISOString());
+  const { commits } = (await read())!;
+  const confirmed = reconcilePublicationSlot({ slot, pending: [], commits },
+    { slot, closedAt: now, attempts: commits }, now);
+  expect(commit.detailManifest).toMatch(/^[a-f0-9]{64}$/);
+  expect(confirmed.commits[0].detailManifest).toBe(commit.detailManifest);
+  const checked = await observeAlertCommit({
+    storage, slot, clock, catalog, source, latest, commit, subscribers: [], stillActive: async () => true,
+  });
+  expect(checked.state).toBe('superseded');
+  expect(checked.accepted).toBe(0);
+  await expect(observeAlertCommit({
+    storage, slot, clock, catalog, source, latest, commit: { ...commits[0], detailManifest: '0'.repeat(64) },
+    subscribers: [], stillActive: async () => true,
+  })).rejects.toThrow();
+});
+
+it('rejects a changed producer digest even when the summary and prior checkpoint still match', async () => {
+  const publication = { storage, slot, clock, activeRecipients: 0, archive: true };
+  await capture({ ...publication, observe: async event => {
+    await observeAlertCommit({ ...event, storage, slot, clock, catalog, subscribers: [], stillActive: async () => true });
+  } });
+  const closed = await sealPublicationSlot(storage, slot, [now], now);
+  expect(await audit()).toMatchObject({ published: 1, verified: 1, checked: 1 });
+  const commit = closed!.commits[0];
+  await storage.writeJson(producerKey(slot), { ...closed, commits: [{ ...commit, detailManifest: '0'.repeat(64) }] });
+  expect(await audit()).toMatchObject({ published: 1, verified: 0, checked: 0, timely: 0 });
+  await storage.writeJson(producerKey(slot), { ...closed, commits: [{ ...commit, detailManifest: 'broken' }] });
+  expect((await audit()).published).toBeNull();
+});
+
+it('does not overwrite frozen data or change latest after an archive collision', async () => {
+  const path = 'raw/' + now + '.json';
+  await storage.writeJson(path, { prior: true });
+  await expect(capture({ storage, slot, activeRecipients: 0, clock, archive: true }))
+    .rejects.toThrow(/^Unable to preserve publication archive$/);
+  expect(await storage.readJson(path)).toEqual({ prior: true });
+  const snapshots = createJsonStorage({ localDirectory: join(root, 'snapshots'), label: 'test', validate: () => true });
+  expect(await snapshots.listJsonNames()).toEqual([]);
+  expect(await read()).toMatchObject({ pending: [{ generated: now }], commits: [] });
+  expect((await audit()).published).toBeNull();
+});
+
+it('requires a separate explicit archive flag with a journal', () => {
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+  const option = '--archive-publication';
+  expect(workerPublicationJournal([flag], settings)?.archive).toBeFalsy();
+  expect(workerPublicationJournal([flag, option], settings)?.archive).toBe(true);
+  for (const args of [[option], [flag, option, option], [flag, option + '=false']]) {
+    expect(() => workerPublicationJournal(args, settings)).toThrow();
+  }
 });
 
 function interceptSummary(after: () => void) {

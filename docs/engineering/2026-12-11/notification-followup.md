@@ -175,6 +175,23 @@ After separate approval, an owner capable of issuing one explicit UTC slot per s
 
 This option records metadata only. It needs read, create and conditional write access to its own ledger. It does not read subscribers, emit notifications or invoke a shadow reader in the deployed worker. It adds two conditional updates per successful publication. Before any live exercise, review retention, access, cost, all manual and scheduled writers, independent attempt and registration evidence, and the read-only consumer. A private container and separate deployment approval are prerequisites for a real trial.
 
+### Preserving a generation across refreshes
+
+The flag above records metadata only. A delayed evaluator otherwise depends on a separate raw export because latest can change before it reads the details. An additional, separately approved `--archive-publication` flag writes one create-only file at `raw/<generated>.json` in the private journal container after reserving the attempt and before modifying latest. No schedule enables either flag. Only threshold summaries and original route detail files are included. The Weekend board, recipients, provider responses and checkpoints are separate.
+
+The envelope holds the slot, generation and a gzip-compressed JSON map encoded as base64. The uncompressed map is limited to 128 MiB. The commit's `detailManifest` covers the serialized summary and all wrapped details in slug order. Preserve the digest through closure. Do not remove it to fall back to older raw directories. The local consumer also verifies the expected catalog. The envelope is evidence of staged content only. Neither its existence nor a matching digest proves a successful publication.
+
+After independent closure, put the separate audience tallies under the closed export and retain the original journal export as the fourth argument. Use a new private directory for the audit. For example, with the first slot of December 5 frozen locally, run
+
+~~~sh
+node --import tsx scripts/close-snapshot-publication.ts ./journal-export ./closed-export 1796429220000
+node --import tsx scripts/capture-alert-publications.ts ./closed-export ./audit-export 1796429220000 ./journal-export
+~~~
+
+The importer reads a bundle only for a commit bearing that digest. It never falls back to latest. Missing, corrupt or conflicting files leave the confirmed publication in the denominator without evaluation credit. The reproduction command above imports both synthetic generations into a fresh folder after the second refresh. Both must verify and neither can count as evaluated in that folder. This is a recovery exercise. Checking the separate latest version remains necessary before any live decision.
+
+The archive adds CPU, peak memory and a private write on the publication path. Measure realistic data sizes and worker limits, scope permissions, review retention and approve costs before use. At 336 successful attempts per week even 3 MB per generation would use roughly 1 GB per week before retries or extra copies. Do not enable when storage availability could interrupt required publication. A failed archive write leaves a pending attempt and stops before latest changes. Reconcile failed or ambiguous writes with independent records. Preserve original files. To stop archival, remove the additional flag and retain old bundles for their approved retention period.
+
 ### Evidence and failure handling
 
 The worker reserves the generated timestamp and SHA-256 of the serialized summary in `producer/<slot>.json` before updating any details. Reservation failure stops the instrumented invocation before the first write. An unresolved attempt stays pending even if a subsequent attempt succeeds. The worker commits details, Weekend and Today in that order. After successful Today storage it invalidates the read cache and records the acknowledgment. The optional writeStarted field bounds the earliest possible commit. A slow acknowledgment must not give artificial credit toward the ten-minute goal. Older exports retain their historical clock. Producer evidence is unavailable while the ledger is open.

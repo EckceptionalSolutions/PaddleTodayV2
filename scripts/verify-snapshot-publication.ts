@@ -1,7 +1,8 @@
 // Exercise the actual publisher and a no-send consumer without reading live
 // subscriptions or upstream data. All files are new, disposable fixtures.
 import { strict as assert } from 'node:assert';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createJsonStorage } from '../src/lib/blob-storage';
@@ -11,6 +12,7 @@ import { catalogRevision } from '../src/lib/catalog-coverage';
 import { scoreRiverCondition } from '../src/lib/scoring';
 import { observeAlertCommit } from '../src/lib/alert-generation-owner';
 import { collectAlertCoverage } from '../src/lib/alert-coverage';
+import { rawPublicationKey } from '../src/lib/frozen-publication';
 import { sealPublicationSlot } from '../src/lib/snapshot-publication';
 import { DETAIL_BATCH_FORMAT } from '../src/lib/snapshot-detail-batches';
 
@@ -58,6 +60,7 @@ async function main() {
     }));
     const start = Date.parse('2026-07-12T15:00:00Z');
     // One hour of synthetic slot time with actual elapsed I/O and processing.
+    const generations: { slot: number; generated: number; archiveBytes: number }[] = [];
     let offset = 0;
     const clock = () => Date.now() + offset;
     for (const [index, detailLayout] of (['legacy', DETAIL_BATCH_FORMAT] as const).entries()) {
@@ -67,7 +70,7 @@ async function main() {
       const receipt = await captureRiverSnapshots({
         results: exampleScores(rivers, new Date(generated)), detailLayout, generatedAt: new Date(generated).toISOString(),
         publication: {
-          slot, storage, clock, activeRecipients: rivers.length,
+          slot, storage, clock, activeRecipients: rivers.length, archive: true,
           observe: async ({ source, latest, commit }) => {
             const checkpoint = await observeAlertCommit({
               storage, source, latest, catalog, slot, commit, subscribers, clock, stillActive: async () => true,
@@ -80,10 +83,30 @@ async function main() {
         },
       });
       assert.equal(receipt.storage, 'local');
-      await sealPublicationSlot(storage, slot, [generated], clock());
+      const closed = await sealPublicationSlot(storage, slot, [generated], clock());
+      assert.ok(closed && 'closedAt' in closed);
+      assert.match(closed.commits[0].detailManifest ?? '', /^[a-f0-9]{64}$/);
+      const archiveBytes = (await stat(join(dir, 'private', rawPublicationKey(generated)))).size;
+      generations.push({ slot, generated, archiveBytes });
+      await storage.writeJson('audience/' + generated + '.json', { generated, recipients: subscribers.length });
     }
     const report = await collectAlertCoverage(storage, catalog, start, 1, clock());
-    console.log(JSON.stringify({ mode: 'synthetic', routes: rivers.length, ...report }, null, 2));
+    // Import from scratch after both generations have passed through latest.
+    // No checkpoints or history are copied. Retention cannot create a timely evaluation.
+    const target = join(dir, 'delayed');
+    for (const { slot } of generations) {
+      const out = execFileSync(process.execPath, [...process.execArgv, 'scripts/capture-alert-publications.ts',
+        join(dir, 'private'), target, String(slot)], { encoding: 'utf8' });
+      assert.deepEqual(JSON.parse(out), { slot, published: 1, captured: 1, issues: [] });
+    }
+    const delayed = await collectAlertCoverage(createJsonStorage({
+      localDirectory: target, label: 'delayed', validate: () => true,
+    }), catalog, start, 1, clock());
+    assert.equal(delayed.verified, 2);
+    assert.equal(delayed.checked, 0);
+    assert.equal(delayed.timely, 0);
+    console.log(JSON.stringify({ mode: 'synthetic', routes: rivers.length, generations,
+      delayed: { verified: delayed.verified, checked: delayed.checked, timely: delayed.timely }, ...report }, null, 2));
     assert.equal(report.published, 2);
     assert.equal(report.checked, 2);
     assert.equal(report.timely, 2);
