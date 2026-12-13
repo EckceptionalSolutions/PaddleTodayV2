@@ -2,6 +2,7 @@ import {
   appendRiverAlertEvent,
   findRiverAlertEventByDeliveryKey,
   listRiverAlerts,
+  observeAlertPublication,
   getRiverAlertById,
   sameAlertVersion,
   updateRiverAlert,
@@ -58,11 +59,14 @@ async function evaluateOnce(args: EvaluationOptions) {
   };
 
   const commit = alerts.length ? await openAlertCommit().catch(() => null) : null;
+  const isLatest = commit
+    ? await observeAlertPublication(commit.publication.generatedAt, now).catch(() => null)
+    : null;
   const snapshots = new Map<string, Promise<RiverDetailSnapshot | null>>();
   for (const alert of alerts) {
     const evaluatedAt = now.toISOString();
     if (!snapshots.has(alert.riverSlug)) {
-      const detail = commit ? getStoredRiverDetailSnapshot(alert.riverSlug, { publication: commit.publication }) : Promise.resolve(null);
+      const detail = commit && isLatest ? getStoredRiverDetailSnapshot(alert.riverSlug, { publication: commit.publication }) : Promise.resolve(null);
       snapshots.set(alert.riverSlug, detail.catch(() => null).then(snapshot => {
         if (!snapshot || !commit?.matches(alert.riverSlug, snapshot)) {
           console.error('[alerts] snapshot unavailable');
@@ -170,7 +174,7 @@ async function evaluateOnce(args: EvaluationOptions) {
       }
       // Re-read after the claim. Never send on a stale subscription or overwrite
       // a concurrent cancellation. The adapters check readiness at dispatch too.
-      if (!await commit?.current().catch(() => false)) {
+      if (!await commit?.current().catch(() => false) || !await isLatest?.().catch(() => false)) {
         await updateRiverAlert(alert.id, { attempt: { ...attempt, state: 'rejected' }, lastState: 'below_threshold' }, reserved);
         stats.snapshotFailures++;
         stats.skipped++;
@@ -267,8 +271,10 @@ export function evaluateAlertSnapshot(
 
   if (ineligibility === 'below_threshold') {
     if (alert.lastState === 'at_or_above_threshold') {
-      const belowSince = validTimestamp(alert.belowSince) ?? now.getTime();
-      if (now.getTime() - belowSince < rearmMs) {
+      // Delayed reads of the same evidence cannot extend the observed drop.
+      const observed = Date.parse(snapshot.generatedAt);
+      const belowSince = validTimestamp(alert.belowSince) ?? observed;
+      if (observed - belowSince < rearmMs) {
         return {
           status: 'pending_rearm',
           reason: 'awaiting_sustained_drop',

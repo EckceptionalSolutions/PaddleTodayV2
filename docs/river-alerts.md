@@ -29,9 +29,11 @@ The mobile app also supports separately opted-in area notifications for nearby T
 
 New alerts use those same evidence checks when establishing their initial state. A stale, degraded, offline, or low-confidence snapshot never marks a new alert as already above threshold; the alert waits for the first eligible crossing instead.
 
+Threshold, nearby Today and Weekend evaluators share the newest observed generation in `publication.json` under the alerts prefix. The record contains only a timestamp. Keep it with the alert store across restarts and rollbacks. The first live evaluation initializes it. A dry run never advances it. An older publication or an unreadable marker blocks handoff, even if the summary ETag matches. Each new generation costs one conditional write across the roster, plus a read per evaluation and a recheck before each proposed delivery. This protects against regression after observation. It cannot detect a newer publication that no evaluator saw or prevent the producer from overwriting files.
+
 Alerts do not resend while the route stays above threshold. They can send again only after:
 
-1. eligible snapshots keep the route below threshold for at least two hours
+1. eligible snapshots keep the route below threshold for at least two hours, measured between generation timestamps. Reading the same data late cannot extend this interval
 2. then later crosses back above threshold
 
 This sustained-below re-arm window prevents a brief gauge or forecast wobble from creating another notification. An extra 12-hour cooldown is also applied as a final guardrail.

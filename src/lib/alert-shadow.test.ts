@@ -52,6 +52,15 @@ describe('offline generation checks', () => {
     expect(args.outcome).toHaveBeenCalledTimes(1);
   });
 
+  it('finishes a claimed checkpoint with a conditional write, never a blind overwrite', async () => {
+    const writes = vi.spyOn(storage, 'writeJson');
+    await shadowGeneration(fixture(storage));
+    const generation = writes.mock.calls.filter(([key]) => key.startsWith('shadow/generations/'));
+    expect(generation).toHaveLength(2);
+    expect(generation[0][2]).toEqual({ ifNoneMatch: '*' });
+    expect(generation[1][2]?.ifMatch).toBeTruthy();
+  });
+
   it('skips a superseded publication even before the next generation has been evaluated', async () => {
     const args = fixture(storage);
     const current = vi.fn(async () => false);

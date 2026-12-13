@@ -129,17 +129,22 @@ describe('durable threshold crossing reservations', () => {
       riverSlug: river.slug, riverName: river.name, riverReach: river.reach, threshold: 'good',
       initialState: 'below_threshold', now: generatedAt,
     });
-    async function run(hours = 0, low = false) {
+    async function run(hours = 0, low = false, readHours = hours) {
       const date = new Date(now.getTime() + hours * 3600000);
       const snapshot = fixture();
       snapshot.generatedAt = snapshot.result.generatedAt = date.toISOString();
-      snapshot.result.winterValidUntil = new Date(date.getTime() + 3600000).toISOString();
+      const readAt = new Date(now.getTime() + readHours * 3600000);
+      snapshot.result.winterValidUntil = new Date(readAt.getTime() + 3600000).toISOString();
+      vi.mocked(openAlertCommit).mockResolvedValue({
+        publication: { generatedAt: snapshot.generatedAt, detailLayout: undefined },
+        matches: () => true, current: async () => true,
+      });
       if (low) {
         snapshot.result.rating = 'Fair';
         snapshot.result.readiness.status = 'verify';
       }
       vi.mocked(getStoredRiverDetailSnapshot).mockResolvedValue(snapshot);
-      return evaluateRiverAlerts({ now: date });
+      return evaluateRiverAlerts({ now: readAt });
     }
     return { run, alert, post, dispose: () => rm(dir, { recursive: true, force: true }) };
   }
@@ -254,6 +259,74 @@ describe('durable threshold crossing reservations', () => {
       expect(await getRiverAlertById(alert.id)).not.toHaveProperty('attempt');
       expect(post).not.toHaveBeenCalled();
       expect((await run(1)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('checks the shared publication again if a newer generation wins during reservation', async () => {
+    const { run, post, dispose } = await subscription();
+    const update = alertStore.updateRiverAlert;
+    try {
+      vi.spyOn(alertStore, 'updateRiverAlert').mockImplementationOnce(async (...args) => {
+        const claimed = await update(...args);
+        const next = new Date(now.getTime() + 60_000);
+        await alertStore.observeAlertPublication(next.toISOString(), next);
+        return claimed;
+      });
+      expect(await run()).toMatchObject({ triggered: 0, snapshotFailures: 1 });
+      expect(post).not.toHaveBeenCalled();
+      expect((await run(1)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('fails closed on a marker write failure without consuming the crossing', async () => {
+    const { run, post, dispose } = await subscription();
+    const create = blob.createJsonStorage;
+    try {
+      const failed = vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+        const storage = create(options);
+        return { ...storage, async writeJson(key, value, condition) {
+          if (key.endsWith('/publication.json')) throw new Error('unavailable');
+          return storage.writeJson(key, value, condition);
+        } };
+      });
+      expect(await run()).toMatchObject({ snapshotFailures: 1, triggered: 0 });
+      expect(post).not.toHaveBeenCalled();
+      failed.mockRestore();
+      expect((await run()).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('never advances the shared marker for a dry run or implausible future time', async () => {
+    const { run, dispose } = await subscription();
+    try {
+      const future = new Date(now.getTime() + 3600000);
+      expect(await alertStore.observeAlertPublication(future.toISOString(), now)).toBeNull();
+      expect(await alertStore.observeAlertPublication(future.toISOString(), future, true)).toBeTruthy();
+      expect((await run()).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('rejects an older Good publication after an unchanged Fair decision', async () => {
+    const { run, post, dispose } = await subscription();
+    try {
+      await run(10 / 60, true);
+      expect((await run(0, false, 11 / 60)).triggered).toBe(0);
+      expect(post).not.toHaveBeenCalled();
+      expect((await run(15 / 60)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('requires two hours between low observations even when the worker starts late', async () => {
+    const { run, post, alert, dispose } = await subscription();
+    try {
+      await updateRiverAlert(alert.id, { lastState: 'at_or_above_threshold' });
+      await run(0, true);
+      expect((await run(5 / 60, true, 2)).pendingRearm).toBe(1);
+      await run(2 + 1 / 60);
+      expect(post).not.toHaveBeenCalled();
+      await run(3, true);
+      expect((await run(5, true)).resetToBelow).toBe(1);
+      expect((await run(6)).triggered).toBe(1);
     } finally { await dispose(); }
   });
 
