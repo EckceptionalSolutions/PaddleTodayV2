@@ -1,4 +1,4 @@
-import { discontinuedThermometers, reviewedWaterStations } from '../data/winter-evidence';
+import { discontinuedThermometers, reviewedWaterStations, unverifiedThermometers } from '../data/winter-evidence';
 
 type ConditionZoneInput = {
   slug?: string;
@@ -61,8 +61,8 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
   // Keep this independent of process flags so writers and readers agree.
   const station = river.slug && Object.hasOwn(reviewedWaterStations, river.slug)
     ? reviewedWaterStations[river.slug] : undefined;
-  const temperature = station
-    ? '::thermometer-v1:' + station + (discontinuedThermometers.has(station) ? ':historical' : ':active')
-    : '';
+  const state = station && discontinuedThermometers.has(station) ? 'historical'
+    : station && unverifiedThermometers.has(station) ? 'unverified' : 'active';
+  const temperature = station ? '::thermometer-v1:' + station + ':' + state : '';
   return `${riverKey}::${source.provider}:${source.siteId}:${source.metric}:${threshold}${alternates}${temperature}`;
 }

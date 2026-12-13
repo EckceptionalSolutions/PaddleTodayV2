@@ -7,6 +7,8 @@ export interface WinterTripEvidence {
   representative: boolean;
   /** No usable current reading from the usual reviewed thermometer at generation time. */
   waterUnavailable?: true;
+  /** A geographically matched thermometer can inform caution but cannot clear a restriction. */
+  waterUnverified?: true;
   water: WinterWater | null;
   iceObservedAt?: string;
   notices: readonly WinterNotice[];
@@ -98,7 +100,7 @@ export function winterWaterStatus(gauge: WinterWater | null, representative: boo
 
 export function assessWinterConditions(input: {
   slug: string; accessIds: string[]; notices: readonly WinterNotice[];
-  water: WinterWater | null; representative: boolean; waterUnavailable?: true; iceObservedAt?: string;
+  water: WinterWater | null; representative: boolean; waterUnavailable?: true; waterUnverified?: true; iceObservedAt?: string;
   weather: WeatherSnapshot | null; now: number; window: WinterWindow; forecastFresh: boolean;
   /** Limit reuse of the current call to the lifetime of evidence actually used. */
   onExpiry?: (time: number) => void;
@@ -139,7 +141,7 @@ export function assessWinterConditions(input: {
   const freezeTime = Math.max(history <= now ? history : -Infinity, stationFreeze ? observed : -Infinity);
   // Either source independently supports the same possible-ice warning.
   const iceUntil = Math.max(iceTime <= now ? iceTime + DAY : -Infinity,
-    status !== 'fresh' ? freezeTime + 2 * DAY : -Infinity);
+    status !== 'fresh' || input.waterUnverified ? freezeTime + 2 * DAY : -Infinity);
   if (!possibleIce && iceUntil >= window.start) {
     input.onExpiry?.(iceUntil);
     possibleIce = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Possible ice. Check the channel and both access points before launch.' };
@@ -162,12 +164,14 @@ export function assessWinterConditions(input: {
     warnings.push('Last measured ' + waterTemperatureLabel(value) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.');
   }
   if (airWarning) warnings.push(airWarning);
-  if (input.waterUnavailable && !waterCode) {
+  if (input.waterUnverified) {
+    warnings.unshift('Water temperature unverified. Confirm locally.');
+  } else if (input.waterUnavailable && !waterCode) {
     warnings.push('Current water temperature unavailable at the usual station. Recheck before launch.');
   } else if ((airWarning || possibleIce) && !freshWater) warnings.push('Current water temperature unknown.');
   if (!air.complete) warnings.push('Trip-window air forecast incomplete. Verify temperatures before launch.');
   if (possibleIce) return { ...possibleIce, reason: [possibleIce.reason, ...warnings].join(' ') };
-  const incomplete = !air.complete || input.waterUnavailable;
+  const incomplete = !air.complete || input.waterUnavailable || input.waterUnverified;
   const code = waterCode ?? (airWarning ? 'air' : incomplete ? 'coverage' : null);
   if (code) {
     const unresolved = incomplete || waterCode === 'stale-water' || Boolean(airWarning && !freshWater);

@@ -103,5 +103,10 @@ export const reviewedWaterStations: Readonly<Record<string, string>> = {
 // See docs/audits/water-observations-2026-12-12.md.
 export const discontinuedThermometers: ReadonlySet<string> = new Set(['usgs-05458300']);
 
+// A geographic match alone cannot confirm instrument quality. USGS warns
+// about temperature calibration and QA at Berlin. Retain warnings and flow.
+// https://waterdata.usgs.gov/usa/nwis/uv?site_no=04073500
+export const unverifiedThermometers: ReadonlySet<string> = new Set(['usgs-04073500']);
+
 // Add only dated, sourced obstructions. Remove or end a closure when reopened.
 export const winterNotices: readonly WinterNotice[] = [];
