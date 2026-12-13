@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { createTripsClient, TripApiError, type PendingTripWork } from '@paddletoday/api-client';
+import { createTripsClient, TripApiError, tripJoinFailure, type PendingTripWork } from '@paddletoday/api-client';
 import { newTripPlan, isTripPlan, tripPlan, historicalWaterSuggestion, normalizeSearchText, type Trip, type TripPlan, type PaddleLogInput, type TripCommand, type RiverSummaryApiItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
 import { queueGuestTrip } from '../lib/guest-trip-plans';
 import { tripSession, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
@@ -134,6 +134,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   const [memberName, setMemberName] = useState('');
   const [invitePreview, setInvitePreview] = useState<{ title: string; date: string; route: TripRoute } | null>(null);
   const [inviteError, setInviteError] = useState<'offline' | 'unavailable' | null>(null);
+  const [joinError, setJoinError] = useState('');
   const [inviteAttempt, setInviteAttempt] = useState(0);
   const [editorReadyUid, setEditorReadyUid] = useState<string | null>(null);
   const editorStorageKey = repo ? repo.storageKey + ':editor' : 'paddletoday:trip-guest-editor';
@@ -169,6 +170,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   }, [isFocused, state?.trips]);
   useEffect(() => subscribeTripSession(() => {
     const nextRepo = tripSession();
+    setJoinError('');
     void readPaddleTrackingSession().then(session => {
       if (session && session.ownerUid !== nextRepo?.uid && session.status === 'recording') void pausePaddleTracking();
     });
@@ -198,6 +200,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   useEffect(() => {
     setInvitePreview(null);
     setInviteError(null);
+    setJoinError('');
     if (!invitation || !params.id || !isFocused) return;
     let active = true;
     const client = createTripsClient(resolveApiBaseUrl(), async () => '');
@@ -493,10 +496,28 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
         : inviteError === 'offline' ? 'Could not load this invitation. Check your connection and try again.'
         : 'Checking this invitation…'}</Text>
       {inviteError === 'offline' ? <AppButton label="Retry invitation" onPress={() => setInviteAttempt(n => n + 1)} /> : null}
+      {joinError && !state?.trips[selected] ? <Text accessibilityLiveRegion="polite" style={styles.body}>{joinError}</Text> : null}
       {invitePreview && state?.trips[selected] ? <Text style={styles.hint}>You already have access to this trip.</Text>
         : repo && invitePreview ? <AppButton disabled={busy} label="Join trip" onPress={() => run(async () => {
-          await command({ type: 'join', token: invitation });
-          if (repo.getSnapshot().trips[selected]) setInvitation('');
+          setJoinError('');
+          try { await repo.command(selected, { type: 'join', token: invitation }); }
+          catch (error) {
+            if (tripSession() !== repo) return;
+            const failure = tripJoinFailure(error);
+            if (failure.unavailable) {
+              setInvitePreview(null);
+              setInviteError('unavailable');
+              if (params.shared) void discardSharedTrip(params.shared);
+            } else setJoinError(failure.message);
+            return;
+          }
+          if (params.shared && !await readSharedTrip(params.shared)) return;
+          if (tripSession() !== repo || !navigation.isFocused()) return;
+          setInvitation('');
+          if (params.shared && !editing && !log && !vehicleEdit) {
+            router.setParams({ id: selected, shared: undefined });
+            void discardSharedTrip(params.shared);
+          }
         })} />
         : invitePreview ? <AppButton disabled={busy} label="Sign in to join" onPress={() => run(signIn)} /> : null}
     </SectionCard> : null}
