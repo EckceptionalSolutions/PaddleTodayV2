@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scoreRiverCondition } from './scoring';
+import { conditionZoneIdForRiver } from './condition-zones';
 import { isReviewedWaterStation } from './winter-rating';
 import { reviewedWaterStations } from '../data/winter-evidence';
 import type { GaugeReading, River, WeatherSnapshot } from './types';
@@ -1505,6 +1506,28 @@ describe('winter policy through route scoring', () => {
   const gauge = { ...station, ...measured, sourceId: rice.gaugeSource.id, unit: rice.gaugeSource.unit };
   const sample = (waterTempF: number, minutes = 0) => ({
     ...measured, waterTempF, waterTempObservedAt: new Date(+now - minutes * 60000).toISOString(),
+  });
+
+  it('uses an unverified thermometer only for caution and retains fresh conflicting cold evidence', () => {
+    const route = rivers.find(r => r.slug === 'fox-river-landing-road-riverside-berlin')!;
+    const flow = { ...makeRiverGauge(route, 952, 'steady', 0), observedAt: now.toISOString() };
+    expect(conditionZoneIdForRiver(route)).toContain('usgs-04073500:unverified');
+    for (const [cached, separate] of [[sample(38, 15), sample(70)], [sample(70), sample(38, 15)]]) {
+      const result = scoreRiverCondition({ ...input, river: route, gauge: { ...flow, ...cached }, independentWater: separate });
+      expect(result.gauge?.current).toBe(952);
+      expect(result.winterTrip).toMatchObject({ waterUnverified: true, waterUnavailable: true, water: { waterTempF: 38 } });
+      expect(result.winter).toMatchObject({ code: 'water', exclude: true });
+      expect(result.winter?.reason).toMatch(/unverified.*38°F/i);
+      expect(result.winter?.allowColdWaterTrip).toBeUndefined();
+    }
+    const warm = { ...input, river: route, gauge: { ...flow, ...sample(38, 1500) }, independentWater: sample(70) };
+    const recentFreeze = { ...warm, weather: { ...forecast, lastObservedFreezeAt: new Date(+now - 3600000).toISOString() } };
+    const result = scoreRiverCondition(recentFreeze);
+    expect(result.winterTrip?.water?.waterTempF).toBe(70);
+    expect(result.winter).toMatchObject({ code: 'possible-ice', exclude: true });
+    expect(result.winter?.reason).toMatch(/unverified/i);
+    expect(result.outlooks.every(item => item.availability !== 'available')).toBe(true);
+    expect(scoreRiverCondition({ ...warm, winterPolicy: false }).winter).toBeUndefined();
   });
 
   it.each([['weather', 180], ['water', 1440], ['water', 10080]] as const)(

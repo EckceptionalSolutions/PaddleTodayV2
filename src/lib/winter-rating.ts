@@ -1,5 +1,5 @@
 import { assessWinterConditions, winterDayWindow, winterWaterStatus, type WinterAssessment, type WinterWindow, type WinterTripEvidence } from '@paddletoday/api-contract';
-import { discontinuedThermometers, reviewedWaterStations, winterNotices } from '../data/winter-evidence';
+import { discontinuedThermometers, reviewedWaterStations, unverifiedThermometers, winterNotices } from '../data/winter-evidence';
 import { addDaysToDateKey, forecastDateKey, upcomingWeekendDateKeys } from './forecast-time';
 import type { GaugeReading, River, RiverOutlook, RiverScoreResult, WeatherSnapshot } from './types';
 import { WEATHER_STALE_MINUTES } from './weather-freshness';
@@ -44,18 +44,28 @@ export function winterTripEvidence(args: WinterInputs, independent?: WinterTripE
   };
   const cachedTime = representative ? observed(water) : -Infinity;
   const independentTime = observed(independent ?? null);
-  // At the same observation time, never let a warmer copy erase a warning.
-  const preferred = independent && Number.isFinite(independentTime) &&
-    (independentTime > cachedTime || (independentTime === cachedTime &&
-      (independent.waterTempF ?? Infinity) < (water?.waterTempF ?? Infinity))) ? independent : null;
+  const primary = args.river.gaugeSource.id;
+  const expected = isReviewedWaterStation(args.river, primary) && !discontinuedThermometers.has(primary);
+  const uncertain = expected && unverifiedThermometers.has(primary);
+  // For an instrument under review, preserve the colder of two current
+  // copies. A stale or invalid sample cannot displace a current one.
+  const preferColder = independentTime === cachedTime || (uncertain && representative &&
+    winterWaterStatus(water, true, args.now, args.now) === 'fresh' &&
+    winterWaterStatus(independent ?? null, true, args.now, args.now) === 'fresh');
+  const useIndependent = preferColder && independent?.waterTempF !== water?.waterTempF
+    ? (independent?.waterTempF ?? Infinity) < (water?.waterTempF ?? Infinity)
+    : independentTime > cachedTime;
+  const preferred = useIndependent && Number.isFinite(independentTime) ? independent : null;
   const selected = preferred ?? water;
   const reviewed = representative || !!preferred;
-  const primary = args.river.gaugeSource.id;
   // Judge a reporting gap at collection time. A later trip can outlive a
   // perfectly current observation without indicating a station outage.
-  const waterUnavailable = isReviewedWaterStation(args.river, primary) && !discontinuedThermometers.has(primary)
-    && winterWaterStatus(selected, reviewed, args.now, args.now) !== 'fresh';
+  const status = winterWaterStatus(selected, reviewed, args.now, args.now);
+  const waterUnverified = uncertain && (status === 'fresh' || status === 'stale');
+  // Keep the existing trip-client fallback until calibration is established.
+  const waterUnavailable = expected && (uncertain || status !== 'fresh');
   return { water: selected, representative: reviewed, ...(waterUnavailable && { waterUnavailable: true }),
+    ...(waterUnverified && { waterUnverified: true }),
     iceObservedAt: station?.kind === 'direct' ? args.gauge?.iceObservedAt : undefined,
     notices: winterNotices.filter(notice => notice.routes.includes(args.river.slug)) };
 }

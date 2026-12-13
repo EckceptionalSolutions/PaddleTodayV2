@@ -9,7 +9,7 @@ export function detailWaterTemperature(result, now = Date.now()) {
   const status = winterWaterStatus(reading, true, now, now);
   if (status === 'missing' || status === 'invalid' || status === 'expired') return null;
   const label = waterTemperatureLabel(reading.waterTempF);
-  const station = trip && !reviewed ? 'Station only · ' : '';
+  const station = trip?.waterUnverified ? 'Unverified · ' : trip && !reviewed ? 'Station only · ' : '';
   const expired = result?.winterValidUntil !== undefined && !(Date.parse(result.winterValidUntil) > now);
   if (expired || status === 'stale') {
     const date = new Date(reading.waterTempObservedAt).toISOString().slice(0, 10);

@@ -1,0 +1,9 @@
+# Fox River at Berlin temperature review
+
+The [USGS station description](https://waterdata.usgs.gov/usa/nwis/uv?site_no=04073500) flags possible gaps in calibration and quality assurance for the temporary temperature series. That is an explicit source caution. It does not prove a particular observation is wrong. A provisional designation alone does not trigger this rule.
+
+Keep the station's geographic match and discharge. With winter assessment enabled, mark usable Berlin temperature readings unverified and carry the existing unavailable flag for older clients. Preserve fresh and dated cold warnings. Recent freeze evidence must remain visible even alongside a warm measurement. If two current copies of the thermometer disagree, prefer the colder one and retain its original timestamp and expiry. Invalid or stale readings cannot override a current observation.
+
+A user can still inspect this route and its flow. The cost of this policy is lost suggestions in benign conditions, including for users who include cold-water trips. Keep both preference groups, the planner, Weekend and favorable alerts protected. Preserve any independent No-go. The normal time limits and disabled-policy behavior remain in force. Older clients may only show the unavailable fallback. Refresh cached assessments and verify the condition-zone transition before a separately approved rollout.
+
+Recheck the station documentation and seek dated calibration evidence or a separately reviewed representative thermometer before clearing this designation. Check fresh, stale, missing and conflicting copies, recent freezes and independent ice on the same inputs. Reverting the designation changes the cache key. Avoid reusing earlier snapshots or replaying old alerts. Hold favorable decisions during rollback until evidence has been rechecked.

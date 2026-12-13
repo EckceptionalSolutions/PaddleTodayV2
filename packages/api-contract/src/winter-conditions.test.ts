@@ -111,6 +111,8 @@ it('rechecks selected trip hours and required landings from the recorded evidenc
   expect(tripWinterMessage({ ...trip, launch: '10:06' }, station, current)).toBeNull();
   const later = { ...trip, launch: '11:00' };
   expect(tripWinterMessage(later, detail, now)).toBeNull();
+  const uncertain = { ...detail, winterTrip: { ...detail.winterTrip!, waterUnverified: true as const } };
+  expect(tripWinterMessage(later, uncertain, now)).toMatch(/unverified/i);
   const outage = { ...detail, winterTrip: { ...detail.winterTrip!, water: null, waterUnavailable: true as const } };
   expect(tripWinterMessage(later, outage, now)).toMatch(/water temperature/i);
   expect(tripWinterMessage(later, outage, now + 3 * HOUR)).toContain('Refresh');

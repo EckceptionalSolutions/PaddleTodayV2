@@ -9,6 +9,12 @@ const water = (waterTempF: number, age = 0) => ({
 const gauge = water(70, 1);
 const trip = (f: number, age = 0) => ({ gauge, winterTrip: { representative: true, water: water(f, age) } });
 
+it('labels unverified readings while current and after expiry', () => {
+  const result = { ...trip(38), winterTrip: { ...trip(38).winterTrip, waterUnverified: true } };
+  expect(detailWaterTemperature(result, now)).toBe('Unverified · 38°F');
+  expect(detailWaterTemperature(result, now + 25 * hour)).toContain('Unverified · Last measured 38°F');
+});
+
 it('shows the sample used for the call even if the raw gauge is older or missing', () => {
   expect(detailWaterTemperature(trip(38), now)).toBe('38°F');
   expect(detailWaterTemperature({ ...trip(70), gauge: water(38, 1) }, now)).toBe('70°F');

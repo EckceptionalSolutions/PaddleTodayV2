@@ -104,6 +104,15 @@ describe('affirmative current alerts', () => {
         const { summary, result } = fixture({}, route, value);
         const context = route.slug + ' at ' + value;
         expect(result.winterTrip?.representative, context).toBe(true);
+        if (route.gaugeSource.siteId === '04073500') {
+          expect(result.winterTrip?.waterUnverified, context).toBe(true);
+          expect(summary.winter?.exclude, context).toBe(true);
+          expect(summary.winter?.allowColdWaterTrip, context).toBeUndefined();
+          expect(summary.winter?.reason, context).toMatch(/unverified/i);
+          expect(summary.winter?.code, context).toBe(value < 60 ? 'water' : value < 65 ? 'cold-water' : 'coverage');
+          expect(summary.readiness.status, context).not.toBe('ready');
+          continue;
+        }
         if (value >= 65) {
           expect(summary.winter, context).toBeFalsy();
           continue;
