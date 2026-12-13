@@ -123,8 +123,13 @@ export function applyWinterRating(result: RiverScoreResult, evidence: WinterTrip
   const expiries = [args.now + 2 * 3_600_000];
   for (const time of [Date.parse(evidence.water?.waterTempObservedAt ?? '') + 24 * 3_600_000,
     Date.parse(evidence.water?.waterTempObservedAt ?? '') + 7 * 24 * 3_600_000,
-    Date.parse(args.weather?.observedAt ?? '') + WEATHER_STALE_MINUTES * 60_000,
-    ...evidence.notices.flatMap(n => [n.effectiveAt, n.reviewAt, n.endsAt].map(t => Date.parse(t ?? '')))]) {
+    Date.parse(args.weather?.observedAt ?? '') + WEATHER_STALE_MINUTES * 60_000]) {
+    // An observation can meet the inclusive age limit at generation. It has
+    // no remaining lifetime, so it cannot authorize another two hours.
+    if (time >= args.now) expiries.push(time);
+  }
+  // A notice transition at generation is already reflected in this assessment.
+  for (const time of evidence.notices.flatMap(n => [n.effectiveAt, n.reviewAt, n.endsAt].map(t => Date.parse(t ?? '')))) {
     if (time > args.now) expiries.push(time);
   }
   if (args.weather?.timeZone) {

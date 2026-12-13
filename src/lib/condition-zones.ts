@@ -1,4 +1,7 @@
+import { discontinuedThermometers, reviewedWaterStations } from '../data/winter-evidence';
+
 type ConditionZoneInput = {
+  slug?: string;
   riverId?: string;
   fallbackGaugeSources?: readonly { id: string; siteId: string; provider: string; metric: string; unit: string; datum?: string; sameSeriesAs?: string }[];
   name: string;
@@ -48,5 +51,12 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     ? '::series-v2:' + river.fallbackGaugeSources.map(s =>
       [s.id, s.provider, s.siteId, s.metric, s.unit, s.datum, s.sameSeriesAs].join(':')).join('|')
     : '';
-  return `${riverKey}::${source.provider}:${source.siteId}:${source.metric}:${threshold}${alternates}`;
+  // Two reaches can share a gauge while only one has a reviewed thermometer.
+  // Keep this independent of process flags so writers and readers agree.
+  const station = river.slug && Object.hasOwn(reviewedWaterStations, river.slug)
+    ? reviewedWaterStations[river.slug] : undefined;
+  const temperature = station
+    ? '::thermometer-v1:' + station + (discontinuedThermometers.has(station) ? ':historical' : ':active')
+    : '';
+  return `${riverKey}::${source.provider}:${source.siteId}:${source.metric}:${threshold}${alternates}${temperature}`;
 }

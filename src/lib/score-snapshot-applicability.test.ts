@@ -11,7 +11,7 @@ import fixture from '../../tests/mobile-web/fixtures/route-detail.json';
 const now = new Date('2026-07-25T18:00:00Z');
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); forgetCache('snapshot:', { prefix: true }); });
 
-function installSnapshot(route: River, missingIdentity = false) {
+function installSnapshot(route: River, missingIdentity: boolean | 'beforeThermometerReview' = false) {
   const gauge: GaugeReading = {
     sourceId: route.gaugeSource.id, observedAt: now.toISOString(), current: 3750, unit: 'cfs',
     trend: 'steady', delta24h: 0, changePercent24h: 0, recentSamples: [], gaugeHeightNow: null,
@@ -20,7 +20,11 @@ function installSnapshot(route: River, missingIdentity = false) {
   const weather = { ...fixture.result.weather, observedAt: now.toISOString() } as unknown as WeatherSnapshot;
   const result = scoreRiverCondition({ river: route, gauge, weather, now });
   const summary = serializeSummaryResult(result), detail = serializeDetailResult(result), weekend = serializeWeekendSummaryResult(result)!;
-  if (missingIdentity) { delete summary.river.conditionZoneId; delete detail.river.conditionZoneId; if (weekend) delete weekend.river.conditionZoneId; }
+  if (missingIdentity === 'beforeThermometerReview') {
+    for (const item of [summary, detail, weekend]) {
+      if (item) item.river.conditionZoneId = item.river.conditionZoneId?.split('::thermometer-v1:')[0];
+    }
+  } else if (missingIdentity) { delete summary.river.conditionZoneId; delete detail.river.conditionZoneId; if (weekend) delete weekend.river.conditionZoneId; }
   const generatedAt = now.toISOString(), createStorage = blobStorage.createJsonStorage;
   vi.spyOn(blobStorage, 'createJsonStorage').mockImplementation(options => ({ ...createStorage(options),
     async readJson<T>(name: string) {
@@ -61,6 +65,13 @@ describe('stored-score eligibility and condition-zone applicability', () => {
     installSnapshot(route, true);
     await expectNoStoredRecommendation(route.slug, route.riverId!);
   });
+  it('rejects a recent score from before the same gauge required reviewed thermometer evidence', async () => {
+    const route = getRiverBySlug('ouachita-river-remmel-whitewater-park')!;
+    installSnapshot(route, 'beforeThermometerReview');
+    await expectNoStoredRecommendation(route.slug, route.riverId!);
+    expect(await getStoredRiverDetailSnapshot(route.slug, { allowStale: true })).toBeNull();
+  });
+
   it('keeps fresh scores that actually match the current route condition zone', async () => {
     const route = getRiverBySlug('ouachita-river-remmel-whitewater-park')!;
     installSnapshot(route);
