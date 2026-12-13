@@ -147,3 +147,19 @@ it('binds enabled area evidence to the same generation of the weekend forecast',
     enabled: true, recipients: 1, weekendHash: createHash('sha256').update(JSON.stringify(weekend)).digest('hex'),
   });
 }, 60_000);
+
+it('withholds both signatures and the refresh for conflicting active device registrations', async () => {
+  const { prepare, target } = await setup();
+  for (const role of ['collector', 'witness'] as const) {
+    const { write, run, refresh, acquisition } = await prepare(role);
+    await write('area-notifications/subscriptions.json', {
+      subscriptions: [member, { ...member, id: 'c'.repeat(32), registration: 'other' }],
+    });
+    expect(run()).toBe(2);
+    if (role === 'collector') {
+      await write('refresh.json', { ...acquisition, areaEnabled: true });
+      expect(refresh()).toBe(2);
+    }
+    expect(await readdir(target)).toEqual([]);
+  }
+}, 60_000);

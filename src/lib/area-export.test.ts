@@ -94,3 +94,18 @@ it('rejects missing inputs, ambiguous active identities and invalid decision fie
   expect(() => exportAreaRoster([member], [{ ...alert, attempt: { ...attempt, reservedAt: 'bad' } }], []))
     .toThrow('Invalid area');
 });
+
+it('rejects repeated active destinations before projection while retaining inactive and missing-device semantics', () => {
+  const other = { ...member, id: 'other', registration: 'other-revision', todayEnabled: false };
+  for (const expoPushToken of [member.expoPushToken, ' ' + member.expoPushToken + ' ']) {
+    expect(() => exportAreaRoster([member, { ...other, expoPushToken }], [], []))
+      .toThrow(/^Conflicting active area destinations$/);
+  }
+  const inactive = { ...other, isActive: false };
+  for (const roster of [[inactive, member], [member, inactive]]) {
+    expect(exportAreaRoster(roster, [], [])).toEqual(exportAreaRoster([member], [], []));
+  }
+  expect(exportAreaRoster([member, { ...other, expoPushToken: member.expoPushToken.toUpperCase() }], [], [])).toHaveLength(2);
+  expect(exportAreaRoster([member, other].map(row => ({ ...row, expoPushToken: ' ' })), [], [])
+    .map(row => row.hasDestination)).toEqual([false, false]);
+});

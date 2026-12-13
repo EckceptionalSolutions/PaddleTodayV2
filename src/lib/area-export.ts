@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { RiverAlertEvent, RiverThresholdAlert } from './alerts';
-import type { AreaAttempt, AreaNotificationSubscription } from './area-notifications';
+import { duplicateAreaDestinations, type AreaAttempt, type AreaNotificationSubscription } from './area-notifications';
 import type { AreaMember } from './area-shadow';
 
 const text = (value: unknown) => typeof value === 'string' && !!value.trim();
@@ -86,5 +86,7 @@ export function exportAreaRoster(subscriptions: readonly AreaNotificationSubscri
       longitude, maxTravelMinutes, todayEnabled, weekendEnabled, lastTodaySentAt, lastWeekendKey, routeHistory,
       todayAttempt: projectAttempt(row.todayAttempt), weekendAttempt: projectAttempt(row.weekendAttempt) });
   }
+  // Projection strips device identities, so the observer cannot detect a collision later.
+  if (duplicateAreaDestinations(subscriptions).size) throw new Error('Conflicting active area destinations');
   return active;
 }
