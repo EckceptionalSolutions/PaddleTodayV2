@@ -12,7 +12,7 @@ import { spacing, typography, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
-import { notesOnly, offlineReview, reviewMessage } from '../lib/offline-trip-review';
+import { notesOnly, offlineOutlineNotice, offlineReview, reviewMessage } from '../lib/offline-trip-review';
 import { OfflineTripView, offlineStatus } from './offline-trip-view';
 
 const fetchGeometry = (slug: string, signal: AbortSignal) => apiClient.getRiverGeometry(slug, { signal });
@@ -66,12 +66,17 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     } catch (error) { if (request.current === controller) setMessage(controller.signal.aborted ? 'Offline copy update stopped. Your previous copy is unchanged.' : errorMessage(error)); }
     finally { if (request.current === controller) { request.current = null; setBusy(false); } }
   }
-  const review = mappedAccess(putIn) && mappedAccess(takeOut) ? offlineReview(target, { putIn, takeOut }) : undefined;
+  const outlineNotice = offlineOutlineNotice(target.routeSlug);
+  const review = mappedAccess(putIn) && mappedAccess(takeOut) ? offlineReview(target, {
+    putIn, takeOut, facts: [{ label: 'Full route distance', text: detail.river.distanceLabel }],
+  }) : undefined;
   if (review && notesOnly(review)) return <SectionCard title="Offline download unavailable" subtitle={reviewMessage[review]}>
     {packet ? <OfflinePacketCard packet={packet} disabled={busy || loading} onRemoved={() => setPacket(null)} onUpdated={setPacket} /> : null}
   </SectionCard>;
   const draftFreshness = packet ? compareOfflineTripDraftValues(packet, draft) : null;
-  return <SectionCard title="Prepare for offline use" subtitle="Save your selected landings, route outline, timing, notes, and a dated conditions snapshot. Background maps and live updates are not included. Reopen from Saved → Offline or Trips → Offline downloads.">
+  return <SectionCard title="Prepare for offline use" subtitle={outlineNotice
+    ? outlineNotice + ' Save landings, timing, notes and dated conditions without a map.'
+    : 'Save your selected landings, route outline, timing, notes, and a dated conditions snapshot. Background maps and live updates are not included. Reopen from Saved → Offline or Trips → Offline downloads.'}>
     {packet ? <OfflinePacketCard packet={packet} freshness={draftFreshness ?? undefined} disabled={busy || loading} onRemoved={() => setPacket(null)} onUpdated={setPacket} /> : null}
     {message ? <Text accessibilityLiveRegion="polite" style={styles.body}>{message}</Text> : null}
     {packet && draftFreshness?.state === 'differs' ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…"

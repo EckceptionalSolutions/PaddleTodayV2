@@ -1,5 +1,5 @@
 import type { RiverAccessPoint, RiverDetailApiResult, RiverGeometryResponse } from '@paddletoday/api-contract';
-import { needsLandingCheck, notesOnly, offlineReview, reviewMessage, reviewOfflineTrip, type OfflineReview } from './offline-trip-review';
+import { missingOfflineDetails, offlineOutlineNotice, needsLandingCheck, notesOnly, offlineReview, reviewMessage, reviewOfflineTrip, type OfflineReview } from './offline-trip-review';
 import { parseTripDraftRecord, type TripDraft, type TripDraftTarget } from './trip-drafts';
 import { isRecord, parseJson } from './storage';
 import { buildOfflineTripSegment, clipOfflineSegmentGeometry, type OfflineTripSegment } from './offline-trip-segment';
@@ -37,7 +37,8 @@ export type OfflineTripSummary = Pick<OfflineTrip, 'target' | 'savedAt' | 'name'
 };
 
 export function offlineTripSummary(packet: OfflineTrip, bytes = offlineTripBytes(packet)): OfflineTripSummary {
-  const { target, savedAt, name, draft, missing } = packet;
+  const { target, savedAt, name, draft } = packet;
+  const missing = missingOfflineDetails(packet);
   return { target, savedAt, name, draft, missing, review: offlineReview(target, packet), putIn: { name: packet.putIn.name }, takeOut: { name: packet.takeOut.name }, bytes };
 }
 
@@ -219,6 +220,8 @@ export function retryOfflineGeometry(storage: OfflineStorage, target: TripDraftT
     if (!previous) throw new Error('Offline trip is no longer saved. Prepare it again from the route.');
     const review = offlineReview(target, previous);
     if (review && notesOnly(review)) throw new Error(reviewMessage[review]);
+    const notice = offlineOutlineNotice(target.routeSlug);
+    if (notice) throw new Error(notice);
     const geometry = packetGeometry(await fetchGeometry(target.routeSlug, signal), target.routeSlug);
     if (signal.aborted) throw new Error('Download cancelled. Previous offline trip is unchanged.');
     const segment = previous.segment
@@ -267,14 +270,16 @@ export function downloadOfflineTrip(storage: OfflineStorage, input: {
     if (signal.aborted) throw new Error('Download cancelled. Previous offline trip is unchanged.');
     const previous = await read(storage, target); // Failed reads must never authorize replacing a saved trip.
     let geometryResponse: RiverGeometryResponse | null = null;
-    try {
-      geometryResponse = await fetchGeometry(river.slug, signal);
-      packet.geometry = packetGeometry(geometryResponse, river.slug);
+    if (!offlineOutlineNotice(river.slug)) {
+      try {
+        geometryResponse = await fetchGeometry(river.slug, signal);
+        packet.geometry = packetGeometry(geometryResponse, river.slug);
+      } catch { geometryResponse = null; }
     }
-    catch { packet.missing.push('Route geometry'); }
+    if (!packet.geometry) packet.missing.push('Route geometry');
     packet.segment = buildOfflineTripSegment({ detail, putIn, takeOut, geometryResponse });
     if (signal.aborted) throw new Error('Download cancelled. Previous offline trip is unchanged.');
-    if (previous && previous.missing.length === 0 && packet.missing.length > 0) throw new Error('Update incomplete. Your previous complete offline trip is still saved. Retry with a connection.');
+    if (previous && missingOfflineDetails(previous).length === 0 && missingOfflineDetails(packet).length > 0) throw new Error('Update incomplete. Your previous complete offline trip is still saved. Retry with a connection.');
     return commit(storage, packet, signal);
   });
 }

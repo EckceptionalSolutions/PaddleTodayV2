@@ -220,6 +220,65 @@ function legacy(slug: string, version: 1 | 2 = 2, from = 'put-in', to = 'take-ou
   return { storage, target, revision, packet, head };
 }
 
+const outlineCases = [
+  { slug: 'penobscot-river-lincoln-howland', miles: 9.6, label: '9.6 river-mile span including a mandatory portage',
+    start: { name: 'South Lincoln Boat Launch', latitude: 45.34172, longitude: -68.56991 },
+    end: { name: 'Howland Boat Launch at Tannery Park', latitude: 45.236493, longitude: -68.653777 },
+    oldMiles: 11.6, oldStart: 'Lincoln Boat Launch', oldEnd: undefined },
+  { slug: 'cahaba-river-old-overton-highway-280', miles: 6.5, label: 'About 6.5 river miles',
+    start: { name: 'Old Overton Road canoe launch', latitude: 33.485112, longitude: -86.701893 },
+    end: { name: 'US Highway 280 Blueway access reference above the dam', latitude: 33.43202, longitude: -86.713973 },
+    oldMiles: 6.4, oldStart: undefined, oldEnd: { latitude: 33.4295935, longitude: -86.7218067 } },
+];
+
+describe.each(outlineCases)('withdrawn offline outline for $slug', ({ slug, miles, label, start, end, oldMiles, oldStart, oldEnd }) => {
+  const putIn = { ...detail.river.accessPoints![0], ...start, id: slug + '-put-in' };
+  const takeOut = { ...detail.river.accessPoints![1], ...end, id: slug + '-take-out', mileFromStart: miles };
+  const river = { ...detail.river, slug, putIn, takeOut, accessPoints: [putIn, takeOut], distanceLabel: label,
+    logistics: { ...detail.river.logistics!, distanceLabel: label } };
+  const input = { putIn, takeOut, draft, detail: { ...detail, river } };
+  const line = { lines: [[[start.longitude, start.latitude], [end.longitude, end.latitude]]], source: 'old' };
+  it.each([1, 2] as const)('rechecks the index and hides old landings, even after editing v%i notes', async version => {
+    const { storage, revision, target, packet } = legacy(slug, version, putIn.id, takeOut.id);
+    storage.values.set(revision, JSON.stringify({ ...packet, putIn: { ...putIn, name: oldStart ?? start.name },
+      takeOut: { ...takeOut, ...oldEnd }, geometry: line, facts: [{ label: 'Full route distance', text: label }],
+      segment: { ...packet.segment, geometry: line, distanceMiles: miles } }));
+    expect((await listOfflineTrips(storage)).records[0].review).toBe('landing');
+    const copy = await loadOfflineTripForDisplay(storage, target);
+    expect(copy?.packet).toMatchObject({ review: 'landing', geometry: null, facts: [], draft });
+    expect(copy?.packet.segment).toBeUndefined();
+    const edited = await updateOfflineTripDraft(storage, target, { ...draft, note: 'Keep this' }, signal());
+    expect(edited).toMatchObject({ review: 'landing', draft: { note: 'Keep this' }, geometry: null });
+    expect((await loadOfflineTrip(storage, target))?.review).toBe('landing');
+  });
+  it('removes both lines even with corrected endpoints and rejects old mileage', async () => {
+    const { storage, revision, target, packet } = legacy(slug, 2, putIn.id, takeOut.id);
+    const current = { ...packet, putIn, takeOut, geometry: line, facts: [{ label: 'Full route distance', text: label }],
+      segment: { ...packet.segment, geometry: line, distanceMiles: miles } };
+    storage.values.set(revision, JSON.stringify(current));
+    const saved = await loadOfflineTrip(storage, target);
+    expect(saved?.review).toBeUndefined();
+    expect(saved?.geometry).toBeNull();
+    expect(saved?.segment?.geometry).toBeNull();
+    storage.values.set(revision, JSON.stringify({ ...current, facts: [{ label: 'Full route distance', text: oldMiles + ' miles' }] }));
+    expect((await loadOfflineTrip(storage, target))?.review).toBe('landing');
+  });
+  it('refreshes an older complete copy without requesting or retrying a held line, and still protects logistics', async () => {
+    const { storage, target } = legacy(slug, 2, putIn.id, takeOut.id);
+    const fetch = vi.fn(async () => ({ ...geometry, routeId: slug }));
+    const refreshed = await downloadOfflineTrip(storage, input, fetch, signal());
+    expect(refreshed).toMatchObject({ missing: [], geometry: null, draft });
+    expect(refreshed.review).toBeUndefined();
+    expect(refreshed.segment?.missing).not.toContain('Selected segment geometry');
+    expect((await listOfflineTrips(storage)).records[0].missing).toEqual([]);
+    await expect(retryOfflineGeometry(storage, target, fetch, signal())).rejects.toThrow(/outline/i);
+    const incomplete = { ...river, logistics: { ...river.logistics, shuttle: '' } };
+    await expect(downloadOfflineTrip(storage, { ...input, detail: { ...detail, river: incomplete } }, fetch, signal())).rejects.toThrow(/incomplete/i);
+    expect(await loadOfflineTrip(storage, target)).toEqual(refreshed);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
 describe('offline upgrade', () => {
   it.each([
     ['bois-brule-river-stones-winneboujou', 'takeOut'],

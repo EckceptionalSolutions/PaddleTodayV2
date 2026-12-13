@@ -12,7 +12,16 @@ export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'sec
 
 // The previous 11-mile itineraries used the same IDs AND coordinates.
 // Check the revised access names and measurements as well as the pins.
-const corrected = new Map([
+const corrected = new Map<string, {
+  start: string; end: string; pins: number[]; miles: number; distanceLabel?: string; outlineNotice?: string;
+}>([
+  ['penobscot-river-lincoln-howland', { start: 'South Lincoln Boat Launch', end: 'Howland Boat Launch at Tannery Park',
+    pins: [45.34172, -68.56991, 45.236493, -68.653777], miles: 9.6,
+    distanceLabel: '9.6 river-mile span including a mandatory portage',
+    outlineNotice: 'Route outline withdrawn. Verify the mandatory West Enfield Dam portage and re-entry before launching.' }],
+  ['cahaba-river-old-overton-highway-280', { start: 'Old Overton Road canoe launch', end: 'US Highway 280 Blueway access reference above the dam',
+    pins: [33.485112, -86.701893, 33.43202, -86.713973], miles: 6.5,
+    outlineNotice: 'Route outline withdrawn. Verify the Highway 280 landing upstream of the dam before launching.' }],
   ['penobscot-river-winn-lincoln', { start: 'Winn Boat Launch', end: 'South Lincoln Boat Launch',
     pins: [45.46761, -68.39326, 45.34172, -68.56991], miles: 13 }],
   ['penobscot-river-eddington-orrington', { start: 'Eddington Boat Launch', end: 'South Orrington Boat Launch',
@@ -25,6 +34,15 @@ const winneboujou = new Map<string, 'putIn' | 'takeOut'>([
   ['bois-brule-river-stones-winneboujou', 'takeOut'],
   ['bois-brule-river-winneboujou-bois-brule', 'putIn'],
 ]);
+
+export const offlineOutlineNotice = (slug: string) => corrected.get(slug)?.outlineNotice;
+
+// Keep the stored missing marker readable by older app versions. An intentional
+// hold is not a failed download and cannot be resolved by retrying.
+export function missingOfflineDetails(packet: Pick<OfflineTrip, 'target' | 'missing'>) {
+  return offlineOutlineNotice(packet.target.routeSlug)
+    ? packet.missing.filter(item => item !== 'Route geometry') : packet.missing;
+}
 
 export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug);
 
@@ -46,7 +64,8 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
       packet.putIn.latitude !== pins[0] || packet.putIn.longitude !== pins[1] ||
       packet.takeOut.latitude !== pins[2] || packet.takeOut.longitude !== pins[3]) return 'landing';
     const saved = packet.facts?.find(f => f.label === 'Full route distance');
-    if ((saved && publishedMiles(saved.text) !== miles) ||
+    if (current.outlineNotice && packet.facts && !saved) return 'landing';
+    if ((saved && (current.distanceLabel ? saved.text !== current.distanceLabel : publishedMiles(saved.text) !== miles)) ||
       (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
   }
   if (distanceReview.has(routeSlug)) return 'distance';
@@ -82,13 +101,19 @@ export function reviewOfflineTrip(packet: OfflineTrip): OfflineTrip {
   if (notesOnly(review)) {
     return { ...result, geometry: null, segment: undefined, facts: [], conditions: undefined };
   }
+  if (offlineOutlineNotice(packet.target.routeSlug)) {
+    result.geometry = null;
+    result.missing = missingOfflineDetails(packet);
+    if (packet.segment) result.segment = { ...packet.segment, geometry: null,
+      missing: packet.segment.missing.filter(item => item !== 'Selected segment geometry') };
+  }
   const section = review === 'section';
   const held = review === 'distance';
   if (held) {
     result.facts = packet.facts.filter(f => ['Safety notes', 'Watch for', 'Access caveats', 'Permits'].includes(f.label));
   }
   const duration = packet.facts.find(f => f.label === 'Full route paddle time')?.text;
-  const segment = packet.segment;
+  const segment = result.segment;
   if (!segment) return result;
   const hours = boundedPaddleTimeHours(duration);
   // Older versions clamped short sections to 30 minutes and rounded the upper
