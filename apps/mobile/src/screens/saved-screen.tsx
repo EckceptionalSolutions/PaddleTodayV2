@@ -2,6 +2,7 @@ import { savedTabSummarySlugs } from '../lib/saved-summary-scope';
 import { stateAbbreviation } from '../lib/state-labels';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
+import { ComparisonChoice, useComparisonActions, type ComparisonActions } from '../components/comparison-choice';
 import { RouteComparisonSheet } from '../components/route-comparison-sheet';
 import { ROUTE_COMPARISON_LIMIT, toggleRouteComparison } from '../lib/route-comparison';
 import { useStoredLocation } from '../hooks/use-stored-location';
@@ -45,7 +46,7 @@ import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 type SavedTab = 'routes' | 'trips' | 'alerts';
-interface SavedComparisonSelection { slugs: string[]; toggle: (slug: string) => void }
+interface SavedComparisonSelection { actions: ComparisonActions; slugs: string[]; toggle: (slug: string) => void }
 let comparisonSessionMode = false;
 let comparisonSessionSlugs: string[] = [];
 let savedTabSession: SavedTab = 'routes';
@@ -148,7 +149,13 @@ export default function SavedScreen() {
     });
   }, [isSaved, riverLookup, rivers]);
   const comparedRoutes = comparedSlugs.flatMap(slug => riverLookup.has(slug) ? [riverLookup.get(slug)!] : []);
+  const comparisonActions = useComparisonActions(<View style={styles.comparisonActions}>
+    <AppButton label={`Compare (${comparedRoutes.length})`} accessibilityLabel={`Compare ${comparedRoutes.length} selected saved ${comparedRoutes.length === 1 ? 'route' : 'routes'}`}
+      disabled={comparedRoutes.length < 2} onPress={() => { Keyboard.dismiss(); setComparisonVisible(true); }} />
+    <AppButton label="Cancel comparison" variant="secondary" onPress={cancelComparison} />
+  </View>);
   const compareSelection: SavedComparisonSelection | undefined = comparisonMode ? {
+    actions: comparisonActions,
     slugs: comparedSlugs,
     toggle: slug => { Keyboard.dismiss(); setComparedSlugs(current => toggleRouteComparison(current, slug, savedSummaries.map(route => route.river.slug))); },
   } : undefined;
@@ -218,7 +225,7 @@ export default function SavedScreen() {
     refreshControl={<RefreshControl refreshing={summaryQuery.isFetching} onRefresh={() => void summaryQuery.refetch()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
     contentContainerStyle={[
       styles.content,
-      { paddingTop: spacing.md + insets.top, paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar ? comparisonBarHeight : 0) },
+      { paddingTop: spacing.md + insets.top, paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar && Platform.OS !== 'android' ? comparisonBarHeight : 0) },
     ]}
     ListHeaderComponent={<View style={styles.routesListHeader}>
       <AlertPreferencesNotice />
@@ -294,7 +301,7 @@ export default function SavedScreen() {
         styles.content,
         {
           paddingTop: spacing.md + insets.top,
-          paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar ? comparisonBarHeight : 0),
+          paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar && Platform.OS !== 'android' ? comparisonBarHeight : 0),
         },
       ]}
     >
@@ -377,11 +384,7 @@ export default function SavedScreen() {
     </ScrollView>}
     {showComparisonBar ? <View style={styles.comparisonBar} ref={routeSelectionRef} testID="saved-route-selection" tabIndex={Platform.OS === 'web' ? -1 : undefined} onLayout={event => setComparisonBarHeight(event.nativeEvent.layout.height)}>
       <Text accessibilityLiveRegion="polite" style={styles.compareHelp}>{comparedRoutes.length} of {ROUTE_COMPARISON_LIMIT} selected. {savedSummaries.length < 2 ? 'Two saved routes with details are needed.' : comparedRoutes.length < 2 ? 'Select at least two saved routes.' : 'Ready to compare.'}</Text>
-      <View style={styles.comparisonActions}>
-        <AppButton label={`Compare (${comparedRoutes.length})`} accessibilityLabel={`Compare ${comparedRoutes.length} selected saved ${comparedRoutes.length === 1 ? 'route' : 'routes'}`}
-          disabled={comparedRoutes.length < 2} onPress={() => { Keyboard.dismiss(); setComparisonVisible(true); }} />
-        <AppButton label="Cancel comparison" variant="secondary" onPress={cancelComparison} />
-      </View>
+      {comparisonActions.toolbar}
     </View> : null}
     <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonVisible} routes={comparedRoutes} location={location}
       isStale={summaryQuery.data?.snapshotStatus === 'stale'} onClose={() => setComparisonVisible(false)}
@@ -562,13 +565,15 @@ function SavedCompareChoice({ river, comparison }: { river: RiverSummaryApiItem;
   const selected = comparison.slugs.includes(river.river.slug);
   const disabled = !selected && comparison.slugs.length >= ROUTE_COMPARISON_LIMIT;
   const toggle = () => comparison.toggle(river.river.slug);
-  return <Pressable accessibilityRole="checkbox" accessibilityLabel={`Compare route: ${river.river.name}: ${river.river.reach}`}
-    accessibilityHint={disabled ? 'Remove a route from the comparison to choose another.' : 'Select up to three saved routes.'}
-    aria-checked={selected} accessibilityState={{ checked: selected, disabled }} disabled={disabled}
-    onPress={toggle} {...selectionKeyboardProps(toggle, disabled)} style={[styles.compareChoice, disabled ? styles.compareChoiceDisabled : null]}>
-    <MaterialCommunityIcons name={selected ? 'checkbox-marked-outline' : 'checkbox-blank-outline'} size={22} color={colors.accent} />
-    <Text style={styles.compareStartText}>{river.river.name} · {river.river.reach}</Text>
-  </Pressable>;
+  return <ComparisonChoice actions={comparison.actions}>
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={`Compare route: ${river.river.name}: ${river.river.reach}`}
+      accessibilityHint={disabled ? 'Remove a route from the comparison to choose another.' : 'Select up to three saved routes.'}
+      aria-checked={selected} accessibilityState={{ checked: selected, disabled }} disabled={disabled}
+      onPress={toggle} {...selectionKeyboardProps(toggle, disabled)} style={[styles.compareChoice, disabled ? styles.compareChoiceDisabled : null]}>
+      <MaterialCommunityIcons name={selected ? 'checkbox-marked-outline' : 'checkbox-blank-outline'} size={22} color={colors.accent} />
+      <Text style={styles.compareStartText}>{river.river.name} · {river.river.reach}</Text>
+    </Pressable>
+  </ComparisonChoice>;
 }
 
 function groupSavedRoutes(rivers: RiverSummaryApiItem[]) {
@@ -597,7 +602,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   compareStartText: { color: colors.accentDeep, fontSize: 14, lineHeight: 20, fontWeight: '700', flexShrink: 1 },
   compareChoice: { minHeight: 44, paddingHorizontal: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   compareChoiceDisabled: { opacity: 0.5 },
-  comparisonBar: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: spacing.md, gap: spacing.sm, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong },
+  // Keep Android's keyboard scroll viewport above the actions. Overlaying
+  // the list makes the OS scroll focused controls behind the bar.
+  comparisonBar: { position: Platform.OS === 'android' ? 'relative' : 'absolute', bottom: 0, left: 0, right: 0, padding: spacing.md, gap: spacing.sm, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong },
   comparisonActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   compareHelp: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   screen: {

@@ -1,6 +1,7 @@
 import { accessCoordinate } from '@paddletoday/geo';
 import { refreshDeviceConnectivity, useOnlineStatus } from '../hooks/use-online-status';
 import { AppButton } from '../components/app-button';
+import { ComparisonChoice, useComparisonActions, type ComparisonActions } from '../components/comparison-choice';
 import { RouteComparisonSheet } from '../components/route-comparison-sheet';
 import { useStoredLocation } from '../hooks/use-stored-location';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
@@ -117,6 +118,11 @@ function RiverHubContent({ riverId }: { riverId: string }) {
   const hero = useRoutePhoto(allRoutes[0]?.river ?? { slug: riverId, riverId }, 'hero', result?.group.heroPhoto?.src);
   const comparedRoutes = comparison.riverId === riverId
     ? comparison.slugs.map(slug => allRoutes.find(route => route.river.slug === slug)).filter((route): route is RiverDetailApiResult => Boolean(route)) : [];
+  const comparisonActions = useComparisonActions(comparedRoutes.length ? <View style={styles.comparisonActions}>
+    <AppButton label="Compare routes" accessibilityLabel={`Compare ${comparedRoutes.length} selected routes`} disabled={comparedRoutes.length < 2} onPress={() => setComparisonOpenFor(riverId)} />
+    <AppButton label="Clear comparison" variant="secondary" onPress={() => setComparison({ riverId, slugs: [] })} />
+  </View> : null);
+
   function toggleComparedRoute(slug: string) {
     setComparison(current => ({ riverId, slugs: toggleRouteComparison(current.riverId === riverId ? current.slugs : [], slug, allRoutes.map(route => route.river.slug)) }));
   }
@@ -296,6 +302,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
         route={route}
         isStale={groupQuery.data?.snapshotStatus === 'stale'}
         groupedReachCount={groupedReachCountForRoute(route, allRoutes)}
+        comparisonActions={comparisonActions}
         comparisonAvailable={allRoutes.length > 1}
         compared={comparedRoutes.some(item => item.river.slug === route.river.slug)}
         comparisonFull={comparedRoutes.length >= ROUTE_COMPARISON_LIMIT}
@@ -330,7 +337,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
         keyExtractor={(route) => route.river.slug}
         renderItem={renderRoute}
         style={styles.screen}
-        contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + bottomContentInset + (comparedRoutes.length ? comparisonBarHeight : 0) }]}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + bottomContentInset + (comparedRoutes.length && Platform.OS !== 'android' ? comparisonBarHeight : 0) }]}
         initialNumToRender={8}
         maxToRenderPerBatch={6}
         windowSize={7}
@@ -538,10 +545,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
       {comparedRoutes.length ? <View onLayout={event => setComparisonBarHeight(Math.round(event.nativeEvent.layout.height))}
         style={[styles.comparisonBar, { paddingBottom: bottomContentInset + spacing.sm }]}>
         <Text accessibilityLiveRegion="polite" style={styles.comparisonCount}>{comparedRoutes.length} of {ROUTE_COMPARISON_LIMIT} routes selected{comparedRoutes.length === 1 ? ' · Choose one more' : ''}</Text>
-        <View style={styles.comparisonActions}>
-          <AppButton label="Compare routes" accessibilityLabel={`Compare ${comparedRoutes.length} selected routes`} disabled={comparedRoutes.length < 2} onPress={() => setComparisonOpenFor(riverId)} />
-          <AppButton label="Clear comparison" variant="secondary" onPress={() => setComparison({ riverId, slugs: [] })} />
-        </View>
+        {comparisonActions.toolbar}
       </View> : null}
       <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonOpenFor === riverId} routes={comparedRoutes} location={location}
         isStale={groupQuery.data?.snapshotStatus === 'stale'} onClose={() => setComparisonOpenFor(null)}
@@ -554,7 +558,7 @@ function RouteChoiceCard({
   route,
   isStale,
   groupedReachCount,
-  comparisonAvailable, compared, comparisonFull, onToggleComparison,
+  comparisonActions, comparisonAvailable, compared, comparisonFull, onToggleComparison,
   rank,
   recommended = false,
   selected,
@@ -567,6 +571,7 @@ function RouteChoiceCard({
   route: RiverDetailApiResult;
   isStale: boolean;
   groupedReachCount: number;
+  comparisonActions: ComparisonActions;
   comparisonAvailable: boolean; compared: boolean; comparisonFull: boolean; onToggleComparison: () => void;
   rank?: number;
   recommended?: boolean;
@@ -628,9 +633,11 @@ function RouteChoiceCard({
 
       {expanded && route.river.scoreEligibility !== 'planning' ? <ScoreBreakdownPanel route={route} isStale={isStale} /> : null}
 
-      {comparisonAvailable ? <AppButton label={compared ? 'In comparison · Remove' : 'Add to comparison'}
-        accessibilityLabel={`${compared ? 'Remove from' : 'Add to'} comparison: ${route.river.reach}`}
-        icon={compared ? 'check' : 'plus'} variant="secondary" disabled={!compared && comparisonFull} onPress={onToggleComparison} /> : null}
+      {comparisonAvailable ? <ComparisonChoice actions={comparisonActions}>
+        <AppButton label={compared ? 'In comparison · Remove' : 'Add to comparison'}
+          accessibilityLabel={`${compared ? 'Remove from' : 'Add to'} comparison: ${route.river.reach}`}
+          icon={compared ? 'check' : 'plus'} variant="secondary" disabled={!compared && comparisonFull} onPress={onToggleComparison} />
+      </ComparisonChoice> : null}
       <View style={styles.routeFooter}>
         <Pressable
           style={styles.whyButtonTarget}
@@ -999,7 +1006,9 @@ function scoreBreakdownValueTone(value: number, colors: AppColors) {
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  comparisonBar: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surfaceStrong, borderTopWidth: 1, borderColor: colors.border },
+  // Keep Android's keyboard scroll viewport above the actions. Overlaying
+  // the list makes the OS scroll focused controls behind the bar.
+  comparisonBar: { position: Platform.OS === 'android' ? 'relative' : 'absolute', bottom: 0, left: 0, right: 0, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surfaceStrong, borderTopWidth: 1, borderColor: colors.border },
   comparisonCount: { color: colors.text, fontSize: 13, lineHeight: 19, fontWeight: '700' },
   comparisonActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   savedConditionsNotice: { color: colors.textMuted, fontSize: 13, lineHeight: 18, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
