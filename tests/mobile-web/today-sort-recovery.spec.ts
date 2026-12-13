@@ -91,7 +91,7 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await expect(hero.getByText('River to watch')).toBeVisible();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
   await expect(page.getByRole('button', { name: /Watch routes$/ })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'See all 2 Watch routes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '2 Watch routes', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check Weekend', exact: true })).toBeVisible();
   await expect(page.getByText('Sort today’s routes')).toHaveCount(0);
   await expect(page.getByText('Nothing here yet')).toHaveCount(0);
