@@ -33,7 +33,7 @@ interface ReceiptEvent {
 
 interface ReceiptHandlers<Event> {
   updateEvent: (id: string, patch: {
-    deliveryStatus: 'delivered' | 'failed';
+    deliveryStatus: 'delivered' | 'failed' | 'unresolved';
     deliveryUpdatedAt: string;
     deliveryError: string | null;
   }) => Promise<unknown>;
@@ -72,11 +72,10 @@ export async function reconcileExpoPushReceipts<Event extends ReceiptEvent>(
     const ageMs = now.getTime() - sentAt;
     if (!Number.isFinite(sentAt) || ageMs > maxAgeMs) {
       await handlers.updateEvent(event.id, {
-        deliveryStatus: 'failed',
+        deliveryStatus: 'unresolved',
         deliveryUpdatedAt: now.toISOString(),
         deliveryError: 'receipt_expired',
       });
-      stats.failed += 1;
       stats.expired += 1;
       continue;
     }
@@ -98,8 +97,7 @@ export async function reconcileExpoPushReceipts<Event extends ReceiptEvent>(
     });
     const payload = (await response.json().catch(() => null)) as ExpoPushReceiptsResponse | null;
     if (!response.ok || !payload?.data) {
-      const providerMessage = payload?.errors?.[0]?.message;
-      throw new Error(providerMessage || `${handlers.lookupError}: HTTP ${response.status}`);
+      throw new Error(`${handlers.lookupError}: HTTP ${response.status}`);
     }
 
     for (const event of batch) {
@@ -120,7 +118,9 @@ export async function reconcileExpoPushReceipts<Event extends ReceiptEvent>(
         continue;
       }
 
-      const error = receipt.details?.error || receipt.message || 'push_delivery_failed';
+      const code = receipt.details?.error;
+      const error = code && ['DeviceNotRegistered', 'InvalidCredentials', 'MessageTooBig', 'MessageRateExceeded'].includes(code)
+        ? code : 'push_delivery_failed';
       await handlers.updateEvent(event.id, {
         deliveryStatus: 'failed',
         deliveryUpdatedAt: now.toISOString(),

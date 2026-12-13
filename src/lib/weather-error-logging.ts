@@ -11,10 +11,6 @@ function reason(error: unknown): string {
   return error ? 'other-error' : 'missing-data';
 }
 
-function boundedText(value: string, length: number) {
-  return value.slice(0, length).replace(/https?:\/\/[^\s)]+/g, '[url]');
-}
-
 export function createWeatherErrorReporter({ now = Date.now,
   write = (line: string, level: 'warn' | 'error' = 'warn') => console[level](line), windowMs = WINDOW_MS } = {}) {
   const counts = new Map<WeatherFailure, FailureCounts>();
@@ -35,7 +31,7 @@ export function createWeatherErrorReporter({ now = Date.now,
 
   return {
     flush,
-    report(event: WeatherFailure, location: string, error?: unknown) {
+    report(event: WeatherFailure, _location: string, error?: unknown) {
       if (counts.size && now() - startedAt >= windowMs) flush();
       if (!counts.size) {
         startedAt = now();
@@ -47,11 +43,9 @@ export function createWeatherErrorReporter({ now = Date.now,
       entry.count++;
       entry.reasons[kind] = (entry.reasons[kind] ?? 0) + 1;
       counts.set(event, entry);
-      // Coordinates never become map keys. One bounded stack per category/window.
+      // Keep the first bounded category and counts. Provider text can contain coordinates.
       if (entry.count === 1) {
-        write(`[weather] failure sample ${JSON.stringify({ event, location: boundedText(location, 80), reason: kind,
-          ...(error instanceof Error ? { message: boundedText(error.message, 160),
-            stack: boundedText((error.stack ?? '').slice(0, 1600).split('\n').slice(0, 8).join('\n'), 1600) } : {}) })}`,
+        write('[weather] failure sample ' + JSON.stringify({ event, reason: kind }),
           event === 'nws-fetch' ? 'error' : 'warn');
       }
     },

@@ -49,7 +49,7 @@ export interface AreaNotificationEvent {
   provider?: 'expo' | 'log';
   deliveryId?: string | null;
   deliveryKey?: string;
-  deliveryStatus?: 'accepted' | 'delivered' | 'failed';
+  deliveryStatus?: 'accepted' | 'delivered' | 'failed' | 'unresolved';
   deliveryUpdatedAt?: string;
   deliveryError?: string | null;
 }
@@ -270,7 +270,7 @@ function isAreaNotificationEvent(value: unknown): value is AreaNotificationEvent
     (value.provider === undefined || value.provider === 'expo' || value.provider === 'log') &&
     (value.deliveryId === undefined || isNullableString(value.deliveryId)) &&
     (value.deliveryKey === undefined || isString(value.deliveryKey)) &&
-    (value.deliveryStatus === undefined || value.deliveryStatus === 'accepted' || value.deliveryStatus === 'delivered' || value.deliveryStatus === 'failed') &&
+    (value.deliveryStatus === undefined || value.deliveryStatus === 'accepted' || value.deliveryStatus === 'delivered' || value.deliveryStatus === 'failed' || value.deliveryStatus === 'unresolved') &&
     (value.deliveryUpdatedAt === undefined || isString(value.deliveryUpdatedAt)) &&
     (value.deliveryError === undefined || isNullableString(value.deliveryError))
   );

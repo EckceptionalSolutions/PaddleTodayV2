@@ -79,6 +79,7 @@ export async function mutateJson<T>(args: {
   blobName: string;
   initial: T;
   mutate: (current: T) => T | Promise<T>;
+  skipUnchanged?: boolean;
   attempts?: number;
 }): Promise<T> {
   return withJsonStorageLock(`${args.storage.kind}:${args.blobName}`, () => mutateJsonUnlocked(args));
@@ -89,13 +90,16 @@ async function mutateJsonUnlocked<T>(args: {
   blobName: string;
   initial: T;
   mutate: (current: T) => T | Promise<T>;
+  skipUnchanged?: boolean;
   attempts?: number;
 }): Promise<T> {
   const attempts = Math.max(1, args.attempts ?? 5);
   let lastConflict: unknown;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const current = await args.storage.readJsonWithEtag<T>(args.blobName);
+    const prior = args.skipUnchanged ? JSON.stringify(current.value) : undefined;
     const next = await args.mutate(current.value ?? structuredClone(args.initial));
+    if (args.skipUnchanged && prior === JSON.stringify(next)) return next;
     try {
       await args.storage.writeJson(
         args.blobName,

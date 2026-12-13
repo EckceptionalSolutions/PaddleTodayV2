@@ -123,12 +123,12 @@ export function callLabelForRating(
 /** Combines score quality with evidence/safety gates into the one public call vocabulary. */
 export function callStateForDecision(
   rating: ScoreRating,
-  readiness: DecisionReadinessStatus = 'ready'
+  readiness?: DecisionReadinessStatus
 ): DecisionCallState {
   if (readiness === 'withheld') return 'unavailable';
   if (readiness === 'skip' || rating === 'No-go') return 'skip';
   if (readiness === 'verify') return 'watch';
-  return callStateForRating(rating);
+  return readiness === 'ready' ? callStateForRating(rating) : 'unavailable';
 }
 
 export function callLabelForDecision(
@@ -151,11 +151,11 @@ export function callLabelForDecision(
 ): DecisionCallLabel | CompactDecisionCallLabel;
 export function callLabelForDecision(
   rating: ScoreRating,
-  readiness: DecisionReadinessStatus = 'ready',
+  readiness?: DecisionReadinessStatus,
   context: CallContext = 'today',
   compact = false
 ) {
-  const state = callStateForDecision(rating, readiness);
+  const state = callStateForDecision(rating, context === 'weekend' && readiness === undefined ? 'ready' : readiness);
   if (state === 'unavailable') return compact ? 'No call' : 'Call unavailable';
   if (state === 'watch') return compact ? 'Watch' : 'Watch closely';
   if (state === 'skip') return compact ? 'Skip' : context === 'weekend' ? 'Skip this weekend' : 'Skip today';

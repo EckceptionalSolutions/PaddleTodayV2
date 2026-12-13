@@ -1,3 +1,4 @@
+import { appEvents, diagnosticFailure } from './diagnostic-fields';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Files from 'expo-file-system/legacy';
@@ -23,6 +24,12 @@ export function initObservability() {
   }
 
   initialized = true;
+  if (process.env.EXPO_PUBLIC_DISABLE_DIAGNOSTICS === '1' && !__DEV__ && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
+    // SDK overrides may survive upgrades. Turn each off independently.
+    void import('@react-native-firebase/analytics').then(m => m.setAnalyticsCollectionEnabled(m.getAnalytics(), false)).catch(() => {});
+    void import('@react-native-firebase/crashlytics').then(m => m.setCrashlyticsCollectionEnabled(m.getCrashlytics(), false)).catch(() => {});
+    return;
+  }
   void firebaseBridge();
 }
 
@@ -122,7 +129,8 @@ export function captureAppException(error: unknown, context?: { name?: string; e
     return;
   }
 
-  void firebaseBridge().then((bridge) => bridge?.recordError(toError(error), context)).catch(() => {});
+  const safe = diagnosticFailure(error, context?.name, context?.extra?.family);
+  void firebaseBridge().then((bridge) => bridge?.recordError(safe.error, safe.context)).catch(() => {});
 }
 
 export function trackAppEvent(name: string, properties?: EventProperties) {
@@ -132,6 +140,7 @@ export function trackAppEvent(name: string, properties?: EventProperties) {
     return;
   }
 
+  if (!appEvents.has(name)) return;
   void firebaseBridge().then((bridge) => bridge?.logEvent(name, properties ?? {})).catch(() => {});
 }
 
@@ -156,6 +165,7 @@ function appRelease() {
 function isFirebaseDiagnosticsEnabled() {
   const environment = appEnvironment();
   return (
+    process.env.EXPO_PUBLIC_DISABLE_DIAGNOSTICS !== '1' &&
     !__DEV__ &&
     (environment === 'preview' || environment === 'production') &&
     Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
@@ -199,7 +209,9 @@ async function loadFirebaseBridge(): Promise<FirebaseBridge | null> {
         crashlyticsModule.log(crashlytics, eventName);
       },
       async recordError(error, context) {
-        const attributes = firebaseStringProperties(context?.extra ?? {});
+        const attributes: Record<string, string> = Object.fromEntries(
+          Object.entries(context?.extra ?? {}).map(([key, value]) => [key, String(value)])
+        );
         if (context?.name) {
           attributes.handled_in = context.name;
         }
@@ -227,38 +239,13 @@ function firebaseEventName(name: string) {
 function firebaseProperties(properties: EventProperties) {
   const params: Record<string, number | string> = {};
 
-  for (const [key, value] of Object.entries(properties)) {
-    if (value === null || value === undefined) {
-      continue;
-    }
-
-    params[firebasePropertyName(key)] = firebasePropertyValue(value);
+  for (const key of ['saved', 'created', 'active', 'has_location']) {
+    if (typeof properties[key] === 'boolean') params[key] = String(properties[key]);
   }
-
+  const ms = properties.duration_ms;
+  if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 && ms <= 600000) params.duration_ms = Math.round(ms);
+  if (properties.result === 'granted' || properties.result === 'denied') params.result = properties.result;
   return params;
-}
-
-function firebaseStringProperties(properties: EventProperties) {
-  return Object.fromEntries(
-    Object.entries(firebaseProperties(properties)).map(([key, value]) => [key, String(value)])
-  );
-}
-
-function firebasePropertyName(name: string) {
-  const normalized = name.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40);
-  return /^[A-Za-z]/.test(normalized) ? normalized : `param_${normalized}`.slice(0, 40);
-}
-
-function firebasePropertyValue(value: Exclude<EventProperties[string], null | undefined>) {
-  return typeof value === 'boolean' ? String(value) : value;
-}
-
-function toError(error: unknown) {
-  if (error instanceof Error) {
-    return error;
-  }
-
-  return new Error(typeof error === 'string' ? error : JSON.stringify(error));
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({

@@ -1,3 +1,4 @@
+import { requireAffirmativeAlert } from './alert-policy';
 import type { RiverThresholdAlert } from './alerts';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { riverAlertDeliveryKey } from './alert-delivery';
@@ -21,6 +22,7 @@ interface ExpoPushResponse {
 export async function sendRiverAlertPush(args: {
   alert: RiverThresholdAlert;
   snapshot: RiverDetailSnapshot;
+  now?: Date;
 }): Promise<{
   provider: 'expo';
   id: string;
@@ -28,6 +30,7 @@ export async function sendRiverAlertPush(args: {
   deliveryKey: string;
   deliveryStatus: 'accepted';
 }> {
+  requireAffirmativeAlert(args.snapshot, args.alert.threshold, args.now);
   if (!args.alert.expoPushToken) {
     throw new Error('Missing Expo push token for push alert.');
   }
@@ -72,7 +75,8 @@ export async function sendRiverAlertPush(args: {
   const payload = (await response.json()) as ExpoPushResponse;
   const ticket = Array.isArray(payload.data) ? payload.data[0] : payload.data;
   if (ticket?.status === 'error') {
-    throw new Error(ticket.message || ticket.details?.error || 'Expo push send failed.');
+    const config = ticket.details?.error === 'InvalidCredentials' || /FCM server key/i.test(ticket.message ?? '');
+    throw new Error(config ? 'push_configuration' : 'push_rejected');
   }
   if (ticket?.status !== 'ok' || !ticket.id) {
     throw new Error('Expo push send failed: missing acceptance ticket id.');

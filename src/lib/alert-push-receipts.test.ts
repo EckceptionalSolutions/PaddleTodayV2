@@ -130,10 +130,10 @@ describe.sequential('push receipt reconciliation', () => {
       fetchImpl,
     });
 
-    expect(stats).toMatchObject({ failed: 1, expired: 1 });
+    expect(stats).toMatchObject({ failed: 0, expired: 1 });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect((await listRiverAlertEvents())[0]).toMatchObject({
-      deliveryStatus: 'failed',
+      deliveryStatus: 'unresolved',
       deliveryError: 'receipt_expired',
     });
   });

@@ -15,6 +15,7 @@ function snapshot(args: {
   return {
     generatedAt,
     result: {
+      readiness: { status: 'ready' },
       generatedAt,
       rating: args.rating ?? 'Good',
       confidence: { label: args.confidence ?? 'High' },

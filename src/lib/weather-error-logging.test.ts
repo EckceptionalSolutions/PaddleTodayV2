@@ -39,17 +39,15 @@ describe('weather error log bounds', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('bounds samples and removes URLs, retaining a representative stack', () => {
+  it('keeps provider URLs, coordinates and stack frames out of samples', () => {
     const write = vi.fn();
     const reporter = createWeatherErrorReporter({ write });
     const error = new Error(`HTTP 403 https://weather.test/?secret=value ${'x'.repeat(10_000)}`);
     error.stack = Array.from({ length: 1000 }, () => 'at weather.ts:10 ' + 'x'.repeat(300)).join('\n');
     reporter.report('nws-grid', '44,-90', error);
     const sample = JSON.parse(write.mock.calls[0][0].split('failure sample ')[1]);
-    expect(sample.message).not.toContain('secret=value');
-    expect(sample.message.length).toBeLessThanOrEqual(160);
-    expect(sample.stack.length).toBeLessThanOrEqual(1600);
-    expect(sample.stack).toContain('weather.ts:10');
+    expect(sample).toEqual({ event: 'nws-grid', reason: 'http-403' });
+    expect(write.mock.calls[0][0]).not.toMatch(/44,-90|secret|weather\.ts/);
     expect(write.mock.calls[0][0].split('\n')).toHaveLength(1);
     reporter.flush();
   });

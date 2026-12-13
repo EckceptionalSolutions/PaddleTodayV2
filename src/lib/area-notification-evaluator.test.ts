@@ -49,6 +49,7 @@ function todayRoute(slug: string, rating: string, score: number, readiness: stri
     river: { slug, name: slug, latitude, longitude, scoreEligibility: 'scored' },
     rating,
     score,
+    generatedAt: new Date().toISOString(),
     readiness: { status: readiness },
     confidence: { label: confidence },
     liveData: { overall },

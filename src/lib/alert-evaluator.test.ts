@@ -12,6 +12,7 @@ function buildSnapshot(args: {
   return {
     generatedAt: args.generatedAt ?? '2026-04-04T12:00:00.000Z',
     result: {
+      readiness: { status: 'ready' },
       generatedAt: args.generatedAt ?? '2026-04-04T12:00:00.000Z',
       score: 72,
       rating: args.rating ?? 'Good',

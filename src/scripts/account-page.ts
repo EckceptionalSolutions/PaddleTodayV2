@@ -4,7 +4,7 @@ import {
   onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendSignInLinkToEmail,
   signInWithEmailLink, signInWithPopup, signOut, type User,
 } from 'firebase/auth';
-import { createPaddleTodayApiClient, createTripsClient } from '@paddletoday/api-client';
+import { accountDeletionMessage, createPaddleTodayApiClient, createTripsClient } from '@paddletoday/api-client';
 import { firebaseWebAuth } from '../lib/firebase-web';
 import { tripBrowserStorage } from '../lib/trip-browser-storage';
 
@@ -121,21 +121,16 @@ async function deleteAccount() {
     if (!recovery.deletionRequested) throw deleteError;
     status = { ...recovery, deleted: recovery.deletionComplete };
   }
-  while (!status.deletionComplete) {
-    notice = 'Removing your account data…'; failed = false; render();
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    const freshToken = webAuth.currentUser ? await webAuth.currentUser.getIdToken(true) : token;
-    status = await api.getAccountDeletion(freshToken).then(value => ({ ...value, deleted: value.deletionComplete }));
-    if (!status.deletionRequested) throw new Error('Account deletion could not be resumed. Contact support before signing in again.');
-  }
+  if (!status.deletionRequested) throw new Error(accountDeletionMessage('none'));
   let localCleanupFailed = false;
   try { await tripBrowserStorage.clearAccount(uid); } catch { localCleanupFailed = true; }
-  deletionComplete = true; deletionReady = false;
-  notice = localCleanupFailed
-    ? 'Your account and cloud data were deleted, but this browser could not clear its cached trip files. Clear this site’s stored data in browser settings.'
-    : 'Your account and PaddleToday trip data were deleted.';
+  deletionComplete = status.deletionComplete;
+  deletionReady = false;
+  notice = accountDeletionMessage(status.deletionStatus);
   failed = localCleanupFailed;
-  await signOut(webAuth);
+  if (localCleanupFailed) notice += ' Clear cached trip files in this browser’s site settings.';
+  try { await signOut(webAuth); } catch { failed = true; notice += ' Please sign out of this browser.'; }
+  render();
 }
 async function exportTrips() {
   const currentUser = auth?.currentUser;

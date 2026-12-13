@@ -324,8 +324,18 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
       };
 
       const date = parseLocal(launch);
-      if (date) { const local = localInput(date); plan.date = local.slice(0, 10); plan.launch = local.slice(11, 16); }
-      const end = parseLocal(expected); if (end) plan.expected = localInput(end).slice(11, 16);
+      if (date) {
+        const local = localInput(date);
+        plan.date = local.slice(0, 10);
+        plan.launch = local.slice(11, 16);
+      }
+      const end = parseLocal(expected);
+      if (end) {
+        const local = localInput(end);
+        const returnDate = local.slice(0, 10);
+        plan.expectedDate = returnDate === plan.date ? '' : returnDate;
+        plan.expected = local.slice(11, 16);
+      }
       const repo = tripSession();
       if (repo) {
         const id = await repo.savePlan(plan); onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});

@@ -80,6 +80,7 @@ describe('board display item domain', () => {
   const routes = [
     {
       rating: 'Strong',
+      readiness: { status: 'ready' },
       score: 90,
       distanceMiles: 30,
       river: {
@@ -91,6 +92,7 @@ describe('board display item domain', () => {
     },
     {
       rating: 'Good',
+      readiness: { status: 'ready' },
       score: 80,
       distanceMiles: 35,
       river: {
@@ -157,7 +159,8 @@ describe('board filter domain', () => {
 
   it('treats all as a sentinel while preserving default paddleable filtering', () => {
     expect(matchesBoardRatingFilter('Fair', { paddleable: true, rating: '' })).toBe(false);
-    expect(matchesBoardRatingFilter('Good', { paddleable: true, rating: '' })).toBe(true);
+    expect(matchesBoardRatingFilter('Good', { paddleable: true, rating: '' })).toBe(false);
+    expect(matchesBoardRatingFilter('Good', { paddleable: true, rating: '', readiness: { status: 'ready' } })).toBe(true);
     expect(matchesBoardRatingFilter('Good', { paddleable: true, rating: '', readiness: { status: 'skip' } })).toBe(false);
     expect(matchesBoardRatingFilter('Good', { paddleable: true, rating: '', readiness: { status: 'verify' } })).toBe(false);
     expect(matchesBoardRatingFilter('Fair', { paddleable: true, rating: 'all' })).toBe(true);
@@ -171,6 +174,7 @@ describe('board filter domain', () => {
   it('applies one route filter contract across rating, route, and trip facts', () => {
     const result = {
       rating: 'Good',
+      readiness: { status: 'ready' },
       distanceMiles: 28,
       river: {
         name: 'Rum River',

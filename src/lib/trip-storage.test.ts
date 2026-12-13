@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { AccountSyncStorage, AccountGoneError } from './account-sync-storage';
+import { advanceDeletion, runDeletionMaintenance, type DeletionDependencies } from '../server/account-deletion';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { newTripPlan, tripPlan, type TripMutation, type TripCommand, type Trip, type PaddleLogInput } from '@paddletoday/api-contract';
@@ -33,6 +35,14 @@ async function join(trip: Trip) {
 }
 beforeEach(() => { store = new TripStorage(memory(), memoryBinaryStorage()); });
 describe('private trips and collaborative planning', () => {
+  it('keeps the return date across edits and clears it when an overnight trip becomes a day trip', async () => {
+    const overnight = { ...plan(), expectedDate: '2026-10-12', expected: '11:30' };
+    const t = (await store.mutate('alice', 'Alice', randomUUID(), mutation(null, { type: 'create', plan: overnight })))!;
+    const edited = (await store.mutate('alice', 'Alice', t.id, mutation(t, { type: 'plan', baseline: overnight, plan: { ...overnight, title: 'Weekend trip' } })))!;
+    expect((await store.get('alice', t.id)).expectedDate).toBe('2026-10-12');
+    await store.mutate('alice', 'Alice', t.id, mutation(edited, { type: 'plan', baseline: edited, plan: { ...edited, expectedDate: '' } }));
+    expect((await store.list('alice')).trips[0]).toMatchObject({ expectedDate: '', expected: '11:30' });
+  });
   it('stores distinct recordings on the same trip and keeps legacy trip-ID logs', async () => {
     const t = await join(await create());
     const input: PaddleLogInput = { sourceTripId: t.id, route: t.route, date: '2026-10-05', time: '', timeZone: t.timeZone, notes: 'Private recording', paddleAgain: '', water: [],
@@ -45,6 +55,10 @@ describe('private trips and collaborative planning', () => {
     await store.log('bob', t.id, { ...op, operationId: randomUUID() });
     expect((await store.list('bob')).logs.map(log => log.id).sort()).toEqual([first, second, t.id].sort());
     expect((await store.getLog('bob', first)).track).toEqual(input.track);
+    const share = 'f'.repeat(64);
+    await store.mutate('alice', 'Alice', t.id, mutation(t, { type: 'link', purpose: 'view', token: share }));
+    const publicResult = JSON.stringify(await store.publicView(t.id, share));
+    expect(publicResult).not.toMatch(/Private recording|track|polylines|logs|members|preparation|photos/);
     await expect(store.getLog('alice', first)).rejects.toMatchObject({ status: 404 });
     await expect(store.log('outsider', randomUUID(), { ...op, operationId: randomUUID() })).rejects.toMatchObject({ status: 404 });
     await expect(store.log('bob', first, { operationId: randomUUID(), baseRevision: 1, value: { ...input, sourceTripId: null } })).rejects.toMatchObject({ status: 400 });
@@ -260,5 +274,127 @@ describe('private trips and collaborative planning', () => {
     await store.maintenance();
     store.storage.readJson = readJson;
     await expect(store.readPhoto('alice', t.id, id)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+
+function serverJobs(accounts: AccountSyncStorage, trips = store): DeletionDependencies {
+  const removed = new Set<string>();
+  return { accounts, removeTrips: uid => trips.deleteAccount(uid),
+    removeIdentity: async uid => { removed.add(uid); },
+    identityExists: async uid => !removed.has(uid) };
+}
+
+describe('durable account deletion without a client', () => {
+  it.each([0, 24, 25, 26, 76])('handles %i unrelated and related trips without touching unrelated ETags', async count => {
+    for (let i = 0; i < count; i++) await create();
+    const keys = await store.storage.listJsonNames('trips/');
+    const versions = () => Promise.all(keys.map(async k => (await store.storage.readJsonWithEtag(k)).etag));
+    const before = await versions();
+    const data = memory();
+    for (const uid of ['absent', 'alice']) {
+      const accounts = new AccountSyncStorage(data);
+      const deps = serverJobs(accounts);
+      await Promise.all([accounts.requestDeletion(uid), accounts.requestDeletion(uid)]);
+      await expect(accounts.sync(uid, 1, [])).rejects.toBeInstanceOf(AccountGoneError);
+      const first = await advanceDeletion(uid, deps);
+      if (count >= 25) expect(first).toBe('processing');
+      for (let tick = 0; tick < 6; tick++) {
+        await runDeletionMaintenance({ ...deps, accounts: new AccountSyncStorage(data),
+          removeTrips: id => new TripStorage(store.storage, store.binary).deleteAccount(id) });
+      }
+      expect(await deps.identityExists(uid)).toBe(false);
+      const done = await accounts.deletion(uid);
+      expect(done?.status).toBe('completed');
+      await accounts.requestDeletion(uid);
+      expect(await accounts.deletion(uid)).toEqual(done);
+      if (uid === 'absent') expect(await versions()).toEqual(before);
+      else for (const key of keys) expect(await store.storage.readJson(key)).toMatchObject({ deleted: true, links: {} });
+    }
+  });
+
+  it('rotates across pending and completed legacy markers using a durable scan checkpoint', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-11T01:00:00Z'));
+      const data = memory(), accounts = new AccountSyncStorage(data);
+      const deps = serverJobs(accounts);
+      for (let i = 0; i < 27; i++) await accounts.requestDeletion('fixture-' + i);
+      vi.setSystemTime(new Date('2026-12-11T02:00:00Z'));
+      expect(await runDeletionMaintenance({ ...deps, removeTrips: async () => false })).toMatchObject({ processing: 25, oldestPendingSeconds: 3600 });
+      expect(await runDeletionMaintenance({ ...deps, accounts: new AccountSyncStorage(data) })).toMatchObject({ scanned: 2, completed: 2, wrapped: true });
+      expect((await runDeletionMaintenance(deps)).completed).toBe(25);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('retries ETag, storage, identity, lookup and final write failures without premature completion', async () => {
+    const storage = memory(), accounts = new AccountSyncStorage(storage);
+    const deps = serverJobs(accounts);
+    const uid = 'alice';
+    await accounts.requestDeletion(uid);
+    let conflicts = 1;
+    const write = storage.writeJson.bind(storage);
+    let outage = true, terminal = true;
+    storage.writeJson = async (key, value, options) => {
+      if (conflicts-- > 0) throw new BlobPreconditionError();
+      if (outage && key.startsWith('accounts/')) { outage = false; throw new Error('interrupted'); }
+      if (terminal && (value as { status?: string }).status === 'completed') { terminal = false; throw new Error('interrupted'); }
+      return write(key, value, options);
+    };
+    let attempt = 0;
+    deps.removeIdentity = async () => {
+      if (++attempt === 1) throw new Error('temporary');
+      if (attempt > 2) throw { code: 'auth/user-not-found' };
+    };
+    deps.identityExists = async () => {
+      if (attempt === 3) throw new Error('unavailable');
+      return attempt < 3;
+    };
+    for (let tick = 0; tick < 5; tick++) {
+      expect((await runDeletionMaintenance(deps)).retry).toBe(1);
+      expect(await accounts.deletion(uid)).toMatchObject({ status: 'retry-needed', completedAt: null });
+    }
+    expect((await runDeletionMaintenance(deps)).completed).toBe(1);
+    expect((await accounts.deletion(uid))?.status).toBe('completed');
+  });
+
+  it('resumes every trip stage, removes private recordings, photos and active links and keeps another owner’s trip', async () => {
+    const t = await join(await create());
+    const link = 'c'.repeat(64);
+    await store.mutate('alice', 'Alice', t.id, mutation(t, { type: 'link', purpose: 'view', token: link }));
+    expect((await store.publicView(t.id, link)).id).toBe(t.id);
+    const input: PaddleLogInput = { sourceTripId: t.id, route: t.route, date: '2026-10-05', time: '', timeZone: 'UTC',
+      notes: 'private', paddleAgain: '', water: [], track: { startedAt: '2026-10-05T16:00:00Z', endedAt: '2026-10-05T16:02:00Z',
+      elapsedSeconds: 120, distanceMeters: 20, polylines: ['_p~iF~ps|U_ulLnnqC'] } };
+    await store.log('alice', t.id, { operationId: randomUUID(), baseRevision: 0, value: input });
+    const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#234c37' } }).png().toBuffer();
+    await store.photo('alice', t.id, randomUUID(), png.toString('base64'), 'fixture');
+    const other = (await store.mutate('bob', 'Bob', randomUUID(), mutation(null, { type: 'create', plan: plan() })))!;
+    await store.mutate('bob', 'Bob', other.id, mutation(other, { type: 'link', purpose: 'invite', token: link }));
+    await store.mutate('alice', 'Alice', other.id, mutation(null, { type: 'join', token: link }));
+    const accounts = new AccountSyncStorage(memory()), deps = serverJobs(accounts);
+    await accounts.requestDeletion('alice');
+    const broken = new Set(['trips', 'logs', 'trip-photos', 'trip-photo-bytes']);
+    for (const storage of [store.storage, store.binary]) {
+      const interrupt = (prefix: string) => { if (broken.delete(prefix.split('/')[0])) throw new Error('interrupted'); };
+      if ('listJsonPage' in storage) {
+        const list = storage.listJsonPage.bind(storage);
+        storage.listJsonPage = async (...args) => { interrupt(args[0]); return list(...args); };
+      } else {
+        const list = storage.listPage.bind(storage);
+        storage.listPage = async (...args) => { interrupt(args[0]); return list(...args); };
+      }
+    }
+    for (let tick = 0; tick < 4; tick++) {
+      expect((await runDeletionMaintenance(deps)).retry).toBe(1);
+      await expect(store.publicView(t.id, link)).rejects.toBeDefined();
+      expect(await deps.identityExists('alice')).toBe(true);
+    }
+    expect((await runDeletionMaintenance(deps)).completed).toBe(1);
+    expect(await store.storage.listJsonNames('logs/')).toEqual([]);
+    expect(await store.storage.listJsonNames('trip-photos/')).toEqual([]);
+    expect((await store.binary.listPage('trip-photo-bytes/', null, 100)).entries).toEqual([]);
+    expect((await store.get('bob', other.id)).members.map(m => m.uid)).toEqual(['bob']);
+    await expect(store.invitation(t.id, 'a'.repeat(64))).rejects.toBeDefined();
   });
 });

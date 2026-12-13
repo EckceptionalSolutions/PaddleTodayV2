@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  logEvent: vi.fn(), recordError: vi.fn(), recordFeedbackUsageEvent: vi.fn(),
+  analyticsEnabled: vi.fn(), crashEnabled: vi.fn(), attributes: vi.fn(), logEvent: vi.fn(), recordError: vi.fn(), recordFeedbackUsageEvent: vi.fn(),
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'cache/' }));
@@ -12,10 +12,10 @@ vi.mock('expo-constants', () => ({
 vi.mock('react-native', () => ({ Platform: { select: (options: { ios?: unknown }) => options.ios }, StyleSheet: { create: (styles: unknown) => styles }, Pressable: 'button', Text: 'span', View: 'div' }));
 vi.mock('./feedback-usage', () => ({ recordFeedbackUsageEvent: mocks.recordFeedbackUsageEvent }));
 vi.mock('@react-native-firebase/analytics', () => ({
-  getAnalytics: () => ({}), setAnalyticsCollectionEnabled: vi.fn(), logEvent: mocks.logEvent,
+  getAnalytics: () => ({}), setAnalyticsCollectionEnabled: mocks.analyticsEnabled, logEvent: mocks.logEvent,
 }));
 vi.mock('@react-native-firebase/crashlytics', () => ({
-  getCrashlytics: () => ({}), setCrashlyticsCollectionEnabled: vi.fn(), setAttributes: vi.fn(), log: vi.fn(), recordError: mocks.recordError,
+  getCrashlytics: () => ({}), setCrashlyticsCollectionEnabled: mocks.crashEnabled, setAttributes: mocks.attributes, log: vi.fn(), recordError: mocks.recordError,
 }));
 
 beforeEach(() => {
@@ -29,6 +29,18 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('optional diagnostics failure isolation', () => {
+  it('overrides previously enabled native collection when the release switch is off', async () => {
+    vi.stubEnv('EXPO_PUBLIC_DISABLE_DIAGNOSTICS', '1');
+    const { initObservability, trackAppEvent } = await import('./observability');
+    initObservability();
+    trackAppEvent('app_opened');
+    await vi.waitFor(() => {
+      expect(mocks.analyticsEnabled).toHaveBeenCalledWith({}, false);
+      expect(mocks.crashEnabled).toHaveBeenCalledWith({}, false);
+    });
+    expect(mocks.logEvent).not.toHaveBeenCalled();
+  });
+
   it('observes rejected analytics writes without an unhandled rejection', async () => {
     mocks.logEvent.mockRejectedValue(new Error('Analytics unavailable'));
     const { trackAppEvent } = await import('./observability');
@@ -53,5 +65,27 @@ describe('optional diagnostics failure isolation', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mocks.recordFeedbackUsageEvent).toHaveBeenCalledOnce();
     expect(mocks.logEvent).not.toHaveBeenCalled();
+  });
+  it('reports bounded failures with no message, key, stack, path or custom data', async () => {
+    const { captureAppException, trackAppEvent } = await import('./observability');
+    const { queryFamily } = await import('./diagnostic-fields');
+    const marker = '44.954321/secret city#trip';
+    const key = ['river-summary', { latitude: 44.954321, token: marker }];
+    expect(queryFamily(key)).toBe('river-summary');
+    expect(queryFamily([marker])).toBe('other');
+    for (const name of ['query_error', 'mutation_error', 'route_photo_contribution_failed']) {
+      const error = Object.assign(new Error(encodeURIComponent(marker)), { status: 403, cause: { marker } });
+      error.stack = marker;
+      captureAppException(error, { name, extra: { family: queryFamily(key), queryKey: JSON.stringify(key), account: marker } });
+    }
+    trackAppEvent('route_opened', { href: marker, duration_ms: 145 });
+    trackAppEvent(marker);
+    await vi.waitFor(() => expect(mocks.recordError).toHaveBeenCalledTimes(3));
+    expect(mocks.logEvent).toHaveBeenCalledExactlyOnceWith({}, 'route_opened', { duration_ms: 145 });
+    expect(mocks.attributes).toHaveBeenCalledWith({}, expect.objectContaining({ family: 'river-summary', status: '403', error_type: 'http_error' }));
+    const wire = JSON.stringify([mocks.attributes.mock.calls, mocks.logEvent.mock.calls,
+      mocks.recordError.mock.calls.map(([, error, name]) => [error.message, error.stack, error.cause, name])]);
+    expect(wire).not.toMatch(/44\.954321|secret|city|#trip|queryKey|account/);
+    expect(key[1]).toEqual({ latitude: 44.954321, token: marker });
   });
 });

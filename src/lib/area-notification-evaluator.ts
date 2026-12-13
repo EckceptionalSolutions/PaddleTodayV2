@@ -1,3 +1,4 @@
+import { currentCallBlocker } from './alert-policy';
 import {
   distanceMiles,
   estimateTravelMinutes,
@@ -33,7 +34,7 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
   const weekendRoutes = weekend?.rivers ?? [];
 
   for (const subscription of subscriptions) {
-    const todayEligible = eligibleTodayRoutes(todayRoutes, subscription);
+    const todayEligible = eligibleTodayRoutes(todayRoutes, subscription, now);
     const weekendEligible = eligibleWeekendRoutes(weekendRoutes, subscription);
     const todayWindowKey = localDateKey(now, subscription.timeZone);
     const weekendWindowKey = weekendKey(now, subscription.timeZone);
@@ -111,9 +112,9 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
       // Eligibility can be observed outside the delivery window. Do not persist
       // that observation as a sent/transition state; the successful send time
       // above is the source of truth for one Today notification per local day.
-    } catch (error) {
+    } catch {
       stats.failures += 1;
-      console.error('[area-notifications] evaluation failed', { subscriptionId: subscription.id, error });
+      console.error('[area-notifications] evaluation failed');
     }
   }
 
@@ -148,13 +149,9 @@ function hasRecentRouteAlert(
   );
 }
 
-export function eligibleTodayRoutes(rivers: RiverSummaryApiItem[], subscription: Pick<AreaNotificationSubscription, 'latitude' | 'longitude' | 'maxTravelMinutes'>) {
+export function eligibleTodayRoutes(rivers: RiverSummaryApiItem[], subscription: Pick<AreaNotificationSubscription, 'latitude' | 'longitude' | 'maxTravelMinutes'>, now = new Date()) {
   return rivers
-    .filter((river) => river.river.scoreEligibility !== 'planning')
-    .filter((river) => river.rating === 'Strong' || river.rating === 'Good')
-    .filter((river) => river.readiness.status === 'ready')
-    .filter((river) => river.confidence.label === 'High' || river.confidence.label === 'Medium')
-    .filter((river) => river.liveData.overall === 'live')
+    .filter((river) => !currentCallBlocker(river, 'good', now))
     .map((river) => ({ river, travelMinutes: travelMinutesFor(subscription, river.river.latitude, river.river.longitude) }))
     .filter((item) => item.travelMinutes <= subscription.maxTravelMinutes)
     .sort((left, right) => left.river.score === right.river.score

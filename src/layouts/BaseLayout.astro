@@ -115,7 +115,7 @@ const appDownloadConfigJson = JSON.stringify({
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {privatePage && <meta name="referrer" content="no-referrer" />}
+    <meta name="referrer" content="no-referrer" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'} />
@@ -144,7 +144,7 @@ const appDownloadConfigJson = JSON.stringify({
     }
     <slot name="head" />
     {
-      !privatePage && import.meta.env.PROD && umamiWebsiteId && <script defer src={umamiScriptSrc} data-website-id={umamiWebsiteId}></script>
+      !privatePage && import.meta.env.PROD && umamiWebsiteId && <script defer src={umamiScriptSrc} data-website-id={umamiWebsiteId} data-auto-track="false" data-exclude-search="true" data-exclude-hash="true" data-before-send="paddleTelemetry" referrerpolicy="no-referrer"></script>
     }
     <script type="application/ld+json" set:html={structuredDataJson}></script>
     <link rel="icon" type="image/png" href="/brand/paddle-today-logo-transparent-512.png" />
@@ -172,7 +172,7 @@ const appDownloadConfigJson = JSON.stringify({
     <link rel="stylesheet" href={`/styles/interaction-feedback.css?v=${assetVersion}`} />
     <link rel="stylesheet" href={`/styles/site-motion.css?v=${assetVersion}`} />
   </head>
-  <body class={pageClass} data-analytics-enabled={String(!privatePage && import.meta.env.PROD && !!umamiWebsiteId)}>
+  <body class={pageClass} data-public-path={privatePage ? undefined : Astro.url.pathname} data-analytics-enabled={String(!privatePage && import.meta.env.PROD && !!umamiWebsiteId)}>
     <div class="navigation-feedback" data-navigation-feedback hidden>
       <div class="navigation-feedback__track" aria-hidden="true"><span class="navigation-feedback__bar"></span></div>
       <span class="navigation-feedback__message" data-navigation-message role="status" aria-live="polite"></span>

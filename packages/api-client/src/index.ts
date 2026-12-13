@@ -34,6 +34,37 @@ import type {
   MobileWeekendResponse,
 } from '@paddletoday/api-contract';
 
+export type DeletionStatus = 'none' | 'requested' | 'processing' | 'retry-needed' | 'complete';
+export interface AccountDeletionResponse {
+  requestId: string;
+  deletionRequested: boolean;
+  deletionComplete: boolean;
+  deleted: boolean;
+  deletionStatus: DeletionStatus;
+}
+
+export function accountDeletionMessage(status: DeletionStatus) {
+  switch (status) {
+    case 'complete': return 'Your account was deleted.';
+    case 'retry-needed': return 'Account deletion needs another attempt. PaddleToday will retry automatically. Contact support if the delay continues.';
+    case 'requested': return 'Account deletion was requested. PaddleToday will continue even if you close the app.';
+    case 'processing': return 'Account deletion is in progress. PaddleToday will continue even if you close the app.';
+    default: return 'Account deletion has not been confirmed. Check your account status before trying again.';
+  }
+}
+
+function deletionResult(payload: Record<string, unknown>, status: number): AccountDeletionResponse {
+  const requested = payload.deletionRequested === true;
+  const complete = requested && status === 200 && payload.deletionComplete === true && payload.deleted !== false
+    && (payload.deletionStatus === undefined || payload.deletionStatus === 'complete');
+  return {
+    requestId: String(payload.requestId ?? ''), deletionRequested: requested,
+    deletionComplete: complete, deleted: complete,
+    deletionStatus: !requested ? 'none' : complete ? 'complete'
+      : payload.deletionStatus === 'retry-needed' || payload.deletionStatus === 'requested' ? payload.deletionStatus : 'processing',
+  };
+}
+
 export class PaddleTodayApiError extends Error {
   readonly status: number;
   readonly code: string | null;
@@ -100,10 +131,8 @@ export interface PaddleTodayApiClient {
   applyAccountSync(idToken: string, input: AccountSyncRequest, options?: RequestOptions): Promise<{
     requestId: string; snapshot: AccountSyncSnapshot; receipts: import('@paddletoday/api-contract').AccountSyncReceipt[];
   }>;
-  deleteAccount(idToken: string, options?: RequestOptions): Promise<{
-    requestId: string; deletionRequested: boolean; deletionComplete: boolean; deleted: boolean;
-  }>;
-  getAccountDeletion(idToken: string, options?: RequestOptions): Promise<{ requestId: string; deletionRequested: boolean; deletionComplete: boolean }>;
+  deleteAccount(idToken: string, options?: RequestOptions): Promise<AccountDeletionResponse>;
+  getAccountDeletion(idToken: string, options?: RequestOptions): Promise<AccountDeletionResponse>;
   registerAccount(idToken: string, options?: RequestOptions): Promise<{
     requestId: string; uid: string; revision: number; epoch: number;
   }>;
@@ -164,6 +193,9 @@ export function createPaddleTodayApiClient(args: {
         });
       }
 
+      if ((path === '/api/account' && options?.method === 'DELETE') || path === '/api/account/deletion') {
+        return deletionResult(payload, response.status) as T;
+      }
       return payload as T;
     } catch (error) {
       if (timeout.timedOut()) {

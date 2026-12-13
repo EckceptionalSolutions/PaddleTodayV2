@@ -1,3 +1,4 @@
+import { observeRequest, endpointFamily } from './telemetry';
 import { createServer, type IncomingMessage } from 'node:http';
 import { resolve } from 'node:path';
 import { sendEmpty, sendJson } from './http';
@@ -64,27 +65,22 @@ const startedAt = Date.now();
 
 const server = createServer(async (request, response) => {
   const includeBody = request.method !== 'HEAD';
+  observeRequest(request.url, response);
   const requestStartedAt = Date.now();
   const requestId = createRequestId();
   let requestUrl: URL;
 
   try {
     requestUrl = parseRequestUrl(request.url, request.headers.host);
-  } catch (error) {
-    console.warn('Rejected malformed request target.', {
-      requestId,
-      method: request.method ?? 'GET',
-      host: request.headers.host ?? null,
-      target: request.url ?? null,
-      error: error instanceof Error ? error.message : String(error),
-    });
+  } catch {
+    console.warn('Rejected malformed request target.');
     return sendJson(response, 400, { requestId, error: 'invalid_request_target' }, includeBody, 'no-store');
   }
 
   response.on('finish', () => {
     if (shouldLogRequest(requestUrl.pathname, response.statusCode)) {
       console.log(
-        `[${new Date().toISOString()}] ${requestId} ${request.method ?? 'GET'} ${requestUrl.pathname} ${response.statusCode} ${Date.now() - requestStartedAt}ms`
+        `[${new Date().toISOString()}] ${endpointFamily(requestUrl.pathname)} ${response.statusCode} ${Date.now() - requestStartedAt}ms`
       );
     }
   });
@@ -241,13 +237,8 @@ const server = createServer(async (request, response) => {
     }
 
     return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody);
-  } catch (error) {
-    console.error('API server request failed.', {
-      requestId,
-      method: request.method ?? 'GET',
-      path: requestUrl.pathname,
-      error,
-    });
+  } catch {
+    console.error('API server request failed.', { family: endpointFamily(requestUrl.pathname) });
     return sendJson(response, 502, { requestId, error: 'live_data_unavailable' }, includeBody);
   }
 });

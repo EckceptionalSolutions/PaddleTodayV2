@@ -1,3 +1,4 @@
+import { gaugeAuthority } from './gauge-compatibility';
 import type {
   ChecklistStatus,
   ConfidenceLabel,
@@ -22,8 +23,8 @@ import { buildSourceStrengthViewModel, gaugeBandDisplayLabel as gaugeBandLabel }
 import { staleMinutesForGaugeProvider } from './source-adapters';
 import { WEATHER_STALE_MINUTES } from './weather-freshness';
 
-import { winterWaterStatus } from '@paddletoday/api-contract';
-import { applyWinterRating, ratingForScore as ratingFromScore, winterEnabled } from './winter-rating';
+import { winterWaterStatus, type WinterWater } from '@paddletoday/api-contract';
+import { applyWinterRating, ratingForScore as ratingFromScore, winterEnabled, winterTripEvidence } from './winter-rating';
 
 const MINIMUM_ONLY_SCORE_CAP = 74;
 
@@ -39,22 +40,77 @@ export function scoreRiverCondition(args: {
   now?: Date;
   winterPolicy?: boolean;
   independentIce?: string;
-  independentWater?: import('@paddletoday/api-contract').WinterWater | null;
+  /** Temperature-only reading pre-authorized by isReviewedWaterStation in the provider path. */
+  independentWater?: WinterWater | null;
 }): RiverScoreResult {
   const enabled = args.winterPolicy ?? winterEnabled(args.river.slug);
   const gauge = args.gauge;
-  let scoringGauge = gauge;
-  if (enabled && gauge?.waterTempF != null) {
-    const time = (args.now ?? new Date()).getTime();
-    if (winterWaterStatus(gauge, true, time, time) !== 'fresh') {
-      scoringGauge = { ...gauge, waterTempF: null, waterTempObservedAt: null, waterTempSource: null };
+  const now = args.now ?? new Date();
+  const evidenceFor = (reading: GaugeReading | null) =>
+    winterTripEvidence({ ...args, gauge: reading, now: now.getTime() }, args.independentWater);
+  if (gauge) {
+    const authority = gaugeAuthority(args.river, gauge, now.getTime());
+    if (authority.state === 'incompatible' || authority.state === 'invalid'
+        || (authority.state === 'stale' && args.river.fallbackGaugeSources?.length
+          && now.getTime() - Date.parse(gauge.observedAt) >= 48 * 3600000)) {
+      // Keep a display-only observation separate from the scored gauge. This
+      // also prevents legacy forecasts, planner and charts treating it as flow.
+      const base = scoreBaseCondition({ ...args, gauge: null, now }, enabled);
+      const result = enabled ? applyWinterRating(base, evidenceFor(null), args.independentIce ?? gauge.iceObservedAt) : base;
+      const source = authority.source;
+      const age = now.getTime() - Date.parse(gauge.observedAt);
+      const reason = authority.state === 'stale'
+        ? 'The last compatible gauge reading is stale. Wait for a current reading.'
+        : authority.state === 'invalid'
+          ? 'The gauge source, time or value could not be verified.'
+          : 'The available measurement has no matching threshold profile for this route.';
+      if (source && age >= -300000 && age < 86400000 && Number.isFinite(gauge.current)) {
+        result.gaugeContext = {
+          reason: authority.state, sourceId: gauge.sourceId, provider: source.provider,
+          siteId: source.siteId, siteName: source.siteName, metric: source.metric,
+          current: gauge.current, unit: gauge.unit, observedAt: gauge.observedAt,
+        };
+      }
+      result.readiness.reason = reason;
+      result.explanation = [reason, result.winter?.reason].filter(Boolean).join(' ');
+      result.liveData.gauge.detail = reason;
+      result.liveData.summary = reason;
+      for (const factor of result.factors) {
+        if (factor.id === 'gauge' || factor.id === 'live-data') factor.detail = reason;
+      }
+      for (const item of result.checklist) {
+        if (item.label === 'Gauge check') item.detail = reason;
+        if (item.label === 'Weather check' && checklistStatusForWeather(args.weather) === 'skip') {
+          item.status = 'skip';
+          item.detail = weatherChecklistDetail(args.weather);
+        }
+      }
+      return result;
     }
   }
-  const base = scoreBaseCondition({ ...args, gauge: scoringGauge }, enabled);
-  return enabled ? applyWinterRating({ ...base, gauge }, args.independentWater, args.independentIce) : base;
+  const evidence = enabled ? evidenceFor(gauge) : null;
+  let scoringGauge = gauge;
+  let stationOnly = false;
+  if (evidence && gauge) {
+    // Keep the existing precaution for a fresh but unreviewed station. It
+    // cannot establish the trip temperature or clear a possible ice warning.
+    const fresh = (water: WinterWater | null) => winterWaterStatus(water, true, now.getTime(), now.getTime()) === 'fresh';
+    const reviewed = evidence.representative && fresh(evidence.water);
+    const water = reviewed ? evidence.water : fresh(gauge) ? gauge : null;
+    stationOnly = !!water && !reviewed;
+    scoringGauge = { ...gauge, waterTempF: water?.waterTempF ?? null,
+      waterTempObservedAt: water?.waterTempObservedAt ?? null, waterTempSource: water?.waterTempSource ?? null };
+  }
+  const base = scoreBaseCondition({ ...args, gauge: scoringGauge, now }, enabled, stationOnly);
+  if (gauge && base.liveData.gauge.state === 'stale' && args.river.fallbackGaugeSources?.length) {
+    base.gaugeBandLabel = 'Historical reading only';
+    base.explanation = 'Historical reading only. ' + base.liveData.gauge.detail;
+    base.outlooks = buildOfflineOutlooks();
+  }
+  return evidence ? applyWinterRating({ ...base, gauge }, evidence, args.independentIce) : base;
 }
 
-function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], winter: boolean): RiverScoreResult {
+function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], winter: boolean, stationOnly = false): RiverScoreResult {
   const now = args.now ?? new Date();
   const liveData = buildLiveDataStatus({
     river: args.river,
@@ -76,7 +132,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
   const trendAssessment = assessTrend(args.river, args.gauge, gaugeAssessment.band);
   const dnrInterpretationAssessment = assessDnrInterpretation(args.river, args.gauge);
   const weatherAssessment = assessWeatherAdjustment(args.river, args.weather);
-  const temperatureAssessment = assessTemperatureAdjustment(args.river, args.gauge, args.weather, now);
+  const temperatureAssessment = assessTemperatureAdjustment(args.river, args.gauge, args.weather, now, stationOnly);
   const comfortAssessment = assessComfortAdjustment(args.river, args.weather, now);
   const riverQuality = computeRiverQuality(
     args.river,
@@ -90,6 +146,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     temperatureAssessment.points +
     comfortAssessment.points;
   const safetyScoreLimits = buildSafetyScoreLimits({
+    stationOnly,
     river: args.river,
     gauge: args.gauge,
     liveData,
@@ -957,7 +1014,8 @@ function assessTemperatureAdjustment(
   river: River,
   gauge: GaugeReading | null,
   weather: WeatherSnapshot | null,
-  now: Date
+  now: Date,
+  stationOnly = false,
 ): {
   points: number;
   impact: ScoreImpact;
@@ -980,16 +1038,16 @@ function assessTemperatureAdjustment(
   const waterTemp = gauge?.waterTempF ?? null;
   const waterPenalty = typeof waterTemp === 'number' ? (waterTemp < 45 ? -4 : waterTemp < 55 ? -2 : 0) : 0;
   const points = Math.round((airPenalty + waterPenalty) * coldSeasonMultiplier * tempSensitivity);
-  const waterDetail =
-    typeof waterTemp === 'number'
-      ? ` Water temperature is about ${Math.round(waterTemp)} degrees F.`
-      : '';
+  const waterDetail = typeof waterTemp !== 'number' ? ''
+    : stationOnly ? ' Water temperature on this reach is unverified.'
+      + (waterPenalty < 0 ? ' A cold reading lowers the score as a precaution.' : '')
+    : ` Water temperature is about ${Math.round(waterTemp)} degrees F.`;
 
   return {
     points,
     impact: points <= -8 ? 'negative' : points < 0 ? 'warning' : 'neutral',
     detail: `${
-      points < 0
+      points < 0 && airPenalty < 0
         ? temp < 35
           ? `Air temperature is near freezing at ${Math.round(temp)} degrees F, which makes today a much tougher call${coldSeasonMultiplier > 1 ? ' in shoulder season' : ''}.`
           : temp >= 50 && temp < 65
@@ -1050,6 +1108,7 @@ function assessComfortAdjustment(
 }
 
 function buildSafetyScoreLimits(args: {
+  stationOnly: boolean;
   river: River;
   gauge: GaugeReading;
   liveData: LiveDataStatus;
@@ -1090,7 +1149,9 @@ function buildSafetyScoreLimits(args: {
   if (typeof args.gauge.waterTempF === 'number' && args.gauge.waterTempF < 45) {
     limits.push({
       limit: 74,
-      reason: `Water temperature below 45 degrees F limits today's score to 74 or lower.`,
+      reason: args.stationOnly
+        ? 'The station reads below 45 degrees F. Verify water temperature on this reach. The score is capped at 74 as a precaution.'
+        : `Water temperature below 45 degrees F limits today's score to 74 or lower.`,
     });
   }
 
@@ -1839,15 +1900,12 @@ function checklistStatusForWeather(weather: WeatherSnapshot | null): ChecklistSt
     return 'watch';
   }
 
-  if ((weather.temperatureF ?? 999) < 35) {
-    return 'watch';
-  }
-
   if (weather.next12hStormRisk || (weather.gustMph ?? 0) >= 30 || (weather.next12hWindMphMax ?? 0) >= 20) {
     return 'skip';
   }
 
   if (
+    (weather.temperatureF ?? 999) < 35 ||
     weather.rainTimingLabel === 'Imminent' ||
     weather.rainTimingLabel === 'Next few hours' ||
     (weather.recentRain24hIn ?? 0) >= 0.5 ||
@@ -1873,6 +1931,9 @@ function weatherChecklistDetail(weather: WeatherSnapshot | null): string {
   }
   if (typeof weather.next12hWindMphMax === 'number') {
     parts.push(`Peak wind looks near ${Math.round(weather.next12hWindMphMax)} mph.`);
+  }
+  if (typeof weather.gustMph === 'number' && weather.gustMph >= 20) {
+    parts.push(`Gusts reach ${Math.round(weather.gustMph)} mph.`);
   }
   if (typeof weather.next12hPrecipProbabilityMax === 'number') {
     parts.push(`Rain risk peaks around ${Math.round(weather.next12hPrecipProbabilityMax)}%.`);
@@ -2188,7 +2249,7 @@ function freshnessFromObservedAt(
   }
 
   const ageMinutes = Math.max(0, Math.round((now.getTime() - observedTime) / 60000));
-  if (ageMinutes <= staleMinutes) {
+  if (now.getTime() - observedTime <= staleMinutes * 60_000) {
     return {
       state: 'live',
       ageMinutes,

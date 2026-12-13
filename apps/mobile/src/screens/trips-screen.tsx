@@ -1,4 +1,6 @@
-import { useEffect, useState, useCallback, useMemo, useRef, type ComponentProps } from 'react';
+import { SharedTripPlan } from '../components/shared-trip-plan';
+import { LaunchReadyContext, readSharedTrip, type SharedEntry } from '../lib/shared-trip-entry';
+import { useContext, useEffect, useState, useCallback, useMemo, useRef, type ComponentProps } from 'react';
 import { Alert, AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -43,9 +45,47 @@ import { tripNotes, withTripNotes } from '@paddletoday/api-contract';
 
 const emptyWater = () => ({ gaugeId: '', gaugeName: '', value: '', unit: '', measuredAt: '', source: '', note: '' });
 export default function TripsScreen() {
+  const params = useLocalSearchParams<{ id?: string; incoming?: string; shared?: string; view?: string; invite?: string }>();
+  const ready = useContext(LaunchReadyContext);
+  if (params.incoming || params.view || params.invite) return null;
+  if (params.shared) return ready ? <SharedTripEntry key={params.shared} handle={params.shared} /> : null;
+  return <TripWorkspace params={{ id: params.id }} />;
+}
+
+function SharedTripEntry({ handle }: { handle: string }) {
+  const { colors } = useAppTheme();
+  const [entry, setEntry] = useState<SharedEntry | null>();
+  useEffect(() => {
+    let version = 0;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const reset = () => { version++; clearTimeout(timeout); };
+    const load = () => {
+      reset();
+      const current = version;
+      void readSharedTrip(handle).then(value => {
+        if (current !== version) return;
+        setEntry(value);
+        if (value) timeout = setTimeout(load, Math.max(0, value.expires - Date.now()));
+      });
+    };
+    load();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') load();
+      else { reset(); setEntry(undefined); }
+    });
+    return () => { reset(); subscription.remove(); };
+  }, [handle]);
+  if (entry?.mode === 'invite') return <TripWorkspace params={{ id: entry.id, invite: entry.token, shared: handle }} />;
+  return <ScrollView contentContainerStyle={{ padding: spacing.md }}>
+    {entry ? <SharedTripPlan id={entry.id} token={entry.token} handle={handle} /> :
+      <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{entry === undefined ? 'Opening trip…'
+        : 'This link is unavailable or has expired. Ask the organizer for a new link.'}</Text>}
+  </ScrollView>;
+}
+
+function TripWorkspace({ params }: { params: { id?: string; invite?: string; shared?: string } }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const params = useLocalSearchParams<{ id?: string; invite?: string; view?: string; route?: string; name?: string }>();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const navigation = useNavigation();
@@ -88,7 +128,6 @@ export default function TripsScreen() {
   const [vehicleEdit, setVehicleEdit] = useState<{ vehicle: ShuttleVehicle; revision: number } | null>(null);
   const [vehicleFormOpen, setVehicleFormOpen] = useState(false);
   const [memberName, setMemberName] = useState('');
-  const [publicTrip, setPublicTrip] = useState<TripPlan | null>(null);
   const [invitePreview, setInvitePreview] = useState<{ title: string; date: string; route: TripRoute } | null>(null);
   const [inviteError, setInviteError] = useState('');
   const [editorReadyUid, setEditorReadyUid] = useState<string | null>(null);
@@ -152,17 +191,12 @@ export default function TripsScreen() {
   }, [repo, editorStorageKey, editorReadyUid, editing, editId, log, logId, logMode, planStep]);
   useEffect(() => { if (params.id) setSelected(params.id); if (params.invite) setInvitation(params.invite); }, [params.id, params.invite]);
   useEffect(() => {
-    if (!params.view || !params.id) return;
-    const client = createTripsClient(resolveApiBaseUrl(), async () => '');
-    void client.view(params.id, params.view).then(v => setPublicTrip(v.trip)).catch(e => setMessage(e.message));
-  }, [params.view, params.id]);
-  useEffect(() => {
     if (!invitation || !params.id) { setInvitePreview(null); setInviteError(''); return; }
     let active = true;
     setInvitePreview(null); setInviteError('');
     const client = createTripsClient(resolveApiBaseUrl(), async () => '');
     void client.invitation(params.id, invitation).then(result => { if (active) setInvitePreview(result.invitation); })
-      .catch(e => { if (active) { const text = e instanceof Error ? e.message : 'This invitation is unavailable.'; setInvitePreview(null); setInviteError(text); setMessage(text); } });
+      .catch(() => { if (active) { const text = 'This invitation is unavailable. Try again or ask the organizer for a new link.'; setInvitePreview(null); setInviteError(text); setMessage(text); } });
     return () => { active = false; };
   }, [invitation, params.id]);
   const sync = useCallback(async () => {
@@ -186,8 +220,9 @@ export default function TripsScreen() {
   const command = async (c: TripCommand) => { if (!repo) return; setMessage(''); await repo.command(selected, c); await sync(); };
   function confirm(title: string, action: () => Promise<void>) { Alert.alert(title, undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Continue', style: 'destructive', onPress: () => run(action) }]); }
   async function signIn() {
-    const query = new URLSearchParams(); if (selected) query.set('id', selected); if (invitation) query.set('invite', invitation);
-    await AsyncStorage.setItem(TRIP_RETURN_KEY, '/trips?' + query.toString()); router.push('/account');
+    const target = params.shared ? '/trips?shared=' + params.shared : '/trips?' + (selected ? 'id=' + selected : '');
+    await AsyncStorage.setItem(TRIP_RETURN_KEY, target);
+    router.push('/account');
   }
   function resumeDraft() {
     if (!draft) return;
@@ -379,7 +414,7 @@ export default function TripsScreen() {
     key={routePickerKey} route={route} onChange={update} disabled={busy || (!!log && tracking?.logId === logId)} initialCustom={routePickerCustom} recentRoutes={recentRoutes}
     onSearch={() => { setRouteQuery(''); setRouteSearchOpen(true); }}
   />;
-  const overview = !editing && !log && !selected && !viewLogId && !params.view;
+  const overview = !editing && !log && !selected && !viewLogId;
   const trips = useMemo(() => Object.values(state?.trips ?? {}), [state?.trips]);
   const upcomingTrips = useMemo(() => trips
     .filter(t => t.status === 'planned')
@@ -405,17 +440,17 @@ export default function TripsScreen() {
     onDiscard={() => Alert.alert('Discard this recording?', 'This removes the unsaved GPS track from this device.', [
       { text: 'Keep track', style: 'cancel' }, { text: 'Discard track', style: 'destructive', onPress: () => run(discardRecording) },
     ])} onOpen={onOpen} /> : null;
-  const libraryVisible = repo && !params.view && !editing && !log && !savedLog && !trip && (hasRecords || !overview);
+  const libraryVisible = repo && !editing && !log && !savedLog && !trip && (hasRecords || !overview);
   const rows = !libraryVisible ? [] : tab === 'past' ? historyRows(filteredPaddleLogs, filteredPastTrips)
     : upcomingTripRows(filteredUpcoming, featuredTrip?.id, new Date(calendarNow));
   const header = <>
-    {overview ? <TripsHero compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : !params.view ? <TripScreenHeader
+    {overview ? <TripsHero compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : <TripScreenHeader
       title={editing ? (editId ? 'Edit trip' : 'Plan a trip') : log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
       context={editing ? (editId ? trip?.title : undefined) : log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
       backLabel={log && tracking ? 'Close recording' : editing || log ? 'Save draft & close' : vehicleFormOpen ? 'Shuttle' : panel || (viewLogId && trip) ? 'Trip overview' : 'All trips'}
       onBack={back} disabled={busy}
-    /> : null}
-    {tracking && !log && !editing && !params.view ? recordingCard(() => openTrackingRecap()) : null}
+    />}
+    {tracking && !log && !editing ? recordingCard(() => openTrackingRecap()) : null}
     {overview && draft && draft.logId !== tracking?.logId ? <View style={styles.draftNotice}>
       <Pressable accessibilityRole="button" accessibilityLabel="Resume draft" disabled={busy} onPress={resumeDraft} style={({ pressed }) => [styles.draftResume, pressed && { opacity: 0.7 }]}>
         <MaterialCommunityIcons name="file-document-edit-outline" size={22} color={colors.accentDeep} /><View style={styles.draftCopy}><Text style={styles.draftTitle}>Resume unfinished draft</Text><Text numberOfLines={2} style={styles.logPreviewMuted}>{draft.editing?.route.name || draft.log?.route.name || 'Continue where you left off.'}</Text></View><MaterialCommunityIcons name="chevron-right" size={20} color={colors.accentDeep} />
@@ -434,7 +469,6 @@ export default function TripsScreen() {
     </View> : null}
     {overview && repo && !tracking ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => startLog()} style={styles.pastEntry}><MaterialCommunityIcons name="notebook-plus-outline" size={18} color={colors.accentDeep} /><Text style={styles.offlineLinkText}>Log a past paddle</Text></Pressable> : null}
     {message ? <View style={styles.notice} accessibilityLiveRegion="polite"><MaterialCommunityIcons name="information-outline" size={18} color={colors.accentDeep} /><Text style={styles.noticeText}>{message}</Text></View> : null}
-    {publicTrip ? <SectionCard title={publicTrip.title} subtitle="Shared trip plan"><Text>{publicTrip.route.name}</Text><Text>{publicTrip.route.putInName} → {publicTrip.route.takeOutName}</Text><Text>{publicTrip.date} {publicTrip.launch} ({publicTrip.timeZone})</Text>{publicTrip.itinerary.map(s => <Text key={s.id}>{s.time} {s.location}: {s.note}</Text>)}</SectionCard> : null}
     {!repo && overview ? <View style={styles.welcomeCard}>
       <Text accessibilityRole="header" style={styles.welcomeTitle}>Plan a trip</Text>
       <Text style={styles.welcomeCopy}>Start with a route. Your draft stays on this device.</Text>
@@ -457,7 +491,7 @@ export default function TripsScreen() {
         { text: 'Keep changes', style: 'cancel' }, { text: 'Discard change', style: 'destructive', onPress: () => run(async () => { setMessage(''); await repo!.discard(recover.key); setRecover(null); setMessage('Local change discarded.'); }) },
       ])}
       onShare={text => run(async () => { await Share.share({ message: text }); })} onClose={() => setRecover(null)} /> : null}
-    {params.view ? null : editing ? <SectionCard title="Trip details" subtitle={editId ? undefined : 'Choose where you’ll paddle, then add the details you need.'}>
+    {editing ? <SectionCard title="Trip details" subtitle={editId ? undefined : 'Choose where you’ll paddle, then add the details you need.'}>
       {routeFields(editing.route, updateEditingRoute)}
       <ScheduleField label="Planned date" value={editing.date} dateOnly optional disabled={busy} onChange={date => setEditing({ ...editing, date })} />
       <Field disabled={busy} label="Trip notes (optional)" value={tripNotes(editing.preparation)} onChange={note => setEditing({ ...editing, preparation: withTripNotes(editing.preparation, note) })} multiline placeholder="Meeting details, gear, or anything your group should know" />
@@ -468,6 +502,7 @@ export default function TripsScreen() {
       <Field disabled={busy} label="Launch time (HH:MM, optional)" value={editing.launch} onChange={launch => setEditing({ ...editing, launch })} placeholder="09:00" />
       <Text style={styles.hint}>Times in {editing.timeZone}</Text>
       <Field disabled={busy} label="Expected return (HH:MM, optional)" value={editing.expected} onChange={expected => setEditing({ ...editing, expected })} />
+      <ScheduleField label="Return date if different from launch" value={editing.expectedDate || ''} dateOnly optional disabled={busy} onChange={expectedDate => setEditing({ ...editing, expectedDate })} />
       <ScheduleField label="Group check-in" optional value={preparationValues(editing.preparation).checkInLocal} disabled={busy} onChange={checkInLocal => setEditing({ ...editing, preparation: { ...preparationValues(editing.preparation), checkInLocal } })} />
       <Field disabled={busy} label="Trip time zone" value={editing.timeZone} onChange={timeZone => setEditing({ ...editing, timeZone })} />
       <Field disabled={busy} label="Group size" value={editing.preparation?.groupSize == null ? '' : String(editing.preparation.groupSize)} onChange={value => {
@@ -490,6 +525,7 @@ export default function TripsScreen() {
         if (!editing.route.name.trim()) throw new Error('Choose an app route or enter a custom route name.');
         if (!editing.title.trim()) throw new Error('Enter a name for this trip.');
         if (editing.launch && !editing.date) throw new Error('Choose a planned date for your launch time.');
+        if (editing.expectedDate && (!editing.expected || !editing.date || editing.expectedDate < editing.date)) throw new Error('Choose a return time and a date on or after launch.');
         if ((editing.preparation?.note.length ?? 0) > 2000) throw new Error('Keep trip notes to 2,000 characters or fewer. Your existing details are kept until you save.');
         if (!isTripPlan(editing)) throw new Error('Check the dates, times, time zone, and optional group details before saving.');
         if (!repo) { await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan: editing })); await clearEditorDraft(); await signIn(); return; }

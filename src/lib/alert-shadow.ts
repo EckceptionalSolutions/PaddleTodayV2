@@ -1,0 +1,145 @@
+import { mutateJson, type JsonStorage } from './blob-storage';
+import { evaluateAlertSnapshot } from './alert-evaluator';
+import { riverAlertDeliveryKey } from './alert-delivery';
+import type { RiverThresholdAlert } from './alerts';
+import type { RiverDetailSnapshot } from './river-snapshots';
+
+// Offline proposal. No transport, credentials, or production storage factory.
+// The published generation and detail must be immutable and share a timestamp.
+export type ShadowOutcome = 'receipt' | 'pending' | 'configuration' | '429' | 'crash-after-acceptance';
+export type ShadowSubscriber = Pick<RiverThresholdAlert, 'id' | 'riverSlug' | 'threshold' | 'isActive' | 'lastState' | 'belowSince' | 'lastTriggeredAt'>;
+type Decision = ReturnType<typeof evaluateAlertSnapshot>;
+type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredAt'> & {
+  generation: number;
+  uncertain?: string;
+};
+export interface ShadowCheckpoint {
+  published: number;
+  checked?: number;
+  state: 'claimed' | 'checked' | 'expired' | 'superseded';
+  evaluated: number;
+  eligible: number;
+  accepted: number;
+  receipts: number;
+  unresolved: number;
+  failed: number;
+  suppressed: number;
+  reasons: string[];
+}
+export const checkpointKey = (generation: number) => 'shadow/generations/' + generation + '.json';
+const minute = 60000;
+const empty = (published: number): ShadowCheckpoint => ({
+  published, state: 'claimed', evaluated: 0, eligible: 0, accepted: 0,
+  receipts: 0, unresolved: 0, failed: 0, suppressed: 0, reasons: [],
+});
+
+export function transition(previous: State, decision: Decision, generation: number): State {
+  const state = { ...previous, generation, belowSince: null as string | null };
+  if (decision.status === 'pending_rearm') state.belowSince = decision.belowSince;
+  if (decision.status === 'reset_below') {
+    state.lastState = 'below_threshold';
+    state.uncertain = undefined;
+  }
+  if (decision.status === 'cooldown') state.lastState = 'at_or_above_threshold';
+  return state;
+}
+
+export async function shadowGeneration(args: {
+  storage: JsonStorage;
+  published: number;
+  now: number;
+  subscribers: ShadowSubscriber[];
+  snapshots: Map<string, RiverDetailSnapshot>;
+  outcome: (deliveryKey: string) => ShadowOutcome;
+  stillActive: (id: string) => Promise<boolean>;
+}) {
+  const { storage, published, now } = args;
+  if (storage.kind !== 'local') throw new Error('Shadow simulation requires local storage');
+  const key = checkpointKey(published);
+  const record = empty(published);
+  let claimed = false;
+  // The ETag retry must clear the local win flag if a competitor won.
+  await mutateJson<{ latest: number }>({
+    storage, blobName: 'shadow/watermark.json', initial: { latest: -1 }, skipUnchanged: true,
+    mutate: current => {
+      claimed = published > current.latest;
+      return claimed ? { latest: published } : current;
+    },
+  });
+  if (!claimed) {
+    const existing = await storage.readJson<ShadowCheckpoint>(key);
+    if (existing) return existing;
+    const watermark = await storage.readJson<{ latest: number }>('shadow/watermark.json');
+    if (watermark?.latest === published) return record;
+    record.state = 'superseded';
+    record.reasons.push('superseded');
+    return mutateJson({ storage, blobName: key, initial: record, skipUnchanged: true, mutate: current => current });
+  }
+  await storage.writeJson(key, record, { ifNoneMatch: '*' });
+  if (now < published || now - published > 30 * minute) {
+    record.state = 'expired';
+    record.reasons.push('outside_window');
+  } else {
+    for (const alert of args.subscribers) {
+      if (!alert.isActive) continue;
+      const snapshot = args.snapshots.get(alert.riverSlug);
+      const stateKey = 'shadow/state/' + alert.id + '.json';
+      const initial: State = { generation: -1, lastState: alert.lastState, belowSince: alert.belowSince, lastTriggeredAt: alert.lastTriggeredAt };
+      const previous = await storage.readJson<State>(stateKey) ?? initial;
+      const matching = snapshot?.generatedAt === new Date(published).toISOString()
+        && snapshot.result.river.slug === alert.riverSlug;
+      const decision = evaluateAlertSnapshot({ ...alert, ...previous }, matching ? snapshot! : null, new Date(now));
+      record.evaluated++;
+      if (!matching) { record.failed++; record.reasons.push('missing_generation_detail'); }
+      if (decision.status !== 'trigger') {
+        if (decision.status === 'stay_below' || (decision.status === 'skip' || decision.status === 'stay_above') && !previous.belowSince) continue;
+        await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: state =>
+          state.generation !== previous.generation || state.generation >= published ? state : transition(state, decision, published) });
+        continue;
+      }
+      record.eligible++;
+      const deliveryKey = riverAlertDeliveryKey(alert, decision.snapshot);
+      // Reserve the crossing before invoking the fake provider. Unknown results
+      // remain quarantined until an observed drop. Never replay a lost ticket.
+      let reserved = false;
+      await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: current => {
+        reserved = current.generation === previous.generation && current.generation < published && !current.uncertain;
+        return reserved ? { ...current, generation: published, uncertain: deliveryKey, lastState: 'at_or_above_threshold' as const,
+          belowSince: null, lastTriggeredAt: new Date(now).toISOString() } : current;
+      } });
+      if (!reserved) { record.suppressed++; continue; }
+      const active = await args.stillActive(alert.id);
+      const latest = await storage.readJson<{ latest: number }>('shadow/watermark.json');
+      const outcome = active && latest?.latest === published ? args.outcome(deliveryKey) : 'cancelled';
+      if (outcome === 'crash-after-acceptance') throw new Error('simulated_interruption');
+      const accepted = outcome === 'pending' || outcome === 'receipt';
+      if (accepted) {
+        record.accepted++;
+        if (outcome === 'receipt') record.receipts++;
+        else { record.unresolved++; record.reasons.push('receipt_pending'); }
+      } else if (outcome === 'cancelled') record.suppressed++;
+      else { record.failed++; record.reasons.push(outcome === '429' ? 'rate_limited' : 'provider_configuration'); }
+      await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: current =>
+        current.generation !== published || current.uncertain !== deliveryKey ? current
+          : accepted ? { ...current, uncertain: undefined } : { ...previous, generation: published } });
+    }
+    record.state = 'checked';
+    record.checked = now;
+  }
+  await storage.writeJson(key, record);
+  return record;
+}
+
+export function auditInterval(slot: number, now: number, published?: number, checkpoint?: ShadowCheckpoint) {
+  if (published === undefined) return now - slot > 10 * minute ? ['producer_stalled'] : [];
+  const issues = [...new Set(checkpoint?.reasons ?? [])];
+  if (checkpoint && checkpoint.published !== published) {
+    issues.push('generation_mismatch');
+    checkpoint = undefined;
+  }
+  if (now - published > 10 * minute && (checkpoint?.checked === undefined || checkpoint.checked - published > 10 * minute)) {
+    issues.push('consumer_stalled');
+    if (checkpoint?.state === 'claimed') issues.push('outcome_unknown');
+  }
+  return issues;
+}

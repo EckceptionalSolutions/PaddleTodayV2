@@ -8,8 +8,8 @@ describe('Explore geography and trip preferences', () => {
     const filters = normalizeExploreConditions({ ...defaultExploreFilters, rating, scope: 'state', state: 'Arizona' });
     expect(filters).toMatchObject({ rating: '', paddleable: true, scope: 'state', state: 'Arizona' });
     expect(countExploreTripFilters(filters)).toBe(1);
-    expect(matchesBoardRouteFilters({ rating: 'Strong', river: { state: 'Arizona' } }, filters)).toBe(true);
-    expect(matchesBoardRouteFilters({ rating: 'Good', river: { state: 'Arizona' } }, filters)).toBe(true);
+    expect(matchesBoardRouteFilters({ rating: 'Strong', readiness: { status: 'ready' }, river: { state: 'Arizona' } }, filters)).toBe(true);
+    expect(matchesBoardRouteFilters({ rating: 'Good', readiness: { status: 'ready' }, river: { state: 'Arizona' } }, filters)).toBe(true);
     expect(matchesBoardRouteFilters({ rating: 'Fair', river: { state: 'Arizona' } }, filters)).toBe(false);
     expect(countExploreTripFilters(clearExploreFilters(filters))).toBe(0);
   });

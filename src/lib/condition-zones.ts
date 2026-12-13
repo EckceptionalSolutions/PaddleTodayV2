@@ -1,5 +1,6 @@
 type ConditionZoneInput = {
   riverId?: string;
+  fallbackGaugeSources?: readonly { id: string; siteId: string; provider: string; metric: string; unit: string; datum?: string; sameSeriesAs?: string }[];
   name: string;
   gaugeSource: {
     provider: string;
@@ -42,5 +43,10 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     profile.seasonMonths.join(','),
   ].map((value) => value ?? '').join(':');
 
-  return `${riverKey}::${source.provider}:${source.siteId}:${source.metric}:${threshold}`;
+  // Reject pre-guard persisted scores for routes with alternate series.
+  const alternates = river.fallbackGaugeSources?.length
+    ? '::series-v2:' + river.fallbackGaugeSources.map(s =>
+      [s.id, s.provider, s.siteId, s.metric, s.unit, s.datum, s.sameSeriesAs].join(':')).join('|')
+    : '';
+  return `${riverKey}::${source.provider}:${source.siteId}:${source.metric}:${threshold}${alternates}`;
 }
