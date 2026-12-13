@@ -46,6 +46,8 @@ async function fixture(generated = slot, active = 1, published = generated + 100
   const commit = producerCommit(summary, published, active);
   const subscribers = active ? [{
     id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
+    attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+    updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     lastState: 'below_threshold' as const, lastTriggeredAt: null,
   }] : [];
   const audienceKey = new Uint8Array(32).fill(42);

@@ -50,6 +50,8 @@ async function simulate(dir: string) {
       await latest.writeJson('summary.json', summary);
       const subscribers = i === 23 ? [] : ['a', 'b'].map(letter => ({
         id: letter.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
+        attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+        updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
         lastState: 'below_threshold' as const, lastTriggeredAt: null,
       }));
       await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, audienceKey));
@@ -107,6 +109,8 @@ async function simulate(dir: string) {
   for (const { generated } of rows.slice(0, 2)) {
     const changed = ['a', 'c'].map(letter => ({
       id: letter.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
+      attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+      updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
       lastState: 'below_threshold' as const, lastTriggeredAt: null,
     }));
     await storage.writeJson(audiencePath(generated), audienceProof(generated, changed, audienceKey));

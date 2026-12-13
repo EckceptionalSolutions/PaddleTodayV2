@@ -59,6 +59,8 @@ async function fixture(storage = local(), i = 0, active = [member], enabled = tr
   await latest.writeJson('summary.json', summary);
   await latest.writeJson('weekend-summary.json', weekend);
   const subscribers = [{ id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const,
+    attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+    updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     isActive: true, lastState: 'below_threshold' as const, lastTriggeredAt: null }];
   await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, key));
   await storage.writeJson(areaProofKey(generated), areaProof(commit, enabled, active, weekend, key));
@@ -110,6 +112,50 @@ it('requires evidence even for disabled area delivery and keeps the independent 
   await f.storage.deleteJson(areaProofKey(f.generated));
   expect(await observeNotificationGeneration(f)).toMatchObject({ timely: false, threshold: { status: 'timely' },
     today: { status: 'unverified' }, weekend: { status: 'unverified' } });
+});
+
+it('suppresses a roster change between the preflight and hypothetical handoff', async () => {
+  for (const field of ['attempt', 'decisionGeneration', 'updatedAt', 'lastEvaluatedAt', 'generationSentAt', 'lastState']) {
+    const f = await fixture();
+    const stamp = new Date(f.generated).toISOString();
+    const patch = field === 'attempt' ? { attempt: { state: 'pending', generatedAt: stamp, reservedAt: stamp, recordedAt: null } }
+      : { [field]: field === 'lastState' ? 'at_or_above_threshold' : stamp };
+    let reads = 0;
+    const latest = { ...f.latest, async readJson<T>(name: string) {
+      if (name === 'threshold.json' && ++reads === 2) return [{ ...f.subscribers[0], ...patch }] as T;
+      return f.latest.readJson<T>(name);
+    } };
+    const result = await observeNotificationGeneration({ ...f, latest });
+    expect(reads).toBe(2);
+    expect(result.threshold).toMatchObject({ evaluated: 1, suppressed: 1, wouldSend: 0 });
+  }
+});
+
+it('binds prior attempts to the independent roster, replay and authenticated coverage', async () => {
+  const f = await fixture();
+  const stamp = new Date(f.generated).toISOString();
+  const prior = { generatedAt: stamp, reservedAt: stamp, state: 'pending' as const, recordedAt: null };
+  const roster = f.subscribers.map(row => ({ ...row, attempt: prior }));
+  const path = 'rosters/threshold/' + f.generated + '.json';
+  await f.producer.writeJson(path, roster);
+  await f.latest.writeJson('threshold.json', roster);
+  expect((await observeNotificationGeneration(f)).threshold.status).toBe('unverified');
+  expect(await f.storage.readJson(checkpointKey(f.generated))).toBeNull();
+  await f.storage.writeJson(audiencePath(f.generated), audienceProof(f.generated, roster, key));
+  expect((await observeNotificationGeneration(f)).threshold).toMatchObject({ priorPending: 1, wouldSend: 0 });
+  await f.close();
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key);
+  const { threshold } = await audit();
+  expect(threshold.prior).toEqual({ pending: 1, recovered: 0, blocked: 0 });
+  expect(threshold.issues.map(i => i.reason)).toContain('prior_attempt_unknown');
+  const checkpoint = await f.storage.readJson<ShadowCheckpoint>(checkpointKey(f.generated));
+  await f.storage.writeJson(checkpointKey(f.generated), { ...checkpoint, priorPending: 0 });
+  expect((await audit()).combined.checked).toBe(0);
+  await f.storage.writeJson(checkpointKey(f.generated), checkpoint);
+  const replaced = [{ ...roster[0], attempt: { ...prior, state: 'rejected' as const } }];
+  await f.producer.writeJson(path, replaced);
+  await f.storage.writeJson(audiencePath(f.generated), audienceProof(f.generated, replaced, key));
+  expect((await observeNotificationGeneration(f)).threshold.status).toBe('unverified');
 });
 
 it('requires intact threshold evidence on replay and in the combined audit, even when area is disabled', async () => {

@@ -19,7 +19,8 @@ function consistent(record: ShadowCheckpoint, event: PublicationEvent) {
   return record.published === event.generated && record.manifest === event.manifest &&
     [record.evaluated, record.eligible, record.accepted, record.receipts, record.unresolved,
       record.failed, record.suppressed].every(count) && record.evaluated === event.recipients &&
-    record.eligible <= record.evaluated && record.receipts + record.unresolved === record.accepted &&
+    [record.priorPending ?? 0, record.priorRecovered ?? 0, record.priorBlocked ?? 0].every(count) &&
+    record.eligible + (record.priorPending ?? 0) + (record.priorRecovered ?? 0) + (record.priorBlocked ?? 0) <= record.evaluated && record.receipts + record.unresolved === record.accepted &&
     (record.wouldSend === undefined || count(record.wouldSend)) &&
     record.accepted + record.suppressed + record.failed + (record.wouldSend ?? 0) === record.eligible &&
     Array.isArray(record.reasons) && !record.reasons.includes('missing_generation_detail');
@@ -98,6 +99,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   }
 
   let wouldSend = 0, verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
+  const priorAttempts = { pending: 0, recovered: 0, blocked: 0 };
   const totals = { evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0 };
   const first = new Map<number, ProducerCommit>();
   const verifyHistory = localHistoryVerifier(reader);
@@ -191,6 +193,10 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       if (row.evaluationMs <= deadline) timely++;
       else issue('consumer_stalled');
       checked++;
+      priorAttempts.pending += record.priorPending ?? 0;
+      priorAttempts.recovered += record.priorRecovered ?? 0;
+      priorAttempts.blocked += record.priorBlocked ?? 0;
+      if (record.priorPending) issue('prior_attempt_unknown');
       wouldSend += record.wouldSend ?? 0;
       if (event.recipients === 0) zeroRecipients++;
       for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += record[key];
@@ -215,5 +221,5 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   }
   return { thresholdIntegrity: key ? 'authentication-required' : 'unchecked', expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
     timelyPercent: inventoryKnown && committed.size ? timely * 100 / committed.size : null,
-    zeroRecipients, historyHours, wouldSend: checked ? wouldSend : null, totals: checked ? totals : null, devicePresentations: null, issues, rows };
+    zeroRecipients, historyHours, prior: checked ? priorAttempts : null, wouldSend: checked ? wouldSend : null, totals: checked ? totals : null, devicePresentations: null, issues, rows };
 }

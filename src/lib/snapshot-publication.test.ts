@@ -56,6 +56,8 @@ afterEach(async () => {
 it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s publication without waiting for a poll', async layout => {
   const generated = now;
   const subscribers: ShadowSubscriber[] = [{ id: '1'.repeat(32), riverSlug: rivers[0].slug, isActive: true,
+    attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+    updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     threshold: 'good', lastTriggeredAt: null, lastState: 'below_threshold' }];
   await recordAudience(generated, subscribers);
   const observe = vi.fn(async ({ commit, latest, source }: Parameters<NonNullable<PublicationJournal['observe']>>[0]) => {
@@ -396,6 +398,8 @@ function openEvidence() {
   const journal = { storage: producer, slot, clock, activeRecipients: null, archive: true };
   const ledger = () => producer.readJson<Parameters<typeof reconcilePublicationSlot>[0]>(producerKey(slot));
   const subscribers: ShadowSubscriber[] = [{ id: 'b'.repeat(32), riverSlug: rivers[0].slug, isActive: true,
+    attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+    updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     threshold: 'good', lastTriggeredAt: null, lastState: 'below_threshold' }];
   const request = { storage, slot, catalog, clock, latest, producer, subscribers, audienceKey,
     generated: now, stillActive: async () => true };

@@ -25,6 +25,9 @@ export interface ShadowCheckpoint {
   evaluated: number;
   eligible: number;
   wouldSend?: number;
+  priorPending?: number;
+  priorRecovered?: number;
+  priorBlocked?: number;
   accepted: number;
   receipts: number;
   unresolved: number;
@@ -38,11 +41,11 @@ export interface ShadowCheckpoint {
 type Publication = { slot: number; commit: ProducerCommit };
 function checkpointSeal(record: ShadowCheckpoint, { slot, commit }: Publication, key: Uint8Array) {
   return createHmac('sha256', key).update(JSON.stringify([
-    'threshold-checkpoint-v1', slot, commit.generated, commit.manualStartedAt, commit.writeStarted,
+    'threshold-checkpoint-v2', slot, commit.generated, commit.manualStartedAt, commit.writeStarted,
     commit.published, commit.summaryHash, commit.detailManifest, record.published, record.manifest,
     record.audienceMac, record.state, record.checked, record.evaluated, record.eligible,
     record.wouldSend, record.suppressed, record.accepted, record.receipts, record.unresolved,
-    record.failed, record.reasons,
+    record.failed, record.reasons, record.priorPending, record.priorRecovered, record.priorBlocked,
   ])).digest('hex');
 }
 
@@ -57,6 +60,10 @@ const empty = (published: number): ShadowCheckpoint => ({
   published, state: 'claimed', evaluated: 0, eligible: 0, accepted: 0,
   receipts: 0, unresolved: 0, failed: 0, suppressed: 0, reasons: [],
 });
+
+function later(a: string | null, b: string | null) {
+  return !a || (b && Date.parse(b) > Date.parse(a)) ? b : a;
+}
 
 export function transition(previous: State, decision: Decision, generation: number): State {
   const state = { ...previous, generation, belowSince: null as string | null };
@@ -143,9 +150,37 @@ export async function shadowGeneration(args: {
       const matching = snapshot?.generatedAt === new Date(published).toISOString()
         && snapshot.result?.generatedAt === snapshot.generatedAt
         && snapshot.result.river?.slug === alert.riverSlug;
-      const decision = evaluateAlertSnapshot({ ...alert, ...previous }, matching ? snapshot! : null, new Date(now));
       record.evaluated++;
       if (!matching) { record.failed++; record.reasons.push('missing_generation_detail'); }
+      const attempt = alert.attempt;
+      const handoff = alert.generationSentAt ?? (attempt?.state === 'pending' ? attempt.recordedAt : null);
+      if (handoff) {
+        // Recovery of an existing event is neither a new hypothetical send
+        // nor confirmation of successful device delivery.
+        record.priorRecovered = (record.priorRecovered ?? 0) + 1;
+        await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: state =>
+          state.generation >= published ? state : { ...state, generation: published, lastState: 'at_or_above_threshold' as const,
+            belowSince: null, lastTriggeredAt: later(state.lastTriggeredAt, handoff) } });
+        continue;
+      }
+      if (attempt?.state === 'pending') {
+        record.priorPending = (record.priorPending ?? 0) + 1;
+        continue;
+      }
+      if ((alert.decisionGeneration && Date.parse(alert.decisionGeneration) > published) ||
+          (attempt && Date.parse(attempt.generatedAt) >= published)) {
+        record.priorBlocked = (record.priorBlocked ?? 0) + 1;
+        continue;
+      }
+      // A later source decision supersedes simulated state, without
+      // discarding this observer's uncertainty or shortening a cooldown.
+      const newer = alert.decisionGeneration && Date.parse(alert.decisionGeneration) > previous.generation;
+      const trigger = later(previous.lastTriggeredAt, alert.lastTriggeredAt);
+      const effective = { ...alert, ...previous,
+        lastState: newer ? alert.lastState : previous.lastState,
+        belowSince: newer ? alert.belowSince : previous.belowSince,
+        lastTriggeredAt: attempt?.state === 'released' ? later(trigger, attempt.reservedAt) : trigger };
+      const decision = evaluateAlertSnapshot(effective, matching ? snapshot! : null, new Date(now));
       if (decision.status !== 'trigger') {
         if (decision.status === 'stay_below' || (decision.status === 'skip' || decision.status === 'stay_above') && !previous.belowSince) continue;
         await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: state =>
@@ -170,7 +205,7 @@ export async function shadowGeneration(args: {
       if (!pinned) record.reasons.push('publication_changed');
       const attempted = clock();
       const current = attempted - published <= 30 * minute &&
-        evaluateAlertSnapshot({ ...alert, ...previous }, decision.snapshot, new Date(attempted)).status === 'trigger';
+        evaluateAlertSnapshot(effective, decision.snapshot, new Date(attempted)).status === 'trigger';
       if (!current) record.reasons.push('eligibility_expired');
       const outcome = active && current && pinned ? args.outcome(deliveryKey) : 'cancelled';
       if (outcome === 'crash-after-acceptance') throw new Error('simulated_interruption');
