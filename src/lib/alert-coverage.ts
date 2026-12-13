@@ -1,6 +1,7 @@
 import { producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
+import { audiencePath, readAudience } from './alert-audience';
 import { localHistoryVerifier } from './history';
 
 const minute = 60_000;
@@ -164,6 +165,17 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
         issue('invalid_checkpoint');
         if (overdue) issue('consumer_stalled');
         continue;
+      }
+      // An independently confirmed count of zero has only one possible membership.
+      // For a positive population, neither count nor the route digest proves who was checked.
+      if (event.recipients > 0) {
+        const expected = readAudience(await reader.readJson(audiencePath(generated)).catch(() => null),
+          generated, event.recipients);
+        if (!expected || expected.audienceMac !== record.audienceMac) {
+          issue('audience_unverified');
+          if (overdue) issue('evaluation_unverified');
+          continue;
+        }
       }
       row.evaluationMs = finished - earliestCommit;
       if (row.evaluationMs <= deadline) timely++;

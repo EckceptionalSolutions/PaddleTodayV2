@@ -3,6 +3,7 @@ import { readAlertPublication, type Catalog, type LocalReader } from './alert-pu
 import { checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowSubscriber } from './alert-shadow';
 import { withJsonStorageLock, type JsonStorage } from './blob-storage';
 import { captureLocalPublicationHistory, localHistoryVerifier } from './history';
+import { audiencePath, audienceProof, readAudience, snapshotAudience } from './alert-audience';
 import type { PublicationEvent } from './alert-coverage';
 import type { RiverSummarySnapshot } from './river-snapshots';
 
@@ -18,20 +19,23 @@ export async function observeAlertCommit(args: {
   slot: number;
   commit: ProducerCommit;
   subscribers: ShadowSubscriber[];
+  audienceKey: Uint8Array;
   stillActive: (id: string) => Promise<boolean>;
   clock: () => number;
 }) {
   const { storage, source, latest, catalog, slot, commit, clock } = args;
   const { generated, published } = commit;
   if ([storage, source, latest].some(store => store.kind !== 'local')) throw new Error('Local observation only');
+  const roster = snapshotAudience(args.subscribers);
+  const audienceKey = new Uint8Array(args.audienceKey);
   return withJsonStorageLock('shadow:commit-owner', async () => {
     const received = clock();
     if (!Number.isSafeInteger(received) || received < published) throw new Error('Invalid observation time');
     if (!Number.isSafeInteger(generated) || generated < 0 || generated > published) throw new Error('Invalid generation');
-    const subscribers = args.subscribers.filter(row => row.isActive === true);
+    const subscribers = roster.filter(row => row.isActive === true);
     const ids = new Set(subscribers.map(row => row.id));
     const routes = new Set(catalog.slugs);
-    const invalid = ids.size !== subscribers.length || args.subscribers.some(row => typeof row.isActive !== 'boolean') ||
+    const invalid = ids.size !== subscribers.length || roster.some(row => typeof row.isActive !== 'boolean') ||
       subscribers.some(row => typeof row.id !== 'string' || !/^[a-f0-9]{32}$/.test(row.id) ||
         !routes.has(row.riverSlug) || !['good', 'strong'].includes(row.threshold));
     if (invalid || commit.activeRecipients !== subscribers.length) {
@@ -39,8 +43,25 @@ export async function observeAlertCommit(args: {
       throw new Error(invalid ? 'Invalid shadow roster' : 'Unconfirmed shadow population');
     }
 
+    // The publisher count alone cannot distinguish an opt-out followed by a
+    // different signup. Compare with a separately captured roster, even on retry.
+    const expected = readAudience(await storage.readJson(audiencePath(generated)).catch(() => null),
+      generated, subscribers.length);
+    let actual;
+    try {
+      actual = audienceProof(generated, subscribers, audienceKey);
+    } catch (error) {
+      await archiveVerifiedDetails(storage, source, catalog, slot, commit);
+      throw error;
+    }
+    if (!expected || expected.audienceMac !== actual.audienceMac) {
+      await archiveVerifiedDetails(storage, source, catalog, slot, commit);
+      throw new Error('Unconfirmed shadow audience');
+    }
+
     const prior = await storage.readJson<ShadowCheckpoint>(checkpointKey(generated));
     if (prior) {
+      if (prior.audienceMac !== actual.audienceMac) throw new Error('Conflicting shadow audience');
       const events = await storage.readJson<PublicationEvent[]>('publications.json');
       const matches = events?.filter(event => event.generated === generated);
       if ((commit.detailManifest !== undefined && prior.manifest !== commit.detailManifest) ||
@@ -61,7 +82,7 @@ export async function observeAlertCommit(args: {
     const now = clock();
     if (!Number.isSafeInteger(now) || now < received) throw new Error('Invalid observation clock');
     return shadowGeneration({
-      storage, published: generated, now, clock, subscribers, ...publication,
+      storage, published: generated, now, clock, subscribers, audienceKey, ...publication,
       stillActive: args.stillActive, superseded: !matches,
       current: async () => matches && version === (latest.readEtag ? await latest.readEtag('summary.json')
         : (await latest.readJsonWithEtag('summary.json')).etag),

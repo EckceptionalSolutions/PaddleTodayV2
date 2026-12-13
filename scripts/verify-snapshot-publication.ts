@@ -1,5 +1,7 @@
 // Exercise the actual publisher and a no-send consumer without reading live
 // subscriptions or upstream data. All files are new, disposable fixtures.
+import { randomBytes } from 'node:crypto';
+import { audiencePath, audienceProof } from '../src/lib/alert-audience';
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
@@ -52,6 +54,7 @@ async function main() {
     const storage = createJsonStorage({
       localDirectory: join(dir, 'private'), label: 'evidence', validate: () => true, space: 0,
     });
+    const audienceKey = randomBytes(32);
     const rivers = listScoredRivers();
     const catalog = { revision: catalogRevision(listRivers()), slugs: rivers.map(row => row.slug) };
     const subscribers = rivers.map((river, index) => ({
@@ -67,13 +70,14 @@ async function main() {
       const slot = start + (7 + index * 30) * 60_000;
       offset = slot - Date.now();
       const generated = clock();
+      await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, audienceKey));
       const receipt = await captureRiverSnapshots({
         results: exampleScores(rivers, new Date(generated)), detailLayout, generatedAt: new Date(generated).toISOString(),
         publication: {
           slot, storage, clock, activeRecipients: rivers.length, archive: true,
           observe: async ({ source, latest, commit }) => {
             const checkpoint = await observeAlertCommit({
-              storage, source, latest, catalog, slot, commit, subscribers, clock, stillActive: async () => true,
+              storage, source, latest, catalog, slot, commit, subscribers, clock, audienceKey, stillActive: async () => true,
             });
             assert.equal(checkpoint.state, 'checked');
             assert.equal(checkpoint.evaluated, subscribers.length);
@@ -88,20 +92,19 @@ async function main() {
       assert.match(closed.commits[0].detailManifest ?? '', /^[a-f0-9]{64}$/);
       const archiveBytes = (await stat(join(dir, 'private', rawPublicationKey(generated)))).size;
       generations.push({ slot, generated, archiveBytes });
-      await storage.writeJson('audience/' + generated + '.json', { generated, recipients: subscribers.length });
     }
     const report = await collectAlertCoverage(storage, catalog, start, 1, clock());
     // Import from scratch after both generations have passed through latest.
     // No checkpoints or history are copied. Retention cannot create a timely evaluation.
     const target = join(dir, 'delayed');
-    for (const { slot } of generations) {
+    const imported = createJsonStorage({ localDirectory: target, label: 'delayed', validate: () => true });
+    for (const { slot, generated } of generations) {
       const out = execFileSync(process.execPath, [...process.execArgv, 'scripts/capture-alert-publications.ts',
         join(dir, 'private'), target, String(slot)], { encoding: 'utf8' });
       assert.deepEqual(JSON.parse(out), { slot, published: 1, captured: 1, issues: [] });
+      assert.deepEqual(await imported.readJson(audiencePath(generated)), audienceProof(generated, subscribers, audienceKey));
     }
-    const delayed = await collectAlertCoverage(createJsonStorage({
-      localDirectory: target, label: 'delayed', validate: () => true,
-    }), catalog, start, 1, clock());
+    const delayed = await collectAlertCoverage(imported, catalog, start, 1, clock());
     assert.equal(delayed.verified, 2);
     assert.equal(delayed.checked, 0);
     assert.equal(delayed.timely, 0);

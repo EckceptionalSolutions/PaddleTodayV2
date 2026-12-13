@@ -1,4 +1,6 @@
 // Offline only. Recreate the durable store from exported records to model a restart.
+import { randomBytes } from 'node:crypto';
+import { audiencePath, audienceProof } from '../src/lib/alert-audience';
 import { captureAlertPublication, closeProducerSlot, producerCommit } from '../src/lib/alert-producer-inventory';
 import { captureLocalPublicationHistory } from '../src/lib/history';
 import { collectAlertCoverage, type PublicationEvent } from '../src/lib/alert-coverage';
@@ -9,6 +11,7 @@ import { BlobPreconditionError, type JsonStorage } from '../src/lib/blob-storage
 import type { RiverThresholdAlert } from '../src/lib/alerts';
 import type { RiverDetailSnapshot } from '../src/lib/river-snapshots';
 
+const audienceKey = randomBytes(32);
 function ledger(rows = new Map<string, string>()) {
   const io = { reads: 0, writes: 0, readBytes: 0, writeBytes: 0 };
   const read = (key: string) => {
@@ -95,6 +98,7 @@ async function shadowWeek(workers: number) {
     await raw.storage.writeJson('details/fixture.json', detail);
     await raw.storage.writeJson('summary.json', summary);
     const subscribers = i === 23 ? [] : recipients;
+    await data.storage.writeJson(audiencePath(published), audienceProof(published, subscribers, audienceKey));
     const publication = await captureAlertPublication(data.storage, raw.storage, catalog, {
       slot: published, generated: published, published, recipients: subscribers.length,
     });
@@ -106,7 +110,7 @@ async function shadowWeek(workers: number) {
     }
     const args = {
       storage: data.storage, published, now: published + (i === 7 ? 14 : i === 17 ? 131 : 2) * minute,
-      subscribers, ...publication,
+      subscribers, audienceKey, ...publication,
       stillActive: async (id: string) => !(i === 0 && id === 'synthetic-0'),
       outcome: (key: string) => {
         assert.ok(ready && status === 'ready' && i !== 17, 'ineligible attempt');
@@ -215,7 +219,7 @@ async function benchmark(n: number) {
   const control = { reads: n + 2, writes: n, readBytes: bytes * (n + 1) + details, writeBytes: n * bytes };
   const subscribers = (await data.storage.readJson<{ alerts: RiverThresholdAlert[] }>('subscribers'))!.alerts;
   const detail = await data.storage.readJson<RiverDetailSnapshot>('detail');
-  const result = await shadowGeneration({ storage: data.storage, published: start, now: start, subscribers,
+  const result = await shadowGeneration({ storage: data.storage, audienceKey, published: start, now: start, subscribers,
     snapshots: new Map([['fixture', detail!]]), stillActive: async () => true, outcome: () => { throw new Error('unexpected send'); } });
   assert.equal(result.evaluated, n);
   assert.equal(data.io.writes, 3);
@@ -225,7 +229,7 @@ async function benchmark(n: number) {
 async function verifyDenials() {
   const { storage } = ledger();
   const args = {
-    storage, subscribers: [subscription(0)], stillActive: async () => true,
+    storage, audienceKey, subscribers: [subscription(0)], stillActive: async () => true,
     outcome: (): never => { throw new Error('unexpected send'); },
   };
   let published = start;

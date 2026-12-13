@@ -1,5 +1,7 @@
 // Local, already exported inputs only. Never invoke the snapshot producer,
 // infer commits from consumer state, or issue a notification.
+import { audiencePath, readAudience } from '../src/lib/alert-audience';
+import { mutateJson } from '../src/lib/blob-storage';
 import { frozenPublication, rawPublicationKey } from '../src/lib/frozen-publication';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -29,9 +31,24 @@ async function main() {
   for (const { generated, published, activeRecipients, detailManifest } of record.commits) {
     let reason = 'audience_unavailable';
     try {
-      const population = await read<{ generated: number; recipients: number }>('audience/' + generated + '.json');
+      const population = await read<{ generated: number; recipients: number }>(audiencePath(generated));
       if (population.generated !== generated || !Number.isSafeInteger(population.recipients) || population.recipients < 0) {
         throw new Error();
+      }
+      const proof = readAudience(population, generated, population.recipients);
+      if (proof) {
+        reason = 'audience_conflict';
+        await mutateJson<unknown>({
+          storage, blobName: audiencePath(generated), initial: null, skipUnchanged: true,
+          mutate(prior) {
+            if (prior !== null && readAudience(prior, generated, population.recipients)?.audienceMac !== proof.audienceMac) {
+              throw new Error();
+            }
+            return prior ?? proof;
+          },
+        });
+      } else if (population.recipients > 0) {
+        issues.push({ generated, reason: 'audience_unverified' });
       }
       reason = 'archive_or_journal_failure';
       const raw = detailManifest
