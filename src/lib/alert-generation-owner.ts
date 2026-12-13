@@ -1,6 +1,6 @@
 import { archiveCommittedPublication, archiveVerifiedDetails, producerCommit, producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
 import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
-import { checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowSubscriber } from './alert-shadow';
+import { checkpointKey, shadowGeneration, verifiedThresholdCheckpoint, type ShadowCheckpoint, type ShadowSubscriber } from './alert-shadow';
 import { withJsonStorageLock, type JsonStorage } from './blob-storage';
 import { captureLocalPublicationHistory, localHistoryVerifier } from './history';
 import { audiencePath, audienceProof, readAudience, snapshotAudience } from './alert-audience';
@@ -94,6 +94,9 @@ async function observe(args: Observation, beforeClosure: boolean) {
     const prior = await storage.readJson<ShadowCheckpoint>(checkpointKey(generated));
     if (prior) {
       if (prior.audienceMac !== actual.audienceMac) throw new Error('Conflicting shadow audience');
+      if (prior.state === 'checked' && !verifiedThresholdCheckpoint(prior, { slot, commit }, audienceKey)) {
+        throw new Error('Conflicting threshold checkpoint evidence');
+      }
       const events = await storage.readJson<PublicationEvent[]>('publications.json');
       const matches = events?.filter(event => event.generated === generated);
       if ((commit.detailManifest !== undefined && prior.manifest !== commit.detailManifest) ||
@@ -117,7 +120,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
     const now = clock();
     if (!Number.isSafeInteger(now) || now < received) throw new Error('Invalid observation clock');
     return shadowGeneration({
-      storage, published: generated, now, clock, subscribers, audienceKey, ...publication,
+      storage, published: generated, now, clock, subscribers, audienceKey, publication: { slot, commit }, ...publication,
       stillActive: args.stillActive, superseded: !matches,
       current: async () => matches && version === (latest.readEtag ? await latest.readEtag('summary.json')
         : (await latest.readJsonWithEtag('summary.json')).etag),

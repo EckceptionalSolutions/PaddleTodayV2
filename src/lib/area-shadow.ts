@@ -213,7 +213,7 @@ const areaMetric = () => ({ ...metric(), evaluated: 0, inWindow: 0, suppressed: 
 // enabled generation requires both mode checks, including a verified no-op.
 export async function collectCombinedCoverage(reader: LocalReader, catalog: Catalog, start: number, hours: number,
   now: number, key: Uint8Array) {
-  const threshold = await collectAlertCoverage(reader, catalog, start, hours, now);
+  const threshold = await collectAlertCoverage(reader, catalog, start, hours, now, key);
   const area = { today: areaMetric(), weekend: areaMetric() };
   const combined = metric();
   let required = 0, unknown = 0;

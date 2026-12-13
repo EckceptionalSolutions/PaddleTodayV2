@@ -55,7 +55,7 @@ Run from the matching catalog checkout. Use a private, read-only export director
 - `history/<UTC-hour-number>.json` confirms the first verified publication in that UTC hour with generated and recordedAt. A missing or mismatched confirmation raises a separate signal. A very late publication belongs to the hour it actually reached storage. Retain adjacent-hour evidence when reviewing boundary delays.
 
 ```sh
-node --import tsx scripts/audit-alert-publications.ts ./private-export 2026-12-05T00:00:00Z 168 2026-12-12T00:10:00Z
+node --import tsx scripts/audit-alert-publications.ts ./private-export 2026-12-05T00:00:00Z 168 2026-12-12T00:10:00Z --threshold-only ../private/observation.key
 node --import tsx scripts/simulate-alert-coverage.ts
 node node_modules/vitest/vitest.mjs run src/lib/alert src/lib/expo-push src/lib/river-snapshots src/lib/history-snapshot src/lib/snapshot-detail-batches
 npm run typecheck
@@ -210,7 +210,7 @@ Manual recording is off unless the API owner sets `RIVER_SNAPSHOT_MANUAL_JOURNAL
 
 The API assigns `manualStartedAt` in epoch milliseconds after authorization and before scoring. The containing half-hour starts at UTC minute 07 or 37. For example, a 00:36 request belongs to 00:07 even if publication occurs at 00:42. A request at 00:03 belongs to the previous day's 23:37 slot. Include adjacent intervals in boundary reviews. Delayed worker attempts retain the scheduler's original slot.
 
-Use independent API admission and completion records alongside scheduler records. The closure must match the exact manual start time for each manual generation. Wait until the half-hour ends and all admitted work is reconciled before closing an interval that accepts manual publication, including intervals with no manual writes. A manual entry cannot substitute for a scheduled publication. The report measures manual producer delay from request start, and counts both kinds of confirmed publication in the evaluation denominator. The ten-minute evaluation clock still starts at the summary write. If the independent record is absent, disagreeing or incomplete, do not certify coverage.
+Use independent API admission and completion records alongside scheduler records. The closure must match the exact manual start time for each manual generation. Wait until the half-hour ends and all admitted work is reconciled before closing **every** interval, even when only scheduled writes or no writes were observed. A :37 UTC slot closes no earlier than :07 of the next hour. For a seven-day audit starting at midnight UTC, the earliest final observation is 00:07 UTC on day eight. Allow more time for outstanding admissions. A partial cut at exactly :37 covers slot starts before :37. Never change a premature closure timestamp to pass validation. Reconcile against independent admission and completion records in a new export. A manual entry cannot substitute for a scheduled publication. The report measures manual producer delay from request start, and counts both kinds of confirmed publication in the evaluation denominator. The ten-minute evaluation clock still starts at the summary write. If the independent record is absent, disagreeing or incomplete, do not certify coverage.
 
 Run the local regression checks with `node node_modules/vitest/vitest.mjs run src/server/snapshot-manual.test.ts src/server/snapshots-auth.test.ts src/lib/snapshot-publication.test.ts src/lib/alert-coverage.test.ts`. They use artificial scores, clocks and storage. No production flag is needed.
 

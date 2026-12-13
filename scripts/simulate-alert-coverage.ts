@@ -1,7 +1,7 @@
 // Offline only. Recreate the durable store from exported records to model a restart.
 import { randomBytes } from 'node:crypto';
 import { audiencePath, audienceProof } from '../src/lib/alert-audience';
-import { captureAlertPublication, closeProducerSlot, producerCommit } from '../src/lib/alert-producer-inventory';
+import { archiveCommittedPublication, closeProducerSlot, producerCommit } from '../src/lib/alert-producer-inventory';
 import { captureLocalPublicationHistory } from '../src/lib/history';
 import { collectAlertCoverage, type PublicationEvent } from '../src/lib/alert-coverage';
 import assert from 'node:assert/strict';
@@ -71,7 +71,7 @@ async function shadowWeek(workers: number) {
   for (let i = 0; i < slots; i++) {
     const published = start + i * 30 * minute;
     if (i === 47 || i === 77) { // quota deferred and missed producer window
-      await closeProducerSlot(data.storage, { slot: published, closedAt: published + 11 * minute, commitCount: 0, commits: [] });
+      await closeProducerSlot(data.storage, { slot: published, closedAt: published + 30 * minute, commitCount: 0, commits: [] });
       continue;
     }
     totals.published++;
@@ -90,18 +90,14 @@ async function shadowWeek(workers: number) {
       catalog: { revision: catalog.revision, scoredRoutes: 1 }, generatedAt: detail.generatedAt,
       riverCount: 1, rivers: [detail.result],
     };
-    // Freeze the producer record before the collector or worker can run.
-    await closeProducerSlot(data.storage, {
-      slot: published, closedAt: published, commitCount: 1, commits: [producerCommit(summary, published, i === 23 ? 0 : 63)],
-    });
+    // Freeze this acknowledgement before evaluation. The slot remains open.
+    const commit = producerCommit(summary, published, i === 23 ? 0 : 63);
     const raw = ledger();
     await raw.storage.writeJson('details/fixture.json', detail);
     await raw.storage.writeJson('summary.json', summary);
     const subscribers = i === 23 ? [] : recipients;
     await data.storage.writeJson(audiencePath(published), audienceProof(published, subscribers, audienceKey));
-    const publication = await captureAlertPublication(data.storage, raw.storage, catalog, {
-      slot: published, generated: published, published, recipients: subscribers.length,
-    });
+    const publication = await archiveCommittedPublication(data.storage, raw.storage, catalog, published, commit, subscribers.length);
     if (!history.has(bucket)) {
       const saved = await captureLocalPublicationHistory(data.storage, [detail.result], published);
       await data.storage.writeJson('history/' + bucket + '.json', { generated: published, recordedAt: published + minute,
@@ -110,7 +106,7 @@ async function shadowWeek(workers: number) {
     }
     const args = {
       storage: data.storage, published, now: published + (i === 7 ? 14 : i === 17 ? 131 : 2) * minute,
-      subscribers, audienceKey, ...publication,
+      subscribers, audienceKey, publication: { slot: published, commit }, ...publication,
       stillActive: async (id: string) => !(i === 0 && id === 'synthetic-0'),
       outcome: (key: string) => {
         assert.ok(ready && status === 'ready' && i !== 17, 'ineligible attempt');
@@ -130,6 +126,7 @@ async function shadowWeek(workers: number) {
       await Promise.all(Array.from({ length: workers }, () => shadowGeneration(args)));
       await shadowGeneration(args);
     }
+    await closeProducerSlot(data.storage, { slot: published, closedAt: published + 30 * minute, commitCount: 1, commits: [commit] });
     if (i === 23) assert.equal((await data.storage.readJson<ShadowCheckpoint>(checkpointKey(published)))?.evaluated, 0);
     if (i === 193) assert.equal((await data.storage.readJson<ShadowCheckpoint>(checkpointKey(published)))?.accepted, 62);
   }
@@ -149,7 +146,7 @@ async function shadowWeek(workers: number) {
   const journal = (await data.storage.readJson<PublicationEvent[]>('publications.json'))!;
   await data.storage.writeJson('publications.json', [...journal, journal[0]]);
   const observer = ledger(new Map(data.rows));
-  const audit = await collectAlertCoverage(observer.storage, catalog, start - 7 * minute, 168, start + slots * 30 * minute);
+  const audit = await collectAlertCoverage(observer.storage, catalog, start - 7 * minute, 168, start + slots * 30 * minute, audienceKey);
   assert.equal(observer.io.writes, 0);
   assert.equal(audit.duplicates, 1);
   assert.equal(audit.captured, totals.published);
@@ -157,7 +154,7 @@ async function shadowWeek(workers: number) {
   const truncated = ledger(new Map(data.rows));
   const dropped = stamps.get(192)!;
   await truncated.storage.writeJson('publications.json', journal.filter(row => row.generated !== dropped));
-  const partial = await collectAlertCoverage(truncated.storage, catalog, start - 7 * minute, 168, start + slots * 30 * minute);
+  const partial = await collectAlertCoverage(truncated.storage, catalog, start - 7 * minute, 168, start + slots * 30 * minute, audienceKey);
   assert.equal(partial.published, totals.published);
   assert.equal(partial.captured, totals.published - 1);
   assert.equal(partial.timelyPercent, audit.timelyPercent);

@@ -39,10 +39,10 @@ async function fixture(batched = false) {
   const raw: LocalReader = { kind: 'local', readJson: name => reader.readJson(prefix + name) };
   const { manifest } = await readAlertPublication(raw, catalog, generated);
   const event: PublicationEvent = { slot, generated, published, manifest, recipients: 0 };
-  const inventory = { slot, closedAt: published, commitCount: 1, commits: [producerCommit(summary, published, 0)] };
+  const inventory = { slot, closedAt: slot + 30 * minute, commitCount: 1, commits: [producerCommit(summary, published, 0)] };
   files.set(producerKey(slot), inventory);
   const next = slot + 30 * minute;
-  files.set(producerKey(next), { slot: next, closedAt: next + 12 * minute, commitCount: 0, commits: [] });
+  files.set(producerKey(next), { slot: next, closedAt: next + 30 * minute, commitCount: 0, commits: [] });
   files.set('publications.json', [event]);
   files.set(history, { generated, recordedAt: published });
   const checkpoint: ShadowCheckpoint = {
@@ -51,7 +51,7 @@ async function fixture(batched = false) {
   };
   files.set(checkpointKey(generated), checkpoint);
   return { files, reader, raw, summary, event, checkpoint, routes, inventory,
-    audit: (now = start + 60 * minute) => collectAlertCoverage(reader, catalog, start, 1, now) };
+    audit: (now = start + 67 * minute) => collectAlertCoverage(reader, catalog, start, 1, now) };
 }
 
 describe('published generation at handoff', () => {
@@ -180,7 +180,7 @@ describe('independent alert coverage observer', () => {
   it('keeps a second commit in the same slot visible when its journal row disappears', async () => {
     const { files, audit, inventory } = await fixture();
     const other = generated + 1;
-    files.set(producerKey(slot), { slot, closedAt: published + 1, commitCount: 2, commits: [
+    files.set(producerKey(slot), { slot, closedAt: slot + 30 * minute, commitCount: 2, commits: [
       inventory.commits[0],
       { generated: other, published: published + 1, summaryHash: '2'.repeat(64) },
     ] });
@@ -214,7 +214,7 @@ describe('independent alert coverage observer', () => {
     expect(await audit()).toMatchObject({ published: null, totals: null, timelyPercent: null, historyHours: 0 });
     files.set('publications.json', []);
     for (const time of [slot, slot + 30 * minute]) {
-      files.set(producerKey(time), { slot: time, closedAt: time + 12 * minute, commitCount: 0, commits: [] });
+      files.set(producerKey(time), { slot: time, closedAt: time + 30 * minute, commitCount: 0, commits: [] });
     }
     const report = await audit();
     expect(report).toMatchObject({ published: 0, totals: null, timelyPercent: null, zeroRecipients: 0 });
@@ -250,7 +250,7 @@ describe('independent alert coverage observer', () => {
   it('does not accept truncated, duplicated, late or misattributed producer evidence', async () => {
     for (const patch of [
       { commitCount: 2 }, { slot: slot - 30 * minute }, { closedAt: published - 1 },
-      { closedAt: start + 61 * minute }, { commits: null }, { commits: [{}] },
+      { closedAt: slot + 30 * minute - 1 }, { closedAt: start + 67 * minute + 1 }, { commits: null }, { commits: [{}] },
     ]) {
       const { inventory, audit } = await fixture();
       Object.assign(inventory, patch);
@@ -306,10 +306,10 @@ describe('independent alert coverage observer', () => {
   it('counts a late producer and timely evaluation on separate clocks', async () => {
     const { audit, event, checkpoint, files, inventory } = await fixture();
     event.published = slot + 11 * minute;
-    inventory.closedAt = inventory.commits[0].published = event.published;
+    inventory.commits[0].published = event.published;
     checkpoint.checked = event.published + 10 * minute;
     files.delete(history);
-    const report = await audit(checkpoint.checked);
+    const report = await audit(inventory.closedAt);
     expect(report).toMatchObject({ timely: 1, historyHours: 0, issues: [{ reason: 'producer_stalled' }] });
     checkpoint.checked++;
     expect((await audit()).issues.map(i => i.reason)).toContain('consumer_stalled');
