@@ -55,6 +55,65 @@ async function fixture(batched = false) {
 }
 
 describe('published generation at handoff', () => {
+  it.each([false, true])('rejects old and mixed scoring models even with a matched catalog and clock (batch=%s)', async batched => {
+    const { raw, summary, routes } = await fixture(batched);
+    const pinned = { ...catalog, models: new Map(catalog.slugs.map(slug =>
+      [slug, { zone: slug + '-new', series: new Map([['reviewed', 'cfs']]) }])) };
+    for (const row of [...routes, ...summary.rivers]) row.river.conditionZoneId = row.river.slug + '-new';
+    for (const row of routes) row.gauge = { sourceId: 'reviewed', unit: 'cfs' } as NonNullable<typeof row.gauge>;
+    const read = () => readAlertPublication(raw, pinned, generated);
+    await expect(read()).resolves.toHaveProperty('manifest');
+    await expect(readAlertPublication(raw, catalog, generated)).rejects.toThrow('Invalid alert detail');
+    summary.rivers[0].river.conditionZoneId = 'former';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].river.conditionZoneId = 'former';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].river.conditionZoneId = summary.rivers[0].river.conditionZoneId = 'a-new';
+    routes[0].gauge!.sourceId = 'previous';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].gauge!.sourceId = 'reviewed';
+    routes[0].gauge!.unit = 'ft';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].gauge = null;
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    delete routes[0].river.conditionZoneId;
+    delete summary.rivers[0].river.conditionZoneId;
+    routes[0].gauge = { sourceId: 'reviewed', unit: 'cfs' } as NonNullable<typeof routes[number]['gauge']>;
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+  });
+
+  it('retains unaffected routes but never joins a different zone to a current summary', async () => {
+    const { routes, summary } = await fixture();
+    const pinned = { ...catalog, models: new Map(catalog.slugs.map(slug =>
+      [slug, { zone: 'current', series: new Map([['reviewed', 'cfs']]) }])) };
+    summary.rivers[0].river.conditionZoneId = 'old';
+    summary.rivers[1].river.conditionZoneId = 'current';
+    const forecast = { generatedAt: stamp, riverCount: 2, withheldCount: 0, rivers: summary.rivers.map(row => ({
+      ...structuredClone(row), current: { rating: row.rating, score: row.score },
+    })) };
+    const storage = { async readJsonWithEtag<T>(name: string) {
+      return { value: structuredClone(name === 'today' ? summary : forecast) as T, etag: 'one' };
+    } };
+    const commit = await readAlertCommit(storage, 'today', pinned);
+    const gauge = { sourceId: 'reviewed', unit: 'cfs' } as NonNullable<typeof routes[number]['gauge']>;
+    for (const row of routes) { row.gauge = gauge; row.river.conditionZoneId = 'current'; }
+    const matches = (i: number) => commit.matches(routes[i].river.slug, { generatedAt: stamp, result: routes[i] });
+    expect(matches(0)).toBe(false);
+    expect(matches(1)).toBe(true);
+    routes[1].river.conditionZoneId = 'old';
+    expect(matches(1)).toBe(false);
+    routes[1].river.conditionZoneId = 'current';
+    gauge.sourceId = 'previous';
+    expect(matches(1)).toBe(false);
+    const read = () => readAreaAlertBoards(storage, 'today', 'weekend', pinned, true);
+    const boards = await read();
+    expect(boards.today.map(row => row.river.slug)).toEqual(['b']);
+    expect(boards.weekend?.map(row => row.river.slug)).toEqual(['b']);
+    forecast.rivers[0].river.conditionZoneId = 'current';
+    expect((await read()).weekend).toBeNull();
+    expect((await read()).today).toHaveLength(1);
+  });
+
   it('pins both area boards, isolates missing weekend data and rejects mixed generations', async () => {
     const { summary, routes } = await fixture();
     const row = { ...routes[0], current: { rating: routes[0].rating, score: routes[0].score } };

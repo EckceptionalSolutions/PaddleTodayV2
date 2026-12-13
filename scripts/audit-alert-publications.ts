@@ -2,8 +2,8 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { collectAlertCoverage } from '../src/lib/alert-coverage';
-import { catalogRevision } from '../src/lib/catalog-coverage';
-import { listRivers, listScoredRivers } from '../src/lib/rivers';
+import { alertCatalog } from '../src/lib/alert-publication';
+import { listRivers } from '../src/lib/rivers';
 
 async function main() {
   const [directory, from, duration, observedAt] = process.argv.slice(2);
@@ -13,9 +13,7 @@ async function main() {
     async readJson<T>(name: string) {
       return JSON.parse(await readFile(resolve(directory, name), 'utf8')) as T;
     },
-  }, {
-    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
-  }, Date.parse(from), Number(duration), Date.parse(observedAt));
+  }, alertCatalog(listRivers()), Date.parse(from), Number(duration), Date.parse(observedAt));
   console.log(JSON.stringify(report, null, 2));
   // An empty or incomplete observation must not appear green.
   if (report.issues.length || !report.published || report.published !== report.checked ||

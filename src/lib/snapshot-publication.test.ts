@@ -10,7 +10,7 @@ import { scoreRiverCondition } from './scoring';
 import { DETAIL_BATCH_FORMAT } from './snapshot-detail-batches';
 import { collectAlertCoverage } from './alert-coverage';
 import { closeProducerSlot, producerKey, type ProducerSlot } from './alert-producer-inventory';
-import { catalogRevision } from './catalog-coverage';
+import { alertCatalog } from './alert-publication';
 import { audiencePath, audienceProof, type ShadowSubscriber } from './alert-audience';
 import { observeAlertCommit, observeOpenPublication } from './alert-generation-owner';
 import { reconcilePublicationSlot, sealPublicationSlot, workerPublicationJournal, type PublicationJournal } from './snapshot-publication';
@@ -24,7 +24,7 @@ vi.mock('./rivers', async importOriginal => {
 const start = Date.parse('2026-12-12T14:00:00Z');
 const slot = start + 7 * 60_000;
 const rivers = listScoredRivers();
-const catalog = { revision: catalogRevision(rivers), slugs: rivers.map(r => r.slug) };
+const catalog = alertCatalog(rivers);
 let root: string, storage: JsonStorage, now: number;
 const clock = () => now;
 const audienceKey = new Uint8Array(32).fill(42);
@@ -72,6 +72,19 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s public
   expect((await audit()).published).toBeNull();
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, timely: 1, checked: 1, timelyPercent: 100 });
+});
+
+it('refuses a previously valid claim after a same-slug gauge reassignment', async () => {
+  const { request, journal } = openEvidence();
+  await recordAudience(now, request.subscribers);
+  await capture(journal);
+  expect(await observeOpenPublication(request)).toMatchObject({ state: 'checked', evaluated: 1 });
+  const changed = alertCatalog(rivers.map((river, index) => index ? river : {
+    ...river, gaugeSource: { ...river.gaugeSource, siteId: 'reassigned' },
+  }));
+  expect(changed.revision).toBe(catalog.revision);
+  await expect(observeOpenPublication({ ...request, catalog: changed })).rejects.toThrow('Invalid alert detail');
+  expect(await observeOpenPublication(request)).toMatchObject({ state: 'checked', evaluated: 1 });
 });
 
 it('keeps a missed manual evaluation in a mixed slot denominator without masking the scheduled run', async () => {

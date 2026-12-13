@@ -9,8 +9,8 @@ import {
   captureAlertPublication, closeProducerSlot, producerKey, validProducerSlot, type ProducerSlot,
 } from '../src/lib/alert-producer-inventory';
 import { createJsonStorage } from '../src/lib/blob-storage';
-import { catalogRevision } from '../src/lib/catalog-coverage';
-import { listRivers, listScoredRivers } from '../src/lib/rivers';
+import { alertCatalog } from '../src/lib/alert-publication';
+import { listRivers } from '../src/lib/rivers';
 
 async function main() {
   const [source, target, slotText, frozenDirectory] = process.argv.slice(2);
@@ -25,7 +25,7 @@ async function main() {
   });
   // Save all independent commits before attempting even the first snapshot.
   await closeProducerSlot(storage, record);
-  const catalog = { revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug) };
+  const catalog = alertCatalog(listRivers());
   const issues: { generated: number; reason: string }[] = [];
   let captured = 0;
   for (const { generated, published, activeRecipients, detailManifest } of record.commits) {

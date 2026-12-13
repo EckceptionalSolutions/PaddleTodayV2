@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { createJsonStorage } from '../src/lib/blob-storage';
 import { captureRiverSnapshots } from '../src/lib/river-snapshots';
 import { listRivers, listScoredRivers } from '../src/lib/rivers';
-import { catalogRevision } from '../src/lib/catalog-coverage';
+import { alertCatalog } from '../src/lib/alert-publication';
 import { scoreRiverCondition } from '../src/lib/scoring';
 import { observeOpenPublication, recordPublicationHour } from '../src/lib/alert-generation-owner';
 import { collectAlertCoverage } from '../src/lib/alert-coverage';
@@ -63,7 +63,7 @@ async function main() {
     });
     const audienceKey = randomBytes(32);
     const rivers = listScoredRivers();
-    const catalog = { revision: catalogRevision(listRivers()), slugs: rivers.map(row => row.slug) };
+    const catalog = alertCatalog(listRivers());
     const subscribers = rivers.map((river, index) => ({
       id: index.toString(16).padStart(32, '0'), riverSlug: river.slug, isActive: true,
       lastState: 'below_threshold' as const, threshold: 'good' as const, lastTriggeredAt: null,
