@@ -29,6 +29,7 @@ export interface ShadowCheckpoint {
   evaluated: number;
   eligible: number;
   wouldSend?: number;
+  catalogHeld?: number;
   priorPending?: number;
   priorRecovered?: number;
   priorBlocked?: number;
@@ -50,6 +51,7 @@ function checkpointSeal(record: ShadowCheckpoint, { slot, commit, capture }: Pub
     record.audienceMac, record.state, record.checked, record.evaluated, record.eligible,
     record.wouldSend, record.suppressed, record.accepted, record.receipts, record.unresolved,
     record.failed, record.reasons, record.priorPending, record.priorRecovered, record.priorBlocked,
+    ...(record.catalogHeld !== undefined ? ['catalogHeld', record.catalogHeld] : []),
     ...(capture ? [capture.digest] : []),
     ...(record.refresh ? [record.refresh.startedAt, record.refresh.observedAt, record.refresh.seal] : []),
   ])).digest('hex');
@@ -93,6 +95,7 @@ export async function shadowGeneration(args: {
   audienceKey: Uint8Array;
   publication?: Publication;
   recheck?: ThresholdRecheck;
+  knownUnscored?: ReadonlySet<string>;
   snapshots: Map<string, RiverDetailSnapshot>;
   manifest?: string;
   clock?: () => number;
@@ -171,7 +174,11 @@ export async function shadowGeneration(args: {
         && snapshot.result?.generatedAt === snapshot.generatedAt
         && snapshot.result.river?.slug === alert.riverSlug;
       record.evaluated++;
-      if (!matching) { record.failed++; record.reasons.push('missing_generation_detail'); }
+      if (!snapshot && args.knownUnscored?.has(alert.riverSlug)) {
+        // Count the no-send decision in the signed audience. Continue through
+        // prior-handoff recovery and the normal null-snapshot skip below.
+        record.catalogHeld = (record.catalogHeld ?? 0) + 1;
+      } else if (!matching) { record.failed++; record.reasons.push('missing_generation_detail'); }
       const attempt = alert.attempt;
       const handoff = alert.generationSentAt ?? (attempt?.state === 'pending' ? attempt.recordedAt : null);
       if (handoff) {

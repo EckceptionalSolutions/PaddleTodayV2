@@ -57,6 +57,7 @@ async function evaluateOnce(args: EvaluationOptions) {
     emailsSent: 0,
     simulated: 0,
     emailFailures: 0,
+    catalogHeld: 0,
     snapshotFailures: 0,
     pushesSent: 0,
     pushFailures: 0,
@@ -73,7 +74,11 @@ async function evaluateOnce(args: EvaluationOptions) {
   for (const alert of alerts) {
     const method = alertDeliveryMethod(alert);
     const evaluatedAt = now.toISOString();
-    if (!snapshots.has(alert.riverSlug)) {
+    // Keep the subscription and any pending delivery evidence. An unavailable
+    // route is a no-send decision only after validating the full publication.
+    const catalogHeld = isLatest && commit?.knownUnscored?.has(alert.riverSlug);
+    if (catalogHeld) stats.catalogHeld++;
+    if (!catalogHeld && !snapshots.has(alert.riverSlug)) {
       const detail = commit && isLatest ? getStoredRiverDetailSnapshot(alert.riverSlug, { publication: commit.publication }) : Promise.resolve(null);
       snapshots.set(alert.riverSlug, detail.catch(() => null).then(snapshot => {
         if (!snapshot || !commit?.matches(alert.riverSlug, snapshot)) {
@@ -84,7 +89,7 @@ async function evaluateOnce(args: EvaluationOptions) {
         return snapshot;
       }));
     }
-    const snapshot = await snapshots.get(alert.riverSlug)!;
+    const snapshot = catalogHeld ? null : await snapshots.get(alert.riverSlug)!;
     const previous = alert.attempt;
     if (previous?.state === 'pending') {
       // A previous worker may have appended the event and then lost its

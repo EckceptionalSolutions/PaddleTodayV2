@@ -19,6 +19,7 @@ function consistent(record: ShadowCheckpoint, event: PublicationEvent) {
   return record.published === event.generated && record.manifest === event.manifest &&
     [record.evaluated, record.eligible, record.accepted, record.receipts, record.unresolved,
       record.failed, record.suppressed].every(count) && record.evaluated === event.recipients &&
+    count(record.catalogHeld ?? 0) && (record.catalogHeld ?? 0) + record.eligible <= record.evaluated &&
     [record.priorPending ?? 0, record.priorRecovered ?? 0, record.priorBlocked ?? 0].every(count) &&
     record.eligible + (record.priorPending ?? 0) + (record.priorRecovered ?? 0) + (record.priorBlocked ?? 0) <= record.evaluated && record.receipts + record.unresolved === record.accepted &&
     (record.wouldSend === undefined || count(record.wouldSend)) &&
@@ -29,6 +30,7 @@ function consistent(record: ShadowCheckpoint, event: PublicationEvent) {
 // The open observer and the weekly no-send audit must credit the same decisions.
 export function validThresholdDecision(record: ShadowCheckpoint, recipients: number): record is ShadowCheckpoint & { checked: number } {
   return record.state === 'checked' && record.checked !== undefined && record.reasons.length === 0 &&
+    count(record.catalogHeld ?? 0) && (record.catalogHeld ?? 0) + record.eligible <= record.evaluated &&
     record.evaluated === recipients && record.failed === 0 && record.accepted === 0 && record.unresolved === 0 && record.receipts === 0 &&
     record.eligible === (record.wouldSend ?? 0) + record.suppressed;
 }
@@ -106,7 +108,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
     seen.set(event.generated, event);
   }
 
-  let wouldSend = 0, verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
+  let catalogHeld = 0, wouldSend = 0, verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
   let hasOutcomes = false;
   const priorAttempts = { pending: 0, recovered: 0, blocked: 0 };
   const totals = { evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0 };
@@ -202,6 +204,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       // A genuine checkpoint can document a suppression without proving a
       // completed decision. Keep the outcomes even if no row earns credit.
       hasOutcomes = true;
+      catalogHeld += record.catalogHeld ?? 0;
       priorAttempts.pending += record.priorPending ?? 0;
       priorAttempts.recovered += record.priorRecovered ?? 0;
       priorAttempts.blocked += record.priorBlocked ?? 0;
@@ -242,5 +245,5 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   }
   return { thresholdIntegrity: key ? 'authentication-required' : 'unchecked', expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
     timelyPercent: inventoryKnown && committed.size ? timely * 100 / committed.size : null,
-    zeroRecipients, historyHours, prior: hasOutcomes ? priorAttempts : null, wouldSend: hasOutcomes ? wouldSend : null, totals: hasOutcomes ? totals : null, devicePresentations: null, issues, rows };
+    zeroRecipients, catalogHeld: hasOutcomes ? catalogHeld : null, historyHours, prior: hasOutcomes ? priorAttempts : null, wouldSend: hasOutcomes ? wouldSend : null, totals: hasOutcomes ? totals : null, devicePresentations: null, issues, rows };
 }

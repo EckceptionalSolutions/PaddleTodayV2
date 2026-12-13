@@ -5,6 +5,7 @@ import { observeNotificationGeneration } from '../src/lib/alert-open-observer';
 import { recordPublicationHour } from '../src/lib/alert-generation-owner';
 import { alertCatalog } from '../src/lib/alert-publication';
 import { createJsonStorage } from '../src/lib/blob-storage';
+import { routeInventory } from '../src/data/rivers';
 import { listRivers } from '../src/lib/rivers';
 
 const local = (localDirectory: string) => createJsonStorage({
@@ -64,7 +65,7 @@ async function main() {
   await withOwner(evidence, async () => {
     const result = await observeNotificationGeneration({
       producer: local(input), latest: local(join(input, 'latest')), storage: local(evidence),
-      catalog: alertCatalog(listRivers()), slot: Number(slot), generated: Number(generated),
+      catalog: alertCatalog(listRivers(), routeInventory), slot: Number(slot), generated: Number(generated),
       clock: Date.now, key: await readFile(keyPath),
       pins: pinsFile ? await readPins(pinsFile, [input, evidence]) : undefined,
     });

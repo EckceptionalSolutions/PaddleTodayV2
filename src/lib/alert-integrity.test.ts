@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callStateForDecision } from '@paddletoday/api-contract';
-import { listScoredRivers } from './rivers';
+import { listRivers, listScoredRivers } from './rivers';
+import { routeInventory } from '../data/rivers';
+import { alertCatalog } from './alert-publication';
 import { reviewedWaterStations } from '../data/winter-evidence';
 import { scoreRiverCondition } from './scoring';
 import { serializeDetailResult, serializeSummaryResult } from './api-contract';
@@ -375,6 +377,43 @@ describe('durable threshold crossing reservations', () => {
       await run(4, true);
       expect((await getRiverAlertById(alert.id))?.attempt).toEqual(previous);
       expect(post).toHaveBeenCalledTimes(1);
+    } finally { await dispose(); }
+  });
+
+  it('holds only known inventory outside the scored catalog', () => {
+    const { knownUnscored, slugs } = alertCatalog(listRivers(), routeInventory);
+    const scored = new Set(slugs);
+    expect(knownUnscored?.size).toBeGreaterThan(0);
+    expect(knownUnscored?.has('unknown-fixture')).toBe(false);
+    expect([...knownUnscored!].every(slug => !scored.has(slug))).toBe(true);
+    expect(routeInventory.every(r => scored.has(r.slug) || knownUnscored?.has(r.slug))).toBe(true);
+  });
+
+  it('fails closed when a scored subscription has no detail', async () => {
+    const { run, post, dispose } = await subscription();
+    try {
+      vi.mocked(getStoredRiverDetailSnapshot).mockResolvedValueOnce(null);
+      expect(await run()).toMatchObject({ catalogHeld: 0, snapshotFailures: 1, evaluated: 0, triggered: 0 });
+      expect(post).not.toHaveBeenCalled();
+    } finally { await dispose(); }
+  });
+
+  it.each(['email', 'push'] as const)('holds a known unscored %s subscription without fetching or sending', async method => {
+    const { run, post, alert, dispose } = await subscription(method);
+    try {
+      vi.mocked(sendAzureEmail).mockClear();
+      vi.mocked(getStoredRiverDetailSnapshot).mockClear();
+      vi.mocked(openAlertCommit).mockResolvedValueOnce({
+        publication: { generatedAt, detailLayout: undefined },
+        knownUnscored: new Set([river.slug]), matches: () => true, current: async () => true,
+      });
+      expect(await run()).toMatchObject({ listed: 1, evaluated: 0, catalogHeld: 1, skipped: 1, snapshotFailures: 0, triggered: 0 });
+      expect(getStoredRiverDetailSnapshot).not.toHaveBeenCalled();
+      expect(post).not.toHaveBeenCalled();
+      expect(sendAzureEmail).not.toHaveBeenCalled();
+      expect(await getRiverAlertById(alert.id)).toEqual(alert);
+      // A new verified generation with a scored route must be checked normally.
+      expect((await run(1)).triggered).toBe(1);
     } finally { await dispose(); }
   });
 

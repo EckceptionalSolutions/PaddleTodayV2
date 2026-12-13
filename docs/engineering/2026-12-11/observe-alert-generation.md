@@ -18,6 +18,12 @@ Use Unix milliseconds. The slot is the UTC minute 07 or 37 boundary assigned by 
 - SOURCE/rosters/area/GEN.json holds active [AreaMember](../../../src/lib/area-shadow.ts) records, including deduplication history, window and attempt fields. Locations remain in this private input. The area counts describe decisions at observation time. They do not predict later cancellations.
 - Before evaluation, an independent exporter must supply EVIDENCE/audience/GEN.json from audienceProof and EVIDENCE/area/source/GEN.json from areaProof. Use the same audit key and confirmed commit. The effective area setting must be signed even when disabled. Never manufacture the proofs from the roster being evaluated to compensate for missing evidence.
 
+## Subscriptions outside the scored catalog
+
+Keep every active subscription in the signed audience. A route in the pinned route inventory but outside the scored catalog is a no-send decision. The scheduled evaluator reports these subscriptions as catalog holds separately from evaluated snapshots. The observer includes these decisions in its evaluated audience and signs the separate `catalogHeld` count. The weekly total counts decisions across publications, so it cannot be used to count unique people. Missing evidence stays unknown.
+
+An unknown route, invalid publication or missing detail for a scored route still fails verification. Do not remove a subscription, redirect it to another route or change delivery settings to clear the failure.
+
 ## Signed source captures
 
 Run each role separately on its own trusted host and immutable private copy. Provision one Ed25519 private PEM per role under separate custody. Share a 32-byte binary audit key for comparing the projections. Pin both public keys in an independently distributed JSON file with exactly two properties, `collector` and `witness`, each a PEM public key string. Keep all keys and pins outside the inputs, staging and evidence. Never derive pins from evidence. Use restricted, existing directories without links. Use separate staging directories on the two hosts.

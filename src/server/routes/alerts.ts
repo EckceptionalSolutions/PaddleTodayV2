@@ -13,6 +13,7 @@ import {
   updateRiverAlert,
 } from '../../lib/alerts';
 import { getStoredRiverDetailSnapshot } from '../../lib/river-snapshots';
+import { isScoreEligible } from '../../data/route-publication';
 import { getRiverBySlug } from '../../lib/rivers';
 
 export async function handleRiverAlertCreate(
@@ -71,7 +72,7 @@ export async function handleRiverAlertCreate(
       );
     }
 
-    if (river.scoreEligibility === 'planning') {
+    if (!isScoreEligible(river)) {
       return sendJson(
         response,
         409,

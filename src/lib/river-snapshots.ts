@@ -1,4 +1,5 @@
 import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
+import { routeInventory } from '../data/rivers';
 import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -674,7 +675,7 @@ function buildDetailSnapshots(results: RiverScoreResult[], generatedAt: string) 
 }
 
 export function openAlertCommit() {
-  return readAlertCommit(snapshotStorage(), summaryBlobName(), alertCatalog(listRivers()));
+  return readAlertCommit(snapshotStorage(), summaryBlobName(), alertCatalog(listRivers(), routeInventory));
 }
 
 export async function openAreaAlertBoards(includeWeekend: boolean) {

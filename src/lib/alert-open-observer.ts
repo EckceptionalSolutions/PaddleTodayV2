@@ -25,7 +25,7 @@ interface Inputs {
 }
 type Failure = 'roster' | 'configuration' | 'checkpoint' | 'observation';
 type Result = { status: 'disabled' } | { status: 'unverified'; reason: Failure } |
-  { status: 'timely' | 'late'; evaluated: number; wouldSend: number; suppressed: number; inWindow?: number; elapsedMs: number; priorPending?: number; priorRecovered?: number; priorBlocked?: number };
+  { status: 'timely' | 'late'; evaluated: number; wouldSend: number; suppressed: number; inWindow?: number; elapsedMs: number; priorPending?: number; priorRecovered?: number; priorBlocked?: number; catalogHeld?: number };
 
 export async function observeNotificationGeneration(inputs: Inputs) {
   const { slot, generated, producer, latest, storage, clock } = inputs;
@@ -115,7 +115,7 @@ export async function observeNotificationGeneration(inputs: Inputs) {
     const checked = result(record.checked, record.evaluated, record.wouldSend ?? 0, record.suppressed);
     if (checked.status !== 'timely' && checked.status !== 'late') return checked;
     return { ...checked, priorPending: record.priorPending ?? 0, priorRecovered: record.priorRecovered ?? 0,
-      priorBlocked: record.priorBlocked ?? 0 };
+      priorBlocked: record.priorBlocked ?? 0, catalogHeld: record.catalogHeld ?? 0 };
   }
 
   async function area(mode: 'today' | 'weekend'): Promise<Result> {
