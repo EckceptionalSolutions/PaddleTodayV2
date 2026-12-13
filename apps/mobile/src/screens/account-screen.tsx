@@ -22,6 +22,7 @@ import { clearAccountLocalOwner, clearGuestImportConsent, grantGuestImportConsen
 import { PENDING_EMAIL, PENDING_EMAIL_ACTION } from '../lib/auth-secure-store-keys';
 import { emailLinkSettings } from '../lib/email-link-domain';
 import { appleSignInCredential, googleSignInCredential, nativeSignInMethods } from '../lib/native-sign-in';
+import { clearClaimedGuestTrips } from '../lib/guest-trip-plans';
 import { hasPendingTrips, syncTrips } from '../lib/trip-session';
 import { spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -190,7 +191,9 @@ function AccountContent() {
       const summary = await syncAccountBackup(token, backupUser.uid);
       setBackup(summary);
       setConflicts(await listAccountConflicts(backupUser.uid));
-      setMessage(summary.pending ? 'Your backup is continuing in the background.' : 'Your routes and trip plans are backed up.');
+      setMessage(summary.localOnlyDrafts ? 'Some trip drafts exceed the backup limits. Your copies are still on this device.'
+        : summary.conflicts ? 'Review the conflicting changes below to finish your backup.'
+        : summary.pending ? 'Your backup is continuing in the background.' : 'Your routes and trip plans are backed up.');
     } catch (error) {
       setMessage(accountBackupFailureMessage(error));
       setAccountBackupStatus(backupUser.uid, 'attention');
@@ -227,6 +230,7 @@ function AccountContent() {
     try { await pauseAccountBackup(); } catch { /* Still clear local data. */ }
     try { await deactivateAccountLocalData(); } catch { notice += ' Check local account storage.'; }
     try { await clearAccountLocalData(uid); } catch { notice += ' Clear cached app data on this device.'; }
+    try { await clearClaimedGuestTrips(uid); } catch { notice += ' Check pending trip storage.'; }
     try { await signOut(auth()); } catch { notice += ' Please sign out of this device.'; }
     setMessage(notice);
     Alert.alert('Account deletion', notice);
@@ -332,6 +336,11 @@ function AccountContent() {
     try {
       const token = await activeUser.getIdToken();
       const summary = await syncAccountBackup(token, activeUser.uid);
+      if (summary.localOnlyDrafts) {
+        setBackup(summary);
+        setMessage('Review your trip drafts and sync again before signing out. Your copies are still on this device.');
+        return;
+      }
       if (summary.pending) throw new Error('account_sync_pending');
       if (summary.conflicts) throw new Error('account_conflicts_need_review');
       await syncTrips();
@@ -381,6 +390,7 @@ function AccountContent() {
         {sentLinkForCurrentEmail ? <AppButton label="Use a different email" variant="secondary" disabled={busy} onPress={() => { setEmail(''); setEmailSent(false); setSentEmail(''); setMessage('Enter a different address. A new link will be sent to that address.'); }} /> : null}
         <AppButton label="Sync now" busyLabel="Syncing…" busy={busy} onPress={() => void backupNow()} />
         {backup ? <Text style={styles.body}>{backup.routes} saved routes and {backup.drafts} trip plans. {backup.pending ? 'Changes are waiting to sync. ' : ''}{backup.conflicts ? backup.conflicts + ' changes need review. ' : ''}{backup.lastSyncedAt ? `Last fully synced on this phone ${new Date(backup.lastSyncedAt).toLocaleString()}.` : ''}</Text> : null}
+        {backup?.localOnlyDrafts ? <Text style={styles.body}>Review trip drafts in Saved. Keep boat and vehicle details to 120 characters each, group size to 30 and notes to 2,000. Then sync again.</Text> : null}
         {conflicts.map((conflict) => <View key={conflict.key} style={styles.conflict}>
           <Text style={styles.body}>This phone and your backup both changed the same {conflict.kind.startsWith('route') ? 'saved route' : 'trip plan'}. Choose which copy to keep.</Text>
           <Text style={styles.conflictLabel}>This phone</Text>

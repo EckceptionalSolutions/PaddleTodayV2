@@ -5,7 +5,7 @@ import { accountDeletionMessage, createPaddleTodayApiClient } from '@paddletoday
 
 // Replay the actual handlers against the client with an injected transport.
 // No React Native, Firebase or browser initialization is needed.
-async function simulate(platform: 'mobile' | 'web', code: number, status: string, complete: boolean) {
+async function simulate(platform: 'mobile' | 'web', code: number, status: string, complete: boolean, guestCleanupFails = false) {
   const source = readFileSync(platform === 'mobile' ? 'apps/mobile/src/screens/account-screen.tsx' : 'src/scripts/account-page.ts', 'utf8');
   const handler = platform === 'mobile'
     ? source.slice(source.indexOf('async function showDeletion('), source.indexOf('async function reauthenticateIfNeeded('))
@@ -21,6 +21,10 @@ async function simulate(platform: 'mobile' | 'web', code: number, status: string
     Alert: { alert: vi.fn() }, closingForDeletion: { current: false }, render: vi.fn(),
     pauseAccountBackup: action('pause'), resumeAccountBackup: action('resume'), reauthenticateIfNeeded: action('reauth'),
     deactivateAccountLocalData: action('deactivate'), clearAccountLocalData: action('clear'),
+    clearClaimedGuestTrips: async (uid: string) => {
+      events.push('clear-guest:' + uid);
+      if (guestCleanupFails) throw new Error('Guest storage unavailable');
+    },
     signOut: action('sign-out'), tripBrowserStorage: { clearAccount: action('clear') } };
   const codeText = ts.transpileModule(handler, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const finish = platform === 'mobile' ? 'return confirmDelete()' : 'return deleteAccount().then(() => setMessage(notice))';
@@ -29,8 +33,17 @@ async function simulate(platform: 'mobile' | 'web', code: number, status: string
   expect(events).toContain('clear');
   expect(events).toContain('sign-out');
   expect(events).not.toContain('resume');
+  if (platform === 'mobile') {
+    expect(events.filter(event => event.startsWith('clear-guest:'))).toEqual(['clear-guest:local']);
+    expect(events.indexOf('clear-guest:local')).toBeLessThan(events.indexOf('sign-out'));
+  }
   return events.at(-1);
 }
+
+it('warns about failed guest cleanup and still signs out on mobile', async () => {
+  expect(await simulate('mobile', 200, 'complete', true, true))
+    .toBe('Your account was deleted. Check pending trip storage.');
+});
 
 it.each(['mobile', 'web'] as const)('reports the exact deletion state on %s and signs out promptly', async platform => {
   for (const state of ['requested', 'processing', 'retry-needed'] as const) {

@@ -91,16 +91,23 @@ test('trip drafts survive reopening and invalid timing focuses the field to corr
   const checkIn = dialog.getByRole('textbox', { name: 'Check-in time (optional)', exact: true });
   const group = dialog.getByRole('textbox', { name: 'Group size (optional)', exact: true });
   const note = dialog.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
-  for (const label of ['launch', 'expected take-out', 'check-in time']) {
-    await dialog.getByRole('button', { name: `Enter manually: ${label}`, exact: true }).click();
-  }
+  const enterTimesManually = async () => {
+    for (const label of ['launch', 'expected take-out', 'check-in time']) {
+      await dialog.getByRole('button', { name: `Enter manually: ${label}`, exact: true }).click();
+    }
+  };
+  await enterTimesManually();
   await launch.fill('2030-06-15 09:00');
   await expected.fill('2030-06-15 12:00');
   await checkIn.fill('2030-06-15 13:00');
   await group.fill('3');
   await note.fill('Meet at the put-in.');
   await dialog.getByRole('button', { name: 'Close prepare trip', exact: true }).click();
+  // Wait for the sheet to unmount so we exercise a fresh form, including its default pickers.
+  await expect(dialog).toHaveCount(0);
   await prepare.click();
+  await expect(dialog.getByText(/Draft saved on this device/)).toBeVisible();
+  await enterTimesManually();
   await expect(launch).toHaveValue('2030-06-15 09:00');
   await expect(expected).toHaveValue('2030-06-15 12:00');
   await expect(checkIn).toHaveValue('2030-06-15 13:00');
@@ -267,7 +274,7 @@ test('a bookmark opens Saved and saving a guest trip retains the separate plan t
   await page.getByRole('button', { name: /^Bookmark route: Rice Creek/ }).click();
   await page.getByRole('button', { name: 'Open Saved', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
-  expect(await page.evaluate(() => localStorage.getItem('paddletoday:trip-guest-draft'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:guest-trip-plans:v1'))).toBeNull();
   await page.goto(path);
   await page.getByText('Access', { exact: true }).click();
   await page.getByRole('button', { name: 'Prepare this trip', exact: true }).click();
@@ -285,7 +292,7 @@ test('a bookmark opens Saved and saving a guest trip retains the separate plan t
   await expect(save).toBeInViewport({ ratio: 1 });
   await save.click();
   await expect(page).toHaveURL('/account');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:trip-guest-draft')!).plan)).toMatchObject({
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:guest-trip-plans:v1')!)[0].plan)).toMatchObject({
     date: '2030-06-15', launch: '20:00', expectedDate: '2030-06-16', expected: '01:00',
     preparation: { note: 'Meet at the landing', checkInLocal: '2030-06-16 01:30' },
   });

@@ -14,7 +14,7 @@ import { TripTimeField, type TripTimeFieldHandle } from './trip-time-field';
 import { TripDraftNotice } from './trip-draft-notice';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Crypto from 'expo-crypto';
+import { queueGuestTrip } from '../lib/guest-trip-plans';
 import { newTripPlan, tripGpxPath } from '@paddletoday/api-contract';
 import { tripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { PrepareOfflineTrip } from './offline-trip-actions';
@@ -359,7 +359,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
         if (plan.date) trackAppEvent('decision_dated');
         onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
       } else {
-        await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan }));
+        await queueGuestTrip(plan);
         await AsyncStorage.setItem(TRIP_RETURN_KEY, '/trips?');
         persisted = true;
         trackAppEvent('trip_guest_draft_saved');
