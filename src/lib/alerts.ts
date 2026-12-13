@@ -391,7 +391,7 @@ function eventsBlobName() {
   return `${alertsPrefix()}/events.json`;
 }
 
-function alertsPrefix() {
+export function alertsPrefix() {
   return cleanPathSegment(process.env.RIVER_ALERTS_BLOB_PREFIX || 'river-alerts');
 }
 
@@ -419,7 +419,7 @@ export async function observeAlertPublication(generatedAt: string, now: Date, dr
   return async () => (await read())?.generation === generation;
 }
 
-function alertsStorage(validate: (value: unknown) => boolean = value => isAlertsStore(value) || isAlertEventsStore(value)): JsonStorage {
+export function alertsStorage(validate: (value: unknown) => boolean = value => isAlertsStore(value) || isAlertEventsStore(value)): JsonStorage {
   return createJsonStorage({
     containerSasUrl: process.env.RIVER_ALERTS_CONTAINER_SAS_URL,
     requireBlobContainer: Boolean(process.env.RIVER_ALERTS_CONTAINER_SAS_URL) || process.env.RIVER_ALERTS_REQUIRE_ROSTER === 'true',

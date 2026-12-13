@@ -8,20 +8,21 @@ import { reviewedWaterStations } from '../data/winter-evidence';
 import { scoreRiverCondition } from './scoring';
 import { serializeDetailResult, serializeSummaryResult } from './api-contract';
 import * as blob from './blob-storage';
+import * as nearbyStore from './area-notifications';
 import { listAreaNotificationSubscriptions } from './area-notifications';
 import * as alertStore from './alerts';
 import { sendAzureEmail } from './email-transport';
 import { updateRiverAlert, updateRiverAlertEvent, createRiverThresholdAlert, getRiverAlertById, listRiverAlertEvents, type RiverThresholdAlert } from './alerts';
-import { openAlertCommit, getStoredRiverDetailSnapshot } from './river-snapshots';
+import { openAreaAlertBoards, openAlertCommit, getStoredRiverDetailSnapshot } from './river-snapshots';
 import { initialAlertStateForSnapshot } from './alert-policy';
 import { evaluateAlertSnapshot, evaluateRiverAlerts } from './alert-evaluator';
-import { eligibleTodayRoutes } from './area-notification-evaluator';
+import { eligibleTodayRoutes, evaluateAreaNotifications } from './area-notification-evaluator';
 import { sendRiverAlertEmail } from './alert-email';
 import { reconcileRiverAlertPushReceipts } from './alert-push-receipts';
 import { sendRiverAlertPush } from './alert-push';
 import type { WeatherSnapshot } from './types';
 
-vi.mock('./river-snapshots', () => ({ getStoredRiverDetailSnapshot: vi.fn(), openAlertCommit: vi.fn() }));
+vi.mock('./river-snapshots', () => ({ openAreaAlertBoards: vi.fn(), getStoredRiverDetailSnapshot: vi.fn(), openAlertCommit: vi.fn() }));
 beforeEach(() => {
   vi.stubEnv('ALERT_PUSH_START_UTC', '2020-01-01T00:00:00Z');
   vi.mocked(openAlertCommit).mockResolvedValue({ publication: { generatedAt, detailLayout: undefined }, matches: () => true, current: async () => true });
@@ -149,6 +150,111 @@ describe('durable threshold crossing reservations', () => {
     }
     return { run, alert, post, dispose: () => rm(dir, { recursive: true, force: true }) };
   }
+
+  async function overlapping() {
+    const test = await subscription();
+    vi.stubEnv('AREA_NOTIFICATIONS_ENABLED', 'true');
+    vi.stubEnv('AREA_NOTIFICATIONS_DRY_RUN', 'false');
+    const { subscription: nearby } = await nearbyStore.createOrUpdateAreaNotificationSubscription({
+      expoPushToken: test.alert.expoPushToken!, latitude: river.latitude, longitude: river.longitude,
+      timeZone: 'America/Chicago', maxTravelMinutes: 120, locationLabel: 'Local', todayEnabled: true, weekendEnabled: false,
+    });
+    const { summary } = fixture();
+    vi.mocked(openAreaAlertBoards).mockResolvedValue({ generatedAt, current: async () => true, today: [
+      { ...summary, river: { ...summary.river, slug: 'other-route' }, score: 99 }, summary,
+    ], weekend: null });
+    return { ...test, nearby, areaRun: () => evaluateAreaNotifications({ now }) };
+  }
+
+  it('refuses uncoordinated standalone handoffs when NODE_ENV and shared storage are unset', async () => {
+    const { run, areaRun, alert, nearby, post, dispose } = await overlapping();
+    vi.stubEnv('NODE_ENV', undefined);
+    try {
+      expect(await run()).toMatchObject({ pushFailures: 1, triggered: 0 });
+      expect(await areaRun()).toMatchObject({ failures: 1, sent: 0 });
+      expect(post).not.toHaveBeenCalled();
+      expect((await getRiverAlertById(alert.id))?.attempt).toBeUndefined();
+      expect((await nearbyStore.getAreaNotificationSubscription(nearby.id))?.todayAttempt).toBeUndefined();
+    } finally { await dispose(); }
+  });
+
+  it('keeps a failed final ownership read out of the provider and allows a fresh generation', async () => {
+    const { run, alert, post, dispose } = await subscription();
+    const create = blob.createJsonStorage;
+    let checks = 0;
+    try {
+      vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+        const store = create(options);
+        return { ...store, async readJsonWithEtag<T>(path: string) {
+          if (path.includes('/push-coordination/') && ++checks === 2) throw Error('read failed');
+          return store.readJsonWithEtag<T>(path);
+        } };
+      });
+      expect(await run()).toMatchObject({ triggered: 0, pushDeferred: 1, uncertain: 0 });
+      expect(post).not.toHaveBeenCalled();
+      expect((await getRiverAlertById(alert.id))?.attempt?.state).toBe('rejected');
+      expect((await run(1)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it('defers a threshold crossing that races the final nearby subscription read without consuming it', async () => {
+    const { run, areaRun, alert, post, dispose } = await overlapping();
+    const read = nearbyStore.getAreaNotificationSubscription;
+    let competitor;
+    try {
+      vi.spyOn(nearbyStore, 'getAreaNotificationSubscription').mockImplementationOnce(async id => {
+        competitor = await run();
+        return read(id);
+      });
+      const today = await areaRun();
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(today.sent).toBe(1);
+      expect(competitor).toMatchObject({ pushDeferred: 1, triggered: 0, uncertain: 0 });
+      expect(await getRiverAlertById(alert.id)).toEqual(alert);
+      expect((await run(1)).triggered).toBe(1);
+    } finally { await dispose(); }
+  });
+
+  it.each(['timeout', 'lost-event', 'rejected'])('retains an uncertain nearby claim but releases a definite refusal (%s)', async outcome => {
+    const { run, areaRun, alert, post, dispose } = await overlapping();
+    try {
+      if (outcome === 'timeout') post.mockRejectedValueOnce(new Error('connection lost'));
+      if (outcome === 'lost-event') vi.spyOn(nearbyStore, 'appendAreaNotificationEvent').mockRejectedValueOnce(new Error('storage'));
+      if (outcome === 'rejected') post.mockResolvedValueOnce(new Response(null, { status: 429 }));
+      const area = await areaRun();
+      expect(area.uncertain).toBe(outcome === 'rejected' ? 0 : 1);
+      const threshold = await run();
+      if (outcome === 'rejected') {
+        expect(threshold.triggered).toBe(1);
+      } else {
+        expect(threshold).toMatchObject({ pushDeferred: 1, triggered: 0 });
+        expect(await getRiverAlertById(alert.id)).toEqual(alert);
+        expect(post).toHaveBeenCalledTimes(1);
+        expect((await run(1)).triggered).toBe(1);
+        expect((await evaluateAreaNotifications({ now: new Date(+now + 3_600_000) })).uncertain).toBe(1);
+      }
+      expect(post).toHaveBeenCalledTimes(2);
+    } finally { await dispose(); }
+  });
+
+  it('keeps Today unclaimed while a competing individual push begins its reservation', async () => {
+    const { run, areaRun, nearby, post, dispose } = await overlapping();
+    const update = alertStore.updateRiverAlert;
+    let competitor;
+    try {
+      vi.spyOn(alertStore, 'updateRiverAlert').mockImplementationOnce(async (...args) => {
+        competitor = await areaRun();
+        return update(...args);
+      });
+      const threshold = await run();
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(threshold.triggered).toBe(1);
+      expect(competitor).toMatchObject({ pushDeferred: 1, sent: 0 });
+      expect((await nearbyStore.getAreaNotificationSubscription(nearby.id))?.todayAttempt).toBeUndefined();
+      expect((await areaRun()).sent).toBe(0);
+      expect(post).toHaveBeenCalledTimes(1);
+    } finally { await dispose(); }
+  });
 
   it.each([undefined, 'hold', 'true', '2026-02-30T00:00:00Z', '2026-06-12T16:00:00', generatedAt])(
     'does not reserve or send a threshold push while held (%s)', async setting => {

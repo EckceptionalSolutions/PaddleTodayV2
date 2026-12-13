@@ -9,6 +9,7 @@ import {
   updateRiverAlert,
   type RiverThresholdAlert,
 } from './alerts';
+import { claimPushRoutes, type PushClaim } from './push-claims';
 import { sendRiverAlertEmail } from './alert-email';
 import { allowPush, pushPolicy } from './alert-push-policy';
 import { sendRiverAlertPush } from './alert-push';
@@ -44,6 +45,7 @@ async function evaluateOnce(args: EvaluationOptions) {
   const stats = {
     pushMode: pushPolicy().mode,
     pushHeld: 0,
+    pushDeferred: 0,
     listed: alerts.length,
     evaluated: 0,
     triggered: 0,
@@ -155,6 +157,8 @@ async function evaluateOnce(args: EvaluationOptions) {
 
     let reserved: RiverThresholdAlert | null = null;
     let dispatched = false;
+    let claim: PushClaim | null = null;
+    let uncertainPush = false;
     try {
       const deliveryKey = riverAlertDeliveryKey(alert, evaluation.snapshot);
       const recorded = await findRiverAlertEventByDeliveryKey(deliveryKey);
@@ -175,6 +179,10 @@ async function evaluateOnce(args: EvaluationOptions) {
       // Leave the crossing available for evaluation on fresh post-release
       // evidence. No reservation, simulated ticket or cooldown for a hold.
       if (held) { stats.pushHeld++; continue; }
+      if (method === 'push') {
+        claim = await claimPushRoutes(alert.expoPushToken, [alert.riverSlug], args.now ?? new Date());
+        if (!claim) { stats.pushDeferred++; continue; }
+      }
       const attempt = { key: deliveryKey, generatedAt: evaluation.snapshot.generatedAt, reservedAt: evaluatedAt, state: 'pending' as const };
       reserved = await update({
         attempt, lastState: 'at_or_above_threshold', belowSince: null,
@@ -192,17 +200,21 @@ async function evaluateOnce(args: EvaluationOptions) {
         stats.skipped++;
         continue;
       }
+      const owned = !claim || await claim.current().catch(() => false);
       const current = await getRiverAlertById(alert.id);
       if (!current?.isActive || !sameAlertVersion(current, reserved)) {
         stats.skipped++;
         continue;
       }
       const sendAt = args.now ?? new Date();
-      if (alertSnapshotIneligibility(evaluation.snapshot, sendAt, maxSnapshotAgeMs, current.threshold)) {
+      const lostClaim = !owned || (claim && sendAt.getTime() >= claim.dispatchBy);
+      if (lostClaim || alertSnapshotIneligibility(evaluation.snapshot, sendAt, maxSnapshotAgeMs, current.threshold)) {
+        if (lostClaim) stats.pushDeferred++;
         await updateRiverAlert(alert.id, { attempt: { ...attempt, state: 'rejected' }, lastState: 'below_threshold' }, reserved);
         stats.skipped++;
         continue;
       }
+      uncertainPush = method === 'push';
       const delivery = method === 'push'
         ? await sendRiverAlertPush({ alert: current, snapshot: evaluation.snapshot, now: args.now, maxSnapshotAgeMs })
         : await sendRiverAlertEmail({ alert: current, snapshot: evaluation.snapshot, now: args.now });
@@ -228,12 +240,14 @@ async function evaluateOnce(args: EvaluationOptions) {
         deliveryKey: delivery.deliveryKey,
         deliveryStatus: delivery.deliveryStatus,
       });
+      uncertainPush = false;
       await updateRiverAlert(alert.id, {
         attempt: { ...attempt, state: 'recorded' }, lastTriggeredAt: sendAt.toISOString(),
       }, reserved);
       stats.triggered += 1;
     } catch (error) {
       if (reserved?.attempt && !dispatched && error instanceof AlertNotSent) {
+        uncertainPush = false;
         // A definite rejection permits a new eligible generation only. If the
         // transition itself fails, the durable pending reservation still wins.
         await updateRiverAlert(alert.id, {
@@ -255,6 +269,8 @@ async function evaluateOnce(args: EvaluationOptions) {
       } else {
         stats.emailFailures += 1;
       }
+    } finally {
+      if (claim && !uncertainPush) await claim.release().catch(() => { stats.recordingFailures++; });
     }
   }
 
