@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import type { OfflineTrip } from '../../apps/mobile/src/lib/offline-trips';
-import { offlineReview, reviewOfflineTrip } from '../../apps/mobile/src/lib/offline-trip-review';
+import { routeGeometryReviewHolds } from './route-geometry-review-holds.js';
+import { offlineOutlineNotice, offlineReview, reviewOfflineTrip } from '../../apps/mobile/src/lib/offline-trip-review';
 import { allowsUnverifiedTrace } from './gpx-segments';
 import { distanceReview } from './route-estimate-review';
 import { listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
@@ -12,6 +13,7 @@ it('applies the catalog holds and verified access pairs to offline copies withou
   }
   let checked = 0;
   for (const route of listRivers()) {
+    if (routeGeometryReviewHolds.has(route.slug)) expect(offlineOutlineNotice(route.slug), route.slug).toBeTruthy();
     const points = routeAccessPoints(route);
     for (const old of route.accessPoints ?? []) {
       if (!points.some(point => point.id === old.id)) {
@@ -25,6 +27,12 @@ it('applies the catalog holds and verified access pairs to offline copies withou
         const landmark = [putIn, takeOut].some(p => p.accessPointRole === 'navigation-waypoint');
         const expected = landmark ? 'waypoint' : !pair.connected ? (allowsUnverifiedTrace(route) ? 'section' : 'pair')
           : distanceReview.has(route.slug) ? 'distance' : undefined;
+        // The mobile fix can ship before the corrected catalog. Reject the old
+        // Lincoln listing even if an older API still returns its unchanged IDs.
+        if (route.slug === 'penobscot-river-lincoln-howland' && putIn.name === 'Lincoln Boat Launch') {
+          expect(offlineReview(target, { putIn, takeOut })).toBe('landing');
+          continue;
+        }
         expect(offlineReview(target, { putIn, takeOut }), JSON.stringify(target)).toBe(expected);
         // Recreate the old numeric fields from access markers or the first
         // number in a full-route label. Old packets had no timeBasis field.
@@ -33,7 +41,7 @@ it('applies the catalog holds and verified access pairs to offline copies withou
         const raw = takeOut.mileFromStart - putIn.mileFromStart;
         const oldMiles = raw > 0 ? Number(raw.toFixed(1)) : pair.fullRoute ? Number(distance.match(/\d+(?:\.\d+)?/)?.[0]) || null : null;
         const restored = reviewOfflineTrip({
-          target, putIn, takeOut,
+          target, putIn, takeOut, missing: ['Route geometry'],
           facts: [{ label: 'Full route distance', text: distance }, { label: 'Full route paddle time', text: time }],
           segment: { distanceMiles: oldMiles, estimatedPaddleMinutes: { min: 30, max: 30 }, geometry: null, missing: [] },
         } as OfflineTrip);
