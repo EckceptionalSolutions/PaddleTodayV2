@@ -365,6 +365,20 @@ describe('nearby delivery windows', () => {
     expect(await run()).toMatchObject({ sent: 0 });
   });
 
+  it('refuses a delayed handoff even before the subscription and provider window expire', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(friday));
+      board.current.mockImplementation(async () => {
+        vi.setSystemTime(new Date(Date.parse(friday) + 60_000));
+        return true;
+      });
+      expect(await evaluateAreaNotifications()).toMatchObject({ pushDeferred: 1, sent: 0, failures: 0 });
+      expect((await subscription())?.todayAttempt?.state).toBe('rejected');
+      expect(post).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('rechecks the local window at dispatch and keeps the other window independent', async () => {
     await enableWeekend();
     board = publication('2026-08-21T16:59:59.000Z');

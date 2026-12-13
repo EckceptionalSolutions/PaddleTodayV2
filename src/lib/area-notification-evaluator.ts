@@ -15,6 +15,7 @@ import {
   updateAreaNotificationSubscription, type AreaAttempt, type AreaNotificationSubscription,
 } from './area-notifications';
 import { alertDeliveryMethod, listRiverAlertEvents, listRiverAlerts, observeAlertPublication } from './alerts';
+import { claimPushRoutes } from './push-claims';
 import { areaDryRun, areaNotificationDeliveryKey, sendAreaNotificationPush } from './area-notification-push';
 import { openAreaAlertBoards } from './river-snapshots';
 
@@ -78,7 +79,7 @@ function save({ subscription, weekend }: DeliveryWindow, attempt: AreaAttempt, s
 }
 
 export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
-  const stats = { enabled: isAreaNotificationsEnabled(), pushMode: pushPolicy().mode, pushHeld: 0, evaluated: 0, sent: 0, accepted: 0,
+  const stats = { enabled: isAreaNotificationsEnabled(), pushMode: pushPolicy().mode, pushHeld: 0, pushDeferred: 0, evaluated: 0, sent: 0, accepted: 0,
     simulated: 0, recovered: 0, uncertain: 0, unavailable: 0, failures: 0, skipped: 0 };
   if (!stats.enabled) return stats;
   const clock = () => args.now ?? new Date();
@@ -147,7 +148,10 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
 }
 
 async function routeHistory() {
-  const [alerts, events] = await Promise.all([listRiverAlerts(), listRiverAlertEvents()]);
+  // The threshold worker appends its event before marking a pending attempt
+  // recorded. Read in this order so the two reads cannot miss both states.
+  const alerts = await listRiverAlerts();
+  const events = await listRiverAlertEvents();
   return { alerts, events };
 }
 
@@ -177,18 +181,29 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
   const notificationType = weekend ? 'weekend_outlook' as const : 'nearby_today' as const;
   const key = areaNotificationDeliveryKey({ subscription, notificationType, windowKey });
   const attempt: AreaAttempt = { key, window: windowKey, generatedAt, state: 'pending' };
-  const claimed = dry ? subscription : await save(job, attempt);
-  if (!claimed) { stats.skipped++; return; }
-  const reserved = { ...job, subscription: claimed };
-  const reject = () => dry ? undefined : save(reserved, { ...attempt, state: 'rejected' });
+  const routeSlugs = routes.map(route => route.river.slug);
+  const claim = dry || weekend ? null : await claimPushRoutes(subscription.expoPushToken, routeSlugs, clock());
+  if (!dry && !weekend && !claim) { stats.pushDeferred++; return; }
+  let reserved: DeliveryWindow | undefined;
+  const reject = () => dry || !reserved ? undefined : save(reserved, { ...attempt, state: 'rejected' });
   let handedOff = false;
+  let recorded = false;
   try {
+    const claimed = dry ? subscription : await save(job, attempt);
+    if (!claimed) { stats.skipped++; return; }
+    reserved = { ...job, subscription: claimed };
     const current = await boards.current(weekend);
     // A matching threshold push may be reserved or recorded during board
     // verification. Check that history before the final subscription read.
     const history = weekend || !current ? null : await routeHistory();
+    const owned = !claim || await claim.current().catch(() => false);
     const latest = await getAreaNotificationSubscription(subscription.id);
     const at = clock();
+    if (!owned || (claim && at.getTime() >= claim.dispatchBy)) {
+      stats.pushDeferred++;
+      await reject();
+      return;
+    }
     if (!current || !fresh(generatedAt, at) || !latest || !sameAreaDecision(claimed, latest, weekend) ||
         !isAreaNotificationsEnabled() || deliveryWindow(latest, weekend, at) !== windowKey ||
         today.some(row => currentCallBlocker(row, 'good', at)) ||
@@ -207,24 +222,26 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
     }
     if (dry) { stats.simulated++; return; }
     const message = weekend ? weekendMessage(subscription, outlook) : todayMessage(subscription, today);
-    const routeSlugs = routes.map(route => route.river.slug);
     handedOff = true;
     const delivery = await sendAreaNotificationPush({
       subscription, notificationType, windowKey, routeSlugs, generatedAt, expiration, ...message,
       forecasts: new Map(outlook.map(route => [route.river.slug, route.weekend])),
     });
-    if (delivery.deliveryStatus === 'simulated') { await reject(); stats.simulated++; return; }
+    if (delivery.deliveryStatus === 'simulated') { handedOff = false; await reject(); stats.simulated++; return; }
     stats.accepted++;
     const sentAt = at.toISOString();
     await appendAreaNotificationEvent({ subscriptionId: subscription.id, registration: subscription.registration, notificationType,
       generatedAt, routeCount: routeSlugs.length, routeSlugs: [], title: '', body: '',
       sentAt, provider: delivery.provider, deliveryId: delivery.id, deliveryKey: key, deliveryStatus: delivery.deliveryStatus });
+    recorded = true;
     stats.sent++;
     return { subscription: claimed, weekend, sentAt };
   } catch (error) {
-    if (!handedOff || error instanceof AlertNotSent) await reject();
+    if (!handedOff || error instanceof AlertNotSent) { handedOff = false; await reject(); }
     else stats.uncertain++;
     throw error;
+  } finally {
+    if (claim && (!handedOff || recorded)) await claim.release().catch(() => { stats.failures++; });
   }
 }
 

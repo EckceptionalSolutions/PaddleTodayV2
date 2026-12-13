@@ -97,7 +97,7 @@ The current live publisher still overwrites files. It does not retain this journ
 
 The area evaluator uses the committed summary for Today. Weekend also requires the matching weekend export. A missing forecast never borrows a Today score. An eligible forecast must start on the upcoming local Saturday and end Sunday or Monday, since the last Sunday night period can end Monday morning. The sender rechecks publication versions, time, registration, preferences, interim individual route alerts and evidence expiry before handoff. Version checks and the provider request are separate operations. A change during that final network boundary can still race the request.
 
-Each subscription keeps one optional claim per kind. The key covers subscription, kind and local day or Saturday. A changed route list does not create a new opportunity. Conditional writes protect concurrent cloud workers. Local storage serializes mutations within one process only. Keep one scheduler and one sender version active. An active individual push attempt for the same route and device suppresses a nearby Today send for two hours. This check is not a cross-worker transaction.
+Each subscription keeps one optional claim per kind. The key covers subscription, kind and local day or Saturday. A changed route list does not create a new opportunity. Conditional writes protect concurrent cloud workers. Local storage serializes mutations within one process only. Keep one scheduler and one sender version active. An active individual push attempt for the same route and device suppresses a nearby Today send for two hours. A [shared push reservation](push-coordination.md) also guards against overlapping handoffs by the two workers.
 
 ### Reading the run
 
