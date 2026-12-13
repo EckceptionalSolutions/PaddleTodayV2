@@ -1,6 +1,7 @@
 import { mutateJson, type JsonStorage } from './blob-storage';
 import { evaluateAlertSnapshot } from './alert-evaluator';
 import { riverAlertDeliveryKey } from './alert-delivery';
+import type { CaptureBinding } from './notification-capture';
 import { createHash, createHmac } from 'node:crypto';
 import type { ProducerCommit } from './alert-producer-inventory';
 import { audienceProof, snapshotAudience, type ShadowSubscriber } from './alert-audience';
@@ -38,19 +39,22 @@ export interface ShadowCheckpoint {
 // Sign at the evaluation boundary, never when exporting or replaying evidence.
 // The producer can supply its independent recipient count later, at closure.
 // The observed count and exact membership are already bound here.
-type Publication = { slot: number; commit: ProducerCommit };
-function checkpointSeal(record: ShadowCheckpoint, { slot, commit }: Publication, key: Uint8Array) {
+type Publication = { slot: number; commit: ProducerCommit; capture?: CaptureBinding };
+function checkpointSeal(record: ShadowCheckpoint, { slot, commit, capture }: Publication, key: Uint8Array) {
   return createHmac('sha256', key).update(JSON.stringify([
     'threshold-checkpoint-v2', slot, commit.generated, commit.manualStartedAt, commit.writeStarted,
     commit.published, commit.summaryHash, commit.detailManifest, record.published, record.manifest,
     record.audienceMac, record.state, record.checked, record.evaluated, record.eligible,
     record.wouldSend, record.suppressed, record.accepted, record.receipts, record.unresolved,
     record.failed, record.reasons, record.priorPending, record.priorRecovered, record.priorBlocked,
+    ...(capture ? [capture.digest] : []),
   ])).digest('hex');
 }
 
 export function verifiedThresholdCheckpoint(record: ShadowCheckpoint, publication: Publication, key: Uint8Array) {
   return key.byteLength === 32 && record.state === 'checked' && record.published === publication.commit.generated &&
+    (!publication.capture || (record.audienceMac === publication.capture.audienceMac &&
+      record.checked !== undefined && record.checked >= publication.capture.ready)) &&
     typeof record.seal === 'string' && record.seal === checkpointSeal(record, publication, key);
 }
 
@@ -102,7 +106,7 @@ export async function shadowGeneration(args: {
     record.reasons.push('invalid_publication_time');
     return record;
   }
-  const publication = args.publication && { slot: args.publication.slot, commit: { ...args.publication.commit } };
+  const publication = args.publication && { ...args.publication, commit: { ...args.publication.commit } };
   const audienceKey = new Uint8Array(args.audienceKey);
   const subscribers = snapshotAudience(args.subscribers);
   record.audienceMac = audienceProof(published, subscribers, audienceKey).audienceMac;

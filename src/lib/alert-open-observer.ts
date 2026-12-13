@@ -5,7 +5,8 @@ import { observeOpenPublication } from './alert-generation-owner';
 import { producerKey } from './alert-producer-inventory';
 import type { Catalog, LocalReader } from './alert-publication';
 import { checkpointKey } from './alert-shadow';
-import { observeOpenArea, verifiedAreaEnabled, type AreaMember } from './area-shadow';
+import { verifyCapture, type CapturePins } from './notification-capture';
+import { observeOpenArea, readProof, verifiedAreaEnabled, type AreaMember } from './area-shadow';
 import type { JsonStorage } from './blob-storage';
 import { confirmedOpenCommit } from './snapshot-publication';
 
@@ -18,6 +19,7 @@ interface Inputs {
   generated: number;
   clock: () => number;
   key: Uint8Array;
+  pins?: CapturePins;
 }
 type Failure = 'roster' | 'configuration' | 'checkpoint' | 'observation';
 type Result = { status: 'disabled' } | { status: 'unverified'; reason: Failure } |
@@ -31,11 +33,24 @@ export async function observeNotificationGeneration(inputs: Inputs) {
     throw new Error('Invalid local observer inputs');
   }
   const key = new Uint8Array(inputs.key);
-  const commit = confirmedOpenCommit(await producer.readJson(producerKey(slot)), slot, generated, clock());
+  const ledger = await producer.readJson(producerKey(slot));
+  const commit = confirmedOpenCommit(ledger, slot, generated, clock());
+  // All three paths must see the same acknowledgement as the signatures.
+  // Mutable latest boards and cancellation checks still go to their own source.
+  const pinned: LocalReader = {
+    kind: 'local',
+    async readJson<T>(name: string) {
+      return name === producerKey(slot) ? ledger as T : producer.readJson<T>(name);
+    },
+  };
   const started = commit.writeStarted!;
+  const proof = inputs.pins && await readProof(storage, commit, key);
+  if (inputs.pins && !proof) throw Error('Missing area proof');
+  const capture = inputs.pins && proof
+    ? await verifyCapture(storage, slot, commit, proof.seal, inputs.pins, clock()) : undefined;
   function result(checked: number, evaluated: number, wouldSend: number, suppressed: number, inWindow?: number): Result {
     const elapsedMs = checked - started;
-    if (!Number.isSafeInteger(checked) || checked < commit.published || checked > clock() ||
+    if (!Number.isSafeInteger(checked) || checked < (capture?.ready ?? commit.published) || checked > clock() ||
         ![evaluated, wouldSend, suppressed, inWindow ?? 0].every(n => Number.isSafeInteger(n) && n >= 0) ||
         wouldSend + suppressed > evaluated || (inWindow !== undefined && inWindow !== wouldSend + suppressed)) {
       return { status: 'unverified', reason: 'checkpoint' };
@@ -61,7 +76,7 @@ export async function observeNotificationGeneration(inputs: Inputs) {
       if (!await currentRoster().catch(() => null)) return { status: 'unverified', reason: 'roster' };
     }
     const record = await observeOpenPublication({
-      ...inputs, subscribers, audienceKey: key,
+      ...inputs, producer: pinned, capture, subscribers, audienceKey: key,
       async stillActive(id) {
         const original = active.get(id);
         const current = (await currentRoster()).find(r => r.isActive && r.id === id);
@@ -81,12 +96,12 @@ export async function observeNotificationGeneration(inputs: Inputs) {
   }
 
   async function area(mode: 'today' | 'weekend'): Promise<Result> {
-    const enabled = await verifiedAreaEnabled(storage, commit, key).catch(() => null);
+    const enabled = proof?.enabled ?? await verifiedAreaEnabled(storage, commit, key).catch(() => null);
     if (enabled === null) return { status: 'unverified', reason: 'configuration' };
     if (!enabled) return { status: 'disabled' };
     const active = await producer.readJson<AreaMember[]>('rosters/area/' + generated + '.json');
     if (!Array.isArray(active)) return { status: 'unverified', reason: 'roster' };
-    const record = await observeOpenArea({ ...inputs, key, mode, active });
+    const record = await observeOpenArea({ ...inputs, producer: pinned, capture, key, mode, active });
     return result(record.checked, record.evaluated, record.wouldSend, record.suppressed, record.inWindow);
   }
 

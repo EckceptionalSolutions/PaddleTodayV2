@@ -34,7 +34,8 @@ const known = new Set(['provider_configuration', 'rate_limited', 'receipt_pendin
 // and history confirmations must be independent exports, never inferred from
 // one another. The observer has no storage mutation or provider capability.
 export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog, start: number, hours: number, now: number,
-  evidenceKey?: Uint8Array) {
+  evidenceKey?: Uint8Array,
+  captureFor?: (slot: number, commit: ProducerCommit) => Promise<import('./notification-capture').CaptureBinding | null>) {
   const key = evidenceKey && new Uint8Array(evidenceKey);
   if (key && key.byteLength !== 32) throw new Error('Invalid evidence key');
   if (reader.kind !== 'local' || !count(start) || start % hour || !count(hours) || !hours || hours > 168 ||
@@ -118,6 +119,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       const row = { slot, generated, ...(manualStartedAt === undefined ? {} : { manualStartedAt }),
         producerMs: published - (manualStartedAt ?? slot), evaluationMs: null as number | null };
       rows.push(row);
+      const capture = await captureFor?.(slot, commit);
       if (row.producerMs > deadline) issue('producer_stalled');
       // Include time awaiting storage acknowledgment. A slow response cannot improve coverage.
       const earliestCommit = commit.writeStarted ?? published;
@@ -184,7 +186,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
           continue;
         }
       }
-      if (key && !verifiedThresholdCheckpoint(record, { slot, commit }, key)) {
+      if (capture === null || (key && !verifiedThresholdCheckpoint(record, { slot, commit, capture }, key))) {
         issue('threshold_checkpoint_unverified');
         if (overdue) issue('evaluation_unverified');
         continue;

@@ -1,4 +1,5 @@
 // Offline only. There is no sender, subscription writer or provider configuration.
+import { verifyCapture, type CaptureBinding, type CapturePins } from './notification-capture';
 import { createHash, createHmac } from 'node:crypto';
 import { readAreaAlertBoards, type Catalog, type LocalReader } from './alert-publication';
 import { producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
@@ -81,7 +82,7 @@ export function areaProof(commit: ProducerCommit, enabled: boolean, active: Area
   return { ...source, seal: sourceSeal(commit, source, key) };
 }
 
-async function readProof(reader: LocalReader, commit: ProducerCommit, key: Uint8Array) {
+export async function readProof(reader: LocalReader, commit: ProducerCommit, key: Uint8Array) {
   const proof = await reader.readJson<Proof>(areaProofKey(commit.generated)).catch(() => null);
   if (!proof || typeof proof.enabled !== 'boolean' || commit.writeStarted === undefined ||
       !count(proof.recipients) || proof.seal !== sourceSeal(commit, proof, key)) return null;
@@ -97,9 +98,9 @@ export async function verifiedAreaEnabled(reader: LocalReader, commit: ProducerC
 
 type Totals = { evaluated: number; inWindow: number; suppressed: number; wouldSend: number };
 type Checkpoint = Totals & { checked: number; seal: string };
-function checkpointSeal(key: Uint8Array, proof: Proof, mode: Mode, data: Totals & { checked: number }) {
+function checkpointSeal(key: Uint8Array, proof: Proof, mode: Mode, data: Totals & { checked: number }, capture?: CaptureBinding) {
   return sign(key, 'checkpoint', [proof.seal, mode, data.checked, data.evaluated, data.inWindow,
-    data.suppressed, data.wouldSend]);
+    data.suppressed, data.wouldSend, ...(capture ? [capture.digest] : [])]);
 }
 
 function decision({ checked, evaluated, inWindow, suppressed, wouldSend }: Checkpoint) {
@@ -128,6 +129,7 @@ function evaluate(boards: Awaited<ReturnType<typeof readAreaAlertBoards>>, weeke
 }
 
 interface Observation {
+  capture?: CaptureBinding;
   producer: LocalReader;
   latest: Pick<JsonStorage, 'kind' | 'readJsonWithEtag' | 'readEtag'>;
   storage: JsonStorage;
@@ -140,9 +142,10 @@ interface Observation {
   clock: () => number;
 }
 
-function validCheck(check: Checkpoint | null, proof: Proof, mode: Mode, key: Uint8Array, commit: ProducerCommit, now: number) {
-  return !!check && count(check.checked) && check.checked >= commit.published && check.checked <= now &&
-    check.evaluated === proof.recipients && check.seal === checkpointSeal(key, proof, mode, check);
+function validCheck(check: Checkpoint | null, proof: Proof, mode: Mode, key: Uint8Array, commit: ProducerCommit, now: number,
+  capture?: CaptureBinding) {
+  return !!check && (!capture || (check.checked >= capture.ready && proof.seal === capture.areaSeal)) && count(check.checked) && check.checked >= commit.published && check.checked <= now &&
+    check.evaluated === proof.recipients && check.seal === checkpointSeal(key, proof, mode, check, capture);
 }
 
 // Run separately for each mode. A missing outlook must not block Today's check.
@@ -161,12 +164,13 @@ export async function observeOpenArea(args: Observation) {
     const received = clock();
     const commit = confirmedOpenCommit(await producer.readJson(producerKey(slot)), slot, generated, received);
     const proof = await readProof(storage, commit, key);
-    if (!proof?.enabled || proof.recipients !== active.length || proof.roster !== roster) {
+    if (!proof?.enabled || proof.recipients !== active.length || proof.roster !== roster ||
+        (args.capture && (received < args.capture.ready || proof.seal !== args.capture.areaSeal))) {
       throw new Error('Unverified area configuration or roster');
     }
     const prior = await storage.readJson<Checkpoint>(path);
     if (prior) {
-      if (!validCheck(prior, proof, mode, key, commit, received)) throw new Error('Conflicting area replay');
+      if (!validCheck(prior, proof, mode, key, commit, received, args.capture)) throw new Error('Conflicting area replay');
       if (weekend) {
         const archived = await storage.readJson(areaArchiveKey(generated));
         if (!archived || digest(archived) !== proof.weekendHash) throw new Error('Conflicting area archive');
@@ -199,7 +203,7 @@ export async function observeOpenArea(args: Observation) {
     if (!current || !count(started) || started < received || !count(checked) || checked < started ||
         !fresh(boards.generatedAt, new Date(checked))) throw new Error('Changed or expired area publication');
     const data = { ...totals, checked };
-    const record = { ...data, seal: checkpointSeal(key, proof, mode, data) };
+    const record = { ...data, seal: checkpointSeal(key, proof, mode, data, args.capture) };
     await storage.writeJson(path, record, { ifNoneMatch: '*' });
     return decision(record);
   });
@@ -212,16 +216,31 @@ const areaMetric = () => ({ ...metric(), evaluated: 0, inWindow: 0, suppressed: 
 // One vote per confirmed generation, never average the three percentages. Every
 // enabled generation requires both mode checks, including a verified no-op.
 export async function collectCombinedCoverage(reader: LocalReader, catalog: Catalog, start: number, hours: number,
-  now: number, key: Uint8Array) {
-  const threshold = await collectAlertCoverage(reader, catalog, start, hours, now, key);
+  now: number, key: Uint8Array, pins?: CapturePins) {
+  // Verify both modes against the same producer record used by threshold.
+  const sources = new Map<number, { commit: ProducerCommit; proof: Proof; capture: CaptureBinding }>();
+  async function authenticate(slot: number, commit: ProducerCommit) {
+    const proof = await readProof(reader, commit, key);
+    if (!pins || !proof) return null;
+    const capture = await verifyCapture(reader, slot, commit, proof.seal, pins, now).catch(() => null);
+    if (capture) sources.set(commit.generated, { commit, proof, capture });
+    return capture;
+  }
+  const threshold = await collectAlertCoverage(reader, catalog, start, hours, now, key, pins ? authenticate : undefined);
   const area = { today: areaMetric(), weekend: areaMetric() };
   const combined = metric();
   let required = 0, unknown = 0;
   const issues: { generated: number; reason: string }[] = [];
   for (const { slot, generated, evaluationMs } of threshold.rows) {
-    const inventory = await reader.readJson<ProducerSlot>(producerKey(slot)).catch(() => null);
-    const commit = validProducerSlot(inventory, slot, now) && inventory.commits.find(c => c.generated === generated);
-    const proof = commit && await readProof(reader, commit, key);
+    const source = sources.get(generated);
+    if (pins && !source) {
+      issues.push({ generated, reason: 'independent_capture_unverified' });
+      unknown++;
+      continue;
+    }
+    const inventory = source ? null : await reader.readJson<ProducerSlot>(producerKey(slot)).catch(() => null);
+    const commit = source?.commit ?? (validProducerSlot(inventory, slot, now) && inventory.commits.find(c => c.generated === generated));
+    const proof = source?.proof ?? (commit && await readProof(reader, commit, key));
     if (!commit || commit.writeStarted === undefined || !proof) {
       issues.push({ generated, reason: 'area_source_unverified' });
       unknown++;
@@ -232,7 +251,7 @@ export async function collectCombinedCoverage(reader: LocalReader, catalog: Cata
       required++;
       for (const mode of modes) {
         const record = await reader.readJson<Checkpoint>(areaCheckpointKey(generated, mode)).catch(() => null);
-        if (!record || !validCheck(record, proof, mode, key, commit, now)) {
+        if (!record || !validCheck(record, proof, mode, key, commit, now, source?.capture)) {
           issues.push({ generated, reason: mode + '_unverified' });
           duration = null;
           continue;
@@ -265,6 +284,6 @@ export async function collectCombinedCoverage(reader: LocalReader, catalog: Cata
   const rates = <T extends ReturnType<typeof metric>>(counts: T, total: number | null) => ({
     ...counts, timelyPercent: unknown || !threshold.published || !total ? null : counts.timely * 100 / total,
   });
-  return { threshold, published: threshold.published, required, unknown, issues,
+  return { captures: pins ? sources.size : null, threshold, published: threshold.published, required, unknown, issues,
     today: rates(area.today, required), weekend: rates(area.weekend, required), combined: rates(combined, threshold.published) };
 }
