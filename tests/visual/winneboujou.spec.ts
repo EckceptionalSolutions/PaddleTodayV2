@@ -28,7 +28,7 @@ for (const [slug, side] of [
     const gpx = page.locator('[data-trip-gpx]');
     await expect(gpx).toHaveJSProperty('href', new URL(staticGpx!, page.url()).href);
     if (side === 'putin') {
-      expect(staticGpx).toContain('landing=winneboujou-202612');
+      expect(new URL(staticGpx!, page.url()).searchParams.get('putin')).toBe('winneboujou-landing-bois-brule:46.51654:-91.60344');
     } else {
       expect(new URL(staticGpx!, page.url()).searchParams.get('takeout')).toContain('46.51654:-91.60344');
     }
