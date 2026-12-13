@@ -109,16 +109,22 @@ export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
 export async function fetchUsgsWinterEvidence(source: RiverGaugeSource) {
   const data = await getSiteReadings(source.siteId);
   const code = source.metric === 'discharge_cfs' ? '00060' : '00065';
-  const flagged = data.iceTime?.[code];
-  const latest = data[code]?.observedAt;
-  return { water: data.water && { ...data.water, waterTempSource: source.detailUrl ?? data.water.waterTempSource }, iceObservedAt: flagged && (!latest || flagged >= latest) ? flagged : undefined };
+  // A later numeric sample does not establish that the reach is clear.
+  // Keep the flag's own timestamp. Trip assessment applies the 24-hour limit.
+  return {
+    water: data.water && { ...data.water, waterTempSource: source.detailUrl ?? data.water.waterTempSource },
+    iceObservedAt: data.iceTime?.[code],
+  };
 }
 
 export async function fetchUsgsGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
   const readings = await getSiteReadings(source.siteId);
-  const reading = readings[source.metric === 'discharge_cfs' ? '00060' : '00065'];
+  const code = source.metric === 'discharge_cfs' ? '00060' : '00065';
+  const reading = readings[code];
   return reading && {
     ...reading,
+    // Keep direct station history on cached reads without relabelling the latest sample.
+    iceObservedAt: source.kind === 'direct' ? readings.iceTime?.[code] : reading.iceObservedAt,
     sourceId: source.id,
     unit: source.unit,
     gaugeSource: readingSourceLabelForProvider(source.provider),
