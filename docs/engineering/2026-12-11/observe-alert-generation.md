@@ -18,6 +18,22 @@ Use Unix milliseconds. The slot is the UTC minute 07 or 37 boundary assigned by 
 - SOURCE/rosters/area/GEN.json holds active [AreaMember](../../../src/lib/area-shadow.ts) records, including deduplication history, window and attempt fields. Locations remain in this private input. The area counts describe decisions at observation time. They do not predict later cancellations.
 - Before evaluation, an independent exporter must supply EVIDENCE/audience/GEN.json from audienceProof and EVIDENCE/area/source/GEN.json from areaProof. Use the same audit key and confirmed commit. The effective area setting must be signed even when disabled. Never manufacture the proofs from the roster being evaluated to compensate for missing evidence.
 
+## Threshold export
+
+Use private, immutable copies of the alert store's `alerts.json` and `events.json` at the publication boundary. Include an explicit empty events array if there were no events. Missing data is unknown. Prepare separate restricted directories for each export and keep the random 32-byte key outside them. The two original captures must be independent. The command cannot verify the origin or completeness of the inputs.
+
+```sh
+node --import tsx scripts/export-threshold-audience.ts --roster PRIVATE_COPY GEN SOURCE/rosters/threshold/GEN.json
+node --import tsx scripts/export-threshold-audience.ts --proof INDEPENDENT_COPY GEN EVIDENCE/audience/GEN.json KEY_FILE
+node --import tsx scripts/export-threshold-audience.ts --roster REFRESHED_COPY GEN SOURCE/latest/threshold.json
+```
+
+Replace GEN with the same numeric generation in every argument. The refreshed pair must reflect current subscriptions and event history at recheck. Stage updates to a new private file and replace the latest copy atomically. The command only creates new files. It prints aggregate counts and returns exit 2 for invalid or missing files, conflicting event identities, or an existing output. File permissions on Windows must be enforced on the private directory.
+
+The projection includes channel, registration, update times, threshold, crossing state, previous decision generation, reservations, and the timestamps of any matching handoffs. It omits destinations, management tokens, messages and provider and delivery identifiers. Keep even the projected IDs private. A failed receipt remains evidence of a handoff. A pending attempt without a matching event blocks a new handoff and raises `prior_attempt_unknown` in the coverage audit. Inspect the original journal before resolving it. An observed decision can be timely even though delivery remains unknown.
+
+Use fresh exports and an empty observation directory when moving to version 2 of threshold evidence. Earlier records cannot establish the event history. Preserve the old records separately and reconcile pending attempts before switching. The observer cannot prove a send is authorized, a device received a message or the refreshed export reflects a later cancellation.
+
 ## Checkpoint integrity
 
 The threshold observer authenticates each completed check with the existing 32-byte audit key. The authentication covers the generation, slot, producer timestamps, summary and detail identity, audience, completion time, outcomes and reasons. Keep the key outside both export folders. The independent recipient count can arrive at closure. The audit compares it with the authenticated count, including an empty audience.

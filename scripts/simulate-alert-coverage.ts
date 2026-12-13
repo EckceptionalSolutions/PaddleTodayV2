@@ -1,6 +1,6 @@
 // Offline only. Recreate the durable store from exported records to model a restart.
 import { randomBytes } from 'node:crypto';
-import { audiencePath, audienceProof } from '../src/lib/alert-audience';
+import { audiencePath, audienceProof, exportThresholdRoster } from '../src/lib/alert-audience';
 import { archiveCommittedPublication, closeProducerSlot, producerCommit } from '../src/lib/alert-producer-inventory';
 import { captureLocalPublicationHistory } from '../src/lib/history';
 import { collectAlertCoverage, type PublicationEvent } from '../src/lib/alert-coverage';
@@ -95,7 +95,7 @@ async function shadowWeek(workers: number) {
     const raw = ledger();
     await raw.storage.writeJson('details/fixture.json', detail);
     await raw.storage.writeJson('summary.json', summary);
-    const subscribers = i === 23 ? [] : recipients;
+    const subscribers = exportThresholdRoster(published, i === 23 ? [] : recipients, []);
     await data.storage.writeJson(audiencePath(published), audienceProof(published, subscribers, audienceKey));
     const publication = await archiveCommittedPublication(data.storage, raw.storage, catalog, published, commit, subscribers.length);
     if (!history.has(bucket)) {
@@ -214,7 +214,7 @@ async function benchmark(n: number) {
   const bytes = Buffer.byteLength(data.rows.get('subscribers')!);
   const details = Buffer.byteLength(data.rows.get('detail')!);
   const control = { reads: n + 2, writes: n, readBytes: bytes * (n + 1) + details, writeBytes: n * bytes };
-  const subscribers = (await data.storage.readJson<{ alerts: RiverThresholdAlert[] }>('subscribers'))!.alerts;
+  const subscribers = exportThresholdRoster(start, (await data.storage.readJson<{ alerts: RiverThresholdAlert[] }>('subscribers'))!.alerts, []);
   const detail = await data.storage.readJson<RiverDetailSnapshot>('detail');
   const result = await shadowGeneration({ storage: data.storage, audienceKey, published: start, now: start, subscribers,
     snapshots: new Map([['fixture', detail!]]), stillActive: async () => true, outcome: () => { throw new Error('unexpected send'); } });
@@ -226,7 +226,7 @@ async function benchmark(n: number) {
 async function verifyDenials() {
   const { storage } = ledger();
   const args = {
-    storage, audienceKey, subscribers: [subscription(0)], stillActive: async () => true,
+    storage, audienceKey, subscribers: exportThresholdRoster(start, [subscription(0)], []), stillActive: async () => true,
     outcome: (): never => { throw new Error('unexpected send'); },
   };
   let published = start;

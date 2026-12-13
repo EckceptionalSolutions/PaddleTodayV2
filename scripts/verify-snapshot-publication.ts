@@ -67,6 +67,8 @@ async function main() {
     const catalog = alertCatalog(listRivers());
     const subscribers = rivers.map((river, index) => ({
       id: index.toString(16).padStart(32, '0'), riverSlug: river.slug, isActive: true,
+      attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+      updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
       lastState: 'below_threshold' as const, threshold: 'good' as const, lastTriggeredAt: null,
     }));
     const start = Date.parse('2026-07-12T15:00:00Z');
