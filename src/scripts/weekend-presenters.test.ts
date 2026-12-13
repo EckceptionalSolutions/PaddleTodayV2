@@ -35,6 +35,22 @@ describe('weekend outlook availability', () => {
     expect(weekendOutlookAvailability({ ...payload, rivers: [{ ...route,
       generatedAt: new Date(now - 7_200_001).toISOString() }] }, now).available).toBe(false);
   });
+  it('wakes at the first evidence deadline and drops only the expired route', () => {
+    const first = { ...route, winterValidUntil: new Date(now + 1000).toISOString() };
+    const second = { ...route, winterValidUntil: new Date(now + 2000).toISOString() };
+    const board = { generatedAt, rivers: [first, second] };
+    expect(weekendOutlookAvailability(board, now + 999)).toEqual({
+      available: true, rivers: [first, second], expiresAt: now + 1000,
+    });
+    expect(weekendOutlookAvailability(board, now + 1000)).toEqual({
+      available: true, rivers: [second], expiresAt: now + 2000,
+    });
+    expect(weekendOutlookAvailability(board, now + 2000).available).toBe(false);
+  });
+  it('rejects invalid evidence without losing older records with no deadline', () => {
+    const invalid = { ...route, winterValidUntil: 'invalid' };
+    expect(weekendOutlookAvailability({ generatedAt, rivers: [invalid, route] }, now).rivers).toEqual([route]);
+  });
   it('accepts older response shapes without per-route dates', () => {
     expect(weekendOutlookAvailability({ generatedAt, rivers: [{ weekend: {} }] }, now).available).toBe(true);
   });

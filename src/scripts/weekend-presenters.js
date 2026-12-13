@@ -18,6 +18,11 @@ export function weekendOutlookAvailability(payload, now = Date.now()) {
     if (snapshotFreshnessMetadata({ generatedAt }, now)?.snapshotStatus !== 'fresh') return false;
     const endDate = item?.weekend?.forecastEndDate;
     if (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < localDate)) return false;
+    if (item?.winterValidUntil !== undefined) {
+      const deadline = Date.parse(item.winterValidUntil);
+      if (!(deadline > now)) return false;
+      expiresAt = Math.min(expiresAt, deadline);
+    }
     expiresAt = Math.min(expiresAt, Date.parse(generatedAt) + SNAPSHOT_MAX_AGE_MS + 1);
     if (endDate === localDate) expiresAt = Math.min(expiresAt, midnight);
     return true;
