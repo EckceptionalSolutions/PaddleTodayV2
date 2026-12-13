@@ -1,3 +1,4 @@
+import { gpxPutInId, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import type { ServerResponse } from 'node:http';
 import { expect, it, vi } from 'vitest';
 import { getRiverBySlug } from '../../lib/rivers';
@@ -43,6 +44,57 @@ it('refreshes the cached connector export without invalidating saved landing IDs
   const slug = 'bois-brule-river-winneboujou-bois-brule';
   const links = tripActionLinks(getRiverBySlug(slug)!);
   expect(links.putInId).toBe('winneboujou-landing-bois-brule');
-  expect(links.gpx).toContain('&landing=winneboujou-202612');
-  expect(links.calendar).not.toContain('&landing=');
+  const params = (path: string) => new URL(path, 'https://paddletoday.com').searchParams;
+  expect(params(links.gpx!).get('putin')).toBe('winneboujou-landing-bois-brule:46.51654:-91.60344');
+  expect(params(links.calendar!).get('putin')).toBe(links.putInId);
+  expect(params(links.plan).get('putin')).toBe(links.putInId);
+  expect(params(tripGpxPath('other', links.putInId!, 'end')).get('putin')).toBe(links.putInId);
+});
+
+it('replaces only the known stale Stones takeout when building a GPX link from saved data', () => {
+  const slug = 'bois-brule-river-stones-winneboujou';
+  const links = tripActionLinks(getRiverBySlug(slug)!);
+  const old = 'Winneboujou Landing:46.5133:-91.6022';
+  expect(tripGpxPath(slug, links.putInId!, old)).toBe(links.gpx);
+  expect(tripGpxPath(slug, links.putInId!, old + '0')).not.toBe(links.gpx);
+  expect(new URLSearchParams(tripGpxPath('other', 'start', old).split('?')[1]).get('takeout')).toBe(old);
+});
+
+it('leaves the guarded ID unresolved if the catalog still has the old location', () => {
+  const slug = 'bois-brule-river-winneboujou-bois-brule';
+  const points = routeAccessPoints(getRiverBySlug(slug)!);
+  const alias = 'winneboujou-landing-bois-brule:46.51654:-91.60344';
+  expect(gpxPutInId(slug, alias, points)).toBe('winneboujou-landing-bois-brule');
+  const stale = points.map(point => ({ ...point, latitude: rapids[0], longitude: rapids[1] }));
+  expect(gpxPutInId(slug, alias, stale)).toBe(alias);
+  expect(gpxPutInId(slug, alias, [])).toBe(alias);
+  expect(gpxPutInId('other', alias, points)).toBe(alias);
+});
+
+it('supports older connector requests and preserves canonical selections inside guarded exports', async () => {
+  const slug = 'bois-brule-river-winneboujou-bois-brule';
+  const links = tripActionLinks(getRiverBySlug(slug)!);
+  const old = '/api/rivers/' + slug + '/trip.gpx?' + new URLSearchParams({ putin: links.putInId!, takeout: links.takeOutId! });
+  const current = await download(slug, links.gpx!);
+  expect(current).toContain('putin=winneboujou-landing-bois-brule&amp;takeout=');
+  expect(current).not.toContain('winneboujou-landing-bois-brule%3A');
+  expect(await download(slug, old)).toContain('lat="46.51654" lon="-91.60344"');
+  const res = { writeHead: vi.fn(), end: vi.fn() };
+  await handleRiverTripPack(new URL(links.gpx!, 'https://paddletoday.com'), res as unknown as ServerResponse, 'head', false, slug, 'gpx');
+  expect(res.writeHead).toHaveBeenCalledWith(200, expect.any(Object));
+});
+
+it('rejects a changed coordinate, a different route, and a GPX-only alias in the calendar', async () => {
+  const slug = 'bois-brule-river-winneboujou-bois-brule';
+  const { gpx } = tripActionLinks(getRiverBySlug(slug)!);
+  for (const [route, format, path] of [
+    [slug, 'gpx', gpx!.replace('46.51654', '46.5133')],
+    ['bois-brule-river-stones-winneboujou', 'gpx', gpx!],
+    [slug, 'ics', gpx!.replace('.gpx', '.ics') + '&start=2026-07-01T10:00:00Z&end=2026-07-01T14:00:00Z'],
+  ] as const) {
+    const res = { writeHead: vi.fn(), end: vi.fn() };
+    await handleRiverTripPack(new URL(path, 'https://paddletoday.com'), res as unknown as ServerResponse, 'test', true, route, format);
+    expect(res.writeHead).toHaveBeenCalledWith(400, expect.any(Object));
+    expect(String(res.end.mock.calls[0][0])).toContain('invalid_access_selection');
+  }
 });

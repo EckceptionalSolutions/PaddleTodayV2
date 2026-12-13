@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { verifyLandingExports } from './lib/verify-landing-exports.mjs';
 import { PROXY_VERSION } from '../infra/cloudflare/api-proxy.mjs';
 
 const origin = new URL(process.env.FRONTEND_CANARY_ORIGIN || 'http://127.0.0.1:8788');
@@ -64,6 +65,7 @@ try {
   const head = await get('/api/rivers/summary.json', 200, { method: 'HEAD' }); assert.equal(await head.text(), '');
   const missingApi = await get('/api/not-a-real-api-migration-check', 404);
   assert.match(missingApi.headers.get('content-type') || '', /application\/json/); await missingApi.body?.cancel();
+  await verifyLandingExports(get);
   report.status = 'passed';
 } catch (error) { report.status = 'failed'; report.error = error.message; process.exitCode = 1; }
 const output = process.env.FRONTEND_CANARY_REPORT || '.local/frontend-hosting/canary-verification.json';
