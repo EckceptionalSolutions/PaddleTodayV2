@@ -15,6 +15,7 @@ export interface PublicationJournal {
   slot: number;
   activeRecipients: number | null;
   clock: () => number;
+  manualStartedAt?: number;
   archive?: boolean;
   observe?: (event: LocalObservation) => Promise<void>;
 }
@@ -30,11 +31,28 @@ export function workerPublicationJournal(argv: string[], env: NodeJS.ProcessEnv)
   if (!flags.length) return;
   const match = flags[0].match(/^--publication-slot-ms=(\d{13})$/);
   const slot = Number(match?.[1]);
+  if (flags.length !== 1) throw Error('Exactly one publication slot is required');
+  return publicationJournal(slot, env, archiveFlags.length === 1);
+}
+
+// The API owns admission time. Never use client parameters, scoring completion
+// or an inferred scheduled worker timestamp to identify a manual refresh.
+export function manualPublicationJournal(started: number, env: NodeJS.ProcessEnv): PublicationJournal | undefined {
+  const mode = env.RIVER_SNAPSHOT_MANUAL_JOURNAL?.trim();
+  if (!mode || mode === 'off') return;
+  if ((mode !== 'metadata' && mode !== 'archive') || !Number.isSafeInteger(started) || started > Date.now()) {
+    throw Error('Invalid manual journal configuration');
+  }
+  const slot = Math.floor((started - 420_000) / 1_800_000) * 1_800_000 + 420_000;
+  return { ...publicationJournal(slot, env, mode === 'archive'), manualStartedAt: started };
+}
+
+function publicationJournal(slot: number, env: NodeJS.ProcessEnv, archive: boolean): PublicationJournal {
   const target = env.RIVER_SNAPSHOT_JOURNAL_CONTAINER_SAS_URL?.trim();
   const source = env.RIVER_SNAPSHOT_CONTAINER_SAS_URL?.trim();
   const journal = parseContainerSas(target);
   const snapshots = parseContainerSas(source);
-  if (flags.length !== 1 || !Number.isSafeInteger(slot) || slot > Date.now() || slot % 1_800_000 !== 420_000 ||
+  if (slot < 0 || !Number.isSafeInteger(slot) || slot > Date.now() || slot % 1_800_000 !== 420_000 ||
       !journal || !snapshots || !journal.query || !journal.base.startsWith('https://') ||
       !snapshots.base.startsWith('https://') || journal.base === snapshots.base ||
       !/^\/[a-z0-9-]+$/.test(new URL(journal.base).pathname)) {
@@ -44,10 +62,10 @@ export function workerPublicationJournal(argv: string[], env: NodeJS.ProcessEnv)
     containerSasUrl: target, requireBlobContainer: true, localDirectory: '', label: 'publication journal',
     validate: value => !!value && typeof value === 'object' && 'slot' in value && value.slot === slot,
   });
-  return { slot, storage, activeRecipients: null, clock: Date.now, archive: archiveFlags.length === 1 };
+  return { slot, storage, activeRecipients: null, clock: Date.now, archive };
 }
 
-type Attempt = Pick<ProducerCommit, 'generated' | 'summaryHash' | 'activeRecipients'>;
+type Attempt = Pick<ProducerCommit, 'generated' | 'summaryHash' | 'activeRecipients' | 'manualStartedAt'>;
 type OpenSlot = { slot: number; pending: Attempt[]; commits: ProducerCommit[] };
 type Ledger = OpenSlot | ProducerSlot;
 
@@ -69,21 +87,24 @@ function open(value: Ledger, slot: number): asserts value is OpenSlot {
 // mistaken for a complete producer inventory, even after a process restart.
 export async function beginPublication(journal: PublicationJournal, summary: RiverSummarySnapshot,
   snapshots: JsonStorage, prefix: string, routes: { name: string; payload: unknown }[]) {
-  const { slot, activeRecipients, clock, storage, observe } = journal;
+  const { slot, activeRecipients, clock, storage, observe, manualStartedAt } = journal;
   const attemptAt = clock();
   const { generated, summaryHash } = producerCommit(summary, attemptAt, activeRecipients);
   if (!Number.isSafeInteger(slot) || slot < 0 || slot % 1_800_000 !== 420_000 || slot > generated ||
+      (manualStartedAt !== undefined && (!Number.isSafeInteger(manualStartedAt) || manualStartedAt < slot ||
+        manualStartedAt >= slot + 1_800_000 || manualStartedAt > generated)) ||
       !prefix || prefix.split('/').some(part => !/^[a-zA-Z0-9_-]+$/.test(part)) ||
       storage === snapshots || (observe && (storage.kind !== 'local' || snapshots.kind !== 'local'))) {
     throw Error('Invalid publication journal configuration');
   }
+  const attempt = { generated, summaryHash, activeRecipients, ...(manualStartedAt === undefined ? {} : { manualStartedAt }) };
   const options = { storage, blobName: producerKey(slot), initial: { slot, pending: [], commits: [] } };
   await mutateJson<Ledger>({ ...options, mutate(current) {
     open(current, slot);
     if ([...current.pending, ...current.commits].some(row => row.generated === generated)) {
       throw Error('Duplicate publication generation');
     }
-    current.pending.push({ generated, summaryHash, activeRecipients });
+    current.pending.push(attempt);
     return current;
   } }).catch(() => { throw Error('Unable to reserve publication attempt'); });
   const detailManifest = journal.archive
@@ -94,12 +115,12 @@ export async function beginPublication(journal: PublicationJournal, summary: Riv
     const published = clock();
     if (!Number.isSafeInteger(writeStarted) || writeStarted < attemptAt || published < writeStarted ||
         !Number.isSafeInteger(published)) throw Error('Invalid publication clock');
-    const commit: ProducerCommit = { generated, summaryHash, activeRecipients, writeStarted, published,
+    const commit: ProducerCommit = { ...attempt, writeStarted, published,
       ...(detailManifest === undefined ? {} : { detailManifest }) };
     await mutateJson<Ledger>({ ...options, mutate(current) {
       open(current, slot);
       const pending = current.pending.find(row => row.generated === generated);
-      if (!pending || pending.summaryHash !== summaryHash || pending.activeRecipients !== activeRecipients) {
+      if (!pending || pending.manualStartedAt !== manualStartedAt || pending.summaryHash !== summaryHash || pending.activeRecipients !== activeRecipients) {
         throw Error('Missing publication attempt');
       }
       current.pending = current.pending.filter(row => row !== pending);
@@ -139,13 +160,14 @@ export function reconcilePublicationSlot(ledger: OpenSlot, closure: PublicationC
       attempts.length !== ledger.commits.length) throw Error('Incomplete publication inventory');
   const commits = ledger.commits.map(row => {
     const match = attempts.find(attempt => attempt.generated === row.generated);
-    if (!match || match.summaryHash !== row.summaryHash || row.writeStarted === undefined ||
+    if (!match || match.manualStartedAt !== row.manualStartedAt || match.summaryHash !== row.summaryHash || row.writeStarted === undefined ||
         (row.activeRecipients !== null && row.activeRecipients !== match.activeRecipients) ||
         (match.activeRecipients !== null && (!Number.isSafeInteger(match.activeRecipients) || match.activeRecipients < 0))) {
       throw Error('Conflicting publication evidence');
     }
     const { generated, published, writeStarted, summaryHash } = row;
     return { generated, published, writeStarted, summaryHash, activeRecipients: match.activeRecipients,
+      ...(row.manualStartedAt === undefined ? {} : { manualStartedAt: row.manualStartedAt }),
       ...(row.detailManifest === undefined ? {} : { detailManifest: row.detailManifest }) };
   }).sort((a, b) => a.generated - b.generated);
   const result = { slot, closedAt, commitCount: commits.length, commits };

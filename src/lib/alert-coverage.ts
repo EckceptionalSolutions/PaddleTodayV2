@@ -35,7 +35,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   if (reader.kind !== 'local' || !count(start) || start % hour || !count(hours) || !hours || hours > 168 ||
     !count(now) || now < start) throw new Error('Invalid local audit window');
   const issues: Issue[] = [];
-  const rows: { slot: number; generated: number; producerMs: number; evaluationMs: number | null }[] = [];
+  const rows: { slot: number; generated: number; manualStartedAt?: number; producerMs: number; evaluationMs: number | null }[] = [];
   const slots = new Map<number, ProducerCommit[] | null>();
   const committed = new Set<number>();
   const conflicts = new Set<number>();
@@ -99,11 +99,16 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   const manifests = new Map<number, string>();
   for (const [slot, events] of slots) {
     if (!events) continue;
-    if (!events.length && now - slot > deadline) issues.push({ slot, reason: 'producer_stalled' });
+    // A manual refresh cannot mask a missed scheduled run.
+    if (!events.some(event => event.manualStartedAt === undefined) && now - slot > deadline) {
+      issues.push({ slot, reason: 'producer_stalled' });
+    }
     for (const commit of events) {
       const { generated, published, summaryHash } = commit;
       const issue = (reason: string) => issues.push({ slot, generated, reason });
-      const row = { slot, generated, producerMs: published - slot, evaluationMs: null as number | null };
+      const { manualStartedAt } = commit;
+      const row = { slot, generated, ...(manualStartedAt === undefined ? {} : { manualStartedAt }),
+        producerMs: published - (manualStartedAt ?? slot), evaluationMs: null as number | null };
       rows.push(row);
       if (row.producerMs > deadline) issue('producer_stalled');
       // Include time awaiting storage acknowledgment. A slow response cannot improve coverage.

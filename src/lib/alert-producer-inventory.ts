@@ -8,6 +8,8 @@ export interface ProducerCommit {
   published: number;
   /** Earliest possible commit time, before waiting for the storage acknowledgment. */
   writeStarted?: number;
+  /** Present for an API publication, assigned by the server before scoring. */
+  manualStartedAt?: number;
   summaryHash: string;
   /** Digest of the summary and all threshold details when private archival is enabled. */
   detailManifest?: string;
@@ -48,6 +50,9 @@ export function validProducerSlot(value: ProducerSlot | null, slot: number, now:
   for (const row of value.commits) {
     if (!row || !timestamp(row.generated) || row.generated < slot || !timestamp(row.published) ||
       row.published < row.generated || row.published > value.closedAt || unique.has(row.generated) ||
+      (row.manualStartedAt !== undefined && (!timestamp(row.manualStartedAt) || row.manualStartedAt < slot ||
+        row.manualStartedAt >= slot + 1_800_000 || row.manualStartedAt > row.generated ||
+        value.closedAt < slot + 1_800_000)) ||
       (row.writeStarted !== undefined && (!timestamp(row.writeStarted) || row.writeStarted < row.generated ||
         row.writeStarted > row.published)) ||
       (row.detailManifest !== undefined && (typeof row.detailManifest !== 'string' || !/^[a-f0-9]{64}$/.test(row.detailManifest))) ||
@@ -72,7 +77,8 @@ async function immutable(storage: JsonStorage, name: string, value: unknown) {
 export async function closeProducerSlot(storage: JsonStorage, record: ProducerSlot) {
   if (storage.kind !== 'local' || !validProducerSlot(record, record.slot, record.closedAt)) throw new Error('Invalid producer inventory');
   const { slot, closedAt, commitCount } = record;
-  const commits = record.commits.map(({ generated, published, summaryHash, activeRecipients, writeStarted, detailManifest }) => ({
+  const commits = record.commits.map(({ generated, published, summaryHash, activeRecipients, writeStarted, detailManifest, manualStartedAt }) => ({
+    ...(manualStartedAt === undefined ? {} : { manualStartedAt }),
     ...(detailManifest === undefined ? {} : { detailManifest }),
     generated, published, summaryHash, ...(writeStarted === undefined ? {} : { writeStarted }),
     activeRecipients: Number.isSafeInteger(activeRecipients) && activeRecipients !== null && activeRecipients >= 0

@@ -68,6 +68,36 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s public
   expect(await audit()).toMatchObject({ published: 1, timely: 1, checked: 1, timelyPercent: 100 });
 });
 
+it('keeps a missed manual evaluation in a mixed slot denominator without masking the scheduled run', async () => {
+  const scheduled = now;
+  const shared = { storage, slot, clock, activeRecipients: 0, archive: true };
+  await capture({ ...shared, observe: async event => {
+    await observeAlertCommit({ ...event, storage, slot, catalog, clock, subscribers: [], stillActive: async () => true });
+  } });
+  now += 22 * 60_000;
+  const manual = now;
+  await capture({ ...shared, manualStartedAt: manual - 1500 }, DETAIL_BATCH_FORMAT);
+  const commits = (await read())!.commits;
+  expect(commits).toHaveLength(2);
+  expect(commits[0].manualStartedAt).toBeUndefined();
+  expect(commits[1].manualStartedAt).toBe(manual - 1500);
+  await expect(sealPublicationSlot(storage, slot, [scheduled, manual], now)).rejects.toThrow();
+  const next = slot + 1_800_000;
+  now = next + 5 * 60_000;
+  await sealPublicationSlot(storage, slot, [scheduled, manual], now);
+  await storage.writeJson(producerKey(next), { slot: next, closedAt: now, commitCount: 0, commits: [] });
+  const report = await audit();
+  expect(report).toMatchObject({ published: 2, verified: 1, checked: 1, timely: 1, timelyPercent: 50 });
+  expect(report.rows[1]).toMatchObject({ generated: manual, producerMs: 1500, evaluationMs: null });
+  expect(report.issues).toContainEqual({ slot, generated: manual, reason: 'capture_missing' });
+  expect(report.issues.some(row => row.reason === 'producer_stalled')).toBe(false);
+});
+
+it.each([-1, 1_800_000, 101, NaN])('rejects invalid manual admission time offset %s before reserving', async offset => {
+  await expect(capture({ storage, slot, activeRecipients: 0, clock, manualStartedAt: slot + offset })).rejects.toThrow();
+  expect(await read()).toBeNull();
+});
+
 it('retains a committed generation when observation fails and prohibits closure over a missing generation', async () => {
   const generated = now;
   await expect(capture({ storage, slot, activeRecipients: null, clock, observe: async () => {
