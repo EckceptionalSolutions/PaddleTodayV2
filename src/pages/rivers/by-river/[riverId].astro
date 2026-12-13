@@ -1,4 +1,5 @@
 ---
+import { chattahoocheeGaugeZones } from '../../../data/routes/georgia';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import RiverOutfitters from '../../../components/RiverOutfitters.astro';
 import PaddlePlanningGuide from '../../../components/PaddlePlanningGuide.astro';
@@ -695,15 +696,6 @@ const chattahoocheeSections = isChattahoocheeHub
       { slug: 'chattahoochee-river-johnson-ferry-powers-island', label: 'Johnson Ferry to Powers Island', note: 'NPS float section' },
     ].map((section) => ({ ...section, route: group.routes.find((route) => route.slug === section.slug) }))
       .filter((section) => section.route)
-  : [];
-const chattahoocheeGaugeZones = isChattahoocheeHub
-  ? [
-      { label: 'Below Buford Dam', station: '02334430', access: 'Buford Dam, Georgia 20 Bridge, Settles Bridge, McGinnis Ferry' },
-      { label: 'Above McGinnis Ferry Bridge', station: '02334653', access: 'Rogers Bridge, Abbotts Bridge, Medlock Bridge, Jones Bridge' },
-      { label: 'At Medlock Bridge', station: '02335000', access: 'Garrard Landing' },
-      { label: 'Above Roswell', station: '02335450', access: 'Island Ford, Don White Park, Riverside Park, Chattahoochee River Park, Chattahoochee Nature Center, Overlook Park' },
-      { label: 'Below Morgan Falls Dam', station: '02335815', access: 'Morgan Falls Dam, Johnson Ferry, Powers Island, Whitewater Creek' },
-    ]
   : [];
 const housatonicSectionGroups = isHousatonicHub
   ? [
@@ -1932,7 +1924,7 @@ const groupStructuredData = [
       </section>
     ) : null}
 
-    {chattahoocheeGaugeZones.length > 0 ? (
+    {isChattahoocheeHub ? (
       <section class="river-group-page__panel" aria-labelledby="chattahoochee-sections-title">
         <div class="river-group-page__section-head">
           <div>
@@ -1947,7 +1939,7 @@ const groupStructuredData = [
           {chattahoocheeGaugeZones.map((zone) => (
             <article class="river-hub-context__item">
               <h3>{zone.label} · USGS {zone.station}</h3>
-              <p><strong>Put-ins:</strong> {zone.access}</p>
+              <p><strong>Put-ins:</strong> {zone.launches.join(', ')}</p>
               <a href={`https://waterdata.usgs.gov/monitoring-location/USGS-${zone.station}/`} rel="noopener">Open this USGS gauge</a>
             </article>
           ))}
