@@ -176,6 +176,23 @@ describe('display freshness of cached snapshots', () => {
     expect(source.rivers).toHaveLength(2);
   });
 
+  it.each([true, false])('withdraws only expired winter forecasts from Weekend, online=%s', online => {
+    const row = { river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(),
+      current: { score: 95, rating: 'Strong' }, liveData: summary().rivers[0].liveData,
+      weekend: { score: 80, rating: 'Good', label: 'Weekend' } };
+    const first = { ...row, winterValidUntil: new Date(capturedAt + 5000).toISOString() };
+    const second = { ...row, river: { ...row.river, slug: 'other' }, winterValidUntil: new Date(capturedAt + 40000).toISOString() };
+    const source = { requestId: 'test', generatedAt: row.generatedAt, riverCount: 2, label: 'Weekend', withheldCount: 3,
+      snapshotStatus: 'fresh', rivers: [first, second] } as WeekendSummaryResponse;
+    expect(currentWeekendSnapshot(source, capturedAt + 4999, online).riverCount).toBe(2);
+    const at = currentWeekendSnapshot(source, capturedAt + 5000, online);
+    expect(at).toMatchObject({ riverCount: 1, withheldCount: 4, snapshotStatus: online ? 'fresh' : 'stale' });
+    expect(at.rivers[0].river.slug).toBe('other');
+    expect(currentWeekendSnapshot(source, capturedAt + 40000, online)).toMatchObject({ riverCount: 0, withheldCount: 5 });
+    expect(source.rivers).toHaveLength(2);
+    expect(source.withheldCount).toBe(3);
+  });
+
   it('retains forecast fields while marking an expired weekend snapshot degraded', () => {
     const source = { requestId: 'test', generatedAt: new Date(capturedAt).toISOString(), riverCount: 1, label: 'Weekend', withheldCount: 0,
       rivers: [{ river: summary().rivers[0].river, generatedAt: new Date(capturedAt).toISOString(), current: { score: 95, rating: 'Strong' },
