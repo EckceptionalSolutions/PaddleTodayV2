@@ -24,7 +24,7 @@ test('follows device changes, applies manual choices immediately, and remembers 
   await expect(page.locator('body')).toHaveCSS('background-color', lightCanvas);
   await page.getByRole('radio', { name: 'Dark appearance' }).click();
   await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
-  await expect(page.getByText('Safety and app help', { exact: true })).toHaveCSS('color', 'rgb(240, 243, 234)');
+  await expect(page.getByText('Settings and help', { exact: true })).toHaveCSS('color', 'rgb(240, 243, 234)');
   await expect.poll(() => page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('dark');
   await page.reload();
   await page.getByRole('button', { name: /^Appearance/ }).click();

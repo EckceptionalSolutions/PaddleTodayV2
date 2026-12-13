@@ -356,20 +356,21 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
             </View>
           ) : (
             <>
-              <Text style={styles.sectionTitle}>{isWelcome ? 'Choose how to start' : 'Choose a sign-in method'}</Text>
+              {isWelcome ? <AppButton label="Explore PaddleToday" icon="arrow-right" busy={busy} onPress={() => void continueWithoutAccount()} style={styles.actionButton} />
+                : <Text style={styles.sectionTitle}>Choose a sign-in method</Text>}
               {googleEnabled ? <AppButton label="Continue with Google" icon="google" busy={busy} onPress={() => void runGoogleSignIn()} style={styles.actionButton} /> : null}
               {appleEnabled ? <AppleSignInButton busy={busy} onPress={() => void runAppleSignIn()} style={styles.actionButton} /> : null}
               {emailEnabled ? <AppButton label="Continue with email" icon="email-outline" variant="secondary" busy={busy} onPress={() => { setEmailStep(true); setMessage(''); }} style={styles.actionButton} /> : null}
-              {!googleEnabled && !appleEnabled && !emailEnabled ? <Text style={styles.unavailable}>Account sign-in is unavailable in this build. You can still explore PaddleToday.</Text> : null}
-              {!isAccountContext ? <AppButton label={isWelcome ? 'Explore PaddleToday' : 'Back to PaddleToday without signing in'} icon="arrow-right" variant="secondary" busy={busy} onPress={() => void continueWithoutAccount()} style={styles.actionButton} /> : null}
+              {!isWelcome && !googleEnabled && !appleEnabled && !emailEnabled ? <Text style={styles.unavailable}>Account sign-in is unavailable in this build. You can still explore PaddleToday.</Text> : null}
+              {!isWelcome && !isAccountContext ? <AppButton label="Back to PaddleToday without signing in" icon="arrow-right" variant="secondary" busy={busy} onPress={() => void continueWithoutAccount()} style={styles.actionButton} /> : null}
             </>
           )}
           {message && !localSetupFailed && !emailVerified ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
           {busy ? <ActivityIndicator accessibilityLabel="Preparing your account" color={colors.accent} style={styles.spinner} /> : null}
-          <View style={styles.privacy}>
+          {(!isWelcome || googleEnabled || appleEnabled || emailEnabled) && <View style={styles.privacy}>
             <MaterialCommunityIcons name="shield-check-outline" size={16} color={colors.accent} />
             <Text style={styles.privacyText}>Signing in adds this device’s saved routes, notes, and trip plans to your account backup.</Text>
-          </View>
+          </View>}
         </View>
         {!sessionChecked && process.env.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1' ? <View style={styles.sessionGate} accessibilityLabel="Checking your account"><ActivityIndicator color={colors.accent} /></View> : null}
       </ScrollView>

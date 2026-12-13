@@ -1,15 +1,16 @@
 import { expect, test } from '@playwright/test';
 
-test('first-run guest entry explains automatic backup and keeps existing device data', async ({ page }) => {
+test('first-run guests keep device data and see the backup disclosure at sign-in', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 480 });
   const saved = [{ slug: 'rice-creek-peltier-to-long-lake', name: 'Rice Creek', reach: 'Peltier to Long Lake',
     savedAt: '2026-10-01T12:00:00Z', notes: 'Keep the launch note.' }];
   await page.addInitScript(saved => localStorage.setItem('paddletoday:saved-rivers', JSON.stringify(saved)), saved);
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
-  await page.goto('/welcome');
+  await page.goto('/sign-in');
   await expect(page.getByText('Signing in adds this device’s saved routes, notes, and trip plans to your account backup.', { exact: true })).toBeVisible();
+  await page.goto('/welcome');
+  await expect(page.getByText(/Account sign-in is unavailable/)).toHaveCount(0);
   const guest = page.getByRole('button', { name: 'Explore PaddleToday', exact: true });
-  await guest.scrollIntoViewIfNeeded();
   await expect(guest).toBeInViewport();
   await guest.press('Enter');
   await expect(page).toHaveURL('/');
