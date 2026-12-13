@@ -22409,7 +22409,7 @@ export const wisconsinRoutes: River[] = [
       "riskLevel": "caution",
       "hazards": ["fast_rise", "flash_flood", "cold_water", "private_banks", "access_uncertain"],
       "safetyNotes": [
-        "The direct gauge is 0.4 miles downstream of the former Berlin government dam; never approach dam remnants, bridge piers, outfalls, or flooded banks.",
+        "Never approach dam remnants, bridge piers, outfalls, or flooded banks.",
         "Treat 350 cfs as a conservative low-water screen only. Rising water, heavy rain, flood warnings, debris, ice, and local current override the screen.",
         "Confirm the Landing Road access and Riverside Park launch are open and legal on the day of travel; wear a Coast Guard-approved PFD and plan a vehicle shuttle."
       ],
