@@ -57,6 +57,29 @@ describe('stored river snapshot freshness', () => {
     expect(first?.snapshotStatus).toBe('fresh');
     forgetCache('snapshot:', { prefix: true });
   });
+  it('reuses an unchanged winter warning but updates it at expiry and when its age changes', async () => {
+    const original = await mockCurrentSummary();
+    const start = Date.parse(original.generatedAt);
+    vi.useFakeTimers();
+    vi.setSystemTime(start + 87000);
+    const route = original.rivers.find((item: { river: { slug: string } }) => getRiverBySlug(item.river.slug));
+    original.rivers = [{ ...route, generatedAt: original.generatedAt, winterValidUntil: new Date(start + 88000).toISOString() }];
+    const before = await getStoredRiverSummarySnapshot();
+    expect(before?.riverCount).toBe(1);
+    vi.advanceTimersByTime(1000);
+    const expired = await getStoredRiverSummarySnapshot();
+    expect(expired?.rivers).not.toBe(before?.rivers);
+    expect(expired?.rivers[0].liveData.summary).toContain('Treat these conditions as stale');
+    vi.advanceTimersByTime(1000);
+    const repeat = await getStoredRiverSummarySnapshot();
+    expect(repeat?.rivers).toBe(expired?.rivers);
+    expect(repeat?.snapshotAgeSeconds).toBe(89);
+    vi.advanceTimersByTime(1000);
+    const later = await getStoredRiverSummarySnapshot();
+    expect(later?.rivers).not.toBe(expired?.rivers);
+    expect(later?.rivers[0].liveData.summary).toContain('2 minutes old');
+  });
+
   it('accepts a recent snapshot and small producer clock skew', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
