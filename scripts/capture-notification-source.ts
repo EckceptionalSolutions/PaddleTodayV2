@@ -35,7 +35,7 @@ async function main() {
   const weekend = acquisition.areaEnabled ? await read<{ generatedAt: string }>('weekend-summary.json') : null;
   if (acquisition.areaEnabled ? weekend?.generatedAt !== new Date(generated).toISOString() :
       acquisition.before.weekend !== 'disabled') throw Error('Invalid forecast');
-  const rows = exportThresholdRoster(generated, alerts.alerts, events.events);
+  const rows = exportThresholdRoster(generated, alerts.alerts, events.events, key);
   const active = exportAreaRoster(area.subscriptions, alerts.alerts, events.events, { generated, key });
   const invalid = (stamp: string | null | undefined) => stamp != null &&
     !(Date.parse(stamp) >= 0 && Date.parse(stamp) <= acquisition.finishedAt);

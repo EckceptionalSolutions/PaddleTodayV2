@@ -6,6 +6,7 @@ import { riverAlertDeliveryKey } from './alert-delivery';
 // an absent export. Never carry a delivery key, token or address into evidence.
 export type ShadowSubscriber = Pick<RiverThresholdAlert, 'id' | 'riverSlug' | 'threshold' | 'registration' |
   'isActive' | 'lastState' | 'belowSince' | 'lastTriggeredAt' | 'deliveryMethod' | 'updatedAt' | 'lastEvaluatedAt'> & {
+  destinationBinding?: string;
   decisionGeneration: string | null;
   attempt: (Omit<DeliveryAttempt, 'key'> & { recordedAt: string | null }) | null;
   generationSentAt: string | null;
@@ -23,7 +24,7 @@ export function isThresholdEvidenceId(value: unknown): value is string {
 function project(row: ShadowSubscriber): ShadowSubscriber {
   const { id, riverSlug, threshold, registration, isActive, lastState, belowSince, lastTriggeredAt,
     updatedAt, lastEvaluatedAt, deliveryMethod, decisionGeneration, generationSentAt, attempt } = row;
-  return { id, riverSlug, threshold, registration, isActive, lastState, belowSince, lastTriggeredAt,
+  return { id, destinationBinding: row.destinationBinding, riverSlug, threshold, registration, isActive, lastState, belowSince, lastTriggeredAt,
     updatedAt, lastEvaluatedAt, deliveryMethod, decisionGeneration, generationSentAt,
     attempt: attempt && { state: attempt.state, generatedAt: attempt.generatedAt, reservedAt: attempt.reservedAt,
       recordedAt: attempt.recordedAt } };
@@ -41,7 +42,7 @@ const text = (value: unknown) => typeof value === 'string' && value.trim().lengt
 // identifiers. A failed receipt still proves a prior handoff. A new opt-in
 // cannot reuse the same generation's delivery key.
 export function exportThresholdRoster(generated: number, alerts: readonly RiverThresholdAlert[],
-  events: readonly RiverAlertEvent[]): ShadowSubscriber[] {
+  events: readonly RiverAlertEvent[], key?: Uint8Array): ShadowSubscriber[] {
   if (!Array.isArray(alerts) || !Array.isArray(events)) throw new Error('Missing threshold export');
   const byKey = new Map<string, RiverAlertEvent>();
   for (const event of events) {
@@ -60,7 +61,19 @@ export function exportThresholdRoster(generated: number, alerts: readonly RiverT
   const generatedAt = new Date(generated).toISOString();
   const rows = alerts.filter(alert => alert.isActive !== false).map(alert => {
     const prior = alert.attempt;
-    return project({ ...alert, deliveryMethod: alert.deliveryMethod ?? (alert.expoPushToken ? 'push' : 'email'),
+    const deliveryMethod = alert.deliveryMethod ?? (alert.expoPushToken ? 'push' : 'email');
+    let destinationBinding: string | undefined;
+    if (key) {
+      if (key.byteLength !== 32 || !text(deliveryMethod === 'push' ? alert.expoPushToken : alert.email)) {
+        throw Error('Missing threshold destination');
+      }
+      // Bind the same private fields as sameAlertVersion, without exporting a
+      // token, address, or stable cross-generation destination identifier.
+      destinationBinding = createHmac('sha256', key).update(JSON.stringify([
+        'threshold-destination-v1', generated, alert.id, deliveryMethod, alert.email, alert.expoPushToken,
+      ])).digest('hex');
+    }
+    return project({ ...alert, deliveryMethod, destinationBinding,
       decisionGeneration: alert.decisionGeneration ?? null,
       generationSentAt: at(alert.id, riverAlertDeliveryKey(alert, { generatedAt })),
       attempt: prior ? { ...prior, recordedAt: at(alert.id, prior.key) } : null });
@@ -86,6 +99,7 @@ function canonicalAudience(rows: readonly ShadowSubscriber[]) {
     if (row.isActive === false) continue;
     const a = row.attempt;
     if (row.isActive !== true || !text(row.id) || seen.has(row.id) || !text(row.riverSlug) ||
+      (row.destinationBinding !== undefined && !hasDestinationBinding(row)) ||
       (row.registration !== undefined && !text(row.registration)) ||
       !['good', 'strong'].includes(row.threshold) || !['below_threshold', 'at_or_above_threshold'].includes(row.lastState) ||
       !nullable(row.belowSince ?? null) || !nullable(row.lastTriggeredAt) || !instant(row.updatedAt) ||
@@ -96,9 +110,44 @@ function canonicalAudience(rows: readonly ShadowSubscriber[]) {
     seen.add(row.id);
     active.push([row.id, row.registration ?? null, row.riverSlug, row.threshold, row.lastState,
       row.belowSince ?? null, row.lastTriggeredAt, row.deliveryMethod, row.updatedAt, row.lastEvaluatedAt,
-      row.decisionGeneration, row.generationSentAt, a && [a.state, a.generatedAt, a.reservedAt, a.recordedAt]] as const);
+      row.decisionGeneration, row.generationSentAt, a && [a.state, a.generatedAt, a.reservedAt, a.recordedAt],
+      ...(row.destinationBinding ? [row.destinationBinding] : [])] as const);
   }
   return active.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+}
+
+export function hasDestinationBinding(row: ShadowSubscriber) {
+  return typeof row.destinationBinding === 'string' && /^[a-f0-9]{64}$/.test(row.destinationBinding);
+}
+
+type Refresh = { generated: number; startedAt: number; observedAt: number; members: ShadowSubscriber[] };
+export type ThresholdRefreshProof = Pick<Refresh, 'startedAt' | 'observedAt'> & { seal: string };
+export type ThresholdRefresh = Refresh & ThresholdRefreshProof;
+
+export function validThresholdRefreshProof(proof: ThresholdRefreshProof | undefined, ready: number, checked: number) {
+  return !!proof && typeof proof.seal === 'string' && /^[a-f0-9]{64}$/.test(proof.seal) &&
+    Number.isSafeInteger(proof.startedAt) && Number.isSafeInteger(proof.observedAt) &&
+    ready <= proof.startedAt && proof.startedAt <= proof.observedAt &&
+    proof.observedAt <= checked && checked - proof.startedAt <= 60_000;
+}
+
+// The initial signed roster determines the population. A subsequent private
+// copy can only veto an existing crossing. Never persist its members in a checkpoint.
+export function thresholdRefresh(data: Refresh, key: Uint8Array): ThresholdRefresh {
+  const { generated, startedAt, observedAt, members } = data;
+  if (!Array.isArray(members) || members.some(row => !isThresholdEvidenceId(row.id) || !row.isActive ||
+      !hasDestinationBinding(row) || [row.updatedAt, row.lastEvaluatedAt, row.lastTriggeredAt, row.belowSince,
+        row.generationSentAt, row.decisionGeneration, row.attempt?.generatedAt, row.attempt?.reservedAt,
+        row.attempt?.recordedAt].some(t => t != null && !(Date.parse(t) >= 0 && Date.parse(t) <= observedAt)))) {
+    throw Error('Invalid threshold refresh');
+  }
+  const { audienceMac } = audienceProof(generated, members, key);
+  const seal = createHmac('sha256', key).update(JSON.stringify([
+    'threshold-refresh-v1', generated, startedAt, observedAt, audienceMac,
+  ])).digest('hex');
+  const proof = { startedAt, observedAt, seal };
+  if (!validThresholdRefreshProof(proof, generated, observedAt)) throw Error('Invalid threshold refresh time');
+  return { generated, ...proof, members: snapshotAudience(members) };
 }
 
 // Strip any unrelated fields when staging a separate audience export.

@@ -158,6 +158,25 @@ describe('offline generation checks', () => {
     expect(result).toMatchObject({ eligible: 1, wouldSend: 1, accepted: 0, failed: 0, receipts: 0 });
   });
 
+  it.each([
+    ['push', -1, true],
+    ['push', 0, false],
+    ['push', 100, false],
+    ['email', 100, true],
+  ] as const)('rechecks %s at provider deadline %i ms after subscription lookup', async (deliveryMethod, offset, allowed) => {
+    const args = fixture(storage);
+    const deadline = args.now + 1000;
+    args.snapshots.get('test')!.result.winterValidUntil = new Date(deadline + 900).toISOString();
+    const outcome = vi.fn(() => 'dry-run' as const);
+    let time = args.now;
+    const record = await shadowGeneration({ ...args, subscribers: [{ ...subscriber, deliveryMethod }], outcome,
+      clock: () => time, stillActive: async () => { time = deadline + offset; return true; } });
+    expect(outcome).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(record.wouldSend ?? 0).toBe(allowed ? 1 : 0);
+    expect(record.suppressed).toBe(allowed ? 0 : 1);
+    expect(record.reasons).toEqual(allowed ? [] : ['eligibility_expired']);
+  });
+
   it.each(['winter', 'advice'])('rechecks the %s expiry after a slow subscription lookup', async kind => {
     const args = fixture(storage);
     let time = args.now;

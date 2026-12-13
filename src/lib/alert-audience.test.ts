@@ -59,6 +59,21 @@ const raw = { ...a, decisionGeneration: generatedAt, email: 'private@example.inv
   managementToken: 'private-control', attempt: { key: 'prior-private-key', generatedAt, reservedAt: generatedAt, state: 'pending' } } as unknown as RiverThresholdAlert;
 const sent = { alertId: raw.id, sentAt: generatedAt, deliveryStatus: 'failed', deliveryKey: raw.attempt!.key } as RiverAlertEvent;
 
+it('binds private destinations to the subscription and publication without disclosing them', () => {
+  for (const deliveryMethod of ['push', 'email'] as const) {
+    const signup = { ...raw, deliveryMethod };
+    const field = deliveryMethod === 'push' ? 'expoPushToken' : 'email';
+    const project = (changes = {}, stamp = generated) =>
+      exportThresholdRoster(stamp, [{ ...signup, ...changes }], [], key);
+    const first = project();
+    expect(first).not.toEqual(project({ [field]: 'changed' }));
+    expect(first).not.toEqual(project({}, generated + 1));
+    expect(JSON.stringify(first)).not.toMatch(/private@|:.*"destination"/);
+    expect(() => project({ [field]: ' ' })).toThrow();
+    expect(() => project({ [field]: null })).toThrow();
+  }
+});
+
 it('projects only the evaluation fields and joins both handoffs before discarding delivery keys', () => {
   const deliveryKey = riverAlertDeliveryKey(raw, { generatedAt });
   const rows = exportThresholdRoster(generated, [raw, { ...raw, isActive: false }], [sent, { ...sent, deliveryKey }]);

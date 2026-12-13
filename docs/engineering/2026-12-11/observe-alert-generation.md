@@ -43,19 +43,40 @@ Signatures establish which keys endorsed an acquisition. They cannot establish h
 
 Keep each threshold subscription ID unchanged across capture, refresh and replay. The tools accept the app’s lowercase `alert_` prefix followed by a canonical lowercase version 4 UUID, or an existing 32-character lowercase hexadecimal ID. Rewriting the ID breaks the link to earlier delivery events. Keep IDs in private inputs and rosters only.
 
-Use private, immutable copies of the alert store's `alerts.json` and `events.json` at the publication boundary. Include an explicit empty events array if there were no events. Missing data is unknown. Prepare separate restricted directories for each export and keep the random 32-byte key outside them. Use only the refreshed roster command with signed captures. The first two commands below are for older diagnostic fixtures. The command cannot verify the origin or completeness of the inputs.
+For an initial signed evaluation with any active threshold subscribers, wait for both publication receipts. Then acquire a fresh, immutable private pair of `alerts.json` and `events.json`. Include an explicit empty events array when there is no history. Missing data is unknown. Record `refresh.json` alongside the files using the acquisition clock in Unix milliseconds. The following example shows the shape only.
+
+```json
+{
+  "generated": 1797000000000,
+  "startedAt": 1797000004000,
+  "finishedAt": 1797000005200,
+  "before": { "alerts": "alerts-v8", "events": "events-v13" },
+  "after": { "alerts": "alerts-v8", "events": "events-v13" }
+}
+```
+
+Use the exact generation in both the file and command. Record nonempty alert and event revisions before and after the copy. If either changes, acquire a new pair. Reject history later than the end of the copy. Keep raw inputs, private staging and the 32-byte audit key separate. Use the same audit key as the original captures.
+
+```sh
+node --import tsx scripts/export-threshold-audience.ts --refresh REFRESHED_COPY GEN STAGE/threshold.json KEY_FILE
+```
+
+Atomically replace `SOURCE/latest/threshold.json` with the staged envelope. The observer verifies that collection began after both signatures and allows at most 60 seconds from acquisition start through decision completion. A successful export alone does not verify that window. If the evidence is missing, unsigned, stale or invalid, obtain a fresh copy before retrying. An originally empty signed threshold roster and a completed checkpoint replay need no new threshold refresh. A verified empty refresh suppresses original subscribers. Never substitute an unsigned empty array for a missing refresh.
+
+The keyed refresh can veto a proposed handoff when a subscription disappears or changes. A generation-specific destination binding detects a changed push token or email even when the ID and timestamps are unchanged. No new subscriber is added to the publication. The refreshed pair cannot establish what happened after the copy.
+
+Only use the following commands for older, separate diagnostic fixtures. Their arrays and proofs cannot replace the signed captures or the authenticated refresh.
 
 ```sh
 node --import tsx scripts/export-threshold-audience.ts --roster PRIVATE_COPY GEN SOURCE/rosters/threshold/GEN.json
 node --import tsx scripts/export-threshold-audience.ts --proof INDEPENDENT_COPY GEN EVIDENCE/audience/GEN.json KEY_FILE
-node --import tsx scripts/export-threshold-audience.ts --roster REFRESHED_COPY GEN SOURCE/latest/threshold.json
 ```
 
-Replace GEN with the same numeric generation in every argument. The refreshed pair must reflect current subscriptions and event history at recheck. Stage updates to a new private file and replace the latest copy atomically. The command only creates new files. It prints aggregate counts and returns exit 2 for invalid or missing files, conflicting event identities, or an existing output. File permissions on Windows must be enforced on the private directory.
+The exporter only creates new files. It prints aggregate counts and returns exit 2 for invalid or missing files, conflicting event identities or an existing output. Enforce file permissions on the private directory on Windows.
 
 The projection includes channel, registration, update times, threshold, crossing state, previous decision generation, reservations, and the timestamps of any matching handoffs. It omits destinations, management tokens, messages and provider and delivery identifiers. Keep even the projected IDs private. A failed receipt remains evidence of a handoff. A pending attempt without a matching event blocks a new handoff and raises `prior_attempt_unknown` in the coverage audit. Inspect the original journal before resolving it. An observed decision can be timely even though delivery remains unknown.
 
-Use fresh exports and an empty observation directory when moving to version 2 of threshold evidence. Earlier records cannot establish the event history. Preserve the old records separately and reconcile pending attempts before switching. The observer cannot prove a send is authorized, a device received a message or the refreshed export reflects a later cancellation.
+Use fresh exports and an empty observation directory when moving to authenticated threshold refreshes. Earlier active checkpoints cannot establish the final roster or destination. A version change or expiry before the claim allows a fresh recheck. A failure after reservation leaves an uncertain claim. Preserve it for reconciliation. The weekly audit keeps rejected eligibility and publication changes in the denominator and reports their reasons and suppression counts without awarding timely credit. Preserve the old records separately and reconcile pending attempts before switching. The observer cannot prove a send is authorized, a device received a message or the refreshed export reflects a later cancellation.
 
 ## Final area eligibility
 

@@ -15,6 +15,7 @@ const hour = 3_600_000;
 // separately from the immutable event source. There is no sender argument.
 interface Observation {
   capture?: import('./notification-capture').CaptureBinding;
+  recheck?: import('./alert-shadow').ThresholdRecheck;
   storage: JsonStorage;
   source: LocalReader;
   latest: Pick<JsonStorage, 'kind' | 'readJsonWithEtag' | 'readEtag'>;
@@ -48,7 +49,7 @@ export async function observeOpenPublication(args: Omit<Observation, 'commit' | 
     ? await frozenPublication(await producer.readJson(rawPublicationKey(generated)), slot, generated)
     : { kind: 'local', readJson: name => producer.readJson('raw/' + generated + '/' + name) };
   return observe({ storage, latest, slot, clock, catalog: args.catalog, stillActive: args.stillActive,
-    commit, source, subscribers, audienceKey, capture: args.capture }, true);
+    commit, source, subscribers, audienceKey, capture: args.capture, recheck: args.recheck }, true);
 }
 
 async function observe(args: Observation, beforeClosure: boolean) {
@@ -123,7 +124,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
     if (!Number.isSafeInteger(now) || now < received) throw new Error('Invalid observation clock');
     return shadowGeneration({
       storage, published: generated, now, clock, subscribers, audienceKey, publication: { slot, commit, capture: args.capture }, ...publication,
-      stillActive: args.stillActive, superseded: !matches,
+      stillActive: args.stillActive, superseded: !matches, recheck: args.recheck,
       current: async () => matches && version === (latest.readEtag ? await latest.readEtag('summary.json')
         : (await latest.readJsonWithEtag('summary.json')).etag),
       outcome: () => 'dry-run',

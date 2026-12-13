@@ -5,7 +5,7 @@ import { areaRefresh, areaArchiveKey, areaCheckpointKey, areaProof, areaProofKey
 import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import { observeNotificationGeneration } from './alert-open-observer';
 import { capturePath, capturePins, signCapture } from './notification-capture';
-import { audiencePath, audienceProof } from './alert-audience';
+import { audiencePath, audienceProof, thresholdRefresh } from './alert-audience';
 import { closeProducerSlot, producerCommit, producerKey } from './alert-producer-inventory';
 import { observeOpenPublication, recordPublicationHour } from './alert-generation-owner';
 import { BlobPreconditionError, type JsonStorage } from './blob-storage';
@@ -60,7 +60,7 @@ async function fixture(storage = local(), i = 0, active = [member], enabled = tr
   await producer.writeJson('raw/' + generated + '/details/sample.json', { generatedAt, result: row });
   await latest.writeJson('summary.json', summary);
   await latest.writeJson('weekend-summary.json', weekend);
-  const subscribers = thresholdCount === 0 ? [] : [{ id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const,
+  const subscribers = thresholdCount === 0 ? [] : [{ destinationBinding: 'a'.repeat(64), id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const,
     attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
     updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     isActive: true, lastState: 'below_threshold' as const, lastTriggeredAt: null }];
@@ -90,6 +90,9 @@ const pins = capturePins({
 
 async function signFixture(f: Awaited<ReturnType<typeof fixture>>) {
   const { slot, generated, commit, enabled, active, weekend, subscribers, storage } = f;
+  await f.latest.writeJson('threshold.json', thresholdRefresh({
+    generated, startedAt: f.clock(), observedAt: f.clock(), members: subscribers,
+  }, key));
   const versions = { alerts: 'a', events: 'b', subscriptions: 'c', configuration: 'd', weekend: 'e' };
   const context = { slot, commit, audience: audienceProof(generated, subscribers, key),
     areaSeal: areaProof(commit, enabled, active, weekend, key).seal };
@@ -113,10 +116,10 @@ it('only vetoes original candidates and checks fresh history separately for each
     [[{ ...member, todayAttempt: { state: 'pending' as const, window: '2026-12-10', generatedAt: new Date(start).toISOString() } }], 0, 1],
     [[{ ...member, routeHistory: [{ slug: 'sample', at: start }] }], 0, 1],
     [[{ ...member, routeHistory: [{ slug: 'other', at: start }] }, { ...member, id: 'other' }], 1, 1],
-  ] as const) {
+  ] satisfies [AreaMember[], number, number][]) {
     const f = await fixture();
     await signFixture(f);
-    await f.refresh([...changes]);
+    await f.refresh(changes);
     const result = await observeNotificationGeneration({ ...f, pins });
     expect(result).toMatchObject({ timely: true, threshold: { wouldSend: 1 },
       today: { evaluated: 1, inWindow: 1, wouldSend: today, suppressed: 1 - today },
@@ -194,6 +197,99 @@ it('checks expiry and cancellation after board verification, then replays withou
     await f.latest.deleteJson('area.json');
     expect(await observeNotificationGeneration({ ...f, pins, clock: () => f.generated + 12 * minute })).toEqual(result);
   }
+});
+
+it('requires a fresh cancellation export for signed subscriptions before claiming a crossing', async () => {
+  const f = await fixture();
+  await signFixture(f);
+  await f.latest.writeJson('threshold.json', f.subscribers);
+  const result = await observeNotificationGeneration({ ...f, pins });
+  expect(result.threshold.status).toBe('unverified');
+  expect(await f.storage.readJson(checkpointKey(f.generated))).toBeNull();
+});
+
+it('rejects retimed, stale, premature, cross-generation and changed private threshold copies before claim', async () => {
+  const f = await fixture();
+  await signFixture(f);
+  const observe = () => observeNotificationGeneration({ ...f, pins });
+  const make = (at = f.clock(), generated = f.generated, members = f.subscribers) =>
+    thresholdRefresh({ generated, startedAt: at, observedAt: at, members }, key);
+  for (const value of [null, make(f.clock(), f.generated + 1), make(f.commit.published), make(f.clock() + 1),
+    { ...make(), members: [] }, { ...make(), startedAt: f.clock() - 1 }, { ...make(), seal: '0'.repeat(64) }]) {
+    await f.latest.writeJson('threshold.json', value);
+    expect((await observe()).threshold.status).toBe('unverified');
+    expect(await f.storage.readJson(checkpointKey(f.generated))).toBeNull();
+  }
+  const changed = make(f.clock(), f.generated, [{ ...f.subscribers[0], destinationBinding: 'b'.repeat(64) }]);
+  await f.latest.writeJson('threshold.json', changed);
+  const delayed = { ...f, pins, clock: () => f.clock() + minute + 1 };
+  expect((await observeNotificationGeneration(delayed)).threshold.status).toBe('unverified');
+  expect(await f.storage.readJson(checkpointKey(f.generated))).toBeNull();
+  const first = await observe();
+  expect(first).toMatchObject({ timely: true, threshold: { evaluated: 1, suppressed: 1, wouldSend: 0 } });
+  await f.latest.deleteJson('threshold.json');
+  expect(await observeNotificationGeneration(delayed)).toEqual(first);
+  await f.close();
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key, pins);
+  expect((await audit()).combined.checked).toBe(1);
+  const path = checkpointKey(f.generated);
+  const stored = (await f.storage.readJson<ShadowCheckpoint>(path))!;
+  expect(stored.refresh).toEqual({ startedAt: f.clock(), observedAt: f.clock(), seal: changed.seal });
+  expect(JSON.stringify(stored)).not.toMatch(/members|destinationBinding|private-/);
+  for (const refresh of [undefined, { ...stored.refresh!, seal: '0'.repeat(64) }]) {
+    await f.storage.writeJson(path, { ...stored, refresh });
+    expect((await audit()).combined.checked).toBe(0);
+    expect((await observe()).threshold.status).toBe('unverified');
+  }
+});
+
+it('withholds signed credit if the threshold refresh changes or ages out mid-evaluation', async () => {
+  for (const fault of ['before', 'during', 'expired']) {
+    const f = await fixture();
+    await signFixture(f);
+    let count = 0, at = f.clock();
+    const latest = { ...f.latest, readEtag: async (name: string) => {
+      if (name === 'threshold.json') {
+        count++;
+        if (fault === 'before' || (count === 2 && fault === 'during')) return 'replaced';
+        if (count === 3) at += minute + 1;
+      }
+      return (await f.latest.readJsonWithEtag(name)).etag;
+    } };
+    const check = await observeNotificationGeneration({ ...f, latest, pins, clock: () => at });
+    expect(check.threshold.status).toBe('unverified');
+    const record = await f.storage.readJson<ShadowCheckpoint>(checkpointKey(f.generated));
+    if (fault === 'before') {
+      expect(record).toBeNull();
+      expect((await observeNotificationGeneration({ ...f, pins })).timely).toBe(true);
+    } else {
+      expect(record?.state).toBe('claimed');
+      expect((await observeNotificationGeneration({ ...f, pins })).threshold.status).toBe('unverified');
+      await f.close();
+      expect((await collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key, pins)).combined.checked).toBe(0);
+    }
+  }
+});
+
+it.each(['eligibility_expired', 'publication_changed'])('keeps %s visible without awarding weekly credit', async reason => {
+  const f = await fixture(local(), 0, [], false, 1, true);
+  await signFixture(f);
+  let at = f.clock();
+  const latest = { ...f.latest, readEtag: async (name: string) => {
+    if (name === 'summary.json') {
+      if (reason === 'publication_changed') return 'different';
+      at += minute;
+    }
+    return (await f.latest.readJsonWithEtag(name)).etag;
+  } };
+  const observed = await observeNotificationGeneration({ ...f, latest, pins, clock: () => at });
+  expect(observed).toMatchObject({ timely: false, threshold: { status: 'unverified' } });
+  await f.close();
+  const audit = await collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key, pins);
+  expect(audit.threshold.issues.map(i => i.reason)).toContain(reason);
+  expect(audit).toMatchObject({ published: 1, threshold: { checked: 0, timely: 0,
+    totals: { eligible: 1, suppressed: 1, accepted: 0 }, wouldSend: 0 },
+    combined: { checked: 0, timely: 0, timelyPercent: 0 } });
 });
 
 it('verifies a week of signed observations and rejects a receipt replayed across generations', async () => {

@@ -6,6 +6,16 @@ import { routeAccessBlocker, type RiverSummaryApiItem } from '@paddletoday/api-c
 
 export const DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS = 2 * 60 * 60 * 1000;
 
+/** Expo expects epoch seconds. Round down so a push cannot outlive its evidence. */
+export function thresholdPushExpiration({ generatedAt, result }: RiverDetailSnapshot, maxSnapshotAgeMs = DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS) {
+  const maxAge = Math.min(maxSnapshotAgeMs, DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS);
+  return Math.floor(Math.min(
+    Date.parse(generatedAt) + maxAge,
+    Date.parse(result.generatedAt ?? generatedAt) + maxAge,
+    result.winterValidUntil == null ? Infinity : Date.parse(result.winterValidUntil),
+  ) / 1000);
+}
+
 export type AlertSnapshotIneligibility =
   | 'seasonal_access'
   | 'reported_blockage'

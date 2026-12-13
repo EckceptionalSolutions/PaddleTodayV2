@@ -66,15 +66,27 @@ async function setup(publication: { slot: number; commit: ProducerCommit & { wri
       const result = spawnSync(process.execPath, ['--import', 'tsx', ...args], { encoding: 'utf8', windowsHide: true });
       const logs = result.stdout + result.stderr;
       check(logs);
-      for (const row of roster.alerts) expect(logs).not.toContain(row.id);
-      expect(logs).not.toContain(member.id);
+      for (const row of roster.alerts) expect(logs.includes(row.id)).toBe(false);
+      expect(logs.includes(member.id)).toBe(false);
       return result.status;
     };
     const run = () => command(['scripts/capture-notification-source.ts', role, source, target, String(slot),
       String(generated), keyFile, signingFile]);
     const refresh = () => command(['scripts/refresh-area-audience.ts', source, join(target, 'area.json'), String(generated), keyFile]);
-    const refreshThreshold = (output: string) => command(['scripts/export-threshold-audience.ts', '--roster',
-      source, String(generated), output]);
+    async function refreshThreshold(output: string) {
+      // Acquire a new private pair after both receipts exist. Do not reuse the
+      // immutable publication directory or change either host's capture.
+      const copy = join(dir, 'threshold-recheck');
+      await mkdir(copy);
+      const startedAt = Date.now();
+      await writeFile(join(copy, 'alerts.json'), JSON.stringify(roster));
+      await writeFile(join(copy, 'events.json'), '{"events":[]}');
+      const revision = { alerts: 'private-version', events: 'v2' };
+      await writeFile(join(copy, 'refresh.json'), JSON.stringify({
+        generated, startedAt, finishedAt: Date.now(), before: revision, after: revision,
+      }));
+      return command(['scripts/export-threshold-audience.ts', '--refresh', copy, String(generated), output, keyFile]);
+    }
     return { publicKey, run, refresh, refreshThreshold, write, acquisition };
   }
   return { prepare, target, read, key, dir };
@@ -109,19 +121,30 @@ it('observes an app-created threshold subscription through both signed captures 
   await producer.writeJson('raw/' + generated + '/summary.json', summary);
   await producer.writeJson('raw/' + generated + '/details/sample.json', { generatedAt, result: row });
   await latest.writeJson('summary.json', summary);
-  expect(collector.refreshThreshold(join(target, 'source/latest/threshold.json'))).toBe(0);
-  expect(await read('source/rosters/threshold/' + generated + '.json')).toMatchObject([{ id: created.id }]);
+  expect(await collector.refreshThreshold(join(target, 'source/latest/threshold.json'))).toBe(0);
+  const initial = await read('source/rosters/threshold/' + generated + '.json');
+  expect(initial[0].id === created.id).toBe(true);
   const current = await read('source/latest/threshold.json');
-  expect(current).toMatchObject([{ id: created.id }]);
+  expect(current.members[0].id === created.id).toBe(true);
+  expect(current.generated).toBe(generated);
+  for (const role of ['collector', 'witness']) {
+    const receipt = await read('evidence/captures/' + role + '/' + generated + '.json');
+    expect(current.startedAt).toBeGreaterThanOrEqual(receipt.signedAt);
+  }
   const observe = () => observeNotificationGeneration({ producer, latest, storage, generated, slot, catalog, key,
     clock: Date.now, pins: { collector: collector.publicKey, witness: witness.publicKey } });
-  // A malformed refresh must fail before claiming the crossing.
-  await latest.writeJson('threshold.json', [{ ...current[0], id: '../unsafe' }]);
-  expect((await observe()).threshold).toMatchObject({ status: 'unverified', reason: 'roster' });
+  // A raw array or a changed envelope must fail before claiming the crossing.
+  for (const invalid of [current.members, { ...current, members: [] },
+    { ...current, members: [{ ...current.members[0], id: '../unsafe' }] }]) {
+    await latest.writeJson('threshold.json', invalid);
+    expect((await observe()).threshold.status).toBe('unverified');
+  }
   await latest.writeJson('threshold.json', current);
   const result = await observe();
   expect(result).toMatchObject({ timely: true, threshold: { evaluated: 1, wouldSend: 1 } });
-  expect(JSON.stringify(result)).not.toContain(created.id);
+  expect(JSON.stringify(result).includes(created.id)).toBe(false);
+  await rm(join(target, 'source/latest/threshold.json'));
+  expect((await observe()).threshold).toEqual(result.threshold);
 }, 60_000);
 
 it('stages one stable private refresh and refuses mixed inputs, future history or overwrite', async () => {

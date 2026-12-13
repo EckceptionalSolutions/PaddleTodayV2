@@ -26,6 +26,13 @@ function consistent(record: ShadowCheckpoint, event: PublicationEvent) {
     Array.isArray(record.reasons) && !record.reasons.includes('missing_generation_detail');
 }
 
+// The open observer and the weekly no-send audit must credit the same decisions.
+export function validThresholdDecision(record: ShadowCheckpoint, recipients: number): record is ShadowCheckpoint & { checked: number } {
+  return record.state === 'checked' && record.checked !== undefined && record.reasons.length === 0 &&
+    record.evaluated === recipients && record.failed === 0 && record.accepted === 0 && record.unresolved === 0 && record.receipts === 0 &&
+    record.eligible === (record.wouldSend ?? 0) + record.suppressed;
+}
+
 type History = { generated: number; recordedAt: number; manifest?: string; routes?: number };
 type Issue = { slot: number; generated?: number; reason: string };
 const known = new Set(['provider_configuration', 'rate_limited', 'receipt_pending', 'eligibility_expired', 'publication_changed']);
@@ -100,6 +107,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   }
 
   let wouldSend = 0, verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
+  let hasOutcomes = false;
   const priorAttempts = { pending: 0, recovered: 0, blocked: 0 };
   const totals = { evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0 };
   const first = new Map<number, ProducerCommit>();
@@ -191,10 +199,9 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
         if (overdue) issue('evaluation_unverified');
         continue;
       }
-      row.evaluationMs = finished - earliestCommit;
-      if (row.evaluationMs <= deadline) timely++;
-      else issue('consumer_stalled');
-      checked++;
+      // A genuine checkpoint can document a suppression without proving a
+      // completed decision. Keep the outcomes even if no row earns credit.
+      hasOutcomes = true;
       priorAttempts.pending += record.priorPending ?? 0;
       priorAttempts.recovered += record.priorRecovered ?? 0;
       priorAttempts.blocked += record.priorBlocked ?? 0;
@@ -205,6 +212,18 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       for (const reason of record.reasons) issue(known.has(reason) ? reason : 'unclassified_failure');
       if (record.failed && !record.reasons.length) issue('unclassified_failure');
       if (record.unresolved && !record.reasons.includes('receipt_pending')) issue('receipt_pending');
+
+      // Diagnostic provider simulations can include receipts and failures.
+      // Independent no-send captures must also pass the observer's checks.
+      if (record.reasons.includes('eligibility_expired') || record.reasons.includes('publication_changed')) continue;
+      if (capture && !validThresholdDecision(record, event.recipients)) {
+        if (!record.reasons.length && !record.failed && !record.unresolved) issue('threshold_checkpoint_unverified');
+        continue;
+      }
+      row.evaluationMs = finished - earliestCommit;
+      if (row.evaluationMs <= deadline) timely++;
+      else issue('consumer_stalled');
+      checked++;
     }
   }
 
@@ -223,5 +242,5 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   }
   return { thresholdIntegrity: key ? 'authentication-required' : 'unchecked', expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
     timelyPercent: inventoryKnown && committed.size ? timely * 100 / committed.size : null,
-    zeroRecipients, historyHours, prior: checked ? priorAttempts : null, wouldSend: checked ? wouldSend : null, totals: checked ? totals : null, devicePresentations: null, issues, rows };
+    zeroRecipients, historyHours, prior: hasOutcomes ? priorAttempts : null, wouldSend: hasOutcomes ? wouldSend : null, totals: hasOutcomes ? totals : null, devicePresentations: null, issues, rows };
 }

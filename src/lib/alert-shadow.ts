@@ -1,10 +1,11 @@
 import { mutateJson, type JsonStorage } from './blob-storage';
 import { evaluateAlertSnapshot } from './alert-evaluator';
+import { thresholdPushExpiration } from './alert-policy';
 import { riverAlertDeliveryKey } from './alert-delivery';
 import type { CaptureBinding } from './notification-capture';
 import { createHash, createHmac } from 'node:crypto';
 import type { ProducerCommit } from './alert-producer-inventory';
-import { audienceProof, snapshotAudience, type ShadowSubscriber } from './alert-audience';
+import { audienceProof, snapshotAudience, validThresholdRefreshProof, type ThresholdRefreshProof, type ShadowSubscriber } from './alert-audience';
 import type { RiverDetailSnapshot } from './river-snapshots';
 export type { ShadowSubscriber } from './alert-audience';
 
@@ -16,7 +17,9 @@ type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredA
   generation: number;
   uncertain?: string;
 };
+export type ThresholdRecheck = { proof: ThresholdRefreshProof; unchanged: () => Promise<boolean> };
 export interface ShadowCheckpoint {
+  refresh?: ThresholdRefreshProof;
   seal?: string;
   audienceMac?: string;
   manifest?: string;
@@ -48,13 +51,15 @@ function checkpointSeal(record: ShadowCheckpoint, { slot, commit, capture }: Pub
     record.wouldSend, record.suppressed, record.accepted, record.receipts, record.unresolved,
     record.failed, record.reasons, record.priorPending, record.priorRecovered, record.priorBlocked,
     ...(capture ? [capture.digest] : []),
+    ...(record.refresh ? [record.refresh.startedAt, record.refresh.observedAt, record.refresh.seal] : []),
   ])).digest('hex');
 }
 
 export function verifiedThresholdCheckpoint(record: ShadowCheckpoint, publication: Publication, key: Uint8Array) {
   return key.byteLength === 32 && record.state === 'checked' && record.published === publication.commit.generated &&
     (!publication.capture || (record.audienceMac === publication.capture.audienceMac &&
-      record.checked !== undefined && record.checked >= publication.capture.ready)) &&
+      record.checked !== undefined && record.checked >= publication.capture.ready &&
+      (record.evaluated === 0 || validThresholdRefreshProof(record.refresh, publication.capture.ready, record.checked)))) &&
     typeof record.seal === 'string' && record.seal === checkpointSeal(record, publication, key);
 }
 
@@ -87,6 +92,7 @@ export async function shadowGeneration(args: {
   subscribers: ShadowSubscriber[];
   audienceKey: Uint8Array;
   publication?: Publication;
+  recheck?: ThresholdRecheck;
   snapshots: Map<string, RiverDetailSnapshot>;
   manifest?: string;
   clock?: () => number;
@@ -118,6 +124,16 @@ export async function shadowGeneration(args: {
     const current = args.clock?.() ?? now;
     if (!Number.isSafeInteger(current) || current < last) throw new Error('Invalid alert clock');
     return last = current;
+  }
+  // Validate before claiming to allow a new copy after an invalid or stale export.
+  const ready = publication?.capture?.ready;
+  const recheck = args.recheck;
+  const stable = async () => !!recheck && await recheck.unchanged().catch(() => false);
+  if (ready !== undefined && subscribers.some(row => row.isActive)) {
+    if (!recheck || !await stable() || !validThresholdRefreshProof(recheck.proof, ready, clock())) {
+      throw Error('Invalid threshold refresh');
+    }
+    record.refresh = { ...recheck.proof };
   }
   // Advancing the watermark does not claim work. If the process stops here,
   // exactly one retry must still be able to create the generation record.
@@ -207,8 +223,13 @@ export async function shadowGeneration(args: {
       // The lookup can take us past winter expiry or the shorter advice window.
       const pinned = latest?.latest === published && (!args.current || await args.current().catch(() => false));
       if (!pinned) record.reasons.push('publication_changed');
+      const unchanged = !record.refresh || await stable();
       const attempted = clock();
+      if (!unchanged || (record.refresh && !validThresholdRefreshProof(record.refresh, ready!, attempted))) {
+        throw Error('Changed or expired threshold inputs');
+      }
       const current = attempted - published <= 30 * minute &&
+        (alert.deliveryMethod !== 'push' || thresholdPushExpiration(decision.snapshot) * 1000 > attempted) &&
         evaluateAlertSnapshot(effective, decision.snapshot, new Date(attempted)).status === 'trigger';
       if (!current) record.reasons.push('eligibility_expired');
       const outcome = active && current && pinned ? args.outcome(deliveryKey) : 'cancelled';
@@ -227,8 +248,14 @@ export async function shadowGeneration(args: {
           : accepted || outcome === 'dry-run' ? { ...current, uncertain: undefined, lastTriggeredAt: new Date(attempted).toISOString() }
             : { ...previous, generation: published } });
     }
-    record.state = 'checked';
+    // A changed copy after a reservation leaves the claim unconfirmed. Never
+    // give it weekly credit or retry a possibly consumed crossing.
+    if (record.refresh && !await stable()) throw Error('Changed threshold inputs');
     record.checked = clock();
+    if (record.refresh && !validThresholdRefreshProof(record.refresh, ready!, record.checked)) {
+      throw Error('Expired threshold inputs');
+    }
+    record.state = 'checked';
   }
   record.reasons = [...new Set(record.reasons)];
   if (record.state === 'checked' && publication) record.seal = checkpointSeal(record, publication, audienceKey);

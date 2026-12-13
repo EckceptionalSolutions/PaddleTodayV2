@@ -1,6 +1,8 @@
 // A local copy of the writer acknowledgement triggers this rehearsal. No provider
 // callbacks, release switches, clock overrides in the CLI or producer writes.
-import { audienceProof, isThresholdEvidenceId, type ShadowSubscriber } from './alert-audience';
+import { validThresholdDecision } from './alert-coverage';
+import { audienceProof, hasDestinationBinding, isThresholdEvidenceId, thresholdRefresh, validThresholdRefreshProof,
+  type ThresholdRefresh, type ShadowSubscriber } from './alert-audience';
 import { observeOpenPublication } from './alert-generation-owner';
 import { producerKey } from './alert-producer-inventory';
 import type { Catalog, LocalReader } from './alert-publication';
@@ -62,6 +64,10 @@ export async function observeNotificationGeneration(inputs: Inputs) {
     const subscribers = await producer.readJson<ShadowSubscriber[]>('rosters/threshold/' + generated + '.json');
     if (!Array.isArray(subscribers)) return { status: 'unverified', reason: 'roster' };
     const active = new Map(subscribers.filter(s => s.isActive).map(s => [s.id, s]));
+    const path = 'threshold.json';
+    // No mutable input is needed to replay a completed signed decision.
+    let refreshed: Map<string, ShadowSubscriber> | undefined;
+    let recheck: import('./alert-shadow').ThresholdRecheck | undefined;
     async function currentRoster() {
       const current = await latest.readJson<ShadowSubscriber[]>('threshold.json');
       if (!Array.isArray(current) || current.some(row => row.isActive && !isThresholdEvidenceId(row.id))) {
@@ -75,22 +81,37 @@ export async function observeNotificationGeneration(inputs: Inputs) {
     // Avoid stranding a durable claim on a missing export. An existing
     // checkpoint remains replayable after later cancellations.
     if (active.size && !await storage.readJson(checkpointKey(generated))) {
-      if (!await currentRoster().catch(() => null)) return { status: 'unverified', reason: 'roster' };
+      if (capture) {
+        try {
+          const { value, etag } = await latest.readJsonWithEtag<ThresholdRefresh>(path);
+          if (!value || !etag || value.generated !== generated ||
+              !validThresholdRefreshProof(value, capture.ready, clock()) ||
+              thresholdRefresh(value, key).seal !== value.seal ||
+              subscribers.some(row => row.isActive && !hasDestinationBinding(row))) throw Error('Invalid refresh');
+          const { startedAt, observedAt, seal } = value;
+          refreshed = new Map(value.members.map(row => [row.id, row]));
+          recheck = {
+            proof: { startedAt, observedAt, seal },
+            unchanged: async () => etag === (latest.readEtag ? await latest.readEtag(path)
+              : (await latest.readJsonWithEtag(path)).etag),
+          };
+        } catch {
+          return { status: 'unverified', reason: 'roster' };
+        }
+      } else if (!await currentRoster().catch(() => null)) return { status: 'unverified', reason: 'roster' };
     }
     const record = await observeOpenPublication({
-      ...inputs, producer: pinned, capture, subscribers, audienceKey: key,
+      ...inputs, producer: pinned, capture, recheck, subscribers, audienceKey: key,
       async stillActive(id) {
         const original = active.get(id);
-        const current = (await currentRoster()).find(r => r.isActive && r.id === id);
+        const current = refreshed ? refreshed.get(id) : (await currentRoster()).find(r => r.isActive && r.id === id);
         // Compare every signed decision input, including an event or a
         // competing reservation that appeared after the original snapshot.
         return !!original && !!current && audienceProof(generated, [original], key).audienceMac ===
           audienceProof(generated, [current], key).audienceMac;
       },
     });
-    if (record.state !== 'checked' || record.checked === undefined || record.reasons.length ||
-        record.evaluated !== active.size || record.failed !== 0 || record.accepted !== 0 || record.unresolved !== 0 || record.receipts !== 0 ||
-        record.eligible !== (record.wouldSend ?? 0) + record.suppressed) return { status: 'unverified', reason: 'checkpoint' };
+    if (!validThresholdDecision(record, active.size)) return { status: 'unverified', reason: 'checkpoint' };
     const checked = result(record.checked, record.evaluated, record.wouldSend ?? 0, record.suppressed);
     if (checked.status !== 'timely' && checked.status !== 'late') return checked;
     return { ...checked, priorPending: record.priorPending ?? 0, priorRecovered: record.priorRecovered ?? 0,
