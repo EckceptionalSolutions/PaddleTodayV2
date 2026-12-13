@@ -1,4 +1,5 @@
 import { currentCallBlocker, DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS } from './alert-policy';
+import { allowPush, pushPolicy } from './alert-push-policy';
 import { AlertNotSent } from './alert-delivery';
 import {
   routeWindowRestriction,
@@ -13,7 +14,7 @@ import {
   listAreaNotificationEvents, listAreaNotificationSubscriptions, sameAreaDecision,
   updateAreaNotificationSubscription, type AreaAttempt, type AreaNotificationSubscription,
 } from './area-notifications';
-import { listRiverAlertEvents, listRiverAlerts, observeAlertPublication } from './alerts';
+import { alertDeliveryMethod, listRiverAlertEvents, listRiverAlerts, observeAlertPublication } from './alerts';
 import { areaDryRun, areaNotificationDeliveryKey, sendAreaNotificationPush } from './area-notification-push';
 import { openAreaAlertBoards } from './river-snapshots';
 
@@ -77,7 +78,7 @@ function save({ subscription, weekend }: DeliveryWindow, attempt: AreaAttempt, s
 }
 
 export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
-  const stats = { enabled: isAreaNotificationsEnabled(), evaluated: 0, sent: 0, accepted: 0,
+  const stats = { enabled: isAreaNotificationsEnabled(), pushMode: pushPolicy().mode, pushHeld: 0, evaluated: 0, sent: 0, accepted: 0,
     simulated: 0, recovered: 0, uncertain: 0, unavailable: 0, failures: 0, skipped: 0 };
   if (!stats.enabled) return stats;
   const clock = () => args.now ?? new Date();
@@ -172,6 +173,7 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
     stats.skipped++;
     return;
   }
+  if (!dry && !allowPush(generatedAt, now)) { stats.pushHeld++; return; }
   const notificationType = weekend ? 'weekend_outlook' as const : 'nearby_today' as const;
   const key = areaNotificationDeliveryKey({ subscription, notificationType, windowKey });
   const attempt: AreaAttempt = { key, window: windowKey, generatedAt, state: 'pending' };
@@ -181,8 +183,10 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
   const reject = () => dry ? undefined : save(reserved, { ...attempt, state: 'rejected' });
   let handedOff = false;
   try {
-    const history = weekend ? null : await routeHistory();
     const current = await boards.current(weekend);
+    // A matching threshold push may be reserved or recorded during board
+    // verification. Check that history before the final subscription read.
+    const history = weekend || !current ? null : await routeHistory();
     const latest = await getAreaNotificationSubscription(subscription.id);
     const at = clock();
     if (!current || !fresh(generatedAt, at) || !latest || !sameAreaDecision(claimed, latest, weekend) ||
@@ -206,7 +210,7 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
     const routeSlugs = routes.map(route => route.river.slug);
     handedOff = true;
     const delivery = await sendAreaNotificationPush({
-      subscription, notificationType, windowKey, routeSlugs, expiration, ...message,
+      subscription, notificationType, windowKey, routeSlugs, generatedAt, expiration, ...message,
       forecasts: new Map(outlook.map(route => [route.river.slug, route.weekend])),
     });
     if (delivery.deliveryStatus === 'simulated') { await reject(); stats.simulated++; return; }
@@ -246,7 +250,7 @@ function hasRecentRouteAlert(
   return alerts.some((alert) =>
     alert.isActive
     && alert.expoPushToken === subscription.expoPushToken
-    && alert.deliveryMethod === 'push'
+    && alertDeliveryMethod(alert) === 'push'
     && (recentEventIds.has(alert.id) || (alert.attempt?.state === 'pending' &&
       Date.parse(alert.attempt.reservedAt) >= now.getTime() - 2 * 60 * 60 * 1000))
     && routes.some((route) => route.river.slug === alert.riverSlug)

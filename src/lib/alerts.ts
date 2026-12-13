@@ -434,7 +434,7 @@ function normalizeExpoPushToken(value: string | null | undefined) {
   return token || null;
 }
 
-function alertDeliveryMethod(alert: RiverThresholdAlert) {
+export function alertDeliveryMethod(alert: RiverThresholdAlert) {
   return alert.deliveryMethod ?? (alert.expoPushToken ? 'push' : 'email');
 }
 

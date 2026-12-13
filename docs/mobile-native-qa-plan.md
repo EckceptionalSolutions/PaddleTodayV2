@@ -57,16 +57,13 @@ Use this before TestFlight, Google internal testing, and final MVP release.
 5. Use Directions if present.
 6. Navigate back without losing the previous tab state.
 
-## iOS Route Alerts
+## Route alerts on iOS and Android
 
-1. Install an EAS preview build or TestFlight build on a physical iPhone. Do not use Expo Go for this check.
-2. Open any river detail page and open Route alerts.
-3. Tap a phone notification alert for Good or Strong and accept the iOS notification permission prompt.
-4. Confirm the app reports that the alert was saved.
-5. From a machine with access to the same alert store, run `npm run alert:mock-push -- --slug=<route-slug> --threshold=good`.
-6. Confirm the notification appears on the iPhone.
-7. Tap the notification and confirm it opens the matching route.
-8. Repeat with notifications denied in iOS Settings and confirm the app shows a clear settings message.
+1. Use approved physical devices with installed preview builds or TestFlight on iOS. Record the build and operating system for each. Expo Go cannot verify this flow.
+2. In an isolated test environment, open Route alerts and opt into Good or Strong. Accept notification permission and verify the saved state.
+3. Follow the [isolated device check](river-alerts.md#isolated-device-check) for that device and route. Do not use a subscriber list. Obtain approval for each real test.
+4. Record acceptance and receipt separately from seeing the notification. Tap it and verify the matching route and current conditions. Check foreground, background and cold start separately where authorized.
+5. Repeat permission handling with notifications denied in device settings and verify a clear settings message. Leave untested combinations marked as such.
 
 ## Saved
 

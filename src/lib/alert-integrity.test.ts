@@ -23,6 +23,7 @@ import type { WeatherSnapshot } from './types';
 
 vi.mock('./river-snapshots', () => ({ getStoredRiverDetailSnapshot: vi.fn(), openAlertCommit: vi.fn() }));
 beforeEach(() => {
+  vi.stubEnv('ALERT_PUSH_START_UTC', '2020-01-01T00:00:00Z');
   vi.mocked(openAlertCommit).mockResolvedValue({ publication: { generatedAt, detailLayout: undefined }, matches: () => true, current: async () => true });
 });
 vi.mock('./email-transport', async (importOriginal) => ({
@@ -148,6 +149,68 @@ describe('durable threshold crossing reservations', () => {
     }
     return { run, alert, post, dispose: () => rm(dir, { recursive: true, force: true }) };
   }
+
+  it.each([undefined, 'hold', 'true', '2026-02-30T00:00:00Z', '2026-06-12T16:00:00', generatedAt])(
+    'does not reserve or send a threshold push while held (%s)', async setting => {
+      const { run, post, alert, dispose } = await subscription();
+      try {
+        vi.stubEnv('ALERT_PUSH_START_UTC', setting);
+        const before = await getRiverAlertById(alert.id);
+        expect(await run()).toMatchObject({ evaluated: 1, pushHeld: 1, triggered: 0, pushesSent: 0, pushFailures: 0 });
+        expect(await getRiverAlertById(alert.id)).toEqual(before);
+        expect(await listRiverAlertEvents()).toEqual([]);
+        expect(post).not.toHaveBeenCalled();
+        vi.stubEnv('ALERT_PUSH_START_UTC', generatedAt);
+        expect(await run()).toMatchObject({ pushHeld: 1 });
+        expect(await run(1)).toMatchObject({ pushHeld: 0, pushesSent: 1 });
+        await run(1);
+        expect(post).toHaveBeenCalledTimes(1);
+      } finally { await dispose(); }
+    });
+
+  it('holds older push records without a delivery method instead of falling through to email', async () => {
+    const { run, alert, post, dispose } = await subscription();
+    try {
+      vi.stubEnv('ALERT_PUSH_START_UTC', 'hold');
+      vi.mocked(sendAzureEmail).mockClear();
+      const legacy = { ...alert, deliveryMethod: undefined } as unknown as RiverThresholdAlert;
+      vi.spyOn(alertStore, 'listRiverAlerts').mockResolvedValueOnce([legacy]);
+      expect(await run()).toMatchObject({ pushHeld: 1, emailsSent: 0 });
+      expect(sendAzureEmail).not.toHaveBeenCalled();
+      expect(post).not.toHaveBeenCalled();
+    } finally { await dispose(); }
+  });
+
+  it('keeps email working on the same board as a held push', async () => {
+    const { run, alert, post, dispose } = await subscription();
+    try {
+      vi.stubEnv('ALERT_PUSH_START_UTC', 'hold');
+      vi.mocked(sendAzureEmail).mockClear();
+      await createRiverThresholdAlert({
+        deliveryMethod: 'email', email: 'other@example.invalid', riverSlug: river.slug, riverName: river.name,
+        riverReach: river.reach, threshold: 'good', initialState: 'below_threshold', now: generatedAt,
+      });
+      expect(await run()).toMatchObject({ evaluated: 2, emailsSent: 1, pushHeld: 1, triggered: 1, pushesSent: 0 });
+      expect((await getRiverAlertById(alert.id))?.attempt).toBeUndefined();
+      expect(sendAzureEmail).toHaveBeenCalledTimes(1);
+      expect(post).not.toHaveBeenCalled();
+    } finally { await dispose(); }
+  });
+
+  it('does not release an unknown push attempt while delivery is held', async () => {
+    const { run, alert, post, dispose } = await subscription();
+    try {
+      post.mockRejectedValueOnce(new Error('unknown'));
+      await run();
+      const previous = (await getRiverAlertById(alert.id))?.attempt;
+      expect(previous?.state).toBe('pending');
+      vi.stubEnv('ALERT_PUSH_START_UTC', 'hold');
+      await run(1, true);
+      await run(4, true);
+      expect((await getRiverAlertById(alert.id))?.attempt).toEqual(previous);
+      expect(post).toHaveBeenCalledTimes(1);
+    } finally { await dispose(); }
+  });
 
   it.each(['mismatch', 'replaced', 'unknown'])('never sends for a %s publication, and allows the next one', async fault => {
     const { run, post, dispose } = await subscription();

@@ -1,4 +1,5 @@
 import {
+  alertDeliveryMethod,
   appendRiverAlertEvent,
   findRiverAlertEventByDeliveryKey,
   listRiverAlerts,
@@ -9,6 +10,7 @@ import {
   type RiverThresholdAlert,
 } from './alerts';
 import { sendRiverAlertEmail } from './alert-email';
+import { allowPush, pushPolicy } from './alert-push-policy';
 import { sendRiverAlertPush } from './alert-push';
 import {
   alertSnapshotIneligibility,
@@ -40,6 +42,8 @@ async function evaluateOnce(args: EvaluationOptions) {
   const alerts = await listRiverAlerts({ activeOnly: true });
 
   const stats = {
+    pushMode: pushPolicy().mode,
+    pushHeld: 0,
     listed: alerts.length,
     evaluated: 0,
     triggered: 0,
@@ -64,6 +68,7 @@ async function evaluateOnce(args: EvaluationOptions) {
     : null;
   const snapshots = new Map<string, Promise<RiverDetailSnapshot | null>>();
   for (const alert of alerts) {
+    const method = alertDeliveryMethod(alert);
     const evaluatedAt = now.toISOString();
     if (!snapshots.has(alert.riverSlug)) {
       const detail = commit && isLatest ? getStoredRiverDetailSnapshot(alert.riverSlug, { publication: commit.publication }) : Promise.resolve(null);
@@ -106,6 +111,10 @@ async function evaluateOnce(args: EvaluationOptions) {
     const state = previous?.state === 'released' ? { ...alert, lastTriggeredAt: previous.reservedAt } : alert;
     const evaluation = evaluateAlertSnapshot(state, snapshot, now, maxSnapshotAgeMs, cooldownMs, rearmMs);
     if (snapshot) stats.evaluated++;
+    const held = method === 'push' && !allowPush(snapshot?.generatedAt, now);
+    // Keep unresolved handoffs quarantined. A held evaluation must not turn a
+    // previously ambiguous send into permission to retry.
+    if (held && previous?.state === 'pending') { stats.skipped++; continue; }
 
     if (evaluation.status === 'skip' || evaluation.status === 'stay_below' || evaluation.status === 'stay_above') {
       if (alert.belowSince) await updateRiverAlert(alert.id, { belowSince: null, lastEvaluatedAt: evaluatedAt }, alert);
@@ -163,6 +172,9 @@ async function evaluateOnce(args: EvaluationOptions) {
         stats.skipped++;
         continue;
       }
+      // Leave the crossing available for evaluation on fresh post-release
+      // evidence. No reservation, simulated ticket or cooldown for a hold.
+      if (held) { stats.pushHeld++; continue; }
       const attempt = { key: deliveryKey, generatedAt: evaluation.snapshot.generatedAt, reservedAt: evaluatedAt, state: 'pending' as const };
       reserved = await update({
         attempt, lastState: 'at_or_above_threshold', belowSince: null,
@@ -191,13 +203,13 @@ async function evaluateOnce(args: EvaluationOptions) {
         stats.skipped++;
         continue;
       }
-      const delivery = alert.deliveryMethod === 'push'
+      const delivery = method === 'push'
         ? await sendRiverAlertPush({ alert: current, snapshot: evaluation.snapshot, now: args.now, maxSnapshotAgeMs })
         : await sendRiverAlertEmail({ alert: current, snapshot: evaluation.snapshot, now: args.now });
       dispatched = true;
       // An observed ticket is still an acceptance if persisting it fails.
       // Never turn that failure into permission to redispatch.
-      if (alert.deliveryMethod === 'push') stats.pushesSent++;
+      if (method === 'push') stats.pushesSent++;
       else if (delivery.provider === 'log') stats.simulated++;
       else stats.emailsSent++;
       await appendRiverAlertEvent({
@@ -210,7 +222,7 @@ async function evaluateOnce(args: EvaluationOptions) {
         triggeredLabel: evaluation.snapshot.result.rating,
         message: delivery.subject,
         sentAt: sendAt.toISOString(),
-        deliveryMethod: alert.deliveryMethod ?? 'email',
+        deliveryMethod: method,
         provider: delivery.provider,
         deliveryId: delivery.id,
         deliveryKey: delivery.deliveryKey,
@@ -231,14 +243,14 @@ async function evaluateOnce(args: EvaluationOptions) {
         stats.uncertain++;
       }
       console.error('[alerts] delivery failed', {
-        deliveryMethod: alert.deliveryMethod ?? 'email',
+        deliveryMethod: method,
         category: dispatched ? 'recording_failed'
           : error instanceof Error && error.message === 'push_configuration' ? 'push_configuration'
           : error instanceof Error && error.message.includes('HTTP 429') ? 'rate_limited' : 'delivery_or_recording_failed',
       });
       if (dispatched) {
         stats.recordingFailures++;
-      } else if (alert.deliveryMethod === 'push') {
+      } else if (method === 'push') {
         stats.pushFailures += 1;
       } else {
         stats.emailFailures += 1;
