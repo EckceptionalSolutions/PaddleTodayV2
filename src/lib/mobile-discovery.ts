@@ -75,7 +75,15 @@ export function mobileScopeMetadata(scope: MobileRouteScope, returnedRoutes: num
 }
 
 export function compactMobileCondition(item: RiverSummaryApiItem): MobileRouteCondition {
-  const { river, explanation: _explanation, scoreBreakdown, ...condition } = item;
+  const condition = compactMobileBoardCondition(item);
+  if (item.gaugeObservedAt) condition.gaugeObservedAt = item.gaugeObservedAt;
+  if (item.weatherObservedAt) condition.weatherObservedAt = item.weatherObservedAt;
+  return condition;
+}
+
+export function compactMobileBoardCondition(item: RiverSummaryApiItem): MobileRouteCondition {
+  const { river, explanation: _explanation, scoreBreakdown,
+    gaugeObservedAt: _gaugeTime, weatherObservedAt: _weatherTime, ...condition } = item;
   return { ...condition, slug: river.slug, scoreBreakdown: scoreBreakdown ? {
     riverQuality: scoreBreakdown.riverQuality, windAdjustment: scoreBreakdown.windAdjustment,
     temperatureAdjustment: scoreBreakdown.temperatureAdjustment, rainAdjustment: scoreBreakdown.rainAdjustment,

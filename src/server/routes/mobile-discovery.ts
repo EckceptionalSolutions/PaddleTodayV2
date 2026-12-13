@@ -6,7 +6,7 @@ import type { MobileSearchEntry, MobileRouteScope, RiverSummaryApiItem } from '@
 import { getAllRiverScores, listRivers } from '../../lib/rivers';
 import { serializeSummaryRiver, serializeSummaryResult, serializeWeekendSummaryResult } from '../../lib/api-contract';
 import { createExploreCatalogBuilder } from '../../lib/explore-catalog';
-import { compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../lib/mobile-discovery';
+import { compactMobileBoardCondition, compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../lib/mobile-discovery';
 import { getStoredRiverSummarySnapshot, getStoredWeekendSummarySnapshot } from '../../lib/river-snapshots';
 import { sendJson } from '../http';
 import { withTimeout } from '../server-runtime';
@@ -170,7 +170,9 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
   // The discovery builder and catalog both retain listRivers() order.
   const selected = selectedIndexes ? selectedIndexes.map(index => source[index])
     : source.filter(item => mobileRouteMatches(item.river, scope));
-  const rivers = selected.map(compactMobileCondition);
+  // Saved compares source times. Keep the larger Today and Explore boards compact.
+  const saved = kind === 'summary' && scope.slugs !== undefined;
+  const rivers = selected.map(saved ? compactMobileCondition : compactMobileBoardCondition);
   const summary = kind === 'summary' && scope.latitude !== undefined
     ? catalogForConditions(url.searchParams.get('summaryCatalog'), rivers) : {};
   return sendJson(response, 200, {

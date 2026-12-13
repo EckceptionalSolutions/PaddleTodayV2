@@ -560,6 +560,9 @@ export interface GaugeContext {
 
 export interface RiverSummaryApiItem {
   gaugeContext?: GaugeContext;
+  /** ISO source instants when available. Display-only readings keep their time on gaugeContext. */
+  gaugeObservedAt?: string;
+  weatherObservedAt?: string;
   winterValidUntil?: string;
   winter?: import('./winter-conditions').WinterAssessment;
   river: {

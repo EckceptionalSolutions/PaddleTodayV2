@@ -187,6 +187,22 @@ const gauge: GaugeReading = {
 };
 
 describe('api-contract serializers', () => {
+  it('keeps source observations separate from generation, temperature samples and forecast periods', () => {
+    const scored = scoreRiverCondition({ river: baseRiver, gauge, weather, now: new Date('2026-05-10T12:00:00Z') });
+    const weatherObservedAt = '2026-05-10T06:15:00-05:00';
+    const summary = serializeSummaryResult({ ...scored, gauge: { ...gauge, waterTempObservedAt: scored.generatedAt },
+      weather: { ...weather, observedAt: weatherObservedAt } });
+    expect(summary).toMatchObject({ gaugeObservedAt: gauge.observedAt, weatherObservedAt });
+
+    const forecastOnly = serializeSummaryResult({ ...scored, gauge: null, weather: { ...weather, weatherSource: 'NWS forecast' } });
+    expect(forecastOnly.gaugeObservedAt).toBeUndefined();
+    expect(forecastOnly.weatherObservedAt).toBeUndefined();
+    const malformed = serializeSummaryResult({ ...scored, gauge: { ...gauge, observedAt: 'invalid' },
+      weather: { ...weather, observedAt: '2026-05-10T11:15:00' } });
+    expect(malformed.gaugeObservedAt).toBeUndefined();
+    expect(malformed.weatherObservedAt).toBeUndefined();
+  });
+
   it('keeps summary payload homepage-focused while including score breakdown', () => {
     const scored = scoreRiverCondition({
       river: baseRiver,
