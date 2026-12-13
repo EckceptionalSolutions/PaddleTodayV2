@@ -25,6 +25,10 @@ beforeEach(() => {
   const create = blobs.createJsonStorage;
   vi.spyOn(blobs, 'createJsonStorage').mockImplementation(options => ({
     ...create(options),
+    async readJsonWithEtag<T>(name: string) {
+      const value = store.get(name) ?? null;
+      return { value: value as T | null, etag: value?.generatedAt ?? null };
+    },
     async readJson<T>(name: string) {
       reads.push(name);
       const value = store.get(name) ?? null;

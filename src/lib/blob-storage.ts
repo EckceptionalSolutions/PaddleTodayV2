@@ -19,6 +19,7 @@ export interface PutJsonBlobOptions {
   retryDelayMs?: number;
   ifMatch?: string;
   ifNoneMatch?: string;
+  generatedAt?: string;
   accessTier?: 'Hot' | 'Cool' | 'Cold';
 }
 
@@ -28,9 +29,10 @@ export interface JsonStorage {
   listJsonNames(prefix?: string): Promise<string[]>;
   listJsonPage(prefix: string, cursor: string | null, pageSize: number): Promise<{ names: string[]; nextCursor: string | null }>;
   readJson<T>(blobName: string): Promise<T | null>;
+  readBlobVersion?(blobName: string): Promise<{ etag: string | null; generatedAt: string | null } | null>;
   readEtag?(blobName: string): Promise<string | null>;
   readJsonWithEtag<T>(blobName: string): Promise<{ value: T | null; etag: string | null }>;
-  writeJson(blobName: string, value: unknown, options?: { ifMatch?: string; ifNoneMatch?: string }): Promise<void>;
+  writeJson(blobName: string, value: unknown, options?: { ifMatch?: string; ifNoneMatch?: string; generatedAt?: string }): Promise<void>;
 }
 
 export class BlobPreconditionError extends Error {
@@ -170,6 +172,7 @@ export async function putJsonBlob(
       'x-ms-blob-type': 'BlockBlob',
       'content-type': 'application/json; charset=utf-8',
       ...(options.accessTier ? { 'x-ms-access-tier': options.accessTier } : {}),
+      ...(options.generatedAt ? { 'x-ms-meta-generatedat': options.generatedAt } : {}),
       ...(options.ifMatch ? { 'if-match': options.ifMatch } : {}),
       ...(options.ifNoneMatch ? { 'if-none-match': options.ifNoneMatch } : {}),
     },
@@ -259,6 +262,12 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
   const space = options.space ?? 2;
 
   if (container) {
+    const readBlobVersion = async (blobName: string) => {
+      const response = await fetchWithRetry(fetchImplementation, blobUrl(container, blobName), { method: 'HEAD' }, options);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error('Failed to verify blob version');
+      return { etag: response.headers.get('etag'), generatedAt: response.headers.get('x-ms-meta-generatedat') };
+    };
     return {
       kind: 'blob',
       async deleteJson(blobName) {
@@ -299,11 +308,9 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
         const nextCursor = decodeXml(/<NextMarker>([^<]*)<\/NextMarker>/.exec(xml)?.[1] ?? '') || null;
         return { names, nextCursor };
       },
+      readBlobVersion,
       async readEtag(blobName) {
-        const response = await fetchWithRetry(fetchImplementation, blobUrl(container, blobName), { method: 'HEAD' }, options);
-        if (response.status === 404) return null;
-        if (!response.ok) throw new Error('Failed to verify blob version');
-        return response.headers.get('etag');
+        return (await readBlobVersion(blobName))?.etag ?? null;
       },
       async readJsonWithEtag<T>(blobName: string) {
         const response = await fetchWithRetry(

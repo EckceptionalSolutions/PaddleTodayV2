@@ -83,9 +83,9 @@ function open(value: Ledger, slot: number): asserts value is OpenSlot {
   }
 }
 
-// Use one CAS-protected document per slot. Until explicitly closed it cannot be
-// mistaken for a complete producer inventory, even after a process restart.
-export async function beginPublication(journal: PublicationJournal, summary: RiverSummarySnapshot,
+// Validate the observer before the first public storage read. Reserve a slot
+// only after the existing summary admits this generation.
+export function planPublication(journal: PublicationJournal, summary: RiverSummarySnapshot,
   snapshots: JsonStorage, prefix: string, routes: { name: string; payload: unknown }[]) {
   const { slot, activeRecipients, clock, storage, observe, manualStartedAt } = journal;
   const attemptAt = clock();
@@ -97,6 +97,14 @@ export async function beginPublication(journal: PublicationJournal, summary: Riv
       storage === snapshots || (observe && (storage.kind !== 'local' || snapshots.kind !== 'local'))) {
     throw Error('Invalid publication journal configuration');
   }
+  return { journal, summary, snapshots, prefix, routes, attemptAt, generated, summaryHash };
+}
+
+// Use one CAS-protected document per slot. Until explicitly closed it cannot be
+// mistaken for a complete producer inventory, even after a process restart.
+export async function beginPublication(plan: ReturnType<typeof planPublication>) {
+  const { journal, summary, snapshots, prefix, routes, attemptAt, generated, summaryHash } = plan;
+  const { slot, activeRecipients, clock, storage, observe, manualStartedAt } = journal;
   const attempt = { generated, summaryHash, activeRecipients, ...(manualStartedAt === undefined ? {} : { manualStartedAt }) };
   const options = { storage, blobName: producerKey(slot), initial: { slot, pending: [], commits: [] } };
   await mutateJson<Ledger>({ ...options, mutate(current) {

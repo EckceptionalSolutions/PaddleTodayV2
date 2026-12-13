@@ -30,7 +30,7 @@ import { todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotRea
 import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
-import { beginPublication, type PublicationJournal } from './snapshot-publication';
+import { beginPublication, planPublication, type PublicationJournal } from './snapshot-publication';
 import { assertSnapshotQuality } from './snapshot-quality';
 import { readAlertCommit, readAreaAlertBoards } from './alert-publication';
 import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
@@ -38,7 +38,7 @@ import { gaugeDisplayForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
 import { isScoreEligible } from '../data/route-publication';
 import { corridorForSlug } from '../data/route-corridors';
-import { mapWithConcurrency } from './async-concurrency';
+import { prepareSnapshotWriter, publishDetails } from './snapshot-order';
 import { forgetCache, remember } from './server-cache';
 import { detailFromSummaryItem, normalizeSummarySnapshotItem } from './snapshot-summary-fallback';
 import type { RiverScoreResult } from './types';
@@ -197,13 +197,13 @@ export async function captureRiverSnapshots(args: {
   // Keep upstream/storage fan-out bounded so a refresh cannot starve normal API
   // traffic. Group responses are derived from the summary instead of writing a
   // duplicate collection for every river family. Publish summaries last.
-  const confirmation = args.publication
-    ? await beginPublication(args.publication, summary, storage, snapshotPrefix(), routeBlobs)
-    : undefined;
-  await mapWithConcurrency(routeBlobs, args.writeConcurrency ?? 12, ({ name, payload }) => storage.writeJson(name, payload));
-  await storage.writeJson(weekendSummaryBlobName(), weekendSummary);
+  const plan = args.publication && planPublication(args.publication, summary, storage, snapshotPrefix(), routeBlobs);
+  const write = await prepareSnapshotWriter(storage, summaryBlobName(), generatedAt);
+  const confirmation = plan && await beginPublication(plan);
+  await publishDetails(routeBlobs, args.writeConcurrency ?? 12, write);
+  await write(weekendSummaryBlobName(), weekendSummary);
   const writeStarted = args.publication?.clock();
-  await storage.writeJson(summaryBlobName(), summary);
+  await write(summaryBlobName(), summary);
   // The worker may share a process with an API in local/dev deployments. Never
   // let a just-published generation remain hidden behind a read cache.
   forgetCache('snapshot:', { prefix: true });

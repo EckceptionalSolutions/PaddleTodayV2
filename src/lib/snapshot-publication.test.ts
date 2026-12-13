@@ -182,6 +182,10 @@ it.each([false, true])('isolates private writes and explicit create-only archive
       }
       return new Response(null, { status: 201 });
     }
+    if (key.startsWith('/public/')) {
+      expect(init.method).toBe('HEAD');
+      return new Response(null, { status: 404, headers: { 'x-ms-error-code': 'BlobNotFound' } });
+    }
     expect(key).toBe('/private/' + producerKey(slot));
     if (!ledger) return new Response(null, { status: 404, headers: { 'x-ms-error-code': 'BlobNotFound' } });
     return new Response(ledger, { headers: { etag: 'one' } });
