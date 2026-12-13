@@ -43,10 +43,18 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
       if (winterEvidenceExpired(slug, result.winterValidUntil) || (result.winter && !result.winterValidUntil)) {
         return { status: 'stale', winterBlock: 'Recheck winter conditions. The previous assessment is no longer current.' };
       }
-      if (result.winterTrip?.waterUnavailable && result.winter?.exclude) {
-        return { status: 'unavailable', winterBlock: result.winter.reason };
+      const unavailable = result.readiness?.status === 'withheld' || !Number.isFinite(Date.parse(generatedAt)) || !snapshotStatus;
+      // A missing flow reading must not erase a separate winter exclusion.
+      // Opt-in applies only while the rest of the assessment is usable.
+      if (result.winter?.exclude) {
+        if (snapshotStatus === 'stale') {
+          return { status: 'stale', winterBlock: 'Recheck winter conditions. The previous assessment is no longer current.' };
+        }
+        if (unavailable || result.winterTrip?.waterUnavailable) {
+          return { status: 'unavailable', winterBlock: result.winter.reason };
+        }
       }
-      if (result.readiness?.status === 'withheld' || !Number.isFinite(Date.parse(generatedAt)) || !snapshotStatus) {
+      if (unavailable) {
         return { status: 'unavailable' };
       }
       const noGo = result.rating === 'No-go' || result.readiness?.status === 'skip';

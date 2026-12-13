@@ -128,7 +128,9 @@ export function assessWinterConditions(input: {
     : freezingObservation ? 'Freezing air observed during the trip window.' : '';
   const iceTime = Date.parse(input.iceObservedAt ?? '');
   const freezeTime = Date.parse(input.weather?.lastObservedFreezeAt ?? '');
-  if (!possibleIce && ((iceTime <= now && window.end - iceTime <= DAY)
+  // A warning still in effect at launch overlaps the trip, even if it
+  // expires before takeout. Temperature freshness still uses the trip end.
+  if (!possibleIce && ((iceTime <= now && Math.max(window.start, now) - iceTime <= DAY)
     || (status !== 'fresh' && freezeTime <= now && window.start - freezeTime <= 2 * DAY))) {
     possibleIce = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Possible ice. Check the channel and both access points before launch.' };
   }
@@ -142,13 +144,12 @@ export function assessWinterConditions(input: {
   if (freshWater && value < 65) {
     waterCode = cold ? 'water' : 'cold-water';
     const label = severe ? 'Severe cold-water exposure' : cold ? 'Cold-water exposure' : 'Cold water';
-    const temperature = cold && !severe && Number(value.toFixed(1)) === 40
-      ? 'above 40°F' : formatTemperature(value, cold ? 60 : 65);
+    const temperature = waterTemperatureLabel(value);
     warnings.push(label + ' · ' + temperature + '.'
       + (cold ? ' A capsize can cause cold shock.' : '') + ' Wear immersion protection appropriate for the water.');
   } else if (status === 'stale' && value != null && value < 65) {
     waterCode = 'stale-water';
-    warnings.push('Last measured ' + formatTemperature(value, 65) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.');
+    warnings.push('Last measured ' + waterTemperatureLabel(value) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.');
   }
   if (airWarning) warnings.push(airWarning);
   if (input.waterUnavailable && !waterCode) {
@@ -165,6 +166,11 @@ export function assessWinterConditions(input: {
       ...(waterCode ? evidence : freezingObservation ? { evidenceAt: input.weather?.stationTemperature?.time } : {}) };
   }
   return null;
+}
+
+export function waterTemperatureLabel(value: number) {
+  if (value > 40 && Number(value.toFixed(1)) === 40) return 'above 40°F';
+  return formatTemperature(value, value < 60 ? 60 : 65);
 }
 
 function formatTemperature(value: number, upper: number) {

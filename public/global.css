@@ -9113,15 +9113,13 @@ html body .river-group-page__map-shell button.river-group-page__map-retry {
 
 
   .detail-table {
-    display: block;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
   }
 
-  .detail-table tbody {
-    display: table;
-    width: 100%;
-    min-width: 32rem;
+  .detail-table td:first-child {
+    width: 40%;
+    padding-right: 0.6rem;
   }
 
   .about-score-table {
@@ -9667,18 +9665,6 @@ html body .river-group-page__map-shell button.river-group-page__map-retry {
     min-height: 14rem;
   }
 
-
-  .detail-table {
-    display: block;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .detail-table tbody {
-    display: table;
-    width: 100%;
-    min-width: 30rem;
-  }
 
   .about-score-table thead,
   .about-score-table tbody {

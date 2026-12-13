@@ -30,6 +30,19 @@ describe('winter ratings', () => {
     expect(assess({ water: water(40.01) })?.reason).toContain('above 40°F');
     expect(assess({ water: water(54), iceObservedAt: new Date(now).toISOString() })?.reason).toContain('54°F');
   });
+  it.each([38, 54, 66])('keeps an ice flag that overlaps launch, including with %s°F water', value => {
+    const iceObservedAt = new Date(now - 21 * HOUR).toISOString();
+    const input = { iceObservedAt, water: water(value) };
+    for (const offset of [0, 3 * HOUR - 1, 3 * HOUR]) {
+      const warning = assess({ ...input, window: { ...window, start: now + offset } });
+      expect(warning?.code).toBe('possible-ice');
+      expect(winterSuggestionAllowed(warning)).toBe(false);
+      expect(winterSuggestionAllowed(warning, true)).toBe(false);
+    }
+    expect(assess({ ...input, window: { ...window, start: now + 3 * HOUR + 1 } })?.code).not.toBe('possible-ice');
+    expect(assess({ ...input, iceObservedAt: new Date(now + 1).toISOString() })?.code).not.toBe('possible-ice');
+  });
+
   it('retains cold water without weather and ignores invalid or unreviewed observations', () => {
     expect(assessWinterConditions({ ...base, weather: null, water: water(40) })?.code).toBe('water');
     for (const observation of [water(-99999), water(NaN), water(40, -1), water(null)]) expect(assess({ water: observation })).toBeNull();

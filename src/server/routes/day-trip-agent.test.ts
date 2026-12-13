@@ -140,13 +140,17 @@ it('removes a dated recommendation during a spawning closure despite favorable r
   expect(response.body.exploration.routes).toEqual([]);
 });
 
-it('removes a recommendation and its prose if the winter window has closed despite a fresh board', async () => {
+it.each([
+  ['expired', true], ['withheld', true], ['withheld', false], ['stale', true], ['stale', false],
+] as const)('removes a winter-blocked recommendation and its prose (%s, opt-in %s)', async (mode, optIn) => {
   const upstream = provider([]);
   upstream.mockImplementation(async (url, init) => {
     if (String(url).includes('/api/rivers/')) {
-      return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: 'fresh',
-        result: { river: { slug: chippewa }, rating: 'Good', readiness: { status: 'withheld' },
-          winterValidUntil: new Date(Date.now() - 1).toISOString() } });
+      return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: mode === 'stale' ? 'stale' : 'fresh',
+        result: { river: { slug: chippewa }, rating: mode === 'expired' ? 'Good' : 'Fair',
+          readiness: { status: mode === 'stale' ? 'verify' : 'withheld' },
+          winterValidUntil: new Date(Date.now() + (mode === 'expired' ? -1 : 60_000)).toISOString(),
+          winter: mode === 'expired' ? undefined : { code: 'possible-ice', exclude: true, reason: 'Possible ice. Check both access points.' } } });
     }
     const input = JSON.parse(JSON.parse(String(init.body)).input);
     if (!input.observations.length) return Response.json({ status: 'completed', output: [call('read_routes', {
@@ -157,11 +161,11 @@ it('removes a recommendation and its prose if the winter window has closed despi
     })] });
   });
   const response = await post({ ...travel, message: 'Can I paddle the Chippewa today?',
-    settings: { ...travel.settings, includeColdWaterTrips: true }, exploration: { ...travel.exploration, homePicks: [chippewa] } }, undefined, 14322);
+    settings: { ...travel.settings, includeColdWaterTrips: optIn }, exploration: { ...travel.exploration, homePicks: [chippewa] } }, undefined, 14322);
   expect(response.status).toBe(200);
   expect(upstream.mock.calls.filter(([url]) => String(url).includes('/api/rivers/'))).toHaveLength(1);
   expect(response.body.exploration.answer).not.toContain('Go today');
-  expect(response.body.exploration.answer).toMatch(/recheck/i);
+  expect(response.body.exploration.answer).toMatch(mode === 'withheld' ? /possible ice/i : /recheck/i);
   expect(response.body.exploration.routes).toEqual([]);
 });
 
