@@ -142,7 +142,7 @@ Common safe properties:
 | `Open app download`       | App prompt download link click                           | `path`, `platform`, `label`, `href`                          | none                                                           | Any non-excluded mobile web page |
 | `Dismiss app download`    | App prompt dismiss button click                          | `path`, `platform`                                           | none                                                           | Any non-excluded mobile web page |
 | `Guide-to-route click`    | Guide route link click                                   | `path`, `guide`, `route`, `river`, `source_page`             | `state`, `region`, `href`                                      | Guide pages                      |
-| `Open route directions`   | Google or Apple directions link click                    | `path`, `route`, `river`, `state`, `region`, `label`, `href` | none                                                           | Route detail access plan         |
+| `Open route directions`   | Launch, landing or shuttle directions link clicked | `/rivers/` and validated embed referral tags when present | none | Route detail access plan |
 | `Open route planner`      | Discovery card opens a route with a selected access pair | `path`, `route`, `river`, `state`, `region`, `label`, `href` | none                                                           | Home or Explore                  |
 | `Route planner view`      | Access planner initializes on a route detail page        | `path`, `route`, `river`, `state`, `region`                  | `put_in_id`, `take_out_id`, `segment_distance_miles`, `source` | Route detail access plan         |
 | `Select route segment`    | Paddler changes the put-in or take-out                   | `path`, `route`, `river`, `state`, `region`                  | `put_in_id`, `take_out_id`, `segment_distance_miles`, `source` | Route detail access planner      |
@@ -193,7 +193,24 @@ Google authentication is keyless:
 
 The Analytics Data, Search Console, IAM Credentials, and Security Token Service APIs are enabled. The service account must remain a Viewer on GA4 property `538058487` and a user on the `sc-domain:paddletoday.com` Search Console property. No downloadable JSON key or GitHub secret is required.
 
-The report covers acquisition quality, Search Console queries/pages, GA4 first opens, active users, engagement, channel quality, river-hub conversion, week-1 cohort retention, conversion events, Cloudflare volume, Azure cost, alerts, and route requests.
+The report covers acquisition quality, Search Console queries/pages, GA4 first opens, active users, engagement, channel quality, independent river-hub audiences, week-1 cohort retention, decision events, Cloudflare volume, Azure cost, alerts, and route requests.
+
+#### Decision reporting and missing data
+
+Weekly JSON version 3 preserves independent event counts. Read `sources.firebase.value.coverage` and `sources.umami.value.coverage` before using a section. A provider with some successful requests can report `ready` alongside section gaps. The Markdown readiness table identifies those gaps. The adoption importer reads each provider's `coverage.events` and still accepts earlier reports without coverage.
+
+| Section state | Interpretation |
+| --- | --- |
+| ready | The returned rows have usable counts. Omitted events remain unknown. |
+| missing | No usable count was returned for the section. |
+| partial | Some returned counts are missing, invalid or ambiguous. Use only the observed rows. |
+| error | That request failed. Check access or service health before retrying. |
+
+Only an explicit zero is a measured zero. A missing acquisition week or a zero denominator cannot establish a rate. A source without any successful requests stays unavailable. Web visitor summaries use the visitor count only. The browser query runs from Sunday local midnight up to the next Sunday in the configured reporting zone. Verify that the GA property uses that zone before comparing channels. The separate return event uses UTC days.
+
+`Open route directions` previously covered shuttle directions. The new web count adds launch and landing directions. Mark this change in any historical comparison. A click does not prove an app opened or a person arrived. Mobile reports system acceptance and failure separately. Keep the channels separate even when using the adoption report's legacy `directionsOpens` field. No row counts unique paddlers or establishes an ordered conversion rate.
+
+For a controlled check, run `node node_modules/vitest/vitest.mjs run scripts/lib/weekly-decision-report.test.ts scripts/lib/adoption-metrics.test.ts scripts/lib/decision-metrics.test.ts`. Use a local build with `PUBLIC_EMBED_PARTNERS=sample-club` and a saved tracker script for `node scripts/check-telemetry-privacy.cjs dist <tracker.js> <counts.json>`. The last argument is optional and saves five aggregate counts only. The check intercepts network requests locally. Keep synthetic counts separate from customer reports and never enable the sample partner in a release.
 
 ### Corridor pilot report
 

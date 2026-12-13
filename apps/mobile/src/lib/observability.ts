@@ -1,4 +1,5 @@
-import { appEvents, diagnosticFailure } from './diagnostic-fields';
+import { appEvents, outcomeEvents, diagnosticFailure } from './diagnostic-fields';
+import { decisionDayKey, decisionVisit } from '@paddletoday/api-contract';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Files from 'expo-file-system/legacy';
@@ -134,14 +135,29 @@ export function captureAppException(error: unknown, context?: { name?: string; e
 }
 
 export function trackAppEvent(name: string, properties?: EventProperties) {
-  void recordFeedbackUsageEvent(name, properties ?? {}).catch(() => {});
+  const fields = outcomeEvents.has(name) ? {} : properties ?? {};
+  void recordFeedbackUsageEvent(name, fields).catch(() => {});
 
   if (!isFirebaseDiagnosticsEnabled()) {
     return;
   }
 
   if (!appEvents.has(name)) return;
-  void firebaseBridge().then((bridge) => bridge?.logEvent(name, properties ?? {})).catch(() => {});
+  void firebaseBridge().then((bridge) => bridge?.logEvent(name, fields)).catch(() => {});
+}
+
+let visitQueue = Promise.resolve();
+
+export function recordDecisionView(now = Date.now()) {
+  if (!isFirebaseDiagnosticsEnabled()) return Promise.resolve();
+  trackAppEvent('decision_viewed');
+  visitQueue = visitQueue.then(async () => {
+    const visit = decisionVisit(await AsyncStorage.getItem(decisionDayKey), now);
+    if (!visit.changed) return;
+    await AsyncStorage.setItem(decisionDayKey, visit.day);
+    if (visit.returning) trackAppEvent('decision_return_28d');
+  }).catch(() => { /* Without durable storage, return status is unknown. */ });
+  return visitQueue;
 }
 
 export function observabilityStatus() {

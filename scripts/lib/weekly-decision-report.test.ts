@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { loadFirebaseAnalytics, loadUmami, renderMarkdown, reportingWindows } from '../weekly-product-report';
+import { adoptionFromWeekly } from './adoption-metrics';
+
+beforeEach(() => {
+  vi.stubEnv('UMAMI_API_KEY', 'fixture');
+  vi.stubEnv('METRICS_TIME_ZONE', 'America/Chicago');
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+const sample = { events: [['decision_viewed', '8', '5'], ['directions_opened', '2', '1'], ['directions_failed', '0', '0']],
+  web: [{ x: 'decision_viewed', y: 3 }, { x: 'Open route directions', y: 4 }] };
+async function dashboard(options: { failed?: string[]; empty?: string[]; duplicate?: boolean; date?: string } = {}) {
+  const windows = reportingWindows(options.date ?? '2026-12-09');
+  const urls: URL[] = [];
+  function reply(section: string, payload: unknown, empty: unknown = []) {
+    if (options.failed?.includes(section)) return new Response('private-provider-error', { status: 503 });
+    return Response.json(options.empty?.includes(section) ? empty : payload);
+  }
+  vi.stubGlobal('fetch', async (href: string, init: RequestInit) => {
+    const url = new URL(href);
+    if (url.pathname.endsWith(':runReport')) {
+      const req = JSON.parse(String(init.body));
+      const dim = req.dimensions?.[0]?.name;
+      const section = ({eventName:'events', platform:'installs', sessionDefaultChannelGroup:'acquisition', cohort:'retention'} as Record<string,string>)[dim]
+        ?? (req.dateRanges[0].startDate === windows.current.startDate ? 'current' : 'previous');
+      const rows = section === 'events' ? [...sample.events, ...(options.duplicate ? [['directions_opened', '7', '2']] : [])]
+        : section === 'retention' ? [['previous_week_acquisition', '0001', '1', '2']]
+        : section === 'installs' ? [['iOS','iOS','0','0']] : section === 'acquisition' ? [['Direct','3','2','0']] : [['4','1','6','3']];
+      const size = req.dimensions?.length ?? 0;
+      const cells = (values: string[]) => values.map(value => ({value}));
+      const headers = { dimensionHeaders: req.dimensions, metricHeaders: req.metrics };
+      return reply(section, { ...headers, rows: rows.map(row => ({ dimensionValues: cells(row.slice(0,size)), metricValues: cells(row.slice(size)) })) }, headers);
+    }
+    urls.push(url);
+    const type = url.searchParams.get('type') ?? 'stats';
+    if (type === 'event') return reply(type, [...sample.web, ...(options.duplicate ? [{ x: 'Open route directions', y: 14 }] : [])]);
+    if (type === 'stats') return reply(type, { visitors: 7 }, {});
+    return reply(type, [{x: type === 'path' ? '/rivers/' : 'example.test', y: 4}]);
+  });
+  const firebase = await loadFirebaseAnalytics({ status: 'ready', value: 'fixture' }, windows);
+  const umami = await loadUmami(windows);
+  const pending = { status: 'pending' as const, reason: 'offline' };
+  const report = {generatedAt:'2026-12-09T16:00:00Z', period:{...windows,note:'Fixture'}, sources:{firebase,umami,operations:pending,searchConsole:pending}};
+  const markdown = renderMarkdown(report);
+  return { markdown, report, urls, adoption: adoptionFromWeekly(report, new Date(report.generatedAt)) };
+}
+
+it('distinguishes web link clicks from accepted and failed app handoffs', async () => {
+  const { markdown, adoption } = await dashboard();
+  expect(markdown).toContain('Web directions link clicked | — | 4');
+  expect(markdown).toContain('Map handoff succeeded | 2 | —');
+  expect(markdown).toContain('Map handoff failed | 0 | —');
+  expect(adoption.actions.directionsOpens).toEqual({ mobile: 2, web: 4 });
+});
+
+it('retains decision evidence and omits raw errors when neighboring requests fail', async () => {
+  const { markdown, adoption, report } = await dashboard({failed:['acquisition','retention','referrer']});
+  expect(markdown).toContain('Current route decision displayed | 8 | 3');
+  expect(markdown).toContain('Partial');
+  expect(adoption.actions.directionsOpens).toEqual({mobile:2,web:4});
+  expect(JSON.stringify({report,markdown})).not.toContain('private-provider-error');
+});
+
+it('preserves healthy totals and warns adoption readers when both event requests fail', async () => {
+  const { markdown, report, adoption } = await dashboard({failed:['events','event']});
+  expect(markdown).toContain('4 active users');
+  expect(markdown).toContain('7 visitors');
+  expect(markdown).toContain('Current route decision displayed | — | —');
+  expect(adoption.eventCount).toBeNull();
+  expect(adoption.sources.mobile.status).toBe('error');
+  expect(adoption.sources.web.status).toBe('error');
+  expect(JSON.stringify(report)).not.toContain('private-provider-error');
+});
+
+it('does not convert absent weeks into zeroes, declines, or install estimates', async () => {
+  const { markdown, report } = await dashboard({empty:['current','installs','retention','stats','events','event']});
+  expect(report.sources.firebase).toMatchObject({value:{installs:{total:null},summary:{activeUsersChangePercent:null}}});
+  expect(markdown).toContain('— active users (n/a WoW)');
+  expect(markdown).toContain('— visitors (n/a WoW)');
+  expect(markdown).toContain('Current route decision displayed | — | —');
+  expect(markdown).not.toContain('0.0% week-1');
+});
+
+it('treats conflicting duplicate counts as unknown without dropping other outcomes', async () => {
+  const { markdown, adoption } = await dashboard({duplicate:true});
+  expect(adoption.actions.directionsOpens).toEqual({mobile:null,web:null});
+  expect(markdown).toContain('Current route decision displayed | 8 | 3');
+});
+
+it.each([
+  ['2026-03-18','2026-03-08T06:00:00.000Z','2026-03-15T04:59:59.999Z'],
+  ['2026-11-11','2026-11-01T05:00:00.000Z','2026-11-08T05:59:59.999Z'],
+])('uses the declared local reporting week across daylight changes for %s', async (date,start,end) => {
+  const { urls } = await dashboard({date});
+  const params = urls.find(url => url.searchParams.get('type') === 'event')!.searchParams;
+  expect(new Date(Number(params.get('startAt'))).toISOString()).toBe(start);
+  expect(new Date(Number(params.get('endAt'))).toISOString()).toBe(end);
+});
+
+it('keeps a missing web key manual and never starts a web request', async () => {
+  vi.stubEnv('UMAMI_API_KEY', '');
+  const { urls, adoption } = await dashboard();
+  expect(urls).toHaveLength(0);
+  expect(adoption.sources.web.status).toBe('manual');
+  expect(adoption.actions.directionsOpens).toEqual({mobile: 2,web: null});
+});
+
+it('keeps a total outage distinct from a partially measured provider', async () => {
+  const { report, markdown, adoption } = await dashboard({
+    failed: ['current','previous','events','installs','acquisition','retention','event','stats','referrer','path'],
+  });
+  expect(report.sources.firebase.status).toBe('error');
+  expect(report.sources.umami.status).toBe('error');
+  expect(adoption.source).toBe('no-export-available');
+  expect(adoption.eventCount).toBeNull();
+  expect(markdown).not.toContain('private-provider-error');
+});
+
+it('keeps the observed zero and labels a missing web observation without losing the app count', async () => {
+  const { report, markdown, adoption } = await dashboard({empty: ['event']});
+  expect(markdown).toContain('Current route decision displayed | 8 | —');
+  expect(report.sources.firebase).toMatchObject({value:{installs:{total:0},retention:{value:{weekOneRate:0.5}}}});
+  expect(report.sources.umami).toMatchObject({value:{coverage:{events:'missing'}}});
+  expect(adoption.sources.web.status).toBe('pending');
+  expect(adoption.actions.directionsOpens).toEqual({mobile:2,web:null});
+});

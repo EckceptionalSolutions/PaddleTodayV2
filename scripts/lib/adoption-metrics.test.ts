@@ -14,10 +14,16 @@ function fixture() {
 }
 
 describe('aggregate adoption reporting', () => {
+  it('counts explicitly observed zero while retaining missing events as unknown', () => {
+    const input = fixture();
+    Object.assign(input.sources.firebase.value.productEvents, { directions_opened: { events: 0 } });
+    Object.assign(input.sources.umami, { status: 'ready', value: { conversions: [{ name: 'Open route directions', events: null }] } });
+    expect(adoptionFromWeekly(input, now).actions.directionsOpens).toEqual({ mobile: 0, web: null });
+  });
   it('imports event totals, keeps hubs separate from route opens, and preserves unknown web coverage', () => {
     const result = adoptionFromWeekly(fixture(), now);
     expect(result).toMatchObject({ eventCount: 78, routeViews: 15, noResultSearches: null, period: { startDate: '2026-10-25', endDate: '2026-10-31' } });
-    expect(result.actions).toMatchObject({ saveToggles: { mobile: 2, web: null }, directionsOpens: { mobile: 0, web: null }, noResultSearches: { mobile: null, web: null } });
+    expect(result.actions).toMatchObject({ saveToggles: { mobile: 2, web: null }, directionsOpens: { mobile: null, web: null }, noResultSearches: { mobile: null, web: null } });
     expect(result.sources.web.status).toBe('manual');
   });
   it('drops identities, arbitrary properties and unknown event names from provider payloads', () => {
@@ -48,7 +54,7 @@ describe('aggregate adoption reporting', () => {
     const input = fixture();
     Object.assign(input.sources.umami, { status: 'ready', value: { conversions: [{ name: 'Route view', events: 5 }, { name: 'river_hub_no_results', events: 4 }, { name: 'private@example.test', events: 99 }] } });
     const result = adoptionFromWeekly(input, now);
-    expect(result).toMatchObject({ routeViews: 20, noResultSearches: 4, actions: { directionsOpens: { mobile: 0, web: null } } });
+    expect(result).toMatchObject({ routeViews: 20, noResultSearches: 4, actions: { directionsOpens: { mobile: null, web: null } } });
     expect(result.sources.web.eventCounts).not.toHaveProperty('private@example.test');
   });
   it('warns on stale observations even if the report itself was regenerated today', () => {

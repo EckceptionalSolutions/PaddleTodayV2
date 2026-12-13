@@ -1,3 +1,6 @@
+import { cohortRetention, decisionNames, decisionTable, observedCount, providerCount } from "./lib/decision-metrics";
+import { tripLocalEpoch } from "../packages/api-contract/src/trips";
+import { pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
 import { createSign } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -17,11 +20,12 @@ const PRODUCT_EVENTS = [
   "route_opened",
   "saved_river_toggled",
   "native_alert_create_succeeded",
-  "directions_opened",
+  ...decisionNames,
   "route_report_submitted",
   "route_photo_contribution_submitted",
 ];
 const WEB_CONVERSIONS = [
+  ...decisionNames,
   "Route card referral",
   "Route view",
   "Guide-to-route click",
@@ -61,7 +65,7 @@ type AnalyticsReport = {
   totals: Record<string, number>;
 };
 
-type MetricItem = { name: string; value: number };
+type MetricItem = { name: string; value: number | null };
 
 async function main() {
   const generatedAt = new Date();
@@ -89,7 +93,7 @@ async function main() {
   ]);
 
   const report = {
-    schemaVersion: 1,
+    schemaVersion: 3,
     generatedAt: generatedAt.toISOString(),
     period: {
       cadence: "weekly",
@@ -128,7 +132,7 @@ async function main() {
   }
 }
 
-function reportingWindows(asOf?: string) {
+export function reportingWindows(asOf?: string) {
   const reportDate = asOf ?? new Intl.DateTimeFormat("en-CA", {
     timeZone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
     year: "numeric",
@@ -247,7 +251,47 @@ async function exchangeServiceAccountJwt(credentials: {
   return token;
 }
 
-async function loadFirebaseAnalytics(
+type Coverage = "ready" | "missing" | "error" | "partial";
+
+// A failed acquisition or visitor request must not discard a successful event query.
+// Keep the provider response and credentials out of error details in both artifacts.
+async function sections<T extends Record<string, Promise<unknown>>>(requests: T) {
+  type Data = { [K in keyof T]?: Awaited<T[K]> };
+  const data: Data = {};
+  const coverage: Record<string, Coverage> = {};
+  await Promise.all(Object.keys(requests).map(async key => {
+    try {
+      Object.assign(data, { [key]: await requests[key] });
+      coverage[key] = "ready";
+    } catch {
+      coverage[key] = "error";
+    }
+  }));
+  return { data, coverage };
+}
+
+function checkCoverage(coverage: Record<string, Coverage>, name: string, counts: Array<number | null | undefined>) {
+  if (coverage[name] === "error") return;
+  const valid = counts.filter(value => value != null && Number.isFinite(value)).length;
+  if (!valid) coverage[name] = "missing";
+  else if (valid !== counts.length) coverage[name] = "partial";
+}
+
+function eventIndex<T>(names: string[], rows: T[], key: (row: T) => string) {
+  const result = new Map<string, T | null>();
+  for (const row of rows) {
+    const name = key(row);
+    if (names.includes(name)) result.set(name, result.has(name) ? null : row);
+  }
+  return result;
+}
+
+function visitors(payload: unknown) {
+  const raw = (payload as {visitors?: unknown} | null)?.visitors;
+  return observedCount(typeof raw === "object" && raw ? (raw as {value?: unknown}).value : raw);
+}
+
+export async function loadFirebaseAnalytics(
   token: SourceResult<string>,
   windows: ReturnType<typeof reportingWindows>,
 ): Promise<SourceResult<unknown>> {
@@ -261,116 +305,78 @@ async function loadFirebaseAnalytics(
       : pending(token.reason);
   }
 
-  try {
-    const [current, previous, productEvents, installs, acquisition] =
-      await Promise.all([
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          metrics: gaMetrics(
-            "activeUsers",
-            "newUsers",
-            "sessions",
-            "engagedSessions",
-          ),
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.previous)],
-          metrics: gaMetrics(
-            "activeUsers",
-            "newUsers",
-            "sessions",
-            "engagedSessions",
-          ),
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          dimensions: gaDimensions("eventName"),
-          metrics: gaMetrics("eventCount", "totalUsers"),
-          dimensionFilter: inListFilter("eventName", PRODUCT_EVENTS),
-          limit: "100",
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          dimensions: gaDimensions("platform", "operatingSystem"),
-          metrics: gaMetrics("eventCount", "totalUsers"),
-          dimensionFilter: exactFilter("eventName", "first_open"),
-          limit: "20",
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          dimensions: gaDimensions("sessionDefaultChannelGroup"),
-          metrics: gaMetrics("sessions", "engagedSessions", "keyEvents"),
-          orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
-          limit: "10",
-        }),
-      ]);
-    const retention = await runRetentionReport(
-      token.value,
-      propertyId,
-      windows.previous,
-    ).then(ready, failed);
-
-    const events = Object.fromEntries(
-      productEvents.rows.map((row) => [
-        row.dimensions.eventName,
-        {
-          events: row.metrics.eventCount ?? 0,
-          users: row.metrics.totalUsers ?? 0,
-        },
-      ]),
-    );
-    const hubUsers = eventUsers(events, "river_hub_viewed");
-    const tripUsers = eventUsers(events, "corridor_trip_selected");
-    const routeUsers = eventUsers(events, "route_opened");
-
-    return ready({
-      propertyId,
-      summary: {
-        current: current.totals,
-        previous: previous.totals,
-        activeUsersChangePercent: percentChange(
-          current.totals.activeUsers,
-          previous.totals.activeUsers,
-        ),
-        engagementRate: divide(
-          current.totals.engagedSessions,
-          current.totals.sessions,
-        ),
-      },
-      installs: {
-        definition:
-          "Firebase/GA4 first_open events; this is an analytics install proxy, not store download telemetry.",
-        total: installs.rows.reduce(
-          (sum, row) => sum + (row.metrics.eventCount ?? 0),
-          0,
-        ),
-        byPlatform: installs.rows,
-      },
-      acquisition: acquisition.rows.map((row) => ({
-        channel: row.dimensions.sessionDefaultChannelGroup,
-        sessions: row.metrics.sessions ?? 0,
-        engagedSessions: row.metrics.engagedSessions ?? 0,
-        engagementRate: divide(
-          row.metrics.engagedSessions,
-          row.metrics.sessions,
-        ),
-        keyEvents: row.metrics.keyEvents ?? 0,
-      })),
-      productEvents: events,
-      corridorFunnel: {
-        definition:
-          "Unique-user reach: river hub viewed → corridor trip selected → route detail opened.",
-        hubUsers,
-        tripSelectionUsers: tripUsers,
-        routeOpenUsers: routeUsers,
-        hubToTripRate: divide(tripUsers, hubUsers),
-        hubToRouteRate: divide(routeUsers, hubUsers),
-      },
-      retention,
-    });
-  } catch (error) {
-    return failed(error);
-  }
+  const analytics = (range: DateWindow, query: Record<string, unknown>) =>
+    runAnalyticsReport(token.value, propertyId, {dateRanges: [gaDateRange(range)], ...query});
+  const summary = { metrics: gaMetrics("activeUsers", "newUsers", "sessions", "engagedSessions") };
+  const { data, coverage } = await sections({
+    current: analytics(windows.current, summary),
+    previous: analytics(windows.previous, summary),
+    events: analytics(windows.current, {
+      dimensions: gaDimensions("eventName"),
+      metrics: gaMetrics("eventCount", "totalUsers"),
+      dimensionFilter: inListFilter("eventName", PRODUCT_EVENTS),
+      limit: "100",
+    }),
+    installs: analytics(windows.current, {
+      dimensions: gaDimensions("platform", "operatingSystem"),
+      metrics: gaMetrics("eventCount", "totalUsers"),
+      dimensionFilter: exactFilter("eventName", "first_open"),
+      limit: "20",
+    }),
+    acquisition: analytics(windows.current, {
+      dimensions: gaDimensions("sessionDefaultChannelGroup"),
+      metrics: gaMetrics("sessions", "engagedSessions", "keyEvents"),
+      orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+      limit: "10",
+    }),
+    retention: runRetentionReport(token.value, propertyId, windows.previous),
+  });
+  if (!Object.keys(data).length) return failed("Mobile reporting requests failed.");
+  const current = data.current?.totals ?? {};
+  const previous = data.previous?.totals ?? {};
+  const byPlatform = data.installs?.rows ?? [];
+  const counts = byPlatform.map(row => observedCount(row.metrics.eventCount));
+  const events = Object.fromEntries(Array.from(
+    eventIndex(PRODUCT_EVENTS, data.events?.rows ?? [], row => row.dimensions.eventName),
+    ([name, row]) => [name, {
+      events: observedCount(row?.metrics.eventCount),
+      users: observedCount(row?.metrics.totalUsers),
+    }],
+  ));
+  const acquisition = (data.acquisition?.rows ?? []).map(row => ({
+    channel: row.dimensions.sessionDefaultChannelGroup,
+    sessions: observedCount(row.metrics.sessions),
+    engagedSessions: observedCount(row.metrics.engagedSessions),
+    engagementRate: divide(row.metrics.engagedSessions, row.metrics.sessions),
+    keyEvents: Number.isFinite(row.metrics.keyEvents) ? row.metrics.keyEvents : null,
+  }));
+  checkCoverage(coverage, "current", Object.values(current));
+  checkCoverage(coverage, "previous", Object.values(previous));
+  checkCoverage(coverage, "events", Object.values(events).map(row => row.events));
+  checkCoverage(coverage, "installs", counts);
+  checkCoverage(coverage, "acquisition", acquisition.map(row => row.sessions));
+  checkCoverage(coverage, "retention", [data.retention?.weekOneRate]);
+  return ready({
+    propertyId, coverage,
+    summary: {
+      current, previous,
+      activeUsersChangePercent: percentChange(current.activeUsers, previous.activeUsers),
+      engagementRate: divide(current.engagedSessions, current.sessions),
+    },
+    installs: {
+      definition: "First opens recorded by Firebase/GA4 are a proxy for installs.",
+      total: coverage.installs === "ready" ? observedCount(counts.reduce<number>((sum, n) => sum + n!, 0)) : null,
+      byPlatform,
+    },
+    acquisition,
+    productEvents: events,
+    corridorReach: {
+      hubUsers: events.river_hub_viewed?.users ?? null,
+      tripSelectionUsers: events.corridor_trip_selected?.users ?? null,
+      routeOpenUsers: events.route_opened?.users ?? null,
+    },
+    retention: data.retention ? ready(data.retention) : failed("Cohort request failed."),
+  });
 }
 
 async function runRetentionReport(
@@ -392,19 +398,7 @@ async function runRetentionReport(
       cohortsRange: { granularity: "WEEKLY", startOffset: 0, endOffset: 1 },
     },
   });
-  const weekOne = report.rows.find(
-    (row) => row.dimensions.cohortNthWeek === "0001",
-  );
-  return {
-    definition:
-      "Week-1 active-user retention for users first seen during the previous complete week.",
-    acquiredUsers: weekOne?.metrics.cohortTotalUsers ?? 0,
-    retainedUsers: weekOne?.metrics.cohortActiveUsers ?? 0,
-    weekOneRate: divide(
-      weekOne?.metrics.cohortActiveUsers,
-      weekOne?.metrics.cohortTotalUsers,
-    ),
-  };
+  return cohortRetention(report.rows);
 }
 
 async function runAnalyticsReport(
@@ -448,7 +442,7 @@ async function runAnalyticsReport(
       metrics: Object.fromEntries(
         metricHeaders.map((name, index) => [
           name,
-          Number(readString(metricValues[index], "value") || 0),
+          Number(readString(metricValues[index], "value")?.trim() || NaN),
         ]),
       ),
     };
@@ -460,7 +454,7 @@ async function runAnalyticsReport(
   const totals = Object.fromEntries(
     metricHeaders.map((name, index) => [
       name,
-      Number(readString(totalValues[index], "value") || 0),
+      Number(readString(totalValues[index], "value")?.trim() || NaN),
     ]),
   );
   if (totalValues.length === 0 && dimensionHeaders.length === 0 && rows.length === 1) {
@@ -590,7 +584,7 @@ async function searchConsoleQuery(
   return { summary: first, rows };
 }
 
-async function loadUmami(
+export async function loadUmami(
   windows: ReturnType<typeof reportingWindows>,
 ): Promise<SourceResult<unknown>> {
   const apiKey = process.env.UMAMI_API_KEY?.trim();
@@ -607,57 +601,37 @@ async function loadUmami(
     };
   }
 
-  try {
-    const baseUrl = (
-      process.env.UMAMI_API_URL?.trim() || "https://cloud.umami.is/api"
-    ).replace(/\/$/, "");
-    const headers = { "x-umami-api-key": apiKey };
-    const [current, previous, referrers, paths, events] = await Promise.all([
-      umamiGet(baseUrl, headers, websiteId, "stats", windows.current),
-      umamiGet(baseUrl, headers, websiteId, "stats", windows.previous),
-      umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, {
-        type: "referrer",
-      }),
-      umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, {
-        type: "path",
-      }),
-      umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, {
-        type: "event",
-      }),
-    ]);
-    const eventMetrics = metricItems(events);
-    const eventMap = Object.fromEntries(
-      eventMetrics.map((item) => [item.name, item.value]),
-    );
-    const hubViews = eventMap.river_hub_viewed ?? 0;
-    const tripSelections = eventMap.corridor_trip_selected ?? 0;
-
-    return ready({
-      websiteId,
-      summary: {
-        current,
-        previous,
-        visitorsChangePercent: percentChange(
-          readNumber(current, "visitors"),
-          readNumber(previous, "visitors"),
-        ),
-      },
-      acquisition: metricItems(referrers).slice(0, 10),
-      topLandingPaths: metricItems(paths).slice(0, 10),
-      conversions: WEB_CONVERSIONS.map((name) => ({
-        name,
-        events: eventMap[name] ?? 0,
-      })),
-      corridorFunnel: {
-        definition: "Event reach: river hub viewed → corridor trip selected.",
-        hubViews,
-        tripSelections,
-        hubToTripRate: divide(tripSelections, hubViews),
-      },
-    });
-  } catch (error) {
-    return failed(error);
-  }
+  const baseUrl = (process.env.UMAMI_API_URL?.trim() || "https://cloud.umami.is/api").replace(/\/$/, "");
+  const headers = { "x-umami-api-key": apiKey };
+  const metrics = (type: string) => umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, { type });
+  const { data, coverage } = await sections({
+    current: umamiGet(baseUrl, headers, websiteId, "stats", windows.current),
+    previous: umamiGet(baseUrl, headers, websiteId, "stats", windows.previous),
+    referrers: metrics("referrer"),
+    paths: metrics("path"),
+    events: metrics("event"),
+  });
+  if (!Object.keys(data).length) return failed("Web reporting requests failed.");
+  const eventMap = eventIndex(WEB_CONVERSIONS, metricItems(data.events), item => item.name);
+  const current = { visitors: visitors(data.current) };
+  const previous = { visitors: visitors(data.previous) };
+  const acquisition = metricItems(data.referrers).slice(0, 10);
+  const topLandingPaths = metricItems(data.paths).slice(0, 10);
+  checkCoverage(coverage, "current", [current.visitors]);
+  checkCoverage(coverage, "previous", [previous.visitors]);
+  checkCoverage(coverage, "events", Array.from(eventMap.values(), row => row?.value));
+  checkCoverage(coverage, "referrers", acquisition.map(row => row.value));
+  checkCoverage(coverage, "paths", topLandingPaths.map(row => row.value));
+  return ready({
+    websiteId, coverage,
+    summary: { current, previous, visitorsChangePercent: percentChange(current.visitors, previous.visitors) },
+    acquisition, topLandingPaths,
+    conversions: WEB_CONVERSIONS.map(name => ({ name, events: eventMap.get(name)?.value ?? null })),
+    corridorReach: {
+      hubViews: eventMap.get("river_hub_viewed")?.value ?? null,
+      tripSelections: eventMap.get("corridor_trip_selected")?.value ?? null,
+    },
+  });
 }
 
 async function umamiGet(
@@ -668,10 +642,15 @@ async function umamiGet(
   window: DateWindow,
   extra: Record<string, string> = {},
 ) {
+  const timezone = process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago";
+  const startAt = tripLocalEpoch(window.startDate, "00:00", timezone);
+  const nextDate = isoDate(new Date(window.end.getTime() + DAY_MS));
+  const nextStart = tripLocalEpoch(nextDate, "00:00", timezone);
+  if (startAt === null || nextStart === null) throw new Error("Invalid local reporting window");
   const query = new URLSearchParams({
-    startAt: String(window.start.getTime()),
-    endAt: String(window.end.getTime() + DAY_MS - 1),
-    timezone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
+    startAt: String(startAt),
+    endAt: String(nextStart - 1),
+    timezone,
     ...extra,
   });
   const response = await fetch(
@@ -701,7 +680,7 @@ async function loadOperations(): Promise<SourceResult<unknown>> {
   }
 }
 
-function renderMarkdown(report: {
+export function renderMarkdown(report: {
   generatedAt: string;
   period: {
     current: { startDate: string; endDate: string };
@@ -730,11 +709,11 @@ function renderMarkdown(report: {
         : `week-1 retention ${sourceMessage(value.retention)}`;
     lines.push(
       `- Mobile: ${integer(value.summary.current.activeUsers)} active users (${signedPercent(value.summary.activeUsersChangePercent)} WoW), ${integer(value.installs.total)} first opens, ${percent(value.summary.engagementRate)} engagement rate, ${retentionSummary}.`,
-      `- Mobile corridor: ${integer(value.corridorFunnel.hubUsers)} hub users → ${integer(value.corridorFunnel.tripSelectionUsers)} trip selectors (${percent(value.corridorFunnel.hubToTripRate)}) → ${integer(value.corridorFunnel.routeOpenUsers)} route-detail users.`,
+      `- Independent mobile audiences include ${integer(value.corridorReach.hubUsers)} hub viewers, ${integer(value.corridorReach.tripSelectionUsers)} trip selectors and ${integer(value.corridorReach.routeOpenUsers)} route-detail viewers.`,
     );
   } else {
     lines.push(
-      `- Mobile acquisition, installs, corridor conversion, and retention: ${sourceMessage(firebase)}`,
+      `- Mobile acquisition, installs, corridor reach, and retention: ${sourceMessage(firebase)}`,
     );
   }
   if (searchConsole.status === "ready") {
@@ -748,7 +727,7 @@ function renderMarkdown(report: {
   if (umami.status === "ready") {
     const value = umami.value;
     lines.push(
-      `- Web product analytics: ${integer(readNumber(value.summary.current, "visitors"))} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW); hub-to-trip event conversion ${percent(value.corridorFunnel.hubToTripRate)}.`,
+      `- Web recorded ${integer(value.summary.current.visitors)} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW), ${integer(value.corridorReach.hubViews)} hub views and ${integer(value.corridorReach.tripSelections)} trip selections.`,
     );
   } else {
     lines.push(`- Web product analytics: ${sourceMessage(umami)}`);
@@ -794,15 +773,15 @@ function renderMarkdown(report: {
       lines.push(`- Week-1 retention: ${sourceMessage(value.retention)}.`);
     }
     lines.push(
-      `- Corridor hub → trip selection: **${percent(value.corridorFunnel.hubToTripRate)}**.`,
+      "Event audiences overlap. Counts do not establish an ordered conversion rate.",
       "",
       "| Mobile event | Events | Users |",
       "| --- | ---: | ---: |",
     );
     for (const name of PRODUCT_EVENTS) {
-      const metric = value.productEvents[name] ?? { events: 0, users: 0 };
+      const metric = value.productEvents[name];
       lines.push(
-        `| ${name} | ${integer(metric.events)} | ${integer(metric.users)} |`,
+        `| ${name} | ${integer(metric?.events)} | ${integer(metric?.users)} |`,
       );
     }
     lines.push("");
@@ -810,6 +789,10 @@ function renderMarkdown(report: {
     lines.push(`${sourceMessage(firebase)}`, "");
   }
 
+  lines.push(...decisionTable(
+    firebase.status === "ready" ? firebase.value.productEvents : undefined,
+    umami.status === "ready" ? umami.value.conversions : undefined,
+  ));
   lines.push("## Operations and cost", "");
   if (operations.status === "ready") {
     const value = operations.value;
@@ -852,11 +835,15 @@ function renderMarkdown(report: {
     "| --- | --- |",
   );
   for (const [name, source] of Object.entries(report.sources)) {
+    const gaps = source.status === "ready"
+      ? Object.entries(source.value.coverage ?? {}).filter(([, state]) => state !== "ready")
+          .map(([section, state]) => section + " " + state)
+      : [];
     const status =
       name === "operations"
         ? operationsReadiness(source)
         : source.status === "ready"
-          ? "Ready"
+          ? gaps.length ? "Partial — " + gaps.join(", ") : "Ready"
           : sourceMessage(source);
     lines.push(`| ${name} | ${escapeCell(status)} |`);
   }
@@ -872,10 +859,7 @@ function metricItems(payload: unknown): MetricItem[] {
       readString(item, "name") ||
       readString(item, "value") ||
       "(unknown)",
-    value:
-      readNumber(item, "y") ||
-      readNumber(item, "count") ||
-      readNumber(item, "total"),
+    value: providerCount(item),
   }));
 }
 
@@ -933,10 +917,6 @@ function operationsReadiness(source: SourceResult<any>) {
   return `${readyCount > 0 ? "Partial" : "Pending setup"} — ${unavailable.join("; ")}`;
 }
 
-function eventUsers(events: Record<string, { users?: number }>, name: string) {
-  return Number(events[name]?.users ?? 0);
-}
-
 function ready<T>(value: T): SourceResult<T> {
   return { status: "ready", value };
 }
@@ -974,13 +954,15 @@ function inListFilter(fieldName: string, values: string[]) {
   };
 }
 
-function percentChange(current?: number, previous?: number) {
-  if (!previous) return current ? null : 0;
-  return ((Number(current ?? 0) - previous) / previous) * 100;
+function percentChange(current?: number | null, previous?: number | null) {
+  if (current == null || previous == null || !Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+  return ((current - previous) / previous) * 100;
 }
 
 function divide(numerator?: number, denominator?: number) {
-  return denominator ? Number(numerator ?? 0) / denominator : null;
+  if (numerator == null || denominator == null || !Number.isFinite(numerator) || !Number.isFinite(denominator)
+    || numerator < 0 || denominator <= 0 || numerator > denominator) return null;
+  return numerator / denominator;
 }
 
 function readArg(name: string) {
@@ -1046,7 +1028,8 @@ function readNumber(value: unknown, key: string) {
   return Number((value as Record<string, unknown>)[key] ?? 0);
 }
 
-function integer(value: number) {
+function integer(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
     Number(value ?? 0),
   );
@@ -1100,7 +1083,7 @@ function quoteCmdArg(value: string) {
     : `"${value.replace(/(["^&|<>])/g, "^$1")}"`;
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main().catch((error) => {
   console.error(error instanceof Error ? error.stack || error.message : error);
   process.exit(1);
 });
