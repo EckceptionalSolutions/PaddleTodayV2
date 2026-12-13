@@ -180,6 +180,12 @@ The command emits Markdown by default. With an output directory it also writes a
 
 `.github/workflows/weekly-product-report.yml` runs Wednesday morning and publishes both files as a 90-day GitHub Actions artifact. The Markdown is also placed in the workflow run summary. Wednesday is intentional: it reports the latest completed Sunday-Saturday week after Search Console's normal processing delay.
 
+Read `sources.searchConsole.value.coverage` for current and previous totals, queries and pages independently. A failed request leaves other sections available. Missing or ambiguous totals are `null` in JSON and a dash in the table. Week-over-week change requires two observations and a positive baseline. An explicit zero against a positive baseline can show a 100% decline. A missing week cannot. Check downstream exports for null handling before comparing periods.
+
+For an exact-page check, supply a public https://paddletoday.com URL without credentials, query parameters or a fragment. Never paste a trip invitation into workflow inputs. Inputs can be retained before the report starts. The report omits private and parameterized page labels and keeps only referrer hostnames.
+
+The weekly job replaces authentication, provider and operations errors with fixed messages before writing its artifacts. Diagnose failures privately. Keep raw responses, credentials and command output out of issue reports and job summaries.
+
 Repository configuration:
 
 | Type     | Name                               | Purpose                                                                    |

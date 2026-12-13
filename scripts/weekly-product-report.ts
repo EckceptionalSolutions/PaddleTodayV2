@@ -41,13 +41,14 @@ type MetricItem = { name: string; value: number | null };
 async function main() {
   const generatedAt = new Date();
   const windows = reportingWindows(readArg("--as-of"));
-  const googleToken = await loadGoogleAccessToken();
   const pageUrl = process.env.METRICS_PAGE_URL?.trim();
   const startDate = process.env.METRICS_PAGE_START?.trim();
   const endDate = process.env.METRICS_PAGE_END?.trim();
+  if (pageUrl) requirePublicPage(pageUrl);
+  const googleToken = await loadGoogleAccessToken();
   let exactPage;
   if (pageUrl || startDate || endDate) {
-    if (!pageUrl || new URL(pageUrl).origin !== "https://paddletoday.com" ||
+    if (!pageUrl ||
         !startDate || !endDate || !validDay(startDate) || !validDay(endDate) || startDate > endDate) {
       throw new Error("Supply an exact PaddleToday URL and an ordered pair of YYYY-MM-DD dates.");
     }
@@ -140,7 +141,7 @@ function windowJson(window: DateWindow) {
   return { startDate: window.startDate, endDate: window.endDate };
 }
 
-async function loadGoogleAccessToken(): Promise<SourceResult<string>> {
+export async function loadGoogleAccessToken(): Promise<SourceResult<string>> {
   const supplied = process.env.GOOGLE_ACCESS_TOKEN?.trim();
   if (supplied) return ready(supplied);
 
@@ -158,8 +159,8 @@ async function loadGoogleAccessToken(): Promise<SourceResult<string>> {
         );
       }
       return ready(await exchangeServiceAccountJwt(credentials));
-    } catch (error) {
-      return failed(error);
+    } catch {
+      return failed("Google authentication failed. Check service account configuration and access.");
     }
   }
 
@@ -217,7 +218,7 @@ async function exchangeServiceAccountJwt(credentials: {
   const token = readString(payload, "access_token");
   if (!token)
     throw new Error(
-      `Google token exchange failed: ${apiError(payload, response.status)}`,
+      `Google token exchange failed: ${apiError(response.status)}`,
     );
   return token;
 }
@@ -421,7 +422,7 @@ async function runAnalyticsReport(
   const payload = await readJsonResponse(response);
   if (!response.ok)
     throw new Error(
-      `Analytics Data API: ${apiError(payload, response.status)}`,
+      `Analytics Data API: ${apiError(response.status)}`,
     );
 
   verifyAnalyticsTimeZone(payload);
@@ -465,7 +466,7 @@ async function runAnalyticsReport(
   return { rows, totals };
 }
 
-async function loadSearchConsole(
+export async function loadSearchConsole(
   token: SourceResult<string>,
   windows: ReturnType<typeof reportingWindows>,
 ): Promise<SourceResult<unknown>> {
@@ -477,34 +478,59 @@ async function loadSearchConsole(
       : pending(token.reason);
   }
 
+  const { data, coverage } = await sections({
+    current: searchConsoleQuery(token.value, siteUrl, windows.current, []),
+    previous: searchConsoleQuery(token.value, siteUrl, windows.previous, []),
+    queries: searchConsoleQuery(token.value, siteUrl, windows.current, ["query"], 10),
+    pages: searchConsoleQuery(token.value, siteUrl, windows.current, ["page"], 10),
+  });
+  if (!Object.keys(data).length) return failed("Search Console requests failed.");
+  const current = data.current?.summary ?? missingSearchMetrics();
+  const previous = data.previous?.summary ?? missingSearchMetrics();
+  const topQueries = data.queries?.rows ?? [];
+  const pageRows = data.pages?.rows ?? [];
+  const topPages = pageRows.filter(row => publicPage(row.key));
+  const fields = (row: typeof current) => [row.clicks, row.impressions, row.ctr, row.position];
+  checkCoverage(coverage, "current", fields(current));
+  checkCoverage(coverage, "previous", fields(previous));
+  checkCoverage(coverage, "queries", topQueries.flatMap(fields));
+  checkCoverage(coverage, "pages", pageRows.flatMap(row => publicPage(row.key) ? fields(row) : [null]));
+  return ready({
+    siteUrl, coverage,
+    summary: {
+      current, previous,
+      clicksChangePercent: percentChange(current.clicks, previous.clicks),
+      impressionsChangePercent: percentChange(current.impressions, previous.impressions),
+    },
+    topQueries, topPages,
+    caveat: "Search Console returns top rows and may omit anonymized or low-volume queries.",
+  });
+}
+
+// Private links can carry a trip ID in the query and an invitation in the
+// fragment. Do not send either to Google, even when a page query is manual.
+const siteOrigin = "https://paddletoday.com";
+function publicPage(value: string) {
   try {
-    const [current, previous, queries, pages] = await Promise.all([
-      searchConsoleQuery(token.value, siteUrl, windows.current, []),
-      searchConsoleQuery(token.value, siteUrl, windows.previous, []),
-      searchConsoleQuery(token.value, siteUrl, windows.current, ["query"], 10),
-      searchConsoleQuery(token.value, siteUrl, windows.current, ["page"], 10),
-    ]);
-    return ready({
-      siteUrl,
-      summary: {
-        current: current.summary,
-        previous: previous.summary,
-        clicksChangePercent: percentChange(
-          current.summary.clicks,
-          previous.summary.clicks,
-        ),
-        impressionsChangePercent: percentChange(
-          current.summary.impressions,
-          previous.summary.impressions,
-        ),
-      },
-      topQueries: queries.rows,
-      topPages: pages.rows,
-      caveat:
-        "Search Console returns top rows and may omit anonymized or low-volume queries.",
-    });
-  } catch (error) {
-    return failed(error);
+    const url = new URL(value);
+    if (url.origin !== siteOrigin || (value !== siteOrigin && value !== siteOrigin + url.pathname)) return false;
+    const path = decodeURIComponent(url.pathname);
+    return !/[?#%\\]/.test(path) && !/^\/+(account|trips|favorites|share\/+trip)(?:\.html)?(?:\/|$)/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
+function requirePublicPage(value: string) {
+  if (!publicPage(value)) throw new Error("Use a public PaddleToday page URL without credentials, query parameters or fragments.");
+}
+
+function referrerHost(value: string) {
+  try {
+    const url = new URL(value.includes("://") ? value : "https://" + value);
+    return ["https:", "http:"].includes(url.protocol) ? url.hostname : "";
+  } catch {
+    return "";
   }
 }
 
@@ -513,8 +539,9 @@ function validDay(value: string) {
   return Number.isFinite(day.getTime()) && isoDate(day) === value;
 }
 
-async function measureExactPage(token: string, pageUrl: string, startDate: string, endDate: string) {
+export async function measureExactPage(token: string, pageUrl: string, startDate: string, endDate: string) {
   const siteUrl = process.env.SEARCH_CONSOLE_SITE_URL?.trim() || "sc-domain:paddletoday.com";
+  requirePublicPage(pageUrl);
   const [performance, inspection] = await Promise.allSettled([
     searchConsoleQuery(token, siteUrl, { startDate, endDate }, ["page"], 1, pageUrl),
     inspectIndexedPage(token, siteUrl, pageUrl),
@@ -523,8 +550,8 @@ async function measureExactPage(token: string, pageUrl: string, startDate: strin
     pageUrl, startDate, endDate,
     performance: performance.status === "fulfilled"
       ? ready(performance.value.rows.find(row => row.key === pageUrl) ?? null)
-      : failed(performance.reason),
-    inspection: inspection.status === "fulfilled" ? ready(inspection.value) : failed(inspection.reason),
+      : failed("Search Console page query failed."),
+    inspection: inspection.status === "fulfilled" ? ready(inspection.value) : failed("Search Console page inspection failed."),
   };
 }
 
@@ -535,7 +562,7 @@ async function inspectIndexedPage(token: string, siteUrl: string, pageUrl: strin
     body: JSON.stringify({ inspectionUrl: pageUrl, siteUrl }),
   });
   const payload = await readJsonResponse(response);
-  if (!response.ok) throw new Error(apiError(payload, response.status));
+  if (!response.ok) throw new Error(apiError(response.status));
   const status = readObject(readObject(payload, "inspectionResult"), "indexStatusResult");
   return {
     lastCrawlTime: readString(status, "lastCrawlTime") || null,
@@ -573,17 +600,17 @@ async function searchConsoleQuery(
   const payload = await readJsonResponse(response);
   if (!response.ok)
     throw new Error(
-      `Search Console API: ${apiError(payload, response.status)}`,
+      `Search Console API: ${apiError(response.status)}`,
     );
   const rows = readArray(payload, "rows").map((row) => ({
     key: readArray(row, "keys").map(String).join(" / ") || "(all)",
-    clicks: readNumber(row, "clicks"),
-    impressions: readNumber(row, "impressions"),
-    ctr: readNumber(row, "ctr"),
-    position: readNumber(row, "position"),
+    clicks: observedCount(readObjectField(row, "clicks")),
+    impressions: observedCount(readObjectField(row, "impressions")),
+    ctr: searchDecimal(row, "ctr", 1),
+    position: searchDecimal(row, "position"),
   }));
-  const first = rows[0] ?? { clicks: 0, impressions: 0, ctr: 0, position: 0 };
-  return { summary: first, rows };
+  // Empty or ambiguous totals cannot establish an observed zero.
+  return { summary: rows.length === 1 ? rows[0] : missingSearchMetrics(), rows };
 }
 
 export async function loadUmami(
@@ -617,13 +644,16 @@ export async function loadUmami(
   const eventMap = eventIndex(WEB_CONVERSIONS, metricItems(data.events), item => item.name);
   const current = { visitors: visitors(data.current) };
   const previous = { visitors: visitors(data.previous) };
-  const acquisition = metricItems(data.referrers).slice(0, 10);
-  const topLandingPaths = metricItems(data.paths).slice(0, 10);
+  const referrers = metricItems(data.referrers).slice(0, 10).map(row => ({ ...row, name: referrerHost(row.name) }));
+  const acquisition = referrers.filter(row => row.name);
+  const paths = metricItems(data.paths).slice(0, 10);
+  const isPublic = (path: string) => path.startsWith("/") && publicPage(siteOrigin + path);
+  const topLandingPaths = paths.filter(row => isPublic(row.name));
   checkCoverage(coverage, "current", [current.visitors]);
   checkCoverage(coverage, "previous", [previous.visitors]);
   checkCoverage(coverage, "events", WEB_CONVERSIONS.map(name => eventMap.get(name)?.value));
-  checkCoverage(coverage, "referrers", acquisition.map(row => row.value));
-  checkCoverage(coverage, "paths", topLandingPaths.map(row => row.value));
+  checkCoverage(coverage, "referrers", referrers.map(row => row.name ? row.value : null));
+  checkCoverage(coverage, "paths", paths.map(row => isPublic(row.name) ? row.value : null));
   return ready({
     websiteId, coverage,
     summary: { current, previous, visitorsChangePercent: percentChange(current.visitors, previous.visitors) },
@@ -661,8 +691,21 @@ async function umamiGet(
   );
   const payload = await readJsonResponse(response);
   if (!response.ok)
-    throw new Error(`Umami API: ${apiError(payload, response.status)}`);
+    throw new Error(`Umami API: ${apiError(response.status)}`);
   return payload;
+}
+
+export function weeklyOperations(stdout: string) {
+  const report = JSON.parse(stdout);
+  // The daily CLI can include provider bodies in failed sections. The weekly
+  // job uploads both JSON and Markdown, so reduce them before either output.
+  for (const [field, kind] of [["cloudflare", "Cloudflare"], ["azureCost", "Azure"], ["paddleToday", "storage"]] as const) {
+    const metric = report[field];
+    if (metric && metric.ok !== true) {
+      report[field] = { ok: false, error: operationMetricMessage(kind, readString(metric, "error")) };
+    }
+  }
+  return ready(report);
 }
 
 async function loadOperations(): Promise<SourceResult<unknown>> {
@@ -676,9 +719,9 @@ async function loadOperations(): Promise<SourceResult<unknown>> {
         maxBuffer: 10 * 1024 * 1024,
       },
     );
-    return ready(JSON.parse(stdout));
-  } catch (error) {
-    return failed(error);
+    return weeklyOperations(stdout);
+  } catch {
+    return failed("Operations report unavailable.");
   }
 }
 
@@ -896,12 +939,9 @@ function operationMetricMessage(
     kind === "storage" &&
     error.includes("Missing production storage settings")
   ) {
-    const missing = error
-      .split("Missing production storage settings:")[1]
-      ?.trim();
-    return `pending setup — add the ${missing || "storage SAS URL"} GitHub secret${missing?.includes(",") ? "s" : ""}`;
+    return "Missing production storage settings. Check the alerts and route requests storage configuration.";
   }
-  return `unavailable — ${error}`;
+  return "unavailable";
 }
 
 function operationsReadiness(source: SourceResult<any>) {
@@ -927,11 +967,9 @@ function pending<T = never>(reason: string): SourceResult<T> {
   return { status: "pending", reason };
 }
 
-function failed<T = never>(error: unknown): SourceResult<T> {
-  return {
-    status: "error",
-    error: error instanceof Error ? error.message : String(error),
-  };
+// Only supply a fixed diagnostic. Exceptions can include private JSON and response bodies.
+function failed<T = never>(error: string): SourceResult<T> {
+  return { status: "error", error };
 }
 
 function gaDateRange(window: DateWindow) {
@@ -991,18 +1029,13 @@ async function readJsonResponse(response: Response): Promise<unknown> {
     return text ? JSON.parse(text) : {};
   } catch {
     throw new Error(
-      `HTTP ${response.status} returned non-JSON: ${text.slice(0, 200)}`,
+      `HTTP ${response.status} returned non-JSON`,
     );
   }
 }
 
-function apiError(payload: unknown, status: number) {
-  const error = readObject(payload, "error");
-  return (
-    readString(error, "message") ||
-    readString(payload, "message") ||
-    `HTTP ${status}`
-  );
+function apiError(status: number) {
+  return `HTTP ${status}`;
 }
 
 function readObject(value: unknown, key: string): Record<string, unknown> {
@@ -1025,9 +1058,17 @@ function readString(value: unknown, key: string) {
   return typeof nested === "string" ? nested : "";
 }
 
-function readNumber(value: unknown, key: string) {
-  if (!value || typeof value !== "object") return 0;
-  return Number((value as Record<string, unknown>)[key] ?? 0);
+function missingSearchMetrics() {
+  return { key: "(all)", clicks: null, impressions: null, ctr: null, position: null };
+}
+
+function readObjectField(row: unknown, key: string): unknown {
+  return row && typeof row === "object" ? (row as Record<string, unknown>)[key] : undefined;
+}
+
+function searchDecimal(row: unknown, key: string, max = Infinity) {
+  const value = readObjectField(row, key);
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max ? value : null;
 }
 
 function integer(value: number | null | undefined) {
@@ -1037,7 +1078,8 @@ function integer(value: number | null | undefined) {
   );
 }
 
-function decimal(value: number) {
+function decimal(value: number | null) {
+  if (value === null || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(
     Number(value ?? 0),
   );
