@@ -1,4 +1,5 @@
-import { routeHazardLabels, type RiverDetailApiResult, type RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { notesOnly, type OfflineReview } from './offline-trip-review';
+import { routeRestrictionNow, routeHazardLabels, type RiverDetailApiResult, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { distanceMiles, estimateTravelMinutes, formatTravelTime, hasValidLocationCoordinates, type StoredLocation } from './location';
 import { formatGaugeValue } from './format';
 import { routeDecisionPresentation } from './map-decision';
@@ -29,18 +30,44 @@ function localTime(value?: string | null) {
   return Number.isFinite(time) ? new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Time unavailable';
 }
 
-export function comparisonDecision(route: ComparableRoute, isStale: boolean) {
-  const decision = routeDecisionPresentation(route);
+export function comparisonDownloads(records: readonly { target: { routeSlug: string }; review?: OfflineReview }[]) {
+  const totals = new Map<string, { saved: number; review: number; notes: number }>();
+  for (const { target: { routeSlug }, review } of records) {
+    const counts = totals.get(routeSlug) ?? { saved: 0, review: 0, notes: 0 };
+    if (notesOnly(review)) counts.notes++;
+    else if (review) counts.review++;
+    else counts.saved++;
+    totals.set(routeSlug, counts);
+  }
+  const labels = new Map<string, string>();
+  for (const [slug, { saved, review, notes }] of totals) {
+    labels.set(slug, [
+      saved && (saved === 1 ? '1 trip saved' : saved + ' trips saved'),
+      review && (review === 1 ? '1 needs review' : review + ' need review'),
+      notes && (notes === 1 ? '1 notes-only trip' : notes + ' notes-only trips'),
+    ].filter(Boolean).join(' · '));
+  }
+  return labels;
+}
+
+export function comparisonDecision(route: ComparableRoute, isStale: boolean, now = Date.now()) {
   const stored = isStale || route.liveData?.overall === 'offline';
+  // Local access rules have their own dates. Re-evaluate them without restoring
+  // a stored call, its score, or a restriction that has since expired.
+  const access = routeRestrictionNow(route.river.slug, now);
+  const decision = routeDecisionPresentation(access
+    ? { score: 0, rating: 'No-go', readiness: { status: 'skip' } }
+    : stored ? { score: 0, rating: 'No-go', readiness: { status: 'withheld' } } : route);
   const profile = route.river.safetyProfile;
   const hazards = profile?.hazards.map(key => routeHazardLabels[key]).filter(Boolean).join(' · ');
   const planning = route.river.scoreEligibility === 'planning';
+  const label = stored && !access ? 'Update needed' : decision.label;
   return {
-    ...decision, stored,
-    label: stored ? 'Update needed' : decision.label,
-    reason: stored ? 'Refresh conditions before relying on this route.'
+    ...decision, stored, label,
+    ...(stored ? { score: null, scoreLabel: 'Current score unavailable', description: label } : {}),
+    reason: access || (stored ? 'Refresh conditions before relying on this route.'
       : planning ? 'This route has no current score. Check local conditions.'
-      : route.readiness?.reason?.trim() || (decision.call !== 'unavailable' && route.explanation?.trim()) || 'Check the route for current conditions.',
+      : route.readiness?.reason?.trim() || (decision.call !== 'unavailable' && route.explanation?.trim()) || 'Check the route for current conditions.'),
     hazards: hazards || (profile?.reviewStatus === 'reviewed' ? 'None listed' : 'Review needed'),
   };
 }
@@ -48,6 +75,10 @@ export function comparisonDecision(route: ComparableRoute, isStale: boolean) {
 export function routeComparisonFacts(route: ComparableRoute, location: StoredLocation | null, isStale: boolean, offline = 'Not checked') {
   const decision = comparisonDecision(route, isStale);
   const gauge = route.gaugeContext ?? ('gauge' in route ? route.gauge : null);
+  const gaugeTime = gauge ? gauge.observedAt : 'gaugeObservedAt' in route ? route.gaugeObservedAt : null;
+  const weatherTime = 'weather' in route
+    ? route.weather?.weatherSource === 'NWS forecast' ? null : route.weather?.observedAt
+    : route.weatherObservedAt;
   const reading = gauge ? formatGaugeValue(gauge.current, gauge.unit)
     : 'summary' in route ? route.summary?.gaugeNow || 'No reading' : 'No reading';
   const gaugeValue = route.gaugeContext ? reading + ' (context only)' : reading;
@@ -60,12 +91,12 @@ export function routeComparisonFacts(route: ComparableRoute, location: StoredLoc
     id, group, label, value, comparableValue: normalizeComparisonValue(comparableValue),
   });
   return [
-    fact('call', 'Conditions', isStale ? 'Stored call' : 'Current call', decision.label),
+    fact('call', 'Conditions', decision.stored ? 'Stored call' : 'Current call', decision.label),
     fact('reason', 'Conditions', 'Why this call?', decision.reason),
     fact('hazards', 'Conditions', 'Hazards', decision.hazards),
     fact('gauge', 'Conditions', 'Gauge', decision.stored ? 'Stored · ' + gaugeValue : gaugeValue),
-    fact('observed', 'Conditions', 'Gauge observed', localTime(gauge?.observedAt)),
-    fact('weather', 'Conditions', 'Weather observed', localTime('weather' in route ? route.weather?.observedAt : null)),
+    fact('observed', 'Conditions', 'Gauge observed', localTime(gaugeTime)),
+    fact('weather', 'Conditions', 'Weather observed', localTime(weatherTime)),
     fact('captured', 'Conditions', 'Conditions captured', localTime(route.generatedAt)),
     fact('score', 'Conditions', 'Score', decision.stored || decision.score === null ? 'Current score unavailable' : String(decision.score)),
     fact('confidence', 'Conditions', 'Confidence', decision.stored || decision.call === 'unavailable' ? 'Current confidence unavailable' : route.confidence.label),

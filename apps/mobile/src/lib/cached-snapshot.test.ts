@@ -236,3 +236,22 @@ describe.each(['Saved', 'river hub'])('%s comparison expiry', surface => {
     }
   });
 });
+
+it.each([true, false])('preserves independent access holds while withholding expired live calls, online=%s', online => {
+  const now = Date.parse('2026-12-13T16:30:00Z');
+  const slug = 'kickapoo-river-rockton-la-farge';
+  const old = detail();
+  old.generatedAt = old.result.generatedAt = '2026-12-12T15:30:00Z';
+  old.result.river = { ...old.result.river, slug };
+  const group = currentGroupSnapshot({ generatedAt: old.generatedAt, result: { routes: [old.result] } } as RiverGroupResponse, now, online);
+  const board = summary();
+  board.generatedAt = board.rivers[0].generatedAt = old.generatedAt;
+  board.rivers[0].river = { ...board.rivers[0].river, slug };
+  const saved = currentSummarySnapshot(board, now, online);
+  for (const [snapshot, item] of [[group, group.result.routes[0]], [saved, saved.rivers[0]]] as const) {
+    const decision = comparisonDecision(item, comparisonNeedsUpdate(snapshot, slug), now);
+    expect(decision).toMatchObject({ stored: true, call: 'skip', label: 'Skip today', score: null });
+    expect(decision.reason).toMatch(/Bridge 19 and Landing 20/);
+    expect(decision.reason).not.toContain('Current evidence');
+  }
+});

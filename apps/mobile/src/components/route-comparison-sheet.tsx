@@ -6,7 +6,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { comparisonNeedsUpdate, type ComparisonSnapshot } from '../lib/cached-snapshot';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import type { StoredLocation } from '../lib/location';
-import { comparisonDecision, routeComparisonFacts, type ComparableRoute, type ComparisonFactGroup } from '../lib/route-comparison';
+import { comparisonDecision, comparisonDownloads, routeComparisonFacts, type ComparableRoute, type ComparisonFactGroup } from '../lib/route-comparison';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
@@ -19,24 +19,21 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
   const styles = useThemedStyles(createStyles);
   const { width, fontScale } = useWindowDimensions();
   const mobileCards = Platform.OS !== 'web' || width / fontScale < 720;
-  const [offline, setOffline] = useState<{ counts: Map<string, number>; unreadable: boolean }>();
+  const [offline, setOffline] = useState<{ labels: Map<string, string>; unreadable: boolean }>();
   useEffect(() => {
     if (!visible) return;
     let active = true;
     setOffline(undefined);
     void listOfflineTrips(AsyncStorage).then(({ records, unreadable }) => {
       if (!active) return;
-      const counts = new Map<string, number>();
-      for (const { target } of records) counts.set(target.routeSlug, (counts.get(target.routeSlug) ?? 0) + 1);
-      setOffline({ counts, unreadable: unreadable > 0 });
-    }).catch(() => { if (active) setOffline({ counts: new Map(), unreadable: true }); });
+      setOffline({ labels: comparisonDownloads(records), unreadable: unreadable > 0 });
+    }).catch(() => { if (active) setOffline({ labels: new Map(), unreadable: true }); });
     return () => { active = false; };
   }, [visible]);
   const stored = routes.map(route => comparisonNeedsUpdate(snapshot, route.river.slug) || route.liveData?.overall === 'offline');
   const routeFacts = routes.map((route, index) => {
-    const count = offline?.counts.get(route.river.slug);
-    const status = !offline ? 'Checking device…' : count ? (count === 1 ? '1 trip saved' : count + ' trips saved')
-      : offline.unreadable ? 'Could not verify' : 'No saved trip';
+    const status = !offline ? 'Checking device…' : offline.labels.get(route.river.slug)
+      ?? (offline.unreadable ? 'Could not verify' : 'No saved trip');
     return routeComparisonFacts(route, location, stored[index], status);
   });
   const reducedMotion = useReducedMotion();
@@ -66,7 +63,7 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
     .sort((a, b) => Number(different(b.id)) - Number(different(a.id)));
   function routeHeader(route: T, index: number) {
     const decision = comparisonDecision(route, stored[index]);
-    const tone = decision.stored || decision.call === 'unavailable' ? styles.neutral
+    const tone = decision.call === 'unavailable' ? styles.neutral
       : decision.call === 'paddle' ? styles.good : decision.call === 'skip' ? styles.skip : styles.watch;
     return <View key={route.river.slug} testID={`comparison-header-${index}`} style={mobileCards ? styles.mobileRouteHeader : styles.routeHeader}>
       <View style={styles.routeIdentity}>
