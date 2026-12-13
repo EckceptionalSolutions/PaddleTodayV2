@@ -343,7 +343,7 @@ function AccountContent() {
       }
       if (summary.pending) throw new Error('account_sync_pending');
       if (summary.conflicts) throw new Error('account_conflicts_need_review');
-      await syncTrips();
+      await syncTrips(activeUser.uid);
       if (hasPendingTrips()) throw new Error('account_sync_pending');
       await pauseAccountBackup();
       await clearAccountLocalData(activeUser.uid);

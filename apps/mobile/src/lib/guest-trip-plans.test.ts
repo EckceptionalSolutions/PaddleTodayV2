@@ -210,3 +210,139 @@ it('purges the deleted account’s interrupted migration without erasing a new g
   const next = await session.activateTripSession(user('two'));
   expect(Object.values(next!.getSnapshot().trips).map(t => t.title)).toEqual([second.title]);
 });
+
+const queue = 'paddletoday:guest-trip-plans:v1';
+
+it('retries an interrupted legacy import before a foreground sync, including overlapping retries', async () => {
+  const session = await app();
+  storage.values.set(legacy, JSON.stringify({ id: legacyId, plan: first }));
+  storage.removeItem.mockRejectedValueOnce(new Error('Interrupted migration'));
+  await expect(session.activateTripSession(user('one'))).rejects.toThrow('Interrupted migration');
+  const repo = session.tripSession()!;
+  expect(repo.getSnapshot().pending).toHaveLength(0);
+  const seen: string[][] = [];
+  vi.spyOn(repo, 'sync').mockImplementation(async () => { seen.push(Object.keys(repo.getSnapshot().trips)); });
+  await Promise.all([session.syncTrips(), session.syncTrips()]);
+  expect(seen[0]).toEqual([legacyId]);
+  expect(repo.getSnapshot().pending).toHaveLength(1);
+  expect(storage.values.has(legacy)).toBe(false);
+  expect(storage.values.has(queue)).toBe(false);
+});
+
+it('recovers from a short guest queue outage without another auth event', async () => {
+  await (await plans()).queueGuestTrip(first);
+  const session = await app();
+  let fail = true;
+  storage.getItem.mockImplementation(async key => {
+    if (key === queue && fail) throw Error('private-storage-error');
+    return storage.values.get(key) ?? null;
+  });
+  await expect(session.activateTripSession(user('one'))).rejects.toThrow('private-storage-error');
+  const repo = session.tripSession()!;
+  const sync = vi.spyOn(repo, 'sync').mockResolvedValue(undefined);
+  await expect(session.syncTrips()).rejects.toThrow('guest trip');
+  expect(sync).toHaveBeenCalledTimes(1);
+  expect(storage.values.has(queue)).toBe(true);
+  fail = false;
+  await session.syncTrips();
+  expect(Object.values(repo.getSnapshot().trips).map(plan => plan.title)).toEqual([first.title]);
+  expect(repo.getSnapshot().pending).toHaveLength(1);
+});
+
+it('keeps an existing trip edit when a sync retries cleanup', async () => {
+  const repo = await interruptCleanup();
+  const id = Object.keys(repo.getSnapshot().trips)[0]!;
+  await repo.savePlan({ ...first, title: 'Later edit' }, id);
+  vi.spyOn(repo, 'sync').mockResolvedValue(undefined);
+  await (await app()).syncTrips();
+  expect(repo.getSnapshot().trips[id]!.title).toBe('Later edit');
+  expect(repo.getSnapshot().pending).toHaveLength(2);
+  expect(storage.values.has(queue)).toBe(false);
+});
+
+it('stops an old retry when the account changes during recovery', async () => {
+  const repo = await interruptCleanup();
+  const session = await app();
+  const sync = vi.spyOn(repo, 'sync').mockResolvedValue(undefined);
+  let resume!: () => void;
+  let read!: () => void;
+  const gate = new Promise<void>(resolve => { resume = resolve; });
+  const reached = new Promise<void>(resolve => { read = resolve; });
+  storage.getItem.mockImplementationOnce(async key => {
+    read();
+    await gate;
+    return storage.values.get(key) ?? null;
+  });
+  const retry = session.syncTrips('one');
+  await Promise.race([reached, retry]);
+  const other = session.activateTripSession(user('two'));
+  resume();
+  await expect(retry).rejects.toThrow('session');
+  expect(sync).not.toHaveBeenCalled();
+  expect((await other)!.getSnapshot().pending).toHaveLength(0);
+  await expect(session.syncTrips('one')).rejects.toThrow('session');
+});
+
+it('recovers after a transient account load failure and never confirms a signed-out sync', async () => {
+  await (await plans()).queueGuestTrip(first);
+  const session = await app();
+  await expect(session.syncTrips('one')).rejects.toThrow('session');
+  storage.getItem.mockRejectedValueOnce(new Error('Device busy'));
+  await expect(session.activateTripSession(user('one'))).rejects.toThrow('Device busy');
+  expect(session.tripSession()).toBeNull();
+  expect(session.hasPendingTrips()).toBe(true);
+  const { TripRepository } = await import('@paddletoday/api-client');
+  const sync = vi.spyOn(TripRepository.prototype, 'sync').mockResolvedValue(undefined);
+  try {
+    await session.syncTrips('one');
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(session.tripSession()!.getSnapshot().pending).toHaveLength(1);
+  } finally { sync.mockRestore(); }
+});
+
+it('distinguishes a saved plan from a failed sign-in return and preserves separate identical plans', async () => {
+  const { saveGuestTripForSignIn } = await plans();
+  const set = vi.spyOn(storage, 'setItem');
+  set.mockImplementation(async (key, value) => {
+    if (key === 'paddletoday:trip-return') throw Error('Device busy');
+    storage.values.set(key, value);
+  });
+  try {
+    expect(await saveGuestTripForSignIn(first, '/trips?')).toBe(false);
+    expect(JSON.parse(storage.values.get(queue)!)).toHaveLength(1);
+  } finally { set.mockRestore(); }
+  const target = '/trips?shared=opaque-reference';
+  expect(await saveGuestTripForSignIn(first, target)).toBe(true);
+  expect(storage.values.get('paddletoday:trip-return')).toBe(target);
+  const repo = await (await app()).activateTripSession(user('one'));
+  expect(Object.keys(repo!.getSnapshot().trips)).toHaveLength(2);
+});
+
+it('keeps the existing return destination if the guest save itself fails', async () => {
+  storage.values.set(queue, '[{"id":"bad"}]');
+  storage.values.set('paddletoday:trip-return', '/trips?shared=earlier');
+  await expect((await plans()).saveGuestTripForSignIn(first, '/trips?')).rejects.toThrow('Nothing was replaced');
+  expect(storage.values.get('paddletoday:trip-return')).toBe('/trips?shared=earlier');
+});
+
+it('imports and sends a restored guest create exactly once through the real repository', async () => {
+  const session = await app();
+  storage.values.set(legacy, JSON.stringify({ id: legacyId, plan: first }));
+  storage.removeItem.mockRejectedValueOnce(new Error('Interrupted migration'));
+  await expect(session.activateTripSession(user('one'))).rejects.toThrow('Interrupted migration');
+  const repo = session.tripSession()!;
+  const mutate = vi.fn(async () => ({ trip: repo.getSnapshot().trips[legacyId] }));
+  Object.assign(repo.client, {
+    migrate: async () => ({ recovery: {} }),
+    mutate,
+    list: async () => ({ trips: Object.values(repo.getSnapshot().trips), logs: [] }),
+  });
+  await Promise.all([session.syncTrips('one'), session.syncTrips()]);
+  expect(mutate).toHaveBeenCalledTimes(1);
+  expect(repo.getSnapshot().trips[legacyId]?.title).toBe(first.title);
+  expect(session.hasPendingTrips()).toBe(false);
+  vi.resetModules();
+  const reopened = await (await app()).activateTripSession(user('one'));
+  expect(Object.keys(reopened!.getSnapshot().trips)).toEqual([legacyId]);
+  expect(reopened!.getSnapshot().pending).toHaveLength(0);
+});

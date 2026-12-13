@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TRIP_RETURN_KEY } from './onboarding';
 import { randomUUID } from 'expo-crypto';
 import { isTripId, isTripPlan, type TripPlan } from '@paddletoday/api-contract';
 import type { TripRepository } from '@paddletoday/api-client';
@@ -36,6 +38,16 @@ export function queueGuestTrip(plan: TripPlan) {
     drafts.push({ id: randomUUID(), plan });
     await tripDeviceStorage.setItem(queueKey, JSON.stringify(drafts));
   });
+}
+
+// Once the queue write succeeds the editor must close. A failed return hint
+// requires navigation help, never another save with a fresh trip ID.
+export async function saveGuestTripForSignIn(plan: TripPlan, target: string) {
+  await queueGuestTrip(plan);
+  try {
+    await AsyncStorage.setItem(TRIP_RETURN_KEY, target);
+    return true;
+  } catch { return false; }
 }
 
 export function importGuestTrips(repo: TripRepository, active: () => boolean) {
