@@ -4,7 +4,10 @@ import { publicRivers } from '../data/rivers';
 import { idahoRoutes } from '../data/routes/idaho';
 import { maxPublishedRapidClass } from '../data/route-publication';
 
-const heldAccess = new Set(['salmon-river-stanley-rough-creek', 'salmon-river-rough-creek-yankee-fork']);
+const heldAccess = new Set([
+  'salmon-river-stanley-rough-creek', 'salmon-river-rough-creek-yankee-fork',
+  'west-fork-bruneau-rowland-indian-hot-springs',
+]);
 
 const expectedIds = [
   'secesh-river-canyon-lower',

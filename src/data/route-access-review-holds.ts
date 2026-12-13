@@ -1,4 +1,5 @@
 import { roughCreekHolds } from './routes/rough-creek-holds.js';
+import { bruneauHolds } from './routes/bruneau-holds.js';
 import { garvinsFallsHolds } from './routes/garvins-falls-holds.js';
 import { maineTransferHolds } from './routes/maine-transfer-holds';
 
@@ -10,6 +11,7 @@ const broadLockhartTransferHold = 'This combined Broad River itinerary crosses t
 
 export const routeAccessReviewHolds: Readonly<Record<string, string>> = {
   ...roughCreekHolds,
+  ...bruneauHolds,
   ...garvinsFallsHolds,
   ...maineTransferHolds,
   'grass-river-pyrites-canton': 'Canton’s Grasse River Blueway Trail Plan places the NYSDEC Upper and Lower Lakes launch below the village, beyond impassable falls and industrial remains. The mapped Route 68 pin cannot serve as the upstream take-out from Pyrites. Keep the trip offline until lawful upstream access, an exact landing, shuttle, route line and trip estimates are reviewed. See https://cms3.revize.com/revize/canton/Documents/Goverment/Community%20Vision%20And%20Plans/Grasse-River-Blueway-Trail-Plan-FINAL-July-2018.pdf#page=19 and https://dec.ny.gov/things-to-do/boating/launch-sites/st-lawrence-county.',

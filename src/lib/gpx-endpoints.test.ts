@@ -1,14 +1,13 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
 import { routeAccessPoints } from '@paddletoday/api-contract';
-import { getRiverBySlug } from './rivers';
+import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { availableGpxSegments } from './gpx-segments';
 import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
   ['st-john-river-fort-kent-van-buren', false],
-  ['west-fork-bruneau-rowland-indian-hot-springs', false],
   ['kennebec-river-gardiner-bath', false],
   ['saint-croix-river-calais-robbinston', false],
   ['penobscot-river-winn-lincoln', false],
@@ -40,4 +39,11 @@ it.each([
       expect(Math.hypot(dx, dy) * 69.1 * 5280).toBeLessThanOrEqual(500);
     }
   }
+});
+
+it('offers no segment for the withdrawn West Fork even from an archived route record', async () => {
+  const slug = 'west-fork-bruneau-rowland-indian-hot-springs';
+  const archived = listAllRiversForAudit().find(route => route.slug === slug)!;
+  expect(getRiverBySlug(slug)).toBeUndefined();
+  expect(availableGpxSegments(archived, await loadBuildRouteGeometry(slug))).toEqual([]);
 });

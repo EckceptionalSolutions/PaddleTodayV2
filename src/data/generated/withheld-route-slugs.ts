@@ -223,6 +223,7 @@ export const coordinateWithheldRouteSlugs = [
   "vermilion-river-schoepfle-mill-hollow",
   "wappinger-creek-cady-greenvale",
   "west-canada-creek-route-28-middleville",
+  "west-fork-bruneau-rowland-indian-hot-springs",
   "winooski-river-bolton-canoe-floodplain",
   "winooski-river-bolton-dam-floodplain",
   "winooski-river-jonesville-floodplain",

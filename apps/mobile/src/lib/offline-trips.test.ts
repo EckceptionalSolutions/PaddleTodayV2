@@ -298,6 +298,7 @@ describe('offline upgrade', () => {
 
   it.each([
     ['saco-river-fryeburg-dayton', 'withdrawn'],
+    ['west-fork-bruneau-rowland-indian-hot-springs', 'withdrawn'],
     ['penobscot-river-winn-lincoln', 'landing'],
     ['penobscot-river-eddington-orrington', 'landing'],
     ['potomac-river-edwards-violettes', 'pair'],
