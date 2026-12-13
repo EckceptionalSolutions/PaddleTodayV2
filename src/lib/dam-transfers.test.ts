@@ -10,6 +10,14 @@ import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { acceptsRouteGeometry } from './route-geometry-review-holds.js';
 
 const cases = [
+  ['merrimack-river-sewalls-falls-ferry-street', 'Garvins Falls', 43.22954, 43.1282927],
+  ['merrimack-river-everett-arena-ferry-street', 'Garvins Falls', 43.2096002, 43.1282927],
+  ['merrimack-river-sewalls-bow', 'Garvins Falls', 43.22954, 43.130415],
+  ['merrimack-river-boscawen-bow', 'Garvins Falls', 43.363534, 43.130415],
+  ['merrimack-river-boscawen-lambert-park', 'Garvins Falls', 43.363534, 43.100449],
+  ['merrimack-river-intervale-bow', 'Garvins Falls', 43.353121, 43.130415],
+  ['merrimack-river-intervale-lambert-park', 'Garvins Falls', 43.353121, 43.100449],
+  ['merrimack-river-sewalls-lambert-park', 'Garvins Falls', 43.22954, 43.100449],
   ['penobscot-river-medway-lincoln', 'Mattaseunk', 45.61483, 45.34172],
   ['penobscot-river-lincoln-passadumkeag', 'West Enfield', 45.34172, 45.18585],
   ['penobscot-river-medway-greenbush', 'Mattaseunk', 45.61483, 45.05796],
@@ -39,7 +47,7 @@ it.each(cases)('rejects cached lines and trip exports for %s', async slug => {
   expect(await loadBuildRouteGeometry(slug) === null).toBe(true);
   const file = 'public/data/canonical-river-geometries/routes/' + slug + '.json';
   expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ properties: { geometryReviewStatus: 'withheld' }, geometry: null });
-  for (const path of ['canonical-river-geometries/states/maine', 'explore-map-overview']) {
+  for (const path of [`canonical-river-geometries/states/${slug.startsWith('merrimack-') ? 'new-hampshire' : 'maine'}`, 'explore-map-overview']) {
     expect(readFileSync('public/data/' + path + '.json', 'utf8').includes(slug)).toBe(false);
   }
   for (const format of ['gpx', 'ics'] as const) {
@@ -66,7 +74,7 @@ it('keeps South Lincoln to Howland as a staged plan without a continuous line ac
 });
 
 it('keeps the distinct neighboring planning reaches in the catalog', () => {
-  for (const slug of ['androscoggin-river-hanover-bethel', 'west-branch-penobscot-river-t3r11-t2r10']) {
+  for (const slug of ['merrimack-river-intervale-sewalls-falls', 'merrimack-river-bow-lambert-park', 'merrimack-river-ferry-street-lambert-park', 'androscoggin-river-hanover-bethel', 'west-branch-penobscot-river-t3r11-t2r10']) {
     expect(getRiverBySlug(slug)?.slug).toBe(slug);
   }
 });

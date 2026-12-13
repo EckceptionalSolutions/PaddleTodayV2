@@ -1,3 +1,5 @@
+import { roughCreekHolds } from './routes/rough-creek-holds.js';
+import { garvinsFallsHolds } from './routes/garvins-falls-holds.js';
 import { maineTransferHolds } from './routes/maine-transfer-holds';
 
 // Human-reviewed access failures that hydrography proximity alone cannot clear.
@@ -7,6 +9,8 @@ const woonasquatucketUnverifiedGapHold = 'The Woonasquatucket River Watershed Co
 const broadLockhartTransferHold = 'This combined Broad River itinerary crosses the Lockhart Dam #1–Dam #2 canal span. Paddle SC requires an upstream take-out and an operator-assisted vehicle transfer to the downstream put-in; the canal cannot be paddled. Keep this combination withheld until current transfer availability and separate paddle-leg geometry are verified. Do not infer a continuous trip from shared endpoints or a neighboring gauge range. Source: https://www.gopaddlesc.com/trips/trail/broad-river-worth-mountain-wma-to-lockhart-sc .';
 
 export const routeAccessReviewHolds: Readonly<Record<string, string>> = {
+  ...roughCreekHolds,
+  ...garvinsFallsHolds,
   ...maineTransferHolds,
   'grass-river-pyrites-canton': 'Canton’s Grasse River Blueway Trail Plan places the NYSDEC Upper and Lower Lakes launch below the village, beyond impassable falls and industrial remains. The mapped Route 68 pin cannot serve as the upstream take-out from Pyrites. Keep the trip offline until lawful upstream access, an exact landing, shuttle, route line and trip estimates are reviewed. See https://cms3.revize.com/revize/canton/Documents/Goverment/Community%20Vision%20And%20Plans/Grasse-River-Blueway-Trail-Plan-FINAL-July-2018.pdf#page=19 and https://dec.ny.gov/things-to-do/boating/launch-sites/st-lawrence-county.',
   'saco-river-fryeburg-route-302-route-160': 'The stored launch is the Fryeburg municipal / Canal Bridge area, while the alleged Route 160 / Denmark finish is DACF’s Fryeburg facility near Swan’s Falls. The Council map places Swan’s Falls upstream of Canal Bridge, opposite this unexplained four-mile shuttle itinerary. IFW’s Route 302–Route 160 article does not bind these pins to that named trip. Preserve the research identity and endpoints; hold until the intended crossing pair and downstream itinerary are verified. Sources: https://sacorivercouncil.org/planning-a-trip/maps-and-mileage/ and https://www.maine.gov/dacf/parks/water_activities/boating/public_boat_launches/boat_sites.shtml . See docs/audits/saco-source-review-2026-10-20.json.',

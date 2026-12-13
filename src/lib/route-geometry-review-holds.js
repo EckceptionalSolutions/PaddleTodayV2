@@ -1,4 +1,9 @@
+import { roughCreekHolds } from '../data/routes/rough-creek-holds.js';
+import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
+
 export const routeGeometryReviewHolds = new Map([
+  ...Object.entries(roughCreekHolds),
+  ...Object.entries(garvinsFallsHolds),
   ['androscoggin-river-hanover-mexico', 'This trip is withdrawn. The old line omits required transfers at Rumford Falls. Do not follow the old route.'],
   ['androscoggin-river-mexico-rumford', 'This trip is withdrawn. The old line omits required transfers at Rumford Falls. Do not follow the old route.'],
   ['androscoggin-river-turner-durham', 'This trip is withdrawn. The old line omits required transfers at Gulf Island, Deer Rips and Lewiston Falls. Do not follow the old route.'],
