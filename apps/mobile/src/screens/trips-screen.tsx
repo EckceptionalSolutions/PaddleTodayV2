@@ -409,7 +409,7 @@ export default function TripsScreen() {
   const rows = !libraryVisible ? [] : tab === 'past' ? historyRows(filteredPaddleLogs, filteredPastTrips)
     : upcomingTripRows(filteredUpcoming, featuredTrip?.id, new Date(calendarNow));
   const header = <>
-    {overview ? <TripsHero guest={!repo} compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : !params.view ? <TripScreenHeader
+    {overview ? <TripsHero compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : !params.view ? <TripScreenHeader
       title={editing ? (editId ? 'Edit trip' : 'Plan a trip') : log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
       context={editing ? (editId ? trip?.title : undefined) : log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
       backLabel={log && tracking ? 'Close recording' : editing || log ? 'Save draft & close' : vehicleFormOpen ? 'Shuttle' : panel || (viewLogId && trip) ? 'Trip overview' : 'All trips'}
@@ -706,27 +706,22 @@ export default function TripsScreen() {
   />
   </>;
 }
-function TripsHero({ guest, compact, showTitle = true, lastSync, pendingCount }: { guest: boolean; compact: boolean; showTitle?: boolean; lastSync?: string | number | null; pendingCount: number }) {
+function TripsHero({ compact, showTitle = true, lastSync, pendingCount }: { compact: boolean; showTitle?: boolean; lastSync?: string | number | null; pendingCount: number }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  if (guest) return showTitle ? <Text accessibilityRole="header" style={styles.heroTitle}>My trips</Text> : null;
   const syncLabel = pendingCount
     ? `${pendingCount} saved change${pendingCount === 1 ? '' : 's'} waiting to sync`
     : lastSync
       ? `Synced ${new Date(lastSync).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
-      : 'Ready to save your plans';
+      : null;
+  if (!syncLabel) return showTitle ? <Text accessibilityRole="header" style={[styles.heroTitle, compact && styles.heroCompactTitle]}>My trips</Text> : null;
 
   return <View style={[styles.hero, compact && styles.heroCompact]}>
-    {!compact ? <View style={styles.heroKickerRow}>
-      <View style={styles.heroIcon}><MaterialCommunityIcons name="kayaking" size={23} color={colors.onAccent} /></View>
-      <Text style={styles.heroKicker}>PLAN · PADDLE · REMEMBER</Text>
-    </View> : null}
     <View style={styles.heroHeading}>{showTitle ? <Text accessibilityRole="header" style={[styles.heroTitle, compact && styles.heroCompactTitle]}>My trips</Text> : null}
     <View style={styles.heroSync}>
       <MaterialCommunityIcons name={pendingCount ? 'cloud-sync-outline' : 'cloud-check-outline'} size={15} color={colors.textMuted} />
       <Text style={styles.heroSyncText}>{syncLabel}</Text>
     </View></View>
-    {!compact ? <Text style={styles.heroSubtitle}>Bring your crew together and keep every river day in one place.</Text> : null}
   </View>;
 }
 
@@ -871,11 +866,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   heroCompact: { paddingVertical: spacing.xs },
   heroCompactTitle: { fontSize: 30, lineHeight: 36, marginTop: 0 },
   heroHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  heroKickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  heroIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentDeep },
-  heroKicker: { color: colors.accentDeep, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
   heroTitle: { color: colors.text, fontSize: 31, lineHeight: 36, fontWeight: '800' },
-  heroSubtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
   heroSync: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
   heroSyncText: { color: colors.textMuted, fontSize: 11, lineHeight: 16, flexShrink: 1 },
   pastEntry: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: spacing.sm, marginTop: -8 },
