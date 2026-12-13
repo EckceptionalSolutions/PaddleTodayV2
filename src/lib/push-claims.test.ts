@@ -25,7 +25,9 @@ function container() {
     const headers = new Headers(init.headers);
     if (state.body ? headers.get('if-match') !== tag : headers.get('if-none-match') !== '*') {
       state.conflicts++;
-      return new Response(null, { status: 412 });
+      return state.body && headers.get('if-none-match') === '*'
+        ? new Response(null, { status: 409, headers: { 'x-ms-error-code': 'BlobAlreadyExists' } })
+        : new Response(null, { status: 412 });
     }
     state.body = String(init.body);
     state.version++;

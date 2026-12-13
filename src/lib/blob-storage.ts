@@ -347,7 +347,11 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
           accessTier: options.accessTier,
           ...writeOptions,
         });
-        if (response.status === 412) {
+        // A competing first write can return BlobAlreadyExists instead of
+        // PreconditionFailed. Reread the winner only for a create-only PUT.
+        const lostCreate = response.status === 409 && writeOptions.ifNoneMatch === '*' &&
+          response.headers.get('x-ms-error-code') === 'BlobAlreadyExists';
+        if (response.status === 412 || lostCreate) {
           throw new BlobPreconditionError(`Blob ${blobName} changed before it could be written.`);
         }
         if (!response.ok) {

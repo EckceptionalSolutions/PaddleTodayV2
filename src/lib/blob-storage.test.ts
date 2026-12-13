@@ -187,6 +187,37 @@ describe('blob storage primitives', () => {
     }
   });
 
+  it('rereads the winning blob when concurrent creation returns BlobAlreadyExists', async () => {
+    const request = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 404, headers: { 'x-ms-error-code': 'BlobNotFound' } }))
+      .mockResolvedValueOnce(new Response(null, { status: 409, headers: { 'x-ms-error-code': 'BlobAlreadyExists' } }))
+      .mockResolvedValueOnce(Response.json({ count: 10 }, { headers: { etag: '"winner"' } }))
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    const storage = createJsonStorage({ localDirectory: 'unused', validate: () => true, label: 'test',
+      containerSasUrl: 'https://example.invalid/container', fetchImplementation: request });
+    const result = await mutateJson({ storage, blobName: 'counter.json', initial: { count: 0 },
+      mutate: current => ({ count: current.count + 1 }) });
+    expect(result).toEqual({ count: 11 });
+    expect(request.mock.calls.map(([, init]) => init?.method)).toEqual(['GET', 'PUT', 'GET', 'PUT']);
+    expect(new Headers(request.mock.calls[1][1]?.headers).get('if-none-match')).toBe('*');
+    expect(new Headers(request.mock.calls[3][1]?.headers).get('if-match')).toBe('"winner"');
+    expect(JSON.parse(String(request.mock.calls[3][1]?.body))).toEqual(result);
+  });
+
+  it.each([
+    ['BlobAlreadyExists', { ifMatch: '"old"' }],
+    ['BlobAlreadyExists', {}],
+    ['ContainerBeingDeleted', { ifNoneMatch: '*' }],
+    ['', { ifNoneMatch: '*' }],
+  ] as const)('does not retry other 409 responses (%s, %j)', async (code, options) => {
+    const request = vi.fn(async () => new Response(null, { status: 409,
+      headers: code ? { 'x-ms-error-code': code } : undefined }));
+    const storage = createJsonStorage({ localDirectory: 'unused', validate: () => true, label: 'test',
+      containerSasUrl: 'https://example.invalid/container', fetchImplementation: request });
+    await expect(storage.writeJson('counter.json', {}, options)).rejects.toThrow('HTTP 409');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it('retries a conditional mutation after a concurrent writer wins', async () => {
     let current = { count: 0 };
     let etag = '"initial"';
