@@ -409,8 +409,9 @@ export default function RiverDetailScreen() {
   if (!detail && (!online || detailQuery.fetchStatus === 'paused')) {
     return (
       <AppErrorState
-        title="This route is not saved on this device"
-        body="Connect to load this route and its conditions. This page will retry when your connection returns."
+        title="Route details unavailable offline"
+        body="We’ll retry when you reconnect. Downloaded trips are still available in Saved."
+        secondaryAction={{ label: 'View offline trips', onPress: () => router.push('/saved?tab=offline') }}
         actionLabel="Check connection"
         onRetry={() => void refreshRouteConditions()}
       />

@@ -32,6 +32,7 @@ export function AppErrorState({
   icon = 'wifi-off',
   retrying = false,
   onRetry,
+  secondaryAction,
 }: {
   title: string;
   body: string;
@@ -40,6 +41,7 @@ export function AppErrorState({
   icon?: 'wifi-off' | 'map-marker-question-outline';
   retrying?: boolean;
   onRetry?: () => void;
+  secondaryAction?: { label: string; onPress: () => void };
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -57,6 +59,9 @@ export function AppErrorState({
       ) : null}
       {onRetry ? (
         <AppButton label={actionLabel} onPress={onRetry} busy={retrying} busyLabel="Retrying…" icon="refresh" style={{ marginTop: spacing.sm }} />
+      ) : null}
+      {secondaryAction ? (
+        <AppButton variant="secondary" label={secondaryAction.label} onPress={secondaryAction.onPress} />
       ) : null}
     </ScrollView>
   );
