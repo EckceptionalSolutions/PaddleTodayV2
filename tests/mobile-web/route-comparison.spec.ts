@@ -1,6 +1,38 @@
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+test('a mixed snapshot only hides calls for expired routes in the comparison', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const generatedAt = new Date().toISOString();
+  const routes = [1, 2, 3].map(n => ({
+    ...fixture.result, generatedAt, score: 95, rating: 'Strong',
+    winterValidUntil: n === 3 ? generatedAt : new Date(Date.now() + 600000).toISOString(),
+    readiness: { status: 'ready', label: 'Ready', reason: 'Current reason ' + n },
+    river: { ...fixture.result.river, slug: 'mixed-' + n, reach: 'Reach ' + n },
+  }));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route('**/api/river-groups/rice-creek.json', route => route.fulfill({ json: { generatedAt, result: {
+    group: { riverId: 'rice-creek', name: 'Rice Creek', routeCount: routes.length, stateSummary: 'Minnesota', regions: ['Twin Cities'] }, routes,
+  } } }));
+  await page.goto('/river-hub/rice-creek');
+  const choose = (n: number) => page.getByRole('button', { name: 'Add to comparison: Reach ' + n, exact: true }).click();
+  const compare = (n: number) => page.getByRole('button', { name: 'Compare ' + n + ' selected routes', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await choose(1);
+  await choose(2);
+  await compare(2);
+  await expect(sheet.getByText('Current reason 1', { exact: true })).toBeVisible();
+  await expect(sheet.getByText('Current reason 2', { exact: true })).toBeVisible();
+  await expect(sheet.getByText(/Update needed|Saved conditions need an update/)).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Close comparison' }).click();
+  await choose(3);
+  await compare(3);
+  await expect(sheet.getByText('Update needed', { exact: true })).toHaveCount(1);
+  await expect(sheet.getByText(/Refresh routes marked/)).toBeVisible();
+  await expect(sheet.getByText('Current reason 3', { exact: true })).toHaveCount(0);
+  await expect(sheet.getByText(/^Current reason [12]$/)).toHaveCount(2);
+});
+
 for (const stale of [false, true]) {
   test(`${stale ? 'stored' : 'current'} hub shortlist retains selections through filters and supports removal`, async ({ page }) => {
     await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
