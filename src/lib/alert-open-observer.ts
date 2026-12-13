@@ -1,6 +1,6 @@
 // A local copy of the writer acknowledgement triggers this rehearsal. No provider
 // callbacks, release switches, clock overrides in the CLI or producer writes.
-import { audienceProof, type ShadowSubscriber } from './alert-audience';
+import { audienceProof, isThresholdEvidenceId, type ShadowSubscriber } from './alert-audience';
 import { observeOpenPublication } from './alert-generation-owner';
 import { producerKey } from './alert-producer-inventory';
 import type { Catalog, LocalReader } from './alert-publication';
@@ -64,7 +64,9 @@ export async function observeNotificationGeneration(inputs: Inputs) {
     const active = new Map(subscribers.filter(s => s.isActive).map(s => [s.id, s]));
     async function currentRoster() {
       const current = await latest.readJson<ShadowSubscriber[]>('threshold.json');
-      if (!Array.isArray(current)) throw new Error('Missing current subscriptions');
+      if (!Array.isArray(current) || current.some(row => row.isActive && !isThresholdEvidenceId(row.id))) {
+        throw new Error('Missing or invalid current subscriptions');
+      }
       // Validate shape and unique active identities. This is a cancellation
       // check only. It must never substitute for the independent audience MAC.
       audienceProof(generated, current, key);

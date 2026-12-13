@@ -13,6 +13,13 @@ export type ShadowSubscriber = Pick<RiverThresholdAlert, 'id' | 'riverSlug' | 't
 export type AudienceProof = { generated: number; recipients: number; audienceMac: string };
 export const audiencePath = (generated: number) => 'audience/' + generated + '.json';
 
+// Private exports retain the original ID for event joins and replay. Do not
+// trim or rewrite either app-issued UUIDs or existing 32-hex fixture IDs.
+export function isThresholdEvidenceId(value: unknown): value is string {
+  return typeof value === 'string' &&
+    /^(?:[a-f0-9]{32}|alert_[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.test(value);
+}
+
 function project(row: ShadowSubscriber): ShadowSubscriber {
   const { id, riverSlug, threshold, registration, isActive, lastState, belowSince, lastTriggeredAt,
     updatedAt, lastEvaluatedAt, deliveryMethod, decisionGeneration, generationSentAt, attempt } = row;

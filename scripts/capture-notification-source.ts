@@ -3,7 +3,7 @@ import { createPrivateKey } from 'node:crypto';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isAlertsStore, isAlertEventsStore } from '../src/lib/alerts';
-import { audiencePath, audienceProof, exportThresholdRoster } from '../src/lib/alert-audience';
+import { audiencePath, audienceProof, exportThresholdRoster, isThresholdEvidenceId } from '../src/lib/alert-audience';
 import { producerKey } from '../src/lib/alert-producer-inventory';
 import { exportAreaRoster } from '../src/lib/area-export';
 import { isSubscriptionStore } from '../src/lib/area-notifications';
@@ -39,7 +39,7 @@ async function main() {
   const active = exportAreaRoster(area.subscriptions, alerts.alerts, events.events, { generated, key });
   const invalid = (stamp: string | null | undefined) => stamp != null &&
     !(Date.parse(stamp) >= 0 && Date.parse(stamp) <= acquisition.finishedAt);
-  if (rows.some(r => !/^[a-f0-9]{32}$/.test(r.id) || [r.updatedAt, r.lastEvaluatedAt, r.lastTriggeredAt, r.belowSince,
+  if (rows.some(r => !isThresholdEvidenceId(r.id) || [r.updatedAt, r.lastEvaluatedAt, r.lastTriggeredAt, r.belowSince,
       r.decisionGeneration, r.attempt?.reservedAt, r.attempt?.generatedAt].some(invalid)) ||
       events.events.some(e => invalid(e.sentAt)) || area.subscriptions.some(r => r.isActive &&
         [r.updatedAt, r.lastTodaySentAt, r.lastWeekendSentAt, r.todayAttempt?.generatedAt,

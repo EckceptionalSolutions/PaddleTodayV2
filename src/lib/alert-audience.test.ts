@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { riverAlertDeliveryKey } from './alert-delivery';
 import type { RiverAlertEvent, RiverThresholdAlert } from './alerts';
-import { exportThresholdRoster, audienceProof, readAudience, snapshotAudience, type ShadowSubscriber } from './alert-audience';
+import { exportThresholdRoster, audienceProof, isThresholdEvidenceId, readAudience, snapshotAudience, type ShadowSubscriber } from './alert-audience';
 
 const key = new Uint8Array(32).fill(17);
 const a: ShadowSubscriber = { id: 'a'.repeat(32), riverSlug: 'private-route', threshold: 'good',
@@ -10,6 +10,17 @@ const a: ShadowSubscriber = { id: 'a'.repeat(32), riverSlug: 'private-route', th
   isActive: true, registration: 'private-registration', lastState: 'below_threshold', lastTriggeredAt: null };
 const b = { ...a, id: 'b'.repeat(32) };
 const expected = audienceProof(12, [a, b], key);
+
+it('accepts only exact threshold evidence IDs without trimming or coercion', () => {
+  const id = 'alert_c5d053d5-e5d7-463b-a0fb-9693112c4114';
+  expect(isThresholdEvidenceId(id)).toBe(true);
+  expect(isThresholdEvidenceId(a.id)).toBe(true);
+  for (const invalid of [null, [a.id], 'a'.repeat(31), '0'.repeat(33), 'F'.repeat(32),
+    id.slice(6), id.toUpperCase(), id.replace('-4', '-1'), id.replace('-a', '-7'), id.replaceAll('-', ''),
+    '../' + id, id + '/state.json', id + '\n', ' ' + id, 'alert_' + a.id]) {
+    expect(isThresholdEvidenceId(invalid)).toBe(false);
+  }
+});
 
 it('uses only active registrations, canonical order and normalized optional dates', () => {
   const rows = [{ ...a, isActive: false }, b, { ...a, belowSince: null }];

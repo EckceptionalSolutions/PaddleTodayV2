@@ -41,6 +41,8 @@ Signatures establish which keys endorsed an acquisition. They cannot establish h
 
 ## Threshold refresh and diagnostic exports
 
+Keep each threshold subscription ID unchanged across capture, refresh and replay. The tools accept the app’s lowercase `alert_` prefix followed by a canonical lowercase version 4 UUID, or an existing 32-character lowercase hexadecimal ID. Rewriting the ID breaks the link to earlier delivery events. Keep IDs in private inputs and rosters only.
+
 Use private, immutable copies of the alert store's `alerts.json` and `events.json` at the publication boundary. Include an explicit empty events array if there were no events. Missing data is unknown. Prepare separate restricted directories for each export and keep the random 32-byte key outside them. Use only the refreshed roster command with signed captures. The first two commands below are for older diagnostic fixtures. The command cannot verify the origin or completeness of the inputs.
 
 ```sh

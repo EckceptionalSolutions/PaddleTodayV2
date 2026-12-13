@@ -3,8 +3,12 @@ import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it, onTestFinished } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { audienceProof } from '../../src/lib/alert-audience';
+import { createRiverThresholdAlert } from '../../src/lib/alerts';
+import { observeNotificationGeneration } from '../../src/lib/alert-open-observer';
+import { producerCommit, producerKey, type ProducerCommit } from '../../src/lib/alert-producer-inventory';
+import { createJsonStorage } from '../../src/lib/blob-storage';
 import { areaProof } from '../../src/lib/area-shadow';
 import { verifyCapture, type Acquisition } from '../../src/lib/notification-capture';
 
@@ -22,7 +26,7 @@ const member = { id: 'b'.repeat(32), registration: 'revision', isActive: true, e
   lastTodaySentAt: null, lastWeekendSentAt: null, lastWeekendKey: null, lastTodayEligibleSlugs: [],
   createdAt: stamp, updatedAt: stamp };
 
-async function setup() {
+async function setup(publication: { slot: number; commit: ProducerCommit & { writeStarted: number } } = { slot, commit }) {
   const dir = await mkdtemp(join(tmpdir(), 'pt-capture-'));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
   const target = join(dir, 'target'), key = randomBytes(32), keyFile = join(dir, 'audit-key');
@@ -38,7 +42,9 @@ async function setup() {
     check(data);
     return JSON.parse(data);
   };
-  async function prepare(role: 'collector' | 'witness') {
+  async function prepare(role: 'collector' | 'witness', roster: { alerts: { id: string }[] } = { alerts: [alert] }) {
+    const { slot, commit } = publication;
+    const { generated } = commit;
     const source = join(dir, role), signingFile = join(dir, role + '.pem');
     const { privateKey, publicKey } = generateKeyPairSync('ed25519');
     const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
@@ -53,24 +59,70 @@ async function setup() {
     const write = (path: string, value: unknown) => writeFile(join(source, path), JSON.stringify(value));
     await write('acquisition.json', acquisition);
     await write('producer/' + slot + '.json', { slot, pending: [], commits: [commit] });
-    await write('alerts.json', { alerts: [alert] });
+    await write('alerts.json', roster);
     await write('events.json', { events: [] });
     await write('area-notifications/subscriptions.json', { subscriptions: [member] });
     const command = (args: string[]) => {
       const result = spawnSync(process.execPath, ['--import', 'tsx', ...args], { encoding: 'utf8', windowsHide: true });
       const logs = result.stdout + result.stderr;
       check(logs);
-      expect(logs).not.toContain(alert.id);
+      for (const row of roster.alerts) expect(logs).not.toContain(row.id);
       expect(logs).not.toContain(member.id);
       return result.status;
     };
     const run = () => command(['scripts/capture-notification-source.ts', role, source, target, String(slot),
       String(generated), keyFile, signingFile]);
     const refresh = () => command(['scripts/refresh-area-audience.ts', source, join(target, 'area.json'), String(generated), keyFile]);
-    return { publicKey, run, refresh, write, acquisition };
+    const refreshThreshold = (output: string) => command(['scripts/export-threshold-audience.ts', '--roster',
+      source, String(generated), output]);
+    return { publicKey, run, refresh, refreshThreshold, write, acquisition };
   }
-  return { prepare, target, read, key };
+  return { prepare, target, read, key, dir };
 }
+
+it('observes an app-created threshold subscription through both signed captures and the refreshed roster', async () => {
+  // The capture commands sign with the real clock. Use a recent synthetic publication.
+  const generated = Date.now() - 60_000;
+  const slot = Math.floor((generated - 420_000) / 1_800_000) * 1_800_000 + 420_000;
+  const generatedAt = new Date(generated).toISOString();
+  const catalog = { revision: 'fixture', slugs: ['sample'] };
+  const row = { generatedAt, river: { slug: 'sample' }, rating: 'Good', score: 88,
+    readiness: { status: 'ready' }, confidence: { label: 'High' }, liveData: { overall: 'live' } };
+  const summary = { generatedAt, catalog: { revision: catalog.revision, scoredRoutes: 1 }, rivers: [row], riverCount: 1 };
+  const commit = { ...producerCommit(summary, generated + 20, 1), writeStarted: generated + 10 };
+  const { dir, prepare, target, key, read } = await setup({ slot, commit });
+  vi.stubEnv('RIVER_ALERTS_CONTAINER_SAS_URL', '');
+  vi.stubEnv('RIVER_ALERTS_REQUIRE_ROSTER', 'false');
+  vi.stubEnv('RIVER_ALERTS_DIR', dir);
+  vi.stubEnv('RIVER_ALERTS_BLOB_PREFIX', 'fixture');
+  onTestFinished(() => { vi.unstubAllEnvs(); });
+  const { alert: created } = await createRiverThresholdAlert({ deliveryMethod: 'push', expoPushToken: alert.expoPushToken,
+    riverSlug: 'sample', riverName: 'Test', riverReach: 'Reach', threshold: 'good', initialState: 'below_threshold',
+    now: generatedAt });
+  const roster = JSON.parse(await readFile(join(dir, 'fixture/alerts.json'), 'utf8'));
+  const collector = await prepare('collector', roster), witness = await prepare('witness', roster);
+  expect(collector.run()).toBe(0);
+  expect(witness.run()).toBe(0);
+  const local = (path: string) => createJsonStorage({ localDirectory: join(target, path), label: 'fixture', validate: () => true });
+  const producer = local('source'), latest = local('source/latest'), storage = local('evidence');
+  await producer.writeJson(producerKey(slot), { slot, pending: [], commits: [commit] });
+  await producer.writeJson('raw/' + generated + '/summary.json', summary);
+  await producer.writeJson('raw/' + generated + '/details/sample.json', { generatedAt, result: row });
+  await latest.writeJson('summary.json', summary);
+  expect(collector.refreshThreshold(join(target, 'source/latest/threshold.json'))).toBe(0);
+  expect(await read('source/rosters/threshold/' + generated + '.json')).toMatchObject([{ id: created.id }]);
+  const current = await read('source/latest/threshold.json');
+  expect(current).toMatchObject([{ id: created.id }]);
+  const observe = () => observeNotificationGeneration({ producer, latest, storage, generated, slot, catalog, key,
+    clock: Date.now, pins: { collector: collector.publicKey, witness: witness.publicKey } });
+  // A malformed refresh must fail before claiming the crossing.
+  await latest.writeJson('threshold.json', [{ ...current[0], id: '../unsafe' }]);
+  expect((await observe()).threshold).toMatchObject({ status: 'unverified', reason: 'roster' });
+  await latest.writeJson('threshold.json', current);
+  const result = await observe();
+  expect(result).toMatchObject({ timely: true, threshold: { evaluated: 1, wouldSend: 1 } });
+  expect(JSON.stringify(result)).not.toContain(created.id);
+}, 60_000);
 
 it('stages one stable private refresh and refuses mixed inputs, future history or overwrite', async () => {
   const { prepare, read, target } = await setup();

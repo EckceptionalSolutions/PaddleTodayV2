@@ -3,7 +3,7 @@ import { readAlertPublication, type Catalog, type LocalReader } from './alert-pu
 import { checkpointKey, shadowGeneration, verifiedThresholdCheckpoint, type ShadowCheckpoint, type ShadowSubscriber } from './alert-shadow';
 import { withJsonStorageLock, type JsonStorage } from './blob-storage';
 import { captureLocalPublicationHistory, localHistoryVerifier } from './history';
-import { audiencePath, audienceProof, readAudience, snapshotAudience } from './alert-audience';
+import { audiencePath, audienceProof, isThresholdEvidenceId, readAudience, snapshotAudience } from './alert-audience';
 import { confirmedOpenCommit } from './snapshot-publication';
 import { frozenPublication, rawPublicationKey } from './frozen-publication';
 import type { PublicationEvent } from './alert-coverage';
@@ -65,7 +65,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
     const ids = new Set(subscribers.map(row => row.id));
     const routes = new Set(catalog.slugs);
     const invalid = ids.size !== subscribers.length || roster.some(row => typeof row.isActive !== 'boolean') ||
-      subscribers.some(row => typeof row.id !== 'string' || !/^[a-f0-9]{32}$/.test(row.id) ||
+      subscribers.some(row => !isThresholdEvidenceId(row.id) ||
         !routes.has(row.riverSlug) || !['good', 'strong'].includes(row.threshold));
     // The open writer does not see subscriptions. A missing tally can defer
     // to the independent audience proof below, including for an empty roster.
