@@ -93,6 +93,24 @@ export async function getAreaNotificationSubscription(id: string) {
   return subscriptions.find((item) => item.id === id) ?? null;
 }
 
+export class AreaSubscriptionConflict extends Error {
+  constructor() { super('Nearby alert settings conflict'); }
+}
+
+// Never pick a winner from conflicting opt-ins. Keep the raw destinations
+// in memory only, and keep all rows manageable so an opt-out can resolve it.
+export function duplicateAreaDestinations(rows: readonly AreaNotificationSubscription[]) {
+  const seen = new Set<string>(), conflicts = new Set<string>();
+  for (const row of rows) {
+    if (!row.isActive) continue;
+    const token = row.expoPushToken.trim();
+    if (!token) continue;
+    if (seen.has(token)) conflicts.add(token);
+    seen.add(token);
+  }
+  return conflicts;
+}
+
 export async function createOrUpdateAreaNotificationSubscription(args: {
   expoPushToken: string;
   latitude: number;
@@ -108,10 +126,16 @@ export async function createOrUpdateAreaNotificationSubscription(args: {
   const storage = areaNotificationStorage();
   let result!: { subscription: AreaNotificationSubscription; created: boolean };
   await mutateJson({ storage, blobName: subscriptionsBlobName(), initial: { subscriptions: [] } as SubscriptionStore, mutate: (store) => {
-    const existing = store.subscriptions.find((item) => item.expoPushToken === args.expoPushToken);
+    const fields = normalizedSubscriptionFields(args);
+    if (!fields.expoPushToken || args.expoPushToken.trim().length > 320) throw new Error('Invalid nearby alert destination');
+    const matches = store.subscriptions.filter(item => item.expoPushToken.trim() === fields.expoPushToken);
+    const active = matches.filter(item => item.isActive);
+    if (active.length > 1 || (!active.length && matches.length > 1)) throw new AreaSubscriptionConflict();
+    const existing = active[0] ?? matches[0];
     if (existing) {
       if (!existing.isActive) existing.registration = randomUUID();
-      Object.assign(existing, normalizedSubscriptionFields(args), { isActive: true, updatedAt: now });
+      Object.assign(existing, fields, { isActive: true, updatedAt: now });
+      if (!isAreaNotificationSubscription(existing)) throw new Error('Invalid nearby alert update');
       result = { subscription: existing, created: false };
       return store;
     }
@@ -119,7 +143,7 @@ export async function createOrUpdateAreaNotificationSubscription(args: {
     const subscription: AreaNotificationSubscription = {
       id: `area_${randomUUID()}`,
       managementToken: randomUUID().replaceAll('-', ''),
-      ...normalizedSubscriptionFields(args),
+      ...fields,
       isActive: true,
       lastTodaySentAt: null,
       lastWeekendSentAt: null,
@@ -128,6 +152,7 @@ export async function createOrUpdateAreaNotificationSubscription(args: {
       createdAt: now,
       updatedAt: now,
     };
+    if (!isAreaNotificationSubscription(subscription)) throw new Error('Invalid nearby alert registration');
     store.subscriptions.push(subscription);
     result = { subscription, created: true };
     return store;
@@ -170,9 +195,20 @@ export async function updateAreaNotificationSubscription(
         current.key === next.key && current.generatedAt === next.generatedAt;
       if (!closing && !sameAreaDecision(subscription, expected, !!patch.weekendAttempt)) return store;
     }
-    if ((patch.expoPushToken !== undefined && patch.expoPushToken !== subscription.expoPushToken) ||
-        (patch.isActive && !subscription.isActive)) subscription.registration = randomUUID();
+    // Repeat the uniqueness check after each conditional-write retry. Never
+    // transfer another record's history or revive a competing registration.
+    const destination = (patch.expoPushToken ?? subscription.expoPushToken).trim();
+    if (patch.expoPushToken !== undefined && (!destination || destination.length > 320)) {
+      throw new Error('Invalid nearby alert destination');
+    }
+    const changed = destination !== subscription.expoPushToken.trim();
+    const reactivating = patch.isActive && !subscription.isActive;
+    if ((changed || reactivating) && store.subscriptions.some(row => row !== subscription &&
+        row.expoPushToken.trim() === destination && (changed || row.isActive))) throw new AreaSubscriptionConflict();
+    if (changed || reactivating) subscription.registration = randomUUID();
     Object.assign(subscription, patch, { updatedAt: now });
+    if (patch.expoPushToken !== undefined) subscription.expoPushToken = destination;
+    if (!isAreaNotificationSubscription(subscription)) throw new Error('Invalid nearby alert update');
     result = subscription;
     return store;
   }});

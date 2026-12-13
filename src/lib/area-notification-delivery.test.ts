@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -60,6 +60,81 @@ afterEach(async () => {
 });
 
 describe('nearby delivery windows', () => {
+  it.each([false, true])('isolates existing duplicate destinations without losing other sends (weekend %s)', async weekend => {
+    const original = (await subscription())!;
+    const row = { ...original, todayEnabled: !weekend, weekendEnabled: weekend };
+    const write = (subscriptions: store.AreaNotificationSubscription[]) =>
+      writeFile(join(dir, 'test/area-notifications/subscriptions.json'), JSON.stringify({ subscriptions }));
+    const unique = { ...row, id: 'unique', expoPushToken: 'ExponentPushToken[other]' };
+    await write([row, { ...row, id: 'duplicate' }, unique]);
+    const stats = await run();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(post.mock.calls[0][1].body)).to).toBe(unique.expoPushToken);
+    expect(stats).toMatchObject({ sent: 1, failures: 2 });
+    expect((await subscription())?.todayAttempt).toBeUndefined();
+    expect((await subscription())?.weekendAttempt).toBeUndefined();
+    await store.updateAreaNotificationSubscription('duplicate', { isActive: false });
+    expect(await run()).toMatchObject({ sent: 1, failures: 0 });
+    expect(await run()).toMatchObject({ sent: 0, failures: 0 });
+  });
+
+  it('rechecks destination ownership after losing a conditional update', async () => {
+    const other = (await store.createOrUpdateAreaNotificationSubscription({
+      ...destination, expoPushToken: 'ExponentPushToken[other]',
+    })).subscription;
+    const token = 'ExponentPushToken[replacement]';
+    const real = blob.createJsonStorage;
+    let raced = false;
+    vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+      const storage = real(options);
+      return { ...storage, async writeJson(key, value, conditions) {
+        if (!raced && key.endsWith('/subscriptions.json')) {
+          raced = true;
+          const prior = await storage.readJson<{ subscriptions: store.AreaNotificationSubscription[] }>(key);
+          prior!.subscriptions.find(row => row.id === other.id)!.expoPushToken = token;
+          await storage.writeJson(key, prior, conditions);
+          throw new blob.BlobPreconditionError();
+        }
+        await storage.writeJson(key, value, conditions);
+      } };
+    });
+    await expect(store.updateAreaNotificationSubscription(id, { expoPushToken: token }))
+      .rejects.toThrow(store.AreaSubscriptionConflict);
+    expect(raced).toBe(true);
+    expect((await subscription())?.expoPushToken).toBe(destination.expoPushToken);
+    expect((await store.getAreaNotificationSubscription(other.id))?.expoPushToken).toBe(token);
+    await store.updateAreaNotificationSubscription(other.id, { isActive: false });
+    await expect(store.updateAreaNotificationSubscription(id, { expoPushToken: token }))
+      .rejects.toThrow(store.AreaSubscriptionConflict);
+  });
+
+  it('rejects an overlapping registration introduced during board verification', async () => {
+    board.current.mockImplementationOnce(async () => {
+      const row = (await subscription())!;
+      const duplicate = { ...row, id: 'duplicate', expoPushToken: ' ' + row.expoPushToken };
+      await writeFile(join(dir, 'test/area-notifications/subscriptions.json'), JSON.stringify({ subscriptions: [row, duplicate] }));
+      return true;
+    });
+    expect(await run()).toMatchObject({ sent: 0, failures: 1 });
+    expect(post).not.toHaveBeenCalled();
+    expect((await subscription())?.todayAttempt?.state).toBe('rejected');
+    await expect(store.createOrUpdateAreaNotificationSubscription(destination)).rejects.toThrow(store.AreaSubscriptionConflict);
+    await store.updateAreaNotificationSubscription('duplicate', { isActive: false });
+    await expect(store.updateAreaNotificationSubscription('duplicate', { isActive: true }))
+      .rejects.toThrow(store.AreaSubscriptionConflict);
+    const updated = await store.createOrUpdateAreaNotificationSubscription(destination);
+    expect(updated.subscription.id).toBe(id);
+    board = publication('2026-08-21T14:05:00.000Z');
+    expect(await run()).toMatchObject({ sent: 1, failures: 0 });
+  });
+
+  it('refuses an incomplete stored row before writing it', async () => {
+    const before = await subscription();
+    await expect(store.updateAreaNotificationSubscription(id, { latitude: undefined }))
+      .rejects.toThrow('Invalid nearby alert update');
+    expect(await subscription()).toEqual(before);
+  });
+
   it('rejects older boards after a newer publication had no eligible routes', async () => {
     board = publication('2026-08-21T14:10:00.000Z');
     board.today = [];
