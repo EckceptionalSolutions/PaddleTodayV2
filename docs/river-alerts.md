@@ -14,7 +14,7 @@ The mobile app also supports separately opted-in area notifications for nearby T
 
 1. A user submits an email or phone alert from a river detail page.
 2. The alert is stored in durable JSON-backed records using the same local/blob storage pattern as snapshots.
-3. The scheduled `Paddle Today River Alerts` workflow runs every 30 minutes at `:05` and `:35`.
+3. The scheduled `Paddle Today River Alerts` workflow is scheduled every 30 minutes at `:05` and `:35`.
 4. The evaluator reads the latest stored river detail snapshot for each active alert.
 5. An alert only sends when the route crosses from `below_threshold` to `at_or_above_threshold`.
 
@@ -57,6 +57,15 @@ Stored files:
 
 ## Delivery
 
+Customer push for route, Today and Weekend alerts defaults to **hold**. Email and receipt reconciliation continue. A held opportunity does not claim a send or consume the crossing or window. It can still qualify on a later publication. Other eligibility checks and area opt-in continue to apply.
+
+Use the GitHub Actions repository variable `ALERT_PUSH_START_UTC` for the scheduled evaluator and the same environment variable for any separate evaluator. Unset, empty or `hold` suppresses customer push. Use only a UTC ISO instant ending in Z, with seconds and optional three-digit milliseconds. Other values, including `true`, fail closed and signal an evaluation error. An armed evaluator also requires its clock to reach the start and the snapshot generation to be strictly newer. Check the held count and mode with the generation time.
+
+1. Before restoring provider credentials, verify the hold is deployed on every sending path. Account for queued or running jobs and old revisions, including manual reruns that ignore this setting. Confirm email and pending receipt processing separately.
+2. With approval, check each supported device using the isolated test below. A provider receipt alone cannot establish display or tap behavior.
+3. Only after separate activation approval, set a fresh UTC boundary for the approved window. Do not backdate it. Check the next publication, provider tickets, receipts and duplicate counts.
+4. To pause, restore `hold` and check in-flight runs. A setting change cannot recall accepted messages or change an existing job's environment. Preserve claims, tickets and the publication marker. Keep the hold in place through rollback or isolate provider access before returning to a version without it.
+
 The scheduled workflow sends email with Azure Communication Services Email and push notifications through Expo's push API. Each crossing gets a stable delivery key. Azure receives that key as its operation ID, making a retry of the same crossing idempotent.
 
 Expo's initial response is only an acceptance ticket, not proof of delivery. Each scheduled run also reconciles tickets that are at least 15 minutes old:
@@ -64,7 +73,7 @@ Expo's initial response is only an acceptance ticket, not proof of delivery. Eac
 - successful receipts are marked `delivered`
 - provider errors are retained on the alert event for operations review
 - `DeviceNotRegistered` receipts deactivate the affected phone alert
-- tickets that cannot be reconciled within Expo's 24-hour receipt window are marked failed
+- tickets that cannot be reconciled within Expo's 24-hour receipt window are marked `unresolved`
 
 Receipt reconciliation is an `always()` workflow step. Pending tickets from earlier runs are still checked when the current evaluation step fails, so a transient scoring or email failure does not strand accepted push tickets.
 
@@ -108,21 +117,27 @@ npm run alerts:evaluate
 
 Without `ACS_EMAIL_CONNECTION_STRING`, email delivery falls back to logging so local testing does not require live email credentials.
 
-Send a mock phone push to an Expo push token:
+### Isolated device check
+
+Preview locally without contacting Expo or accessing subscriptions. Plain invocation and both dry-run forms are previews. Raw token arguments are rejected.
 
 ```powershell
-npm run alert:mock-push -- --token="ExponentPushToken[...]" --slug=rice-creek-peltier-to-long-lake --threshold=good
+npm run alert:mock-push -- --slug=rice-creek-peltier-to-long-lake --dry-run
 ```
 
-Add `--dry-run=true` to validate the command without sending through Expo.
-
-Or create a phone alert from an installed iOS preview/TestFlight build, point `RIVER_ALERTS_CONTAINER_SAS_URL` at the same alert store, and send to the latest matching active push alert:
+For an explicitly approved device test, supply only that device's Expo token through the private process environment (`MOCK_ALERT_EXPO_PUSH_TOKEN`). Repeat the preview to obtain a device-bound ID. Check the route and target independently. This diagnostic can send even during a customer hold. The next command sends **one real test notification**. Replace the placeholder with the ID, use the same machine, account and token within 15 minutes and pass no other arguments.
 
 ```powershell
-npm run alert:mock-push -- --slug=rice-creek-peltier-to-long-lake --threshold=good
+npm run alert:mock-push -- --send-test=<preview-uuid>
 ```
 
-For iPhone testing, use a real EAS preview or TestFlight build. Expo Go is not enough for this push-notification flow.
+The preview is claimed before the network request. Do not resend after an uncertain result. The notification expires after two minutes. Clear the token from the environment after the attempt. Keep the local records under `~/.paddletoday/device-checks` private, including provider tickets. With a recorded ticket, check the same ID after 15 minutes and before 24 hours. A pending result can be checked again. Expired tickets without a result are unresolved.
+
+```powershell
+npm run alert:mock-push -- --receipt=<preview-uuid>
+```
+
+Record ticket acceptance, provider confirmation, device display and route opening separately. A test never updates customer subscription records.
 
 ## Unsubscribe flow
 

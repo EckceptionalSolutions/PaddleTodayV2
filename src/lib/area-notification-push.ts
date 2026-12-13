@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { requirePush } from './alert-push-policy';
 import { expoAcceptanceId, AlertNotSent } from './alert-delivery';
 import type { AreaNotificationType } from '@paddletoday/api-contract';
 import type { AreaNotificationSubscription } from './area-notifications';
@@ -16,6 +17,7 @@ export async function sendAreaNotificationPush(args: {
   title: string;
   body: string;
   windowKey: string;
+  generatedAt?: string;
   expiration: number;
 }) {
   const deliveryKey = areaNotificationDeliveryKey(args);
@@ -24,6 +26,7 @@ export async function sendAreaNotificationPush(args: {
     return { provider: 'log', id: null, deliveryKey, deliveryStatus: 'simulated' } as const;
   }
   if (!Number.isSafeInteger(args.expiration) || args.expiration <= 0) throw new AlertNotSent('Missing area push expiry');
+  requirePush(args.generatedAt, new Date());
   const url = args.routeSlugs.length === 1
     ? `/river/${args.routeSlugs[0]}`
     : args.notificationType === 'weekend_outlook' ? '/weekend' : '/';

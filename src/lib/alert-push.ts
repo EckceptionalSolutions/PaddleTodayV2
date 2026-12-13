@@ -2,6 +2,7 @@ import { DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS, requireAffirmativeAlert } from './al
 import type { RiverThresholdAlert } from './alerts';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { expoAcceptanceId, AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
+import { requirePush } from './alert-push-policy';
 
 const EXPO_PUSH_SEND_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_PUSH_TIMEOUT_MS = 10_000;
@@ -33,6 +34,7 @@ export async function sendRiverAlertPush(args: {
     throw new AlertNotSent('Missing Expo push token for push alert.');
   }
 
+  requirePush(generatedAt, now);
   const subject = subjectForAlert(args.alert, args.snapshot);
   const deliveryKey = riverAlertDeliveryKey(args.alert, args.snapshot);
   const controller = new AbortController();

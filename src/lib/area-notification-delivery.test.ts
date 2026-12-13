@@ -43,6 +43,7 @@ beforeEach(async () => {
   vi.stubEnv('RIVER_ALERTS_DIR', dir);
   vi.stubEnv('RIVER_ALERTS_BLOB_PREFIX', 'test');
   vi.stubEnv('AREA_NOTIFICATIONS_ENABLED', 'true');
+  vi.stubEnv('ALERT_PUSH_START_UTC', '2020-01-01T00:00:00Z');
   vi.stubEnv('AREA_NOTIFICATIONS_DRY_RUN', 'false');
   vi.stubGlobal('fetch', post);
   post.mockClear();
@@ -162,6 +163,22 @@ describe('nearby delivery windows', () => {
       expect(subscriptionWrites).toBe(28);
       expect(post).toHaveBeenCalledTimes(26);
     } finally { post.mockImplementation(accept); }
+  });
+
+  it.each([undefined, 'hold', 'enabled', friday])('holds eligible nearby Today and Weekend without claiming windows (%s)', async value => {
+    vi.stubEnv('ALERT_PUSH_START_UTC', value);
+    await enableWeekend();
+    const before = await subscription();
+    expect(await run()).toMatchObject({ pushHeld: 2, sent: 0, accepted: 0, simulated: 0, failures: 0 });
+    expect(await subscription()).toEqual(before);
+    expect(await store.listAreaNotificationEvents()).toEqual([]);
+    expect(post).not.toHaveBeenCalled();
+    vi.stubEnv('ALERT_PUSH_START_UTC', friday);
+    expect(await run()).toMatchObject({ pushHeld: 2 });
+    board = publication('2026-08-21T14:05:00.000Z');
+    expect(await run()).toMatchObject({ pushHeld: 0, accepted: 2 });
+    await run();
+    expect(post).toHaveBeenCalledTimes(2);
   });
 
   it('simulates both windows without identifying a subscriber or consuming a real send', async () => {

@@ -1,13 +1,24 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendRiverAlertPush } from './alert-push';
 import type { RiverThresholdAlert } from './alerts';
 import type { RiverDetailSnapshot } from './river-snapshots';
 
+beforeEach(() => { vi.stubEnv('ALERT_PUSH_START_UTC', '2020-01-01T00:00:00Z'); });
+
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
 describe('sendRiverAlertPush', () => {
+  it('blocks a direct provider call with no activation', async () => {
+    vi.stubEnv('ALERT_PUSH_START_UTC', undefined);
+    const post = vi.fn();
+    vi.stubGlobal('fetch', post);
+    await expect(sendRiverAlertPush({ alert: buildAlert(), snapshot: buildSnapshot() })).rejects.toThrow('held');
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('returns an acceptance ticket and includes a delivery key for correlation', async () => {
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
       Response.json({ data: { status: 'ok', id: 'ticket_123' } })
