@@ -1,5 +1,5 @@
 import { compactPaddleTime } from '../lib/route-facts';
-import { signedPoints, type ScoreRating } from '@paddletoday/api-contract';
+import { isRouteLanding, signedPoints, type ScoreRating } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -86,9 +86,10 @@ function WelcomeContent() {
   const previewRouteMeta = previewRoute
     ? previewRoute.river.reach
     : 'Sample values · not current conditions';
+  const landingCount = previewRoute?.river.accessPoints?.filter(isRouteLanding).length ?? 0;
   const previewAccessLabel = previewRoute
-    ? previewRoute.river.accessPoints && previewRoute.river.accessPoints.length > 1
-      ? `${previewRoute.river.accessPoints.length} access points`
+    ? landingCount > 1
+      ? `${landingCount} access points`
       : 'Put-in + take-out'
     : 'Access details on route page';
   const previewFacts = [

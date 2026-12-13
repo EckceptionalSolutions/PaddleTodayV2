@@ -1,0 +1,43 @@
+import type { ServerResponse } from 'node:http';
+import { expect, it } from 'vitest';
+import { routeAccessPoints } from '@paddletoday/api-contract';
+import { getRiverBySlug } from './rivers';
+import { availableGpxSegments } from './gpx-segments';
+import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
+import { handleRiverTripPack } from '../server/routes/trip-pack';
+
+it.each([
+  ['st-john-river-fort-kent-van-buren', false],
+  ['west-fork-bruneau-rowland-indian-hot-springs', false],
+  ['kennebec-river-gardiner-bath', false],
+  ['saint-croix-river-calais-robbinston', false],
+  ['penobscot-river-winn-lincoln', false],
+  ['penobscot-river-eddington-orrington', true],
+  ['russian-river-cloverdale-alexander', true],
+] as const)('offers %s only if the track reaches both selected landings', async (slug, available) => {
+  const route = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(route);
+  const start = points[0], end = points.at(-1)!;
+  const listed = availableGpxSegments(route, await loadBuildRouteGeometry(slug));
+  expect(listed.some(([a, b]) => a === start.id && b === end.id)).toBe(available);
+  const selected = new URLSearchParams({ putin: start.id, takeout: end.id });
+  for (const query of ['', '?' + selected]) {
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL('https://example.test/trip.gpx' + query), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(available ? 200 : 409);
+    if (!available) {
+      expect(JSON.parse(body).error).toBe('geometry_not_found');
+      continue;
+    }
+    const track = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)];
+    for (const [point, vertex] of [[start, track[0]], [end, track.at(-1)!]] as const) {
+      const dy = point.latitude! - Number(vertex[1]);
+      const dx = (point.longitude! - Number(vertex[2])) * Math.cos(point.latitude! * Math.PI / 180);
+      expect(Math.hypot(dx, dy) * 69.1 * 5280).toBeLessThanOrEqual(500);
+    }
+  }
+});

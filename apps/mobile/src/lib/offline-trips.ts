@@ -1,4 +1,5 @@
 import type { RiverAccessPoint, RiverDetailApiResult, RiverGeometryResponse } from '@paddletoday/api-contract';
+import { needsLandingCheck, notesOnly, offlineReview, reviewMessage, reviewOfflineTrip, type OfflineReview } from './offline-trip-review';
 import { parseTripDraftRecord, type TripDraft, type TripDraftTarget } from './trip-drafts';
 import { isRecord, parseJson } from './storage';
 import { buildOfflineTripSegment, clipOfflineSegmentGeometry, type OfflineTripSegment } from './offline-trip-segment';
@@ -12,6 +13,7 @@ export interface OfflineStorage {
 }
 export type OfflineAccess = RiverAccessPoint & { id: string; latitude: number; longitude: number; note?: string };
 export interface OfflineTrip {
+  review?: OfflineReview;
   version: 1 | 2;
   target: TripDraftTarget;
   savedAt: string;
@@ -28,7 +30,7 @@ export interface OfflineTrip {
   segment?: OfflineTripSegment;
   missing: string[];
 }
-export type OfflineTripSummary = Pick<OfflineTrip, 'target' | 'savedAt' | 'name' | 'draft' | 'missing'> & {
+export type OfflineTripSummary = Pick<OfflineTrip, 'target' | 'savedAt' | 'name' | 'draft' | 'missing' | 'review'> & {
   putIn: { name: string };
   takeOut: { name: string };
   bytes: number;
@@ -36,7 +38,7 @@ export type OfflineTripSummary = Pick<OfflineTrip, 'target' | 'savedAt' | 'name'
 
 export function offlineTripSummary(packet: OfflineTrip, bytes = offlineTripBytes(packet)): OfflineTripSummary {
   const { target, savedAt, name, draft, missing } = packet;
-  return { target, savedAt, name, draft, missing, putIn: { name: packet.putIn.name }, takeOut: { name: packet.takeOut.name }, bytes };
+  return { target, savedAt, name, draft, missing, review: offlineReview(target, packet), putIn: { name: packet.putIn.name }, takeOut: { name: packet.takeOut.name }, bytes };
 }
 
 function validSummary(value: unknown, target: TripDraftTarget): value is OfflineTripSummary {
@@ -106,8 +108,17 @@ function parsePacket(raw: string | null): OfflineTrip | null {
     || (p.segment !== undefined && !validSegment(p.segment))
     || (p.conditions !== undefined && !validOfflineConditions(p.conditions))) return null;
   const packet = p as unknown as OfflineTrip;
+  delete packet.review;
   if (packet.target.putInId !== packet.putIn.id || packet.target.takeOutId !== packet.takeOut.id
     || packet.putIn.id === packet.takeOut.id || (!packet.geometry && !packet.missing.includes('Route geometry'))) return null;
+  // Older downloads could contain a fragment far from one landing. Keep
+  // the itinerary and edits, but hide that selected outline on read.
+  if (packet.segment?.geometry && !clipOfflineSegmentGeometry(
+    packet.segment.geometry.lines, packet.putIn, packet.takeOut, packet.target.routeSlug,
+  )) {
+    packet.segment.geometry = null;
+    if (!packet.segment.missing.includes('Selected segment geometry')) packet.segment.missing.push('Selected segment geometry');
+  }
   return packet;
 }
 async function readHead(storage: OfflineStorage, target: TripDraftTarget) {
@@ -127,7 +138,10 @@ async function read(storage: OfflineStorage, target: TripDraftTarget) {
   return head && readRevision(storage, target, head.revision);
 }
 export function loadOfflineTrip(storage: OfflineStorage, target: TripDraftTarget) {
-  return queued(storage, target, () => read(storage, target));
+  return queued(storage, target, async () => {
+    const packet = await read(storage, target);
+    return packet && reviewOfflineTrip(packet);
+  });
 }
 export function loadOfflineTripForDisplay(storage: OfflineStorage, target: TripDraftTarget) {
   return queued(storage, target, async () => {
@@ -135,7 +149,7 @@ export function loadOfflineTripForDisplay(storage: OfflineStorage, target: TripD
     if (!head) return null;
     const packet = await readRevision(storage, target, head.revision);
     const bytes = validSummary(head.summary, target) ? head.summary.bytes : offlineTripBytes(packet);
-    return { packet, bytes };
+    return { packet: reviewOfflineTrip(packet), bytes };
   });
 }
 export async function listOfflineTrips(storage: OfflineStorage) {
@@ -151,9 +165,13 @@ export async function listOfflineTrips(storage: OfflineStorage) {
       const summary = await queued(storage, target, async () => {
         const head = await readHead(storage, target);
         if (!head) return null;
-        if (allKeys.has(head.revision) && validSummary(head.summary, target)) return head.summary;
+        const indexed = allKeys.has(head.revision) && validSummary(head.summary, target) ? head.summary : null;
+        if (indexed && !needsLandingCheck(target.routeSlug)) {
+          return { ...indexed, review: offlineReview(target) };
+        }
         const packet = await readRevision(storage, target, head.revision);
         const summary = offlineTripSummary(packet);
+        if (indexed) return summary;
         // Older installs have revision-only pointers. Upgrade them under the same per-trip write lock.
         try { await storage.setItem(key, JSON.stringify({ revision: head.revision, summary })); } catch { /* Retry next time. */ }
         return summary;
@@ -192,17 +210,19 @@ async function commit(storage: OfflineStorage, packet: OfflineTrip, signal: Abor
     const obsolete = (await storage.getAllKeys()).filter(key => key.startsWith(revisionPrefix(target)) && key !== revision);
     await Promise.all(obsolete.map(key => storage.removeItem(key)));
   } catch { /* Unreferenced revisions are ignored and retried on removal/update. */ }
-  return packet;
+  return reviewOfflineTrip(packet);
 }
 export function retryOfflineGeometry(storage: OfflineStorage, target: TripDraftTarget,
   fetchGeometry: (slug: string, signal: AbortSignal) => Promise<RiverGeometryResponse>, signal: AbortSignal) {
   return queued(storage, target, async () => {
     const previous = await read(storage, target);
     if (!previous) throw new Error('Offline trip is no longer saved. Prepare it again from the route.');
+    const review = offlineReview(target, previous);
+    if (review && notesOnly(review)) throw new Error(reviewMessage[review]);
     const geometry = packetGeometry(await fetchGeometry(target.routeSlug, signal), target.routeSlug);
     if (signal.aborted) throw new Error('Download cancelled. Previous offline trip is unchanged.');
     const segment = previous.segment
-      ? { ...previous.segment, geometry: clipOfflineSegmentGeometry(geometry.lines, previous.putIn, previous.takeOut), missing: previous.segment.missing.filter(m => m !== 'Selected segment geometry') }
+      ? { ...previous.segment, geometry: clipOfflineSegmentGeometry(geometry.lines, previous.putIn, previous.takeOut, target.routeSlug), missing: previous.segment.missing.filter(m => m !== 'Selected segment geometry') }
       : undefined;
     if (segment && !segment.geometry && !segment.missing.includes('Selected segment geometry')) segment.missing.push('Selected segment geometry');
     return commit(storage, { ...previous, geometry, segment, savedAt: new Date().toISOString(), missing: previous.missing.filter(m => m !== 'Route geometry') }, signal);
@@ -225,6 +245,8 @@ export function downloadOfflineTrip(storage: OfflineStorage, input: {
   const river = detail.river;
   const target: TripDraftTarget = { routeSlug: river.slug, putInId: putIn.id, takeOutId: takeOut.id,
     routeName: river.name, putInName: putIn.name, takeOutName: takeOut.name };
+  const review = offlineReview(target, { putIn, takeOut, facts: [{ label: 'Full route distance', text: river.distanceLabel }] });
+  if (review && notesOnly(review)) return Promise.reject(new Error(reviewMessage[review]));
   const logistics = river.logistics;
   const facts = [
     { label: 'Full route distance', text: river.distanceLabel }, { label: 'Full route paddle time', text: river.estimatedPaddleTime },

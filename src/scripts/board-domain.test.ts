@@ -259,6 +259,9 @@ describe('board filter domain', () => {
       maxMinutes: 240,
     });
     expect(paddleTimeBucketForLabel('About 2 hr')).toBe('up-to-3');
+    expect(paddleTimeBucketForLabel('2–3 hours, longer with low water')).toBe('unknown');
+    expect(paddleTimeBucketForLabel('2–3.5 hours')).toBe('3-to-5');
+    expect(paddleTimeBucketForLabel('3 hours')).toBe('up-to-3');
     expect(paddleTimeBucketForLabel('About 4 hr')).toBe('3-to-5');
     expect(paddleTimeBucketForLabel('About 6 hr')).toBe('5-to-7');
     expect(paddleTimeBucketForLabel('About 8 hr')).toBe('7-plus');

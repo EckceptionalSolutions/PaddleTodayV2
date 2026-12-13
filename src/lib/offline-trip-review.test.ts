@@ -1,0 +1,47 @@
+import { expect, it } from 'vitest';
+import { routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
+import type { OfflineTrip } from '../../apps/mobile/src/lib/offline-trips';
+import { offlineReview, reviewOfflineTrip } from '../../apps/mobile/src/lib/offline-trip-review';
+import { allowsUnverifiedTrace } from './gpx-segments';
+import { distanceReview } from './route-estimate-review';
+import { listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
+
+it('applies the catalog holds and verified access pairs to offline copies without blocking corrected landings', () => {
+  for (const routeSlug of WITHHELD_ROUTE_SLUGS) {
+    expect(offlineReview({ routeSlug, putInId: 'a', takeOutId: 'b' }), routeSlug).toBe('withdrawn');
+  }
+  let checked = 0;
+  for (const route of listRivers()) {
+    const points = routeAccessPoints(route);
+    for (const old of route.accessPoints ?? []) {
+      if (!points.some(point => point.id === old.id)) {
+        expect(offlineReview({ routeSlug: route.slug, putInId: points[0].id, takeOutId: old.id })).toBe('waypoint');
+      }
+    }
+    for (const [i, putIn] of points.entries()) {
+      for (const takeOut of points.slice(i + 1)) {
+        const target = { routeSlug: route.slug, putInId: putIn.id, takeOutId: takeOut.id };
+        const pair = routeSelectionFacts(route, points, putIn.id, takeOut.id);
+        const landmark = [putIn, takeOut].some(p => p.accessPointRole === 'navigation-waypoint');
+        const expected = landmark ? 'waypoint' : !pair.connected ? (allowsUnverifiedTrace(route) ? 'section' : 'pair')
+          : distanceReview.has(route.slug) ? 'distance' : undefined;
+        expect(offlineReview(target, { putIn, takeOut }), JSON.stringify(target)).toBe(expected);
+        // Recreate the old numeric fields from access markers or the first
+        // number in a full-route label. Old packets had no timeBasis field.
+        const distance = route.logistics?.distanceLabel ?? '';
+        const time = route.logistics?.estimatedPaddleTime ?? '';
+        const raw = takeOut.mileFromStart - putIn.mileFromStart;
+        const oldMiles = raw > 0 ? Number(raw.toFixed(1)) : pair.fullRoute ? Number(distance.match(/\d+(?:\.\d+)?/)?.[0]) || null : null;
+        const restored = reviewOfflineTrip({
+          target, putIn, takeOut,
+          facts: [{ label: 'Full route distance', text: distance }, { label: 'Full route paddle time', text: time }],
+          segment: { distanceMiles: oldMiles, estimatedPaddleMinutes: { min: 30, max: 30 }, geometry: null, missing: [] },
+        } as OfflineTrip);
+        expect(restored.segment?.distanceMiles ?? null, JSON.stringify(target)).toBe(landmark ? null : pair.distanceMiles);
+        expect(restored.segment?.estimatedPaddleMinutes ?? null, JSON.stringify(target)).toEqual(landmark ? null : pair.minutes);
+        checked++;
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(4000);
+});

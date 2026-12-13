@@ -214,6 +214,7 @@ export interface GaugeSourceDisplay {
 }
 
 export interface RiverAccessPoint {
+  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id?: string;
   name: string;
   latitude?: number;
@@ -222,7 +223,6 @@ export interface RiverAccessPoint {
 }
 
 export interface RiverRouteAccessPoint extends RiverAccessPoint {
-  accessPointRole?: 'public-access' | 'navigation-waypoint';
   id: string;
   mileFromStart: number;
   segmentKind: 'lake' | 'transition' | 'creek';
@@ -1082,7 +1082,7 @@ export interface CreateRouteContributionResponse {
 
 export * from './saved-route-changes';
 
-export { parsePaddleTimeHours, formatPaddleTimeLabel, fitsPaddleTimeLimit } from './paddle-duration';
+export { boundedPaddleTimeHours, segmentPaddleMinutes, parsePaddleTimeHours, formatPaddleTimeLabel, fitsPaddleTimeLimit } from './paddle-duration';
 export { normalizeSearchText } from './search-text';
 
 /** Public route metadata, independent of live scoring and snapshot coverage. */

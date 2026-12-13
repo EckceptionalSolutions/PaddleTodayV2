@@ -7,6 +7,8 @@ import {
   endpointSnappedRiverLine,
   endpointSnappedRiverNetwork,
   nearestPointOnLines,
+  prepareRouteTrace,
+  routeEndpointLimitFeet,
   stitchRiverLines,
 } from './index';
 
@@ -41,6 +43,32 @@ describe('shared geo primitives', () => {
     expect(endpointSnappedRiverLine(line,[elsewhere,elsewhere])).toBeNull();
     expect(endpointSnappedRiverLine(line,[launch,{...launch,longitude:launch.longitude+0.0000001}])?.coordinates).not.toEqual(line);
   });
+  it('requires both delivered ends within the access limit even if the average would pass', () => {
+    const trace = prepareRouteTrace([[[0, 0], [1, 0]]], 'example');
+    const start = { longitude: 0, latitude: 0 };
+    const finish = (feet: number) => ({ longitude: 1, latitude: feet / (69.1 * 5280) });
+    expect(trace([start, finish(499)])?.coordinates).toEqual([[0, 0], [1, 0]]);
+    expect(trace([finish(499), start])?.coordinates).toEqual([[1, 0], [0, 0]]);
+    expect(trace([start, finish(501)])).toBeNull();
+    expect(trace([finish(501), start])).toBeNull();
+    expect(trace([start, { longitude: NaN, latitude: 0 }])).toBeNull();
+  });
+
+  it('uses reviewed access-area limits only on the corresponding routes', () => {
+    expect(routeEndpointLimitFeet('horicon-marsh-greenhead-nebraska')).toBe(1000);
+    expect(routeEndpointLimitFeet('arkansas-river-stone-bridge-salida')).toBe(2000);
+    expect(routeEndpointLimitFeet('unreviewed')).toBe(500);
+  });
+
+  it('recovers an exact branch connection without jumping between detached features', () => {
+    const points = [{ longitude: 0, latitude: 0 }, { longitude: 2, latitude: 0 }];
+    const branches = [[[0, 0], [1, 0]], [[1, 0], [1, 1]], [[1, 0], [2, 0]]];
+    expect(prepareRouteTrace(branches, 'fork')(points)?.coordinates).toEqual([[0, 0], [1, 0], [2, 0]]);
+    expect(prepareRouteTrace([branches[0], [[1.01, 0], [2, 0]]], 'gap')(points)).toBeNull();
+    expect(prepareRouteTrace([[[0, 0], [1, 0], [0, 0]]], 'loop')([points[0], points[0]])?.coordinates)
+      .toEqual([[0, 0], [1, 0], [0, 0]]);
+  });
+
   it('clips a line to projected route endpoints', () => {
     const result = endpointSnappedRiverLine(
       [[0, 0], [5, 0], [10, 0]],

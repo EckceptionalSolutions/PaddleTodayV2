@@ -3,10 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { RiverDetailApiResult, RiverRouteAccessPoint, RiverAccessPoint } from '@paddletoday/api-contract';
-import { encodeSharedTripPlan } from '@paddletoday/api-contract';
-import { buildFloatPlanMessage, estimateSegmentDurationMinutes, type TripPlanInput } from '@paddletoday/trip-pack';
+import { encodeSharedTripPlan, routeSelectionFacts } from '@paddletoday/api-contract';
+import { buildFloatPlanMessage, type TripPlanInput } from '@paddletoday/trip-pack';
 import { resolveApiUrl, resolveWebUrl } from '../lib/api-base-url';
-import { selectedSegmentDistance } from '../lib/offline-trip-segment';
 import { openExternalUrl } from '../lib/external-links';
 import { useTripDraft } from '../hooks/use-trip-draft';
 import { localTripTime as localInput, parseTripTime as parseLocal } from '../lib/trip-time';
@@ -35,9 +34,10 @@ type PrepareTripSheetProps = {
 export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn, takeOut, accessPoints, onClose, onAction }: PrepareTripSheetProps) {
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
-  const distanceMiles = selectedSegmentDistance(accessPoints, putIn, takeOut, detail.river.distanceLabel);
-  const estimated = distanceMiles ? estimateSegmentDurationMinutes(detail.river.distanceLabel, detail.river.estimatedPaddleTime, distanceMiles) : null;
-  const defaults = useMemo(() => ({ ...defaultTimes(estimated?.max ?? 240), groupSize: '', boat: '', vehicle: '', note: '' }), [estimated?.max, visible]);
+  const { distanceMiles, minutes: estimated, timeLabel } = routeSelectionFacts(
+    detail.river, accessPoints, putIn?.id, takeOut?.id,
+  );
+  const defaults = useMemo(() => ({ ...defaultTimes(estimated?.max), groupSize: '', boat: '', vehicle: '', note: '' }), [estimated?.max, visible]);
   const { session: draftSession, state: draftState } = useTripDraft({ routeSlug: detail.river.slug, putInId: putIn?.id ?? null, takeOutId: takeOut?.id ?? null,
     routeName: detail.river.name, putInName: putIn?.name, takeOutName: takeOut?.name }, defaults, visible);
   const { launch, expected, checkIn, groupSize, boat, vehicle, note } = draftState.draft;
@@ -121,7 +121,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
     setShareFallback(null);
   }, [launch, expected, checkIn, groupSize, boat, vehicle, note, detail.river.slug, putIn?.id, takeOut?.id]);
 
-  const plan = buildPlan(detail, putIn, takeOut, distanceMiles, launch, expected, checkIn, groupSize, boat, vehicle, note);
+  const plan = buildPlan(detail, putIn, takeOut, distanceMiles, timeLabel, launch, expected, checkIn, groupSize, boat, vehicle, note);
   const validation = validate(plan, checkIn);
   const validationError = validationAttempted && !validation.ok ? validation : null;
   const errorFor = (field: string) => validationError && 'field' in validationError && validationError.field === field ? validationError.message : undefined;
@@ -434,15 +434,16 @@ function ActionButton({ label, detail, onPress, primary, pending = false, pendin
   return <Pressable style={[styles.actionButton, primary ? styles.actionButtonPrimary : null]} disabled={disabled || pending} aria-busy={pending} accessibilityState={{ disabled: disabled || pending, busy: pending }} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={detail}><Text style={[styles.actionLabel, primary ? styles.actionLabelPrimary : null]}>{pending ? pendingLabel : label}</Text><Text style={[styles.actionDetail, primary ? styles.actionDetailPrimary : null]}>{detail}</Text></Pressable>;
 }
 
-function defaultTimes(durationMinutes: number) {
+function defaultTimes(durationMinutes?: number) {
   const launchDate = new Date(Date.now() + 60 * 60 * 1000);
   launchDate.setMinutes(0, 0, 0);
+  if (!durationMinutes) return { launch: localInput(launchDate), expected: '', checkIn: '' };
   const expectedDate = new Date(launchDate.getTime() + Math.max(60, durationMinutes + 60) * 60 * 1000);
   return { launch: localInput(launchDate), expected: localInput(expectedDate), checkIn: localInput(new Date(expectedDate.getTime() + 30 * 60 * 1000)) };
 }
 
-function buildPlan(detail: RiverDetailApiResult, putIn: RiverAccessPoint | undefined, takeOut: RiverAccessPoint | undefined, distanceMiles: number | null, launch: string, expected: string, checkIn: string, groupSize: string, boat: string, vehicle: string, note: string): TripPlanInput {
-  return { routeSlug: detail.river.slug, riverName: detail.river.name, reach: detail.river.reach, routeUrl: `https://paddletoday.com/rivers/${encodeURIComponent(detail.river.slug)}/?putin=${encodeURIComponent(putIn?.id ?? '')}&takeout=${encodeURIComponent(takeOut?.id ?? '')}`, putIn: pointForPlan(putIn), takeOut: pointForPlan(takeOut), distanceMiles, estimatedPaddleTime: detail.river.estimatedPaddleTime, launchAt: parseLocal(launch), expectedTakeOutAt: parseLocal(expected), checkInAt: parseLocal(checkIn), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, groupSize: groupSize.trim() ? Number(groupSize) : null, boatDescription: boat || null, vehicleDescription: vehicle || null, note: note || null };
+function buildPlan(detail: RiverDetailApiResult, putIn: RiverAccessPoint | undefined, takeOut: RiverAccessPoint | undefined, distanceMiles: number | null, timeLabel: string | null, launch: string, expected: string, checkIn: string, groupSize: string, boat: string, vehicle: string, note: string): TripPlanInput {
+  return { routeSlug: detail.river.slug, riverName: detail.river.name, reach: detail.river.reach, routeUrl: `https://paddletoday.com/rivers/${encodeURIComponent(detail.river.slug)}/?putin=${encodeURIComponent(putIn?.id ?? '')}&takeout=${encodeURIComponent(takeOut?.id ?? '')}`, putIn: pointForPlan(putIn), takeOut: pointForPlan(takeOut), distanceMiles, estimatedPaddleTime: timeLabel, launchAt: parseLocal(launch), expectedTakeOutAt: parseLocal(expected), checkInAt: parseLocal(checkIn), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, groupSize: groupSize.trim() ? Number(groupSize) : null, boatDescription: boat || null, vehicleDescription: vehicle || null, note: note || null };
 }
 
 function pointForPlan(point: RiverAccessPoint | undefined) { return { id: point?.id, name: point?.name ?? 'Access point', latitude: point?.latitude ?? 0, longitude: point?.longitude ?? 0 }; }

@@ -39,7 +39,7 @@ apps/mobile/web-build/
 apps/mobile/.env*.local
 apps/mobile/*.tsbuildinfo
 
-# The mobile workspace only depends on apps/mobile and packages/*.
+# The app also uses two small route review lists for disconnected devices.
 /.git
 /.github/
 /automations/
@@ -52,7 +52,13 @@ apps/mobile/*.tsbuildinfo
 !/scripts/apply-react-native-maps-ios-ready-callback-fix.mjs
 !/scripts/apply-react-native-maps-android-marker-fix.mjs
 !/scripts/apply-react-native-maps-android-accessibility-fix.mjs
-/src/
+/src/*
+!/src/data/
+/src/data/*
+!/src/data/route-distance-review.ts
+!/src/data/generated/
+/src/data/generated/*
+!/src/data/generated/withheld-route-slugs.ts
 /tests/
 /MOBILE_UI_TODO.md
 /playwright.config.ts

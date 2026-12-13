@@ -1,6 +1,6 @@
 import { stateAbbreviation } from '../lib/state-labels';
 import { useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
-import { callStateForDecision, parsePaddleTimeHours, type DecisionReadinessStatus, type PaddleLengthFilter as SharedPaddleLengthFilter, type RouteType, type ScoreRating } from '@paddletoday/api-contract';
+import { callStateForDecision, boundedPaddleTimeHours, type DecisionReadinessStatus, type PaddleLengthFilter as SharedPaddleLengthFilter, type RouteType, type ScoreRating } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -719,7 +719,7 @@ export function statusMatches(rating: ScoreRating, readiness: DecisionReadinessS
 export function paddleTimeMatches(label: string, filter: PaddleTimeFilter, campingClassification?: string | null) {
   if (filter === 'any') return true;
 
-  const hours = parsePaddleTimeHours(label)?.max ?? null;
+  const hours = boundedPaddleTimeHours(label)?.max ?? null;
   if (hours === null) return false;
 
   if (filter === 'up-to-3') return hours <= 3;

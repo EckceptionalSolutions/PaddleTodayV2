@@ -40,6 +40,19 @@ describe('route segment discovery', () => {
     );
   });
 
+  it('does not squeeze a longer segment into a shorter time filter by overlap', () => {
+    const route = { ...riceCreek, accessPoints: [
+      riceCreek.accessPoints[0],
+      { ...riceCreek.accessPoints[1], mileFromStart: 7.6 },
+      riceCreek.accessPoints[3],
+    ] };
+    expect(routeMatchesPaddleFilters({ river: route }, { paddleTime: 'up-to-3' })).toBe(false);
+    expect(routeMatchesPaddleFilters({ river: route }, { paddleTime: '3-to-5' })).toBe(true);
+    const unknown = { ...route, logistics: { estimatedPaddleTime: 'Timing unknown' } };
+    expect(routeMatchesPaddleFilters({ river: unknown }, { paddleTime: '3-to-5' })).toBe(false);
+    expect(routeMatchesPaddleFilters({ river: unknown }, { paddleLength: '5-to-10' })).toBe(true);
+  });
+
   it('does not replace a full route that already fits the filter', () => {
     expect(selectRouteSegment({ river: riceCreek }, { paddleTime: '5-to-7' })).toBeNull();
   });
@@ -55,7 +68,7 @@ describe('route segment discovery', () => {
     });
 
     expect(segments.some((segment) => segment.putIn.id === 'peltier-lake' && segment.takeOut.id === 'baldwin-lake')).toBe(true);
-    expect(segments.some((segment) => segment.putIn.id === 'peltier-lake' && segment.takeOut.id === 'long-lake')).toBe(false);
+    expect(segments.some((segment) => segment.putIn.id === 'peltier-lake' && segment.takeOut.id === 'county-road-i')).toBe(false);
   });
 
   it('labels both the route family and selected segment', () => {
