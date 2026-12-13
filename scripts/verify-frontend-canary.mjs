@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { verifyLandingExports } from './lib/verify-landing-exports.mjs';
+import { westForkSlug, westForkGpxPaths } from '../src/data/routes/bruneau-holds.js';
 import { PROXY_VERSION } from '../infra/cloudflare/api-proxy.mjs';
 
 const origin = new URL(process.env.FRONTEND_CANARY_ORIGIN || 'http://127.0.0.1:8788');
@@ -66,6 +67,12 @@ try {
   const missingApi = await get('/api/not-a-real-api-migration-check', 404);
   assert.match(missingApi.headers.get('content-type') || '', /application\/json/); await missingApi.body?.cancel();
   await verifyLandingExports(get);
+  const withdrawn = await get('/rivers/' + westForkSlug + '/', 404);
+  assert.match(await withdrawn.text(), /data-missing-description/);
+  for (const path of westForkGpxPaths) {
+    const refusal = await get(path, 404);
+    assert.equal((await refusal.json()).error, 'not_found');
+  }
   report.status = 'passed';
 } catch (error) { report.status = 'failed'; report.error = error.message; process.exitCode = 1; }
 const output = process.env.FRONTEND_CANARY_REPORT || '.local/frontend-hosting/canary-verification.json';

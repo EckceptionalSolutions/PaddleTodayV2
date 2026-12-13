@@ -1,6 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { westForkGpxPaths, westForkSlug } from '../data/routes/bruneau-holds.js';
 import { routeAccessReviewHolds } from '../data/route-access-review-holds';
 import { publicRivers } from '../data/rivers';
 import { getRiverBySlug, listAllRiversForAudit, listRiverGroups, WITHHELD_ROUTE_SLUGS } from './rivers';
@@ -43,6 +44,10 @@ it.each(['gpx', 'ics'] as const)('rejects default and explicit West Fork %s expo
   const url = new URL('https://example.test/api/rivers/' + slug + '/trip.' + format);
   for (const query of ['', new URLSearchParams({ putin: start.id, takeout: end.id }).toString()]) {
     url.search = query;
+    if (format === 'gpx') {
+      expect(westForkSlug).toBe(slug);
+      expect(westForkGpxPaths[query ? 1 : 0]).toBe(url.pathname + url.search);
+    }
     const response = { writeHead: vi.fn(), end: vi.fn() } as unknown as ServerResponse;
     await handleRiverTripPack(url, response, 'fixture', true, slug, format);
     expect(response.writeHead).toHaveBeenCalledWith(404, expect.any(Object));

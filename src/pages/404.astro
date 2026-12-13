@@ -6,19 +6,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <section class="not-found" aria-labelledby="not-found-title">
     <p class="eyebrow">Page not found</p>
     <h1 id="not-found-title">Let's find your next paddle.</h1>
-    <p>This link may have changed, or the page may no longer be available.</p>
+    <p data-missing-description>This link may have changed, or the page may no longer be available.</p>
     <nav aria-label="Find another route">
       <a class="river-link" href="/">Today's routes</a>
       <a class="river-link" href="/explore/">Explore the map</a>
       <a class="river-link" href="/states/">Browse by state</a>
     </nav>
   </section>
+  <script>
+    import { showWithdrawnTrip } from '../scripts/withdrawn-trip';
+    showWithdrawnTrip();
+  </script>
 </BaseLayout>
 
 <style>
   .not-found { width: min(100%, 48rem); margin: 1.5rem auto; padding: 1rem; }
   h1 { font-size: var(--page-title-size); line-height: 1.15; margin-block: .4rem; }
   p { max-width: 38rem; line-height: 1.6; }
-  nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
+  .not-found nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
   nav a { min-height: 44px; display: inline-flex; align-items: center; }
 </style>

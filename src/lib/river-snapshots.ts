@@ -40,7 +40,7 @@ import { isScoreEligible } from '../data/route-publication';
 import { corridorForSlug } from '../data/route-corridors';
 import { prepareSnapshotWriter, publishDetails } from './snapshot-order';
 import { forgetCache, remember } from './server-cache';
-import { detailFromSummaryItem, normalizeSummarySnapshotItem } from './snapshot-summary-fallback';
+import { detailFromSummaryItem, normalizeSummarySnapshotItem, winneboujouAccess } from './snapshot-summary-fallback';
 import type { RiverScoreResult } from './types';
 import { buildDetailBatches, detailBucketForSlug, isRiverDetailBatch, DETAIL_BATCH_FORMAT,
   type RiverDetailBatch } from './snapshot-detail-batches';
@@ -563,6 +563,7 @@ function normalizeWeekendSnapshotItem(item: WeekendSummaryApiItem): WeekendSumma
       difficulty: item.river.difficulty || river?.profile.difficulty || 'moderate',
       routeType: item.river.routeType || river?.routeType || 'recreational',
       accessPoints: item.river.accessPoints || river?.accessPoints,
+      ...winneboujouAccess(river),
       logistics: {
         campingClassification:
           storedLogistics?.campingClassification
@@ -571,6 +572,11 @@ function normalizeWeekendSnapshotItem(item: WeekendSummaryApiItem): WeekendSumma
       },
     },
   };
+}
+
+function winneboujouDetailAccess(river: ReturnType<typeof getRiverBySlug>) {
+  const access = winneboujouAccess(river);
+  return access && { ...access, logistics: river?.logistics };
 }
 
 function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetailApiResult {
@@ -601,6 +607,7 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
               display: gaugeDisplayForSource(river.gaugeSource),
             }
           : result.river.gaugeSource,
+      ...winneboujouDetailAccess(river),
     },
   }, Date.now());
 }
