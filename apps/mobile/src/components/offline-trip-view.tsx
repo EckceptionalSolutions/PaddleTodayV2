@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { needsFlowRefresh } from '../lib/offline-flow-review';
 import { projectOfflineOutline } from '../lib/offline-route-outline';
 import { type OfflineTrip } from '../lib/offline-trips';
 import { offlineTripDraftFreshnessLabel, type OfflineTripDraftFreshness } from '../lib/offline-trip-freshness';
@@ -41,7 +42,9 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
         <Text style={styles.body}>Route reference: {packet.referenceGeneratedAt ? new Date(packet.referenceGeneratedAt).toLocaleString() : 'date unavailable'}. Access information may have changed.</Text>
       </SectionCard>
       <SectionCard title="Conditions saved at download" subtitle="Historical reference only — these conditions are not current.">
-        {packet.conditions ? <>
+        {needsFlowRefresh(packet.target.routeSlug, packet.conditions?.conditionZoneId) ? (
+          <Text style={styles.body}>The gauge or flow guidance changed for this launch. The previous reading and call are hidden. Download the trip again when connected. Your saved plan and notes are still available.</Text>
+        ) : packet.conditions ? <>
           <Text style={styles.label}>Downloaded: {new Date(packet.conditions.downloadedAt).toLocaleString()}</Text>
           <Text style={styles.body}>Conditions generated: {packet.conditions.generatedAt ? new Date(packet.conditions.generatedAt).toLocaleString() : 'time unavailable'}. Readings may already have been old when downloaded.</Text>
           <AppButton label={showConditions ? 'Hide downloaded conditions' : 'Show downloaded conditions'} variant="secondary" expanded={showConditions} onPress={() => setShowConditions(value => !value)} />

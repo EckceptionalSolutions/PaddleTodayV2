@@ -5,7 +5,9 @@ export const HOME_CACHE_FILE_NAME = QUERY_CACHE_FILE_NAME + '.home';
 
 export const catalogCacheKey = (base: string, slot: 0 | 1) => base + '.catalog-' + slot;
 
-const QUERY_CACHE_SCHEMA_VERSION = 3;
+// Discard pre-limit discovery and detail queries even on same-build updates.
+// Downloaded trips and local notes are stored separately.
+const QUERY_CACHE_SCHEMA_VERSION = 5;
 
 export function queryCacheBuster(
   appVersion: string | null | undefined,

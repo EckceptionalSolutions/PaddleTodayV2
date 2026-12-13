@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chattahoocheeGaugeZones, georgiaRoutes } from '../data/routes/georgia';
+import { needsFlowRefresh } from '../../apps/mobile/src/lib/offline-flow-review';
+import { conditionZoneIdForRiver } from './condition-zones';
 import { scoreRiverCondition } from './scoring';
 
 const byLaunch = [
@@ -27,6 +29,8 @@ describe.each(byLaunch)('Chattahoochee launch at %s', (launch, site, count) => {
     expect(routes).toHaveLength(count);
     for (const river of routes) {
       expect(river.gaugeSource).toMatchObject({ siteId: site, id: 'usgs-' + site, metric: 'discharge_cfs', unit: 'cfs', kind: 'direct' });
+      expect(needsFlowRefresh(river.slug, undefined)).toBe(true);
+      expect(needsFlowRefresh(river.slug, conditionZoneIdForRiver(river))).toBe(false);
       expect(river.statusText).toContain(site);
       expect(river.gaugeSource.detailUrl).toContain(site);
       expect(river.gaugeSource.hydrographUrl).toContain(site);

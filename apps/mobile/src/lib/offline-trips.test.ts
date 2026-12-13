@@ -103,13 +103,14 @@ describe('offline trip packets', () => {
 
   it('preserves dated conditions through storage, draft updates and geometry retries', async () => {
     const storage = memory();
-    const withConditions = { ...detail, score: 88, rating: 'Good', readiness: { status: 'ready' }, confidence: { label: 'High' },
+    const withConditions = { ...detail, river: { ...detail.river, conditionZoneId: 'original-zone' }, score: 88, rating: 'Good', readiness: { status: 'ready' }, confidence: { label: 'High' },
       gauge: { current: 6.31, unit: 'ft', observedAt: '2026-09-12T09:00:00Z', gaugeSource: 'USGS', trend: 'steady' } } as unknown as RiverDetailApiResult;
     const packet = await downloadOfflineTrip(storage, { detail: withConditions, putIn: detail.river.putIn, takeOut: detail.river.takeOut, draft }, async () => geometry, signal());
     expect((await loadOfflineTrip(storage, packet.target))?.conditions).toEqual(packet.conditions);
     await updateOfflineTripDraft(storage, packet.target, { ...draft, note: 'Changed later' }, signal());
     const retried = await retryOfflineGeometry(storage, packet.target, async () => geometry, signal());
     expect(retried.conditions).toEqual(packet.conditions);
+    expect(retried.conditions?.conditionZoneId).toBe('original-zone');
     expect(retried.conditions?.facts.find(fact => fact.label === 'Gauge reading')).toMatchObject({ text: '6.31 ft', observedAt: '2026-09-12T09:00:00Z' });
   });
 
