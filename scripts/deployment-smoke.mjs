@@ -33,6 +33,11 @@ if (firstSlug) {
   const accessQuery = putInId && takeOutId
     ? `?${new URLSearchParams({ putin: putInId, takeout: takeOutId })}`
     : '';
+  // Web and mobile supply both times. A route with an open-ended estimate
+  // cannot provide a default end time just because it ranks first today.
+  const calendarQuery = new URLSearchParams(accessQuery);
+  calendarQuery.set('start', '2030-06-15T14:00:00Z');
+  calendarQuery.set('end', '2030-06-15T19:00:00Z');
   await Promise.all([
     checkAttachment(
       'GPX export',
@@ -42,9 +47,12 @@ if (firstSlug) {
     ),
     checkAttachment(
       'calendar export',
-      `/api/rivers/${encodeURIComponent(firstSlug)}/trip.ics${accessQuery}`,
+      `/api/rivers/${encodeURIComponent(firstSlug)}/trip.ics?${calendarQuery}`,
       'text/calendar',
       'BEGIN:VCALENDAR',
+      'DTSTART:20300615T140000Z',
+      'DTEND:20300615T190000Z',
+      'END:VCALENDAR',
     ),
   ]);
 } else {
@@ -132,14 +140,15 @@ async function checkHtml(name, path) {
   }
 }
 
-async function checkAttachment(name, path, expectedContentType, marker) {
+async function checkAttachment(name, path, expectedContentType, ...markers) {
   try {
     const response = await fetchWithTimeout(new URL(path, baseUrl), {
       headers: { accept: expectedContentType },
     });
     const text = await response.text();
     const contentType = response.headers.get('content-type') ?? '';
-    const valid = response.ok && contentType.toLowerCase().includes(expectedContentType) && text.includes(marker);
+    const valid = response.ok && contentType.toLowerCase().includes(expectedContentType)
+      && markers.every(marker => text.includes(marker));
     record(name, valid, valid ? `${text.length} bytes` : `HTTP ${response.status}, ${contentType || 'no content type'}`);
   } catch (error) {
     record(name, false, errorMessage(error));
