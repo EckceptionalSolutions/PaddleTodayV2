@@ -135,6 +135,8 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
     if (!enabled) await page.screenshot({ path: 'tmp/watch-detail-390.png' });
     await page.setViewportSize({ width: 320, height: 568 });
     await expect(warning).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Mandatory takeout', { exact: true }).first()).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Strainers', { exact: true }).first()).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: 'tmp/watch-detail-' + (enabled ? 'on' : 'off') + '.png' });
     await expect(heading).toBeInViewport({ ratio: 1 });
     await expect(gauge).toBeInViewport({ ratio: 1 });

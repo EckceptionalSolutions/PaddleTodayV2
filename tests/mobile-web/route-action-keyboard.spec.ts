@@ -22,6 +22,7 @@ test('gauge evidence and More alerts can be opened by keyboard', async ({ page }
     source, graph,
   ]);
   await page.getByRole('button', { name: 'Show More section', exact: true }).first().click();
+  await expect(page.getByText('Set a rating alert', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Manage this route’s alerts', exact: true }).press('Space');
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Route alerts', exact: true })).toBeVisible();
 });

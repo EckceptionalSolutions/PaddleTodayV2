@@ -138,8 +138,7 @@ export default function RiverDetailScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const compactHeader = windowWidth < 480;
+  const { height: windowHeight } = useWindowDimensions();
   const params = useLocalSearchParams<{
     slug?: string | string[];
     putin?: string | string[];
@@ -751,16 +750,6 @@ export default function RiverDetailScreen() {
           actionLabel="Retry route details"
           onRetry={() => void refreshRouteConditions()}
         />
-        <RoutePhotoCard
-          river={detail.river}
-          height={routePhotoHeight(windowHeight)}
-          showCaption={false}
-          onContributePhotos={() => {
-            trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'route_detail' });
-            router.push({ pathname: '/contribute-photo/[slug]', params: { slug: riverSlug } });
-          }}
-        />
-
         <View style={styles.hero}>
           <View style={styles.heroHeader}>
             {isPlanningRoute ? (
@@ -777,46 +766,8 @@ export default function RiverDetailScreen() {
               </View>
             )}
             <View style={styles.heroCopy}>
-              <View style={[styles.heroTitleRow, compactHeader ? styles.heroTitleRowCompact : null]}>
-                <View style={[styles.heroTitleCopy, compactHeader ? styles.heroTitleCopyCompact : null]}>
-                  <Text style={styles.kicker}>{detail.river.name}</Text>
-                  <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
-                </View>
-                <View style={styles.heroActions}>
-                  {!isPlanningRoute ? (
-                    <HeroIconButton
-                      icon="bell-outline"
-                      selected={alertSheetVisible}
-                      accessibilityLabel="Set route alert"
-                      onPress={() => {
-                        trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
-                        setAlertSheetVisible(true);
-                      }}
-                    />
-                  ) : null}
-                  <HeroIconButton
-                    icon="share-variant-outline"
-                    accessibilityLabel="Share route"
-                    pending={sharePending}
-                    onPress={() => void shareRouteCall()}
-                  />
-                  <SaveToggleButton
-                    routeSlug={detail.river.slug}
-                    routeLabel={`${detail.river.name}: ${detail.river.reach}`}
-                    compact
-                    primary
-                    saved={isSaved(detail.river.slug)}
-                    onPress={() =>
-                      void toggleSavedRiver({
-                        slug: detail.river.slug,
-                        riverId: detail.river.riverId,
-                        name: detail.river.name,
-                        reach: detail.river.reach,
-                      })
-                    }
-                  />
-                </View>
-              </View>
+              <Text style={styles.kicker}>{detail.river.name}</Text>
+              <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
               {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
               <Text style={styles.heroVerdictTitle}>{isPlanningRoute ? 'Planning route' : readiness.verdictLabel}</Text>
               {isPlanningRoute ? <Text style={styles.planningLabel}>Proxy gauge · verify local conditions</Text> : null}
@@ -832,6 +783,40 @@ export default function RiverDetailScreen() {
           <View style={styles.heroMeta}>
             <Text style={styles.subtitle}>{isPlanningRoute ? 'Not scored today' : currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
             {!isPlanningRoute ? <StatusPill status={effectiveLiveData.overall} /> : null}
+            <View style={styles.heroActions}>
+              {!isPlanningRoute ? (
+                <HeroIconButton
+                  icon="bell-outline"
+                  selected={alertSheetVisible}
+                  accessibilityLabel="Set route alert"
+                  onPress={() => {
+                    trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
+                    setAlertSheetVisible(true);
+                  }}
+                />
+              ) : null}
+              <HeroIconButton
+                icon="share-variant-outline"
+                accessibilityLabel="Share route"
+                pending={sharePending}
+                onPress={() => void shareRouteCall()}
+              />
+              <SaveToggleButton
+                routeSlug={detail.river.slug}
+                routeLabel={`${detail.river.name}: ${detail.river.reach}`}
+                compact
+                primary
+                saved={isSaved(detail.river.slug)}
+                onPress={() =>
+                  void toggleSavedRiver({
+                    slug: detail.river.slug,
+                    riverId: detail.river.riverId,
+                    name: detail.river.name,
+                    reach: detail.river.reach,
+                  })
+                }
+              />
+            </View>
           </View>
           <Text style={styles.routeMetaLine}>{routeHeroLine(detail)}</Text>
           {shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
@@ -894,6 +879,7 @@ export default function RiverDetailScreen() {
               sectionContentYRef.current = event.nativeEvent.layout.y;
             }}
           >
+            <RoutePhotoCard river={detail.river} height={routePhotoHeight(windowHeight)} showCaption={false} />
             {!isPlanningRoute ? <View>
               <SectionCard title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
                 <View style={styles.conditionList}>
@@ -1043,7 +1029,7 @@ export default function RiverDetailScreen() {
           >
             {!isPlanningRoute ? <SectionCard
               title="Route alerts"
-              subtitle="Get a notification when this route improves."
+              subtitle="Choose which rating changes should notify you."
             >
               <Pressable
                 style={styles.alertCta}
@@ -1058,7 +1044,7 @@ export default function RiverDetailScreen() {
                   <MaterialCommunityIcons name="bell-outline" color={colors.accent} size={20} />
                 </View>
                 <View style={styles.alertCtaCopy}>
-              <Text style={styles.alertCtaTitle}>Alert me when this becomes Paddle</Text>
+              <Text style={styles.alertCtaTitle}>Set a rating alert</Text>
                 </View>
                 <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />
               </Pressable>
@@ -1310,34 +1296,16 @@ function RouteDetailLoadingState({ river, bottomInset }: {
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const router = useRouter();
-  const { width, height } = useWindowDimensions();
-  const compactHeader = width < 480;
-  const photoHeight = routePhotoHeight(height);
-  const actionCount = river?.scoreEligibility === 'planning' ? 2 : 3;
   return (
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
       <Stack.Screen options={{ title: river?.name ?? 'River detail' }} />
       <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + bottomInset }]}>
-        {river ? (
-          <RoutePhotoCard river={river} height={photoHeight} showCaption={false}
-            onContributePhotos={() => router.push({ pathname: '/contribute-photo/[slug]', params: { slug: river.slug } })} />
-        ) : <View style={[styles.loadingPlaceholder, { height: photoHeight }]} />}
         <View style={styles.hero} accessibilityState={{ busy: true }}>
           <View style={styles.heroHeader}>
             <View style={styles.heroScore}><ActivityIndicator color={colors.accent} /></View>
             <View style={styles.heroCopy}>
-              <View style={[styles.heroTitleRow, compactHeader ? styles.heroTitleRowCompact : null]}>
-                <View style={[styles.heroTitleCopy, compactHeader ? styles.heroTitleCopyCompact : null]}>
-                  <Text style={styles.kicker}>{river?.name ?? 'Route conditions'}</Text>
-                  <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{river?.reach ?? 'Loading route'}</Text>
-                </View>
-                <View style={styles.heroActions} aria-hidden>
-                  {Array.from({ length: actionCount }, (_, index) => (
-                    <View key={index} style={[styles.heroIconButton, styles.loadingPlaceholder]} />
-                  ))}
-                </View>
-              </View>
+              <Text style={styles.kicker}>{river?.name ?? 'Route conditions'}</Text>
+              <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{river?.reach ?? 'Loading route'}</Text>
               <Text style={styles.emptyText} accessibilityLiveRegion="polite">Loading current conditions…</Text>
             </View>
           </View>
@@ -2772,26 +2740,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.3,
   },
-  heroTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    alignItems: 'flex-start',
-  },
-  heroTitleRowCompact: {
-    flexDirection: 'column',
-    gap: 6,
-  },
-  heroTitleCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  heroTitleCopyCompact: {
-    flex: 0,
-    width: '100%',
-  },
   heroActions: {
+    marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
@@ -2956,6 +2906,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
   },
   heroMeta: {
+    alignItems: 'center',
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs,
