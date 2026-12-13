@@ -1,0 +1,201 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { areaArchiveKey, areaCheckpointKey, areaProof, areaProofKey, collectCombinedCoverage, observeOpenArea,
+  type AreaMember } from './area-shadow';
+import { audiencePath, audienceProof } from './alert-audience';
+import { closeProducerSlot, producerCommit, producerKey } from './alert-producer-inventory';
+import { observeOpenPublication, recordPublicationHour } from './alert-generation-owner';
+import { BlobPreconditionError, type JsonStorage } from './blob-storage';
+
+vi.mock('./area-notification-push', () => { throw new Error('No push dependency allowed'); });
+beforeEach(() => vi.stubGlobal('fetch', vi.fn(() => { throw new Error('No network'); })));
+afterEach(() => { expect(fetch).not.toHaveBeenCalled(); vi.unstubAllGlobals(); });
+
+const minute = 60_000, hour = 60 * minute;
+const start = Date.parse('2026-12-10T21:00:00Z'); // Thursday at 3pm Central, both windows open.
+const catalog = { revision: 'fixture', slugs: ['sample'] };
+const key = new Uint8Array(32).fill(42);
+const member: AreaMember = { id: 'private-member', registration: 'private-registration', isActive: true,
+  todayEnabled: true, weekendEnabled: true, hasDestination: true, timeZone: 'America/Chicago', latitude: 44.003,
+  longitude: -93, maxTravelMinutes: 120, lastTodaySentAt: null, lastWeekendKey: null, routeHistory: [] };
+
+function local(): JsonStorage {
+  const rows = new Map<string, string>();
+  const read = (key: string) => JSON.parse(rows.get(key) ?? 'null');
+  return {
+    kind: 'local',
+    async readJson(key) { return read(key); },
+    async readJsonWithEtag(key) { return { value: read(key), etag: rows.get(key) ?? null }; },
+    async writeJson(key, value, options) {
+      if ((options?.ifNoneMatch && rows.has(key)) || (options?.ifMatch && rows.get(key) !== options.ifMatch)) {
+        throw new BlobPreconditionError();
+      }
+      rows.set(key, JSON.stringify(value));
+    },
+    async deleteJson(key) { rows.delete(key); },
+    async listJsonNames(prefix = '') { return [...rows.keys()].filter(name => name.startsWith(prefix)); },
+    async listJsonPage() { throw new Error('unused'); },
+  };
+}
+
+async function fixture(storage = local(), i = 0, active = [member], enabled = true) {
+  const slot = start + (7 + 30 * i) * minute;
+  const generated = slot + 100;
+  const generatedAt = new Date(generated).toISOString();
+  const row = { generatedAt, river: { slug: 'sample', latitude: 44, longitude: -93 }, rating: 'Good', score: 88,
+    readiness: { status: 'ready' }, confidence: { label: 'High' }, liveData: { overall: 'live' },
+    scoreBreakdown: { riverQuality: 85, windAdjustment: 2, temperatureAdjustment: 1, rainAdjustment: 0, comfortAdjustment: 0 },
+    gaugeBandLabel: 'In range', gauge: { current: 7.1, unit: 'ft' }, weather: null };
+  const summary = { generatedAt, catalog: { revision: catalog.revision, scoredRoutes: 1 }, rivers: [row], riverCount: 1 };
+  const weekend = { generatedAt, riverCount: 1, withheldCount: 0, rivers: [{ ...row, current: { score: 88, rating: 'Good' },
+    weekend: { forecastStartDate: '2026-12-12', forecastEndDate: '2026-12-13', rating: 'Good', score: 85, confidence: 'High' } }] };
+  const producer = local(), latest = local();
+  const commit = { ...producerCommit(summary, generated + 1000, 1), writeStarted: generated + 500 };
+  const clock = () => generated + minute;
+  await producer.writeJson(producerKey(slot), { slot, pending: [], commits: [commit] });
+  await producer.writeJson('raw/' + generated + '/summary.json', summary);
+  await producer.writeJson('raw/' + generated + '/details/sample.json', { generatedAt, result: row });
+  await latest.writeJson('summary.json', summary);
+  await latest.writeJson('weekend-summary.json', weekend);
+  const subscribers = [{ id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const,
+    isActive: true, lastState: 'below_threshold' as const, lastTriggeredAt: null }];
+  await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, key));
+  await storage.writeJson(areaProofKey(generated), areaProof(commit, enabled, active, weekend, key));
+  const common = { latest, producer, storage, generated, catalog, slot, clock };
+  const route = () => observeOpenPublication({ ...common, audienceKey: key, subscribers, stillActive: async () => true });
+  const close = () => closeProducerSlot(storage, { slot, closedAt: clock(), commitCount: 1, commits: [commit] });
+  const args = { ...common, active, key, mode: 'today' as const };
+  const today = () => observeOpenArea(args);
+  const outlook = () => observeOpenArea({ ...args, mode: 'weekend' });
+  return { ...args, commit, weekend, close, route, today, outlook };
+}
+
+
+it('withholds credit if the summary changes during evaluation', async () => {
+  const f = await fixture();
+  let calls = 0;
+  const clock = () => {
+    if (++calls === 2) void f.latest.writeJson('summary.json', { changed: true });
+    return f.clock();
+  };
+  await expect(observeOpenArea({ ...f, clock })).rejects.toThrow('Changed or expired');
+  expect(await f.storage.readJson(areaCheckpointKey(f.generated, 'today'))).toBeNull();
+});
+
+it('requires all three checks on 336 confirmed publications and catches four Weekend omissions', async () => {
+  const storage = local();
+  const end = start + 168 * hour;
+  const audit = () => collectCombinedCoverage(storage, catalog, start, 168, end, key);
+  for (let i = 0; i < 336; i++) {
+    const f = await fixture(storage, i);
+    await f.route();
+    const today = await f.today();
+    const weekend = await f.outlook();
+    if (i === 0) {
+      expect(today).toMatchObject({ inWindow: 1, wouldSend: 1 });
+      expect(weekend).toMatchObject({ inWindow: 1, wouldSend: 1 });
+    }
+    await f.close();
+    if (!(i % 2)) await recordPublicationHour(storage, catalog, Math.floor(f.slot / hour), f.clock);
+  }
+  const full = await audit();
+  expect(full).toMatchObject({ published: 336, required: 336, unknown: 0, issues: [],
+    threshold: { timelyPercent: 100, historyHours: 168, totals: { accepted: 0, receipts: 0 }, issues: [] },
+    today: { checked: 336, timelyPercent: 100 }, weekend: { checked: 336, timelyPercent: 100 },
+    combined: { checked: 336, timelyPercent: 100 } });
+  expect(JSON.stringify(full)).not.toMatch(/private-member|private-registration|44\.003|roster|seal/);
+  for (const row of full.threshold.rows.slice(0, 4)) await storage.deleteJson(areaCheckpointKey(row.generated, 'weekend'));
+  const gaps = await audit();
+  expect(gaps).toMatchObject({ published: 336, threshold: { timelyPercent: 100 }, today: { timelyPercent: 100 },
+    weekend: { checked: 332 }, combined: { timely: 332, timelyPercent: 332 * 100 / 336 } });
+  expect(gaps.combined.timelyPercent).toBeLessThan(99);
+  expect(gaps.issues.map(i => i.reason)).toEqual(Array(4).fill('weekend_unverified'));
+}, 30_000);
+
+it('binds the active population, prior state and effective configuration on admission and replay', async () => {
+  const f = await fixture();
+  for (const change of [{ id: 'replacement' }, { registration: 'new' }, { todayEnabled: false }, { latitude: 45 },
+    { routeHistory: [{ slug: 'sample', at: f.generated }] }]) {
+    await expect(observeOpenArea({ ...f, active: [{ ...member, ...change }] })).rejects.toThrow('roster');
+  }
+  expect(() => areaProof(f.commit, true, [member, member], f.weekend, key)).toThrow('roster');
+  expect(() => areaProof(f.commit, undefined as never, [], null, key)).toThrow('configuration');
+  const [first, second] = await Promise.all([f.today(), f.today()]);
+  expect(first).toEqual(second);
+  const replaced = [{ ...member, id: 'new' }];
+  await f.storage.writeJson(areaProofKey(f.generated), areaProof(f.commit, true, replaced, f.weekend, key));
+  await expect(observeOpenArea({ ...f, active: replaced })).rejects.toThrow('replay');
+  await f.storage.writeJson(areaProofKey(f.generated), { ...areaProof(f.commit, false, [], null, key), enabled: true });
+  await expect(observeOpenArea({ ...f, active: [] })).rejects.toThrow('configuration');
+});
+
+it('separates a signed disabled setting from missing evidence and a verified empty active roster', async () => {
+  const f = await fixture(local(), 0, [], false);
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.clock(), key);
+  await f.route();
+  await expect(f.today()).rejects.toThrow('configuration');
+  expect((await audit()).published).toBeNull();
+  await f.close();
+  expect(await audit()).toMatchObject({ required: 0, unknown: 0, combined: { timelyPercent: 100 } });
+  await f.storage.deleteJson(areaProofKey(f.generated));
+  expect(await audit()).toMatchObject({ published: 1, unknown: 1, combined: { timelyPercent: null } });
+  await f.storage.writeJson(areaProofKey(f.generated), areaProof(f.commit, true, [], f.weekend, key));
+  expect(await audit()).toMatchObject({ required: 1, combined: { timelyPercent: 0 } });
+  await f.today();
+  await f.outlook();
+  expect(await audit()).toMatchObject({ today: { evaluated: 0, checked: 1 }, combined: { timelyPercent: 100 } });
+});
+
+it('rejects a changed forecast, generation drift and a mutable head without dropping Today', async () => {
+  const f = await fixture();
+  const row = f.weekend.rivers[0];
+  for (const value of [null, { ...f.weekend, generatedAt: new Date(start).toISOString() },
+    { ...f.weekend, rivers: [{ ...row, weekend: { ...row.weekend, score: 86 } }] }]) {
+    await f.latest.writeJson('weekend-summary.json', value);
+    await expect(f.outlook()).rejects.toThrow('board');
+  }
+  await expect(f.today()).resolves.toMatchObject({ wouldSend: 1 });
+  await f.latest.writeJson('weekend-summary.json', f.weekend);
+  await expect(observeOpenArea({ ...f, mode: 'weekend', latest: { ...f.latest, readEtag: async () => 'changed' } }))
+    .rejects.toThrow('Changed');
+  expect(await f.storage.readJson(areaCheckpointKey(f.generated, 'weekend'))).toBeNull();
+  await f.outlook();
+  await f.route();
+  await f.close();
+  await f.storage.deleteJson(areaArchiveKey(f.generated));
+  await expect(f.outlook()).rejects.toThrow('archive');
+  const report = await collectCombinedCoverage(f.storage, catalog, start, 1, f.clock(), key);
+  expect(report).toMatchObject({ today: { checked: 1 }, weekend: { checked: 0 }, combined: { timely: 0 } });
+  expect(report.issues[0].reason).toBe('weekend_archive_unverified');
+});
+
+it('checks recent push, prior attempts, travel, local windows and same-generation rejections', async () => {
+  const active = [
+    { ...member, routeHistory: [{ slug: 'sample', at: start }] },
+    { ...member, id: 'far', latitude: 28 },
+    { ...member, id: 'off', todayEnabled: false, weekendEnabled: false },
+    { ...member, id: 'pending', todayAttempt: { state: 'pending' as const, window: '2026-12-10', generatedAt: new Date(start).toISOString() } },
+    { ...member, id: 'rejected', weekendAttempt: { state: 'rejected' as const, window: '2026-12-12',
+      generatedAt: new Date(start + 7 * minute + 100).toISOString() } },
+  ];
+  const f = await fixture(local(), 0, active);
+  expect(await f.today()).toMatchObject({ evaluated: 5, inWindow: 4, suppressed: 3, wouldSend: 1 });
+  expect(await f.outlook()).toMatchObject({ evaluated: 5, inWindow: 4, suppressed: 2, wouldSend: 2 });
+});
+
+it('rejects a pending publication and credits the slower mode from write start, never from acknowledgment', async () => {
+  const f = await fixture();
+  const producer = local();
+  await producer.writeJson(producerKey(f.slot), { slot: f.slot, pending: [f.commit], commits: [] });
+  await expect(observeOpenArea({ ...f, producer })).rejects.toThrow('Unconfirmed');
+  await f.route();
+  await f.today();
+  const late = f.commit.writeStarted + 10 * minute + 1;
+  await observeOpenArea({ ...f, mode: 'weekend', clock: () => late });
+  await f.close();
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, late, key);
+  expect(await audit()).toMatchObject({ today: { timely: 1 }, weekend: { checked: 1, timely: 0 },
+    combined: { checked: 1, timely: 0 } });
+  const path = areaCheckpointKey(f.generated, 'weekend');
+  await f.storage.writeJson(path, await f.storage.readJson(areaCheckpointKey(f.generated, 'today')));
+  expect((await audit()).combined.checked).toBe(0);
+});
