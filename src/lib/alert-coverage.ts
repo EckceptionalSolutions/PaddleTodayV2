@@ -1,5 +1,5 @@
 import { producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
-import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
+import { checkpointKey, verifiedThresholdCheckpoint, type ShadowCheckpoint } from './alert-shadow';
 import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
 import { audiencePath, readAudience } from './alert-audience';
 import { localHistoryVerifier } from './history';
@@ -32,7 +32,10 @@ const known = new Set(['provider_configuration', 'rate_limited', 'receipt_pendin
 // Audit only local copies. The producer journal, subscriber totals, checkpoints
 // and history confirmations must be independent exports, never inferred from
 // one another. The observer has no storage mutation or provider capability.
-export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog, start: number, hours: number, now: number) {
+export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog, start: number, hours: number, now: number,
+  evidenceKey?: Uint8Array) {
+  const key = evidenceKey && new Uint8Array(evidenceKey);
+  if (key && key.byteLength !== 32) throw new Error('Invalid evidence key');
   if (reader.kind !== 'local' || !count(start) || start % hour || !count(hours) || !hours || hours > 168 ||
     !count(now) || now < start) throw new Error('Invalid local audit window');
   const issues: Issue[] = [];
@@ -43,7 +46,9 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   let inventoryKnown = true;
   for (let i = 0; i < hours * 2; i++) {
     const slot = start + (7 + i * 30) * minute;
-    if (slot > now) break;
+    // The cut is exclusive for slot starts. At :37 the :07 interval can
+    // be audited independently of the slot that has just opened.
+    if (slot >= now) break;
     const source = await reader.readJson<ProducerSlot>(producerKey(slot)).catch(() => null);
     if (!validProducerSlot(source, slot, now)) {
       inventoryKnown = false;
@@ -177,6 +182,11 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
           continue;
         }
       }
+      if (key && !verifiedThresholdCheckpoint(record, { slot, commit }, key)) {
+        issue('threshold_checkpoint_unverified');
+        if (overdue) issue('evaluation_unverified');
+        continue;
+      }
       row.evaluationMs = finished - earliestCommit;
       if (row.evaluationMs <= deadline) timely++;
       else issue('consumer_stalled');
@@ -203,7 +213,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       if (history.recordedAt >= slot + hour) issues.push({ slot, reason: 'history_late' });
     } else if (history || now >= slot + hour) issues.push({ slot, reason: history ? 'history_mismatch' : 'history_missing' });
   }
-  return { expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
+  return { thresholdIntegrity: key ? 'authentication-required' : 'unchecked', expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
     timelyPercent: inventoryKnown && committed.size ? timely * 100 / committed.size : null,
     zeroRecipients, historyHours, wouldSend: checked ? wouldSend : null, totals: checked ? totals : null, devicePresentations: null, issues, rows };
 }

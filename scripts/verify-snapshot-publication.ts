@@ -3,8 +3,9 @@
 import { randomBytes } from 'node:crypto';
 import { audiencePath, audienceProof } from '../src/lib/alert-audience';
 import { strict as assert } from 'node:assert';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { checkpointKey, type ShadowCheckpoint } from '../src/lib/alert-shadow';
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createJsonStorage } from '../src/lib/blob-storage';
@@ -111,7 +112,41 @@ async function main() {
       assert.match(closed.commits[0].detailManifest ?? '', /^[a-f0-9]{64}$/);
       if (index === 1) await recordPublicationHour(storage, catalog, start / 3_600_000, clock);
     }
-    const report = await collectAlertCoverage(storage, catalog, start, 1, clock());
+    const report = await collectAlertCoverage(storage, catalog, start, 1, clock(), audienceKey);
+    // Verify the operator command against the actual local export, including
+    // both detail layouts and a manual publication with a deferred tally.
+    const keyFile = join(dir, 'fixture.key');
+    await writeFile(keyFile, audienceKey, { mode: 0o600 });
+    const audit = (...options: string[]) => {
+      const run = spawnSync(process.execPath, [...process.execArgv, 'scripts/audit-alert-publications.ts',
+        join(dir, 'private'), new Date(start).toISOString(), '1', new Date(clock()).toISOString(), ...options],
+      { encoding: 'utf8', windowsHide: true });
+      assert.ok(run.stdout.length > 0 && !run.stderr.includes(keyFile));
+      assert.ok(!run.stdout.includes('audienceMac') && !run.stdout.includes('summaryHash') &&
+        !run.stdout.includes(audienceKey.toString('hex')));
+      return { status: run.status, result: JSON.parse(run.stdout) };
+    };
+    const signed = audit('--threshold-only', keyFile);
+    assert.equal(signed.status, 0);
+    assert.deepEqual(signed.result, report);
+    const unsigned = audit();
+    assert.equal(unsigned.status, 1);
+    assert.equal(unsigned.result.thresholdIntegrity, 'unchecked');
+    const missingArea = audit('--include-area', keyFile);
+    assert.equal(missingArea.status, 1);
+    assert.equal(missingArea.result.unknown, 3);
+    assert.equal(missingArea.result.combined.timelyPercent, null);
+    const path = checkpointKey(generations[0].generated);
+    const checkpoint = await storage.readJson<ShadowCheckpoint>(path);
+    assert.ok(checkpoint?.checked);
+    await storage.writeJson(path, { ...checkpoint, checked: checkpoint.checked + 1 });
+    const altered = audit('--threshold-only', keyFile);
+    assert.equal(altered.status, 1);
+    assert.equal(altered.result.published, 3);
+    assert.equal(altered.result.checked, 2);
+    assert.ok(altered.result.issues.some((item: { reason: string }) => item.reason === 'threshold_checkpoint_unverified'));
+    await storage.writeJson(path, checkpoint);
+
     // Import from scratch after all generations have passed through latest.
     // No checkpoints or history are copied. Retention cannot create a timely evaluation.
     const target = join(dir, 'delayed');
@@ -125,7 +160,7 @@ async function main() {
     for (const { generated } of generations) {
       assert.deepEqual(await imported.readJson(audiencePath(generated)), audienceProof(generated, subscribers, audienceKey));
     }
-    const delayed = await collectAlertCoverage(imported, catalog, start, 1, clock());
+    const delayed = await collectAlertCoverage(imported, catalog, start, 1, clock(), audienceKey);
     assert.equal(delayed.verified, 3);
     assert.equal(delayed.checked, 0);
     assert.equal(delayed.timely, 0);

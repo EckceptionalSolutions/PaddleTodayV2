@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { areaArchiveKey, areaCheckpointKey, areaProof, areaProofKey, collectCombinedCoverage, observeOpenArea,
   type AreaMember } from './area-shadow';
+import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
 import { observeNotificationGeneration } from './alert-open-observer';
 import { audiencePath, audienceProof } from './alert-audience';
 import { closeProducerSlot, producerCommit, producerKey } from './alert-producer-inventory';
@@ -63,14 +64,15 @@ async function fixture(storage = local(), i = 0, active = [member], enabled = tr
   await storage.writeJson(areaProofKey(generated), areaProof(commit, enabled, active, weekend, key));
   const common = { latest, producer, storage, generated, catalog, slot, clock };
   const route = () => observeOpenPublication({ ...common, audienceKey: key, subscribers, stillActive: async () => true });
-  const close = () => closeProducerSlot(storage, { slot, closedAt: clock(), commitCount: 1, commits: [commit] });
+  const closedAt = slot + 30 * minute;
+  const close = () => closeProducerSlot(storage, { slot, closedAt, commitCount: 1, commits: [commit] });
   const args = { ...common, active, key, mode: 'today' as const };
   const today = () => observeOpenArea(args);
   const outlook = () => observeOpenArea({ ...args, mode: 'weekend' });
   await producer.writeJson('rosters/threshold/' + generated + '.json', subscribers);
   await producer.writeJson('rosters/area/' + generated + '.json', active);
   await latest.writeJson('threshold.json', subscribers);
-  return { ...args, commit, weekend, close, route, today, outlook, subscribers };
+  return { ...args, commit, weekend, closedAt, close, route, today, outlook, subscribers };
 }
 
 
@@ -108,6 +110,37 @@ it('requires evidence even for disabled area delivery and keeps the independent 
   await f.storage.deleteJson(areaProofKey(f.generated));
   expect(await observeNotificationGeneration(f)).toMatchObject({ timely: false, threshold: { status: 'timely' },
     today: { status: 'unverified' }, weekend: { status: 'unverified' } });
+});
+
+it('requires intact threshold evidence on replay and in the combined audit, even when area is disabled', async () => {
+  for (const enabled of [true, false]) {
+    const f = await fixture(local(), 0, [member], enabled);
+    if (enabled) { await f.today(); await f.outlook(); }
+    const late = f.commit.writeStarted + 10 * minute + 1;
+    const observed = await observeNotificationGeneration({ ...f, clock: () => late });
+    expect(observed.threshold).toMatchObject({ status: 'late', elapsedMs: 600001, wouldSend: 1 });
+    await f.close();
+    const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key);
+    expect((await audit()).combined).toMatchObject({ checked: 1, timely: 0 });
+    const path = checkpointKey(f.generated);
+    const original = await f.storage.readJson<ShadowCheckpoint>(path);
+    for (const edit of [{ checked: late - 1 }, { wouldSend: 0, suppressed: 1 }, { reasons: ['rate_limited'] },
+      { seal: undefined }, { seal: '0'.repeat(64) }]) {
+      await f.storage.writeJson(path, { ...original, ...edit });
+      const result = await audit();
+      expect(result.combined).toMatchObject({ checked: 0, timely: 0 });
+      expect(result.threshold.issues.map(issue => issue.reason)).toContain('threshold_checkpoint_unverified');
+      expect(result.threshold.wouldSend).toBeNull();
+      expect(result.today.checked).toBe(enabled ? 1 : 0);
+      expect(result.weekend.checked).toBe(enabled ? 1 : 0);
+      await expect(observeNotificationGeneration({ ...f, clock: () => late })).resolves.toMatchObject({
+        timely: false, threshold: { status: 'unverified' },
+      });
+      expect(await f.storage.readJson(path)).toEqual(JSON.parse(JSON.stringify({ ...original, ...edit })));
+    }
+    await f.storage.writeJson(path, original);
+    expect(await observeNotificationGeneration({ ...f, clock: () => late + minute })).toEqual(observed);
+  }
 });
 
 it('refuses a missing current roster before claiming and suppresses replaced registrations', async () => {
@@ -162,7 +195,7 @@ it('withholds credit if the summary changes during evaluation', async () => {
 
 it('requires all three checks on 336 confirmed publications and catches four Weekend omissions', async () => {
   const storage = local();
-  const end = start + 168 * hour;
+  const end = start + 168 * hour + 7 * minute;
   const audit = () => collectCombinedCoverage(storage, catalog, start, 168, end, key);
   for (let i = 0; i < 336; i++) {
     const f = await fixture(storage, i);
@@ -174,14 +207,31 @@ it('requires all three checks on 336 confirmed publications and catches four Wee
       expect(weekend).toMatchObject({ inWindow: 1, wouldSend: 1 });
     }
     await f.close();
-    if (!(i % 2)) await recordPublicationHour(storage, catalog, Math.floor(f.slot / hour), f.clock);
+    if (!(i % 2)) await recordPublicationHour(storage, catalog, Math.floor(f.slot / hour), () => f.closedAt);
   }
+  // The last :37 slot remains unverified even one millisecond before :07.
+  const early = await collectCombinedCoverage(storage, catalog, start, 168, end - 1, key);
+  expect(early).toMatchObject({ published: null, combined: { timelyPercent: null } });
+  expect(early.threshold.issues).toContainEqual({ slot: end - 30 * minute, reason: 'producer_inventory_unknown' });
   const full = await audit();
   expect(full).toMatchObject({ published: 336, required: 336, unknown: 0, issues: [],
     threshold: { timelyPercent: 100, historyHours: 168, totals: { accepted: 0, receipts: 0 }, issues: [] },
     today: { checked: 336, timelyPercent: 100 }, weekend: { checked: 336, timelyPercent: 100 },
     combined: { checked: 336, timelyPercent: 100 } });
   expect(JSON.stringify(full)).not.toMatch(/private-member|private-registration|44\.003|roster|seal/);
+  // Four plausible but altered completion times alone must miss the 99% target.
+  const originals = new Map<string, ShadowCheckpoint>();
+  for (const row of full.threshold.rows.slice(0, 4)) {
+    const path = checkpointKey(row.generated);
+    const value = (await storage.readJson<ShadowCheckpoint>(path))!;
+    originals.set(path, value);
+    await storage.writeJson(path, { ...value, checked: value.checked! + 1 });
+  }
+  const changed = await audit();
+  expect(changed.threshold.issues.filter(i => i.reason === 'threshold_checkpoint_unverified')).toHaveLength(4);
+  expect(changed).toMatchObject({ published: 336, today: { timely: 336 }, weekend: { timely: 336 },
+    combined: { timely: 332, checked: 332, timelyPercent: 332 * 100 / 336 } });
+  for (const [path, original] of originals) await storage.writeJson(path, original);
   for (const row of full.threshold.rows.slice(0, 4)) await storage.deleteJson(areaCheckpointKey(row.generated, 'weekend'));
   const gaps = await audit();
   expect(gaps).toMatchObject({ published: 336, threshold: { timelyPercent: 100 }, today: { timelyPercent: 100 },
@@ -209,7 +259,7 @@ it('binds the active population, prior state and effective configuration on admi
 
 it('separates a signed disabled setting from missing evidence and a verified empty active roster', async () => {
   const f = await fixture(local(), 0, [], false);
-  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.clock(), key);
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key);
   await f.route();
   await expect(f.today()).rejects.toThrow('configuration');
   expect((await audit()).published).toBeNull();
@@ -242,7 +292,7 @@ it('rejects a changed forecast, generation drift and a mutable head without drop
   await f.close();
   await f.storage.deleteJson(areaArchiveKey(f.generated));
   await expect(f.outlook()).rejects.toThrow('archive');
-  const report = await collectCombinedCoverage(f.storage, catalog, start, 1, f.clock(), key);
+  const report = await collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key);
   expect(report).toMatchObject({ today: { checked: 1 }, weekend: { checked: 0 }, combined: { timely: 0 } });
   expect(report.issues[0].reason).toBe('weekend_archive_unverified');
 });
@@ -271,7 +321,7 @@ it('rejects a pending publication and credits the slower mode from write start, 
   const late = f.commit.writeStarted + 10 * minute + 1;
   await observeOpenArea({ ...f, mode: 'weekend', clock: () => late });
   await f.close();
-  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, late, key);
+  const audit = () => collectCombinedCoverage(f.storage, catalog, start, 1, f.closedAt, key);
   expect(await audit()).toMatchObject({ today: { timely: 1 }, weekend: { checked: 1, timely: 0 },
     combined: { checked: 1, timely: 0 } });
   const path = areaCheckpointKey(f.generated, 'weekend');

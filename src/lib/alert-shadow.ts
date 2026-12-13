@@ -1,7 +1,8 @@
 import { mutateJson, type JsonStorage } from './blob-storage';
 import { evaluateAlertSnapshot } from './alert-evaluator';
 import { riverAlertDeliveryKey } from './alert-delivery';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
+import type { ProducerCommit } from './alert-producer-inventory';
 import { audienceProof, snapshotAudience, type ShadowSubscriber } from './alert-audience';
 import type { RiverDetailSnapshot } from './river-snapshots';
 export type { ShadowSubscriber } from './alert-audience';
@@ -15,6 +16,7 @@ type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredA
   uncertain?: string;
 };
 export interface ShadowCheckpoint {
+  seal?: string;
   audienceMac?: string;
   manifest?: string;
   published: number;
@@ -30,6 +32,25 @@ export interface ShadowCheckpoint {
   suppressed: number;
   reasons: string[];
 }
+// Sign at the evaluation boundary, never when exporting or replaying evidence.
+// The producer can supply its independent recipient count later, at closure.
+// The observed count and exact membership are already bound here.
+type Publication = { slot: number; commit: ProducerCommit };
+function checkpointSeal(record: ShadowCheckpoint, { slot, commit }: Publication, key: Uint8Array) {
+  return createHmac('sha256', key).update(JSON.stringify([
+    'threshold-checkpoint-v1', slot, commit.generated, commit.manualStartedAt, commit.writeStarted,
+    commit.published, commit.summaryHash, commit.detailManifest, record.published, record.manifest,
+    record.audienceMac, record.state, record.checked, record.evaluated, record.eligible,
+    record.wouldSend, record.suppressed, record.accepted, record.receipts, record.unresolved,
+    record.failed, record.reasons,
+  ])).digest('hex');
+}
+
+export function verifiedThresholdCheckpoint(record: ShadowCheckpoint, publication: Publication, key: Uint8Array) {
+  return key.byteLength === 32 && record.state === 'checked' && record.published === publication.commit.generated &&
+    typeof record.seal === 'string' && record.seal === checkpointSeal(record, publication, key);
+}
+
 export const checkpointKey = (generation: number) => 'shadow/generations/' + generation + '.json';
 const minute = 60000;
 const empty = (published: number): ShadowCheckpoint => ({
@@ -54,6 +75,7 @@ export async function shadowGeneration(args: {
   now: number;
   subscribers: ShadowSubscriber[];
   audienceKey: Uint8Array;
+  publication?: Publication;
   snapshots: Map<string, RiverDetailSnapshot>;
   manifest?: string;
   clock?: () => number;
@@ -73,10 +95,13 @@ export async function shadowGeneration(args: {
     record.reasons.push('invalid_publication_time');
     return record;
   }
+  const publication = args.publication && { slot: args.publication.slot, commit: { ...args.publication.commit } };
+  const audienceKey = new Uint8Array(args.audienceKey);
   const subscribers = snapshotAudience(args.subscribers);
-  record.audienceMac = audienceProof(published, subscribers, args.audienceKey).audienceMac;
+  record.audienceMac = audienceProof(published, subscribers, audienceKey).audienceMac;
   const sameInput = (current: ShadowCheckpoint) => current.published === published &&
-    current.manifest === record.manifest && current.audienceMac === record.audienceMac;
+    current.manifest === record.manifest && current.audienceMac === record.audienceMac &&
+    (current.state !== 'checked' || !publication || verifiedThresholdCheckpoint(current, publication, audienceKey));
   let last = now;
   function clock() {
     const current = args.clock?.() ?? now;
@@ -167,6 +192,7 @@ export async function shadowGeneration(args: {
     record.checked = clock();
   }
   record.reasons = [...new Set(record.reasons)];
+  if (record.state === 'checked' && publication) record.seal = checkpointSeal(record, publication, audienceKey);
   // Serialize completion with competing claim readers. A direct local write
   // truncates the file first and can expose an empty checkpoint to a retry.
   const completed = await mutateJson<ShadowCheckpoint | null>({

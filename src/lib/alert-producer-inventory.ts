@@ -55,14 +55,16 @@ export function validProducerCommit(row: ProducerCommit, slot: number, now: numb
     typeof row.summaryHash === 'string' && /^[a-f0-9]{64}$/.test(row.summaryHash);
 }
 
+// An empty or scheduled-only export cannot rule out a later manual admission
+// until the entire UTC :07/:37 interval has elapsed. Open acknowledgements
+// remain observable immediately via validProducerCommit.
 export function validProducerSlot(value: ProducerSlot | null, slot: number, now: number): value is ProducerSlot {
   if (!value || typeof value !== 'object' || 'pending' in value || !validSlot(slot) || value.slot !== slot || !timestamp(value.closedAt) ||
-    value.closedAt < slot || value.closedAt > now || !Array.isArray(value.commits) ||
+    value.closedAt < slot + 1_800_000 || value.closedAt > now || !Array.isArray(value.commits) ||
     value.commitCount !== value.commits.length) return false;
   const unique = new Set<number>();
   for (const row of value.commits) {
-    if (!validProducerCommit(row, slot, value.closedAt) || unique.has(row.generated) ||
-        (row.manualStartedAt !== undefined && value.closedAt < slot + 1_800_000)) return false;
+    if (!validProducerCommit(row, slot, value.closedAt) || unique.has(row.generated)) return false;
     unique.add(row.generated);
   }
   return true;

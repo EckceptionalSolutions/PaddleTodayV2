@@ -9,7 +9,7 @@ import { listRivers } from '../src/lib/rivers';
 async function main() {
   const [directory, from, duration, observedAt, option, keyFile, ...extra] = process.argv.slice(2);
   if (!directory || !from?.endsWith('Z') || !observedAt?.endsWith('Z')) throw new Error('Invalid arguments');
-  if (extra.length || (option !== undefined && (option !== '--include-area' || !keyFile))) {
+  if (extra.length || (option !== undefined && (!['--include-area', '--threshold-only'].includes(option) || !keyFile))) {
     throw new Error('Invalid area audit arguments');
   }
   const reader = {
@@ -19,9 +19,9 @@ async function main() {
     },
   };
   const args = [reader, alertCatalog(listRivers()), Date.parse(from), Number(duration), Date.parse(observedAt)] as const;
-  if (option === '--include-area' && keyFile) {
-    const key = await readFile(keyFile);
-    if (key.length !== 32) throw new Error('Invalid evidence key');
+  const key = keyFile ? await readFile(keyFile) : undefined;
+  if (key && key.length !== 32) throw new Error('Invalid evidence key');
+  if (option === '--include-area' && key) {
     const result = await collectCombinedCoverage(...args, key);
     console.log(JSON.stringify(result, null, 2));
     if (!result.published || result.threshold.issues.length || result.issues.length ||
@@ -29,13 +29,13 @@ async function main() {
       result.combined.timelyPercent < 99 || args[4] < args[2] + args[3] * 3_600_000) process.exitCode = 1;
     return;
   }
-  const report = await collectAlertCoverage(...args);
+  const report = await collectAlertCoverage(...args, key);
   console.log(JSON.stringify(report, null, 2));
-  // An empty or incomplete observation must not appear green.
-  if (report.issues.length || !report.published || report.published !== report.checked ||
+  // Legacy exports remain readable for diagnostics. Only signed evidence can pass.
+  if (!key || report.issues.length || !report.published || report.published !== report.checked ||
     Date.parse(observedAt) < Date.parse(from) + Number(duration) * 3_600_000) process.exitCode = 1;
 }
 main().catch(() => {
-  console.error('Cannot audit local alert exports. Supply DIRECTORY UTC_HOUR_START HOURS UTC_OBSERVED_AT [--include-area KEY_FILE].');
+  console.error('Cannot audit local alert exports. Supply DIRECTORY UTC_HOUR_START HOURS UTC_OBSERVED_AT [--include-area|--threshold-only KEY_FILE].');
   process.exitCode = 2;
 });

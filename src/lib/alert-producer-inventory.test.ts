@@ -17,7 +17,7 @@ const catalog = { revision: 'offline', slugs: ['river'] };
 const row = { generatedAt, river: { slug: 'river' }, score: 86, rating: 'Good',
   readiness: { status: 'ready' }, confidence: { label: 'High' }, liveData: { overall: 'live' } };
 const summary = { generatedAt, catalog: { revision: catalog.revision, scoredRoutes: 1 }, riverCount: 1, rivers: [row] };
-const closure = { slot, closedAt: published + 100, commitCount: 1, commits: [producerCommit(summary, published, 0)] };
+const closure = { slot, closedAt: slot + 30 * minute, commitCount: 1, commits: [producerCommit(summary, published, 0)] };
 const event = { slot, generated, published, recipients: 0 };
 const prefix = 'archive/' + generated + '/';
 let dir: string;
@@ -36,6 +36,14 @@ beforeEach(async () => {
 afterEach(async () => { await rm(dir, { recursive: true, force: true }); });
 
 describe('independent publication export', () => {
+  it.each([closure, { ...closure, commitCount: 0, commits: [] }])(
+    'waits for the entire admission interval with $commitCount scheduled writes', async record => {
+      await expect(closeProducerSlot(output, { ...record, closedAt: closure.closedAt - 1 })).rejects.toThrow('Invalid producer inventory');
+      expect(await output.readJson(producerKey(slot))).toBeNull();
+      await closeProducerSlot(output, record);
+      expect(await output.readJson(producerKey(slot))).toEqual(record);
+    });
+
   it('protects closed slots and archives against replacement or altered generations', async () => {
     await expect(captureAlertPublication(output, source, catalog, event)).rejects.toThrow('Missing producer');
     await closeProducerSlot(output, closure);
@@ -63,7 +71,7 @@ describe('independent publication export', () => {
       },
     };
     await expect(captureAlertPublication(interrupted, source, catalog, event)).rejects.toThrow('interrupted');
-    const audit = () => collectAlertCoverage(open('observer'), catalog, start, 1, published + 12 * minute);
+    const audit = () => collectAlertCoverage(open('observer'), catalog, start, 1, closure.closedAt);
     expect(await audit()).toMatchObject({ published: 1, captured: 0, timelyPercent: 0 });
     const storage = open('observer');
     const [publication] = await Promise.all([0, 1].map(() => captureAlertPublication(storage, source, catalog, event)));

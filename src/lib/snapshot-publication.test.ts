@@ -23,6 +23,7 @@ vi.mock('./rivers', async importOriginal => {
 
 const start = Date.parse('2026-12-12T14:00:00Z');
 const slot = start + 7 * 60_000;
+const closesAt = slot + 1_800_000;
 const rivers = listScoredRivers();
 const catalog = alertCatalog(rivers);
 let root: string, storage: JsonStorage, now: number;
@@ -70,6 +71,7 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s public
   await capture({ storage, slot, activeRecipients: 1, clock, observe }, layout);
   expect(observe).toHaveBeenCalledOnce();
   expect((await audit()).published).toBeNull();
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, timely: 1, checked: 1, timelyPercent: 100 });
 });
@@ -94,6 +96,12 @@ it('keeps a missed manual evaluation in a mixed slot denominator without masking
   await capture({ ...shared, observe: async event => {
     await observeAlertCommit({ ...event, storage, slot, catalog, clock, subscribers: [], audienceKey, stillActive: async () => true });
   } });
+  // A matching early scheduler export must not seal out a later API admission.
+  const partial = { slot, pending: [], commits: (await read())!.commits };
+  expect(() => reconcilePublicationSlot(partial, {
+    slot, closedAt: closesAt - 1, attempts: partial.commits,
+  }, closesAt)).toThrow('Invalid publication closure');
+  await expect(sealPublicationSlot(storage, slot, [scheduled], now)).rejects.toThrow('Invalid publication inventory');
   now += 22 * 60_000;
   const manual = now;
   await capture({ ...shared, manualStartedAt: manual - 1500 }, DETAIL_BATCH_FORMAT);
@@ -102,10 +110,8 @@ it('keeps a missed manual evaluation in a mixed slot denominator without masking
   expect(commits[0].manualStartedAt).toBeUndefined();
   expect(commits[1].manualStartedAt).toBe(manual - 1500);
   await expect(sealPublicationSlot(storage, slot, [scheduled, manual], now)).rejects.toThrow();
-  const next = slot + 1_800_000;
-  now = next + 5 * 60_000;
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [scheduled, manual], now);
-  await storage.writeJson(producerKey(next), { slot: next, closedAt: now, commitCount: 0, commits: [] });
   const report = await audit();
   expect(report).toMatchObject({ published: 2, verified: 1, checked: 1, timely: 1, timelyPercent: 50 });
   expect(report.rows[1]).toMatchObject({ generated: manual, producerMs: 1500, evaluationMs: null });
@@ -124,6 +130,7 @@ it('retains a committed generation when observation fails and prohibits closure 
     throw Error('private-canary');
   } })).rejects.toThrow(/^Summary committed but publication evidence is incomplete$/);
   await expect(sealPublicationSlot(storage, slot, [], now)).rejects.toThrow();
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, timely: 0, captured: 0, zeroRecipients: 0 });
   expect((await read())?.commits[0].activeRecipients).toBeNull();
@@ -239,6 +246,7 @@ it('joins only the exact independently closed inventory and never forwards untru
   const { commits } = (await read())!;
   const ledger = { slot, pending: [], commits: commits.map(row => ({ ...row, extra: 'private-canary' })) };
   const row = { generated: now, summaryHash: commits[0].summaryHash, activeRecipients: 3 };
+  now = closesAt;
   const closure = { slot, closedAt: now, attempts: [row] };
   const confirmed = reconcilePublicationSlot(ledger, closure, now);
   expect(confirmed.commits[0].activeRecipients).toBe(3);
@@ -263,6 +271,7 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('retains %s for a delayed cons
   expect((await latest.readJsonWithEtag<{ generatedAt: string }>('summary.json')).value?.generatedAt).toBe(new Date(now).toISOString());
   expect((await source.readJson<{ generatedAt: string }>('summary.json'))?.generatedAt).toBe(new Date(generated).toISOString());
   const { commits } = (await read())!;
+  now = closesAt;
   const confirmed = reconcilePublicationSlot({ slot, pending: [], commits },
     { slot, closedAt: now, attempts: commits }, now);
   expect(commit.detailManifest).toMatch(/^[a-f0-9]{64}$/);
@@ -285,7 +294,8 @@ it('rejects a changed producer digest even when the summary and prior checkpoint
   await capture({ ...publication, observe: async event => {
     await observeAlertCommit({ ...event, storage, slot, clock, catalog, subscribers: [], audienceKey, stillActive: async () => true });
   } });
-  const closed = await sealPublicationSlot(storage, slot, [now], now);
+  const closed = await sealPublicationSlot(storage, slot, [now], closesAt);
+  now = closesAt;
   expect(await audit()).toMatchObject({ published: 1, verified: 1, checked: 1 });
   const commit = closed!.commits[0];
   await storage.writeJson(producerKey(slot), { ...closed, commits: [{ ...commit, detailManifest: '0'.repeat(64) }] });
@@ -348,6 +358,7 @@ it('includes time spent waiting for a slow write acknowledgment', async () => {
     now += 2 * 60_000;
     await observeAlertCommit({ storage, slot, source, latest, catalog, clock, commit, subscribers: [], audienceKey, stillActive: async () => true });
   } });
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, checked: 1, timely: 0, rows: [{ evaluationMs: 660_000 }] });
 });
@@ -356,11 +367,13 @@ it('rejects malformed inventory and overlapping claims, even with equal counts',
   const observed = { storage, slot, activeRecipients: 0, clock };
   const result = await Promise.allSettled([capture(observed), capture(observed)]);
   expect(result.filter(row => row.status === 'fulfilled')).toHaveLength(1);
-  await expect(sealPublicationSlot(storage, slot, [now - 1], now)).rejects.toThrow();
-  const receipt = await sealPublicationSlot(storage, slot, [now], now);
+  const generated = now;
+  now = closesAt;
+  await expect(sealPublicationSlot(storage, slot, [generated - 1], now)).rejects.toThrow();
+  const receipt = await sealPublicationSlot(storage, slot, [generated], now);
   await storage.writeJson(producerKey(slot), { ...receipt, pending: [{ generated: now + 1 }] });
   expect((await audit()).published).toBeNull();
-  await expect(sealPublicationSlot(storage, slot, [now], now)).rejects.toThrow();
+  await expect(sealPublicationSlot(storage, slot, [generated], now)).rejects.toThrow();
 });
 
 it('does not initialize local observation on a blob writer', async () => {
@@ -418,9 +431,10 @@ it('observes scheduled and manual acknowledgments immediately but credits only a
     const attempts = original.commits.map(row => ({ ...row, activeRecipients: 1 }));
     const close = () => reconcilePublicationSlot(original, { slot, closedAt: now, attempts }, now);
     expect(close).toThrow();
-    now = slot + 1_800_000;
+    now = closesAt;
     await closeProducerSlot(storage, close());
-    await closeProducerSlot(storage, { slot: now, closedAt: now, commits: [], commitCount: 0 });
+    now += 1_800_000;
+    await closeProducerSlot(storage, { slot: closesAt, closedAt: now, commits: [], commitCount: 0 });
     const result = await audit();
     expect(result).toMatchObject({ published: 2, checked: 2, timely: 2, timelyPercent: 100,
       totals: { evaluated: 2, accepted: 0, receipts: 0 } });
@@ -436,9 +450,10 @@ it.each([null, 2])('withholds credit when the independently closed count is %s',
   expect(await observeOpenPublication(request)).toMatchObject({ evaluated: 1 });
   const source = (await ledger())!;
   const attempts = source.commits.map(row => ({ ...row, activeRecipients: count }));
+  now = closesAt;
   await closeProducerSlot(storage, reconcilePublicationSlot(source, { slot, closedAt: now, attempts }, now));
   expect(await audit()).toMatchObject({ published: 1, checked: 0, timely: 0, wouldSend: null,
-    issues: [{ reason: count === null ? 'population_unknown' : 'population_mismatch' }] });
+    issues: [{ reason: count === null ? 'population_unknown' : 'population_mismatch' }, { reason: 'evaluation_unverified' }] });
 });
 
 it('requires a separate proof even for zero recipients and rejects a same-size substitution', async () => {
