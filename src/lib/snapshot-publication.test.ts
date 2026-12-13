@@ -9,10 +9,10 @@ import { listScoredRivers } from './rivers';
 import { scoreRiverCondition } from './scoring';
 import { DETAIL_BATCH_FORMAT } from './snapshot-detail-batches';
 import { collectAlertCoverage } from './alert-coverage';
-import { producerKey, type ProducerSlot } from './alert-producer-inventory';
+import { closeProducerSlot, producerKey, type ProducerSlot } from './alert-producer-inventory';
 import { catalogRevision } from './catalog-coverage';
 import { audiencePath, audienceProof, type ShadowSubscriber } from './alert-audience';
-import { observeAlertCommit } from './alert-generation-owner';
+import { observeAlertCommit, observeOpenPublication } from './alert-generation-owner';
 import { reconcilePublicationSlot, sealPublicationSlot, workerPublicationJournal, type PublicationJournal } from './snapshot-publication';
 
 vi.mock('./rivers', async importOriginal => {
@@ -359,4 +359,105 @@ it('does not initialize local observation on a blob writer', async () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(await read()).toBeNull();
   } finally { vi.unstubAllGlobals(); }
+});
+
+function openEvidence() {
+  const folder = (name: string) => createJsonStorage({
+    localDirectory: join(root, name), label: 'offline', validate: () => true,
+  });
+  const producer = folder('producer');
+  const latest = folder('snapshots/test-prefix');
+  const journal = { storage: producer, slot, clock, activeRecipients: null, archive: true };
+  const ledger = () => producer.readJson<Parameters<typeof reconcilePublicationSlot>[0]>(producerKey(slot));
+  const subscribers: ShadowSubscriber[] = [{ id: 'b'.repeat(32), riverSlug: rivers[0].slug, isActive: true,
+    threshold: 'good', lastTriggeredAt: null, lastState: 'below_threshold' }];
+  const request = { storage, slot, catalog, clock, latest, producer, subscribers, audienceKey,
+    generated: now, stillActive: async () => true };
+  return { journal, ledger, request };
+}
+
+it('observes scheduled and manual acknowledgments immediately but credits only an independent closure', async () => {
+  const { journal, ledger, request } = openEvidence();
+  const transport = vi.fn();
+  vi.stubGlobal('fetch', transport);
+  try {
+    const scheduled = now;
+    await capture(journal);
+    await recordAudience(scheduled, request.subscribers);
+    const first = await observeOpenPublication(request);
+    expect(first).toMatchObject({ state: 'checked', evaluated: 1, accepted: 0, checked: scheduled });
+
+    now += 4 * 60_000;
+    const manual = now;
+    await capture({ ...journal, manualStartedAt: manual - 1000 }, DETAIL_BATCH_FORMAT);
+    await recordAudience(manual, request.subscribers);
+    const original = (await ledger())!;
+    expect(original.commits.map(row => row.activeRecipients)).toEqual([null, null]);
+    const second = { ...request, generated: manual };
+    const results = await Promise.all([observeOpenPublication(second), observeOpenPublication(second)]);
+    expect(results[0]).toEqual(results[1]);
+    expect(results[0]).toMatchObject({ state: 'checked', evaluated: 1, accepted: 0, checked: manual });
+    expect(await observeOpenPublication(request)).toEqual(first);
+    expect(await ledger()).toEqual(original);
+    expect(await read()).toBeNull();
+    expect(await audit()).toMatchObject({ published: null, timelyPercent: null, checked: 0 });
+
+    const attempts = original.commits.map(row => ({ ...row, activeRecipients: 1 }));
+    const close = () => reconcilePublicationSlot(original, { slot, closedAt: now, attempts }, now);
+    expect(close).toThrow();
+    now = slot + 1_800_000;
+    await closeProducerSlot(storage, close());
+    await closeProducerSlot(storage, { slot: now, closedAt: now, commits: [], commitCount: 0 });
+    const result = await audit();
+    expect(result).toMatchObject({ published: 2, checked: 2, timely: 2, timelyPercent: 100,
+      totals: { evaluated: 2, accepted: 0, receipts: 0 } });
+    expect(JSON.stringify(result)).not.toContain(request.subscribers[0].id);
+    expect(transport).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it.each([null, 2])('withholds credit when the independently closed count is %s', async count => {
+  const { journal, ledger, request } = openEvidence();
+  await capture(journal);
+  await recordAudience(now, request.subscribers);
+  expect(await observeOpenPublication(request)).toMatchObject({ evaluated: 1 });
+  const source = (await ledger())!;
+  const attempts = source.commits.map(row => ({ ...row, activeRecipients: count }));
+  await closeProducerSlot(storage, reconcilePublicationSlot(source, { slot, closedAt: now, attempts }, now));
+  expect(await audit()).toMatchObject({ published: 1, checked: 0, timely: 0, wouldSend: null,
+    issues: [{ reason: count === null ? 'population_unknown' : 'population_mismatch' }] });
+});
+
+it('requires a separate proof even for zero recipients and rejects a same-size substitution', async () => {
+  const { journal, request } = openEvidence();
+  await capture(journal);
+  const empty = { ...request, subscribers: [] };
+  await expect(observeOpenPublication(empty)).rejects.toThrow('audience');
+  await recordAudience(now, [{ ...request.subscribers[0], registration: 'changed' }]);
+  await expect(observeOpenPublication(request)).rejects.toThrow('audience');
+  expect(await storage.readJson('publications.json')).toBeNull();
+  expect(await storage.readJson('shadow/watermark.json')).toBeNull();
+  expect(await storage.readJson('archive/' + now + '/summary.json')).toBeTruthy();
+  await recordAudience(now);
+  expect(await observeOpenPublication(empty)).toMatchObject({ state: 'checked', evaluated: 0, accepted: 0 });
+});
+
+it('never treats a raw archive or a pending write as a commit, and checks latest after rollover', async () => {
+  const { journal, ledger, request } = openEvidence();
+  await capture(journal);
+  await recordAudience(now, request.subscribers);
+  const original = (await ledger())!;
+  const replace = (value: unknown) => request.producer.writeJson(producerKey(slot), value);
+  await replace({ slot, pending: original.commits, commits: [] });
+  await expect(observeOpenPublication(request)).rejects.toThrow('Unconfirmed');
+  await replace({ ...original, pending: original.commits });
+  await expect(observeOpenPublication(request)).rejects.toThrow('Invalid publication attempt');
+  await replace({ ...original, commits: [{ ...original.commits[0], published: now + 1 }] });
+  await expect(observeOpenPublication(request)).rejects.toThrow('Unconfirmed');
+  await replace(original);
+  await expect(observeOpenPublication({ ...request, producer: { ...request.producer, kind: 'blob' } })).rejects.toThrow('local');
+  expect(await storage.readJson('publications.json')).toBeNull();
+  now += 60_000;
+  await capture(journal);
+  expect(await observeOpenPublication(request)).toMatchObject({ state: 'superseded', evaluated: 0, accepted: 0 });
 });
