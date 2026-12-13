@@ -11,6 +11,7 @@ import { DETAIL_BATCH_FORMAT } from './snapshot-detail-batches';
 import { collectAlertCoverage } from './alert-coverage';
 import { producerKey, type ProducerSlot } from './alert-producer-inventory';
 import { catalogRevision } from './catalog-coverage';
+import { audiencePath, audienceProof, type ShadowSubscriber } from './alert-audience';
 import { observeAlertCommit } from './alert-generation-owner';
 import { reconcilePublicationSlot, sealPublicationSlot, workerPublicationJournal, type PublicationJournal } from './snapshot-publication';
 
@@ -26,6 +27,9 @@ const rivers = listScoredRivers();
 const catalog = { revision: catalogRevision(rivers), slugs: rivers.map(r => r.slug) };
 let root: string, storage: JsonStorage, now: number;
 const clock = () => now;
+const audienceKey = new Uint8Array(32).fill(42);
+const recordAudience = (generated: number, subscribers: ShadowSubscriber[] = []) =>
+  storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, audienceKey));
 const capture = (publication: PublicationJournal, detailLayout: 'legacy' | typeof DETAIL_BATCH_FORMAT = 'legacy') =>
   captureRiverSnapshots({
     results: rivers.map(river => scoreRiverCondition({ river, gauge: null, weather: null })),
@@ -50,13 +54,15 @@ afterEach(async () => {
 
 it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s publication without waiting for a poll', async layout => {
   const generated = now;
+  const subscribers: ShadowSubscriber[] = [{ id: '1'.repeat(32), riverSlug: rivers[0].slug, isActive: true,
+    threshold: 'good', lastTriggeredAt: null, lastState: 'below_threshold' }];
+  await recordAudience(generated, subscribers);
   const observe = vi.fn(async ({ commit, latest, source }: Parameters<NonNullable<PublicationJournal['observe']>>[0]) => {
     expect((await read())?.commits).toEqual([commit]);
     now += 1000;
     const result = await observeAlertCommit({
       slot, storage, commit, source, latest, catalog, clock,
-      subscribers: [{ id: '1'.repeat(32), riverSlug: rivers[0].slug, isActive: true,
-        threshold: 'good', lastTriggeredAt: null, lastState: 'below_threshold' }],
+      subscribers, audienceKey,
       stillActive: async () => true,
     });
     expect(result).toMatchObject({ state: 'checked', evaluated: 1, accepted: 0 });
@@ -70,9 +76,10 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s public
 
 it('keeps a missed manual evaluation in a mixed slot denominator without masking the scheduled run', async () => {
   const scheduled = now;
+  await recordAudience(scheduled);
   const shared = { storage, slot, clock, activeRecipients: 0, archive: true };
   await capture({ ...shared, observe: async event => {
-    await observeAlertCommit({ ...event, storage, slot, catalog, clock, subscribers: [], stillActive: async () => true });
+    await observeAlertCommit({ ...event, storage, slot, catalog, clock, subscribers: [], audienceKey, stillActive: async () => true });
   } });
   now += 22 * 60_000;
   const manual = now;
@@ -247,21 +254,23 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('retains %s for a delayed cons
     { slot, closedAt: now, attempts: commits }, now);
   expect(commit.detailManifest).toMatch(/^[a-f0-9]{64}$/);
   expect(confirmed.commits[0].detailManifest).toBe(commit.detailManifest);
+  await recordAudience(generated);
   const checked = await observeAlertCommit({
-    storage, slot, clock, catalog, source, latest, commit, subscribers: [], stillActive: async () => true,
+    storage, slot, clock, catalog, source, latest, commit, subscribers: [], audienceKey, stillActive: async () => true,
   });
   expect(checked.state).toBe('superseded');
   expect(checked.accepted).toBe(0);
   await expect(observeAlertCommit({
     storage, slot, clock, catalog, source, latest, commit: { ...commits[0], detailManifest: '0'.repeat(64) },
-    subscribers: [], stillActive: async () => true,
+    subscribers: [], audienceKey, stillActive: async () => true,
   })).rejects.toThrow();
 });
 
 it('rejects a changed producer digest even when the summary and prior checkpoint still match', async () => {
   const publication = { storage, slot, clock, activeRecipients: 0, archive: true };
+  await recordAudience(now);
   await capture({ ...publication, observe: async event => {
-    await observeAlertCommit({ ...event, storage, slot, clock, catalog, subscribers: [], stillActive: async () => true });
+    await observeAlertCommit({ ...event, storage, slot, clock, catalog, subscribers: [], audienceKey, stillActive: async () => true });
   } });
   const closed = await sealPublicationSlot(storage, slot, [now], now);
   expect(await audit()).toMatchObject({ published: 1, verified: 1, checked: 1 });
@@ -320,10 +329,11 @@ it('cannot certify a committed summary when the writer lost its response', async
 
 it('includes time spent waiting for a slow write acknowledgment', async () => {
   const generated = now;
+  await recordAudience(generated);
   interceptSummary(() => { now += 9 * 60_000; });
   await capture({ storage, slot, activeRecipients: 0, clock, observe: async ({ commit, source, latest }) => {
     now += 2 * 60_000;
-    await observeAlertCommit({ storage, slot, source, latest, catalog, clock, commit, subscribers: [], stillActive: async () => true });
+    await observeAlertCommit({ storage, slot, source, latest, catalog, clock, commit, subscribers: [], audienceKey, stillActive: async () => true });
   } });
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, checked: 1, timely: 0, rows: [{ evaluationMs: 660_000 }] });

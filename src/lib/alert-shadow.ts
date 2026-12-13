@@ -1,19 +1,21 @@
 import { mutateJson, type JsonStorage } from './blob-storage';
 import { evaluateAlertSnapshot } from './alert-evaluator';
 import { riverAlertDeliveryKey } from './alert-delivery';
-import type { RiverThresholdAlert } from './alerts';
+import { createHash } from 'node:crypto';
+import { audienceProof, snapshotAudience, type ShadowSubscriber } from './alert-audience';
 import type { RiverDetailSnapshot } from './river-snapshots';
+export type { ShadowSubscriber } from './alert-audience';
 
 // Offline proposal. No transport, credentials, or production storage factory.
 // The published generation and detail must be immutable and share a timestamp.
 export type ShadowOutcome = 'dry-run' | 'receipt' | 'pending' | 'configuration' | '429' | 'crash-after-acceptance';
-export type ShadowSubscriber = Pick<RiverThresholdAlert, 'id' | 'riverSlug' | 'threshold' | 'isActive' | 'lastState' | 'belowSince' | 'lastTriggeredAt'>;
 type Decision = ReturnType<typeof evaluateAlertSnapshot>;
 type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredAt'> & {
   generation: number;
   uncertain?: string;
 };
 export interface ShadowCheckpoint {
+  audienceMac?: string;
   manifest?: string;
   published: number;
   checked?: number;
@@ -51,6 +53,7 @@ export async function shadowGeneration(args: {
   published: number;
   now: number;
   subscribers: ShadowSubscriber[];
+  audienceKey: Uint8Array;
   snapshots: Map<string, RiverDetailSnapshot>;
   manifest?: string;
   clock?: () => number;
@@ -70,6 +73,10 @@ export async function shadowGeneration(args: {
     record.reasons.push('invalid_publication_time');
     return record;
   }
+  const subscribers = snapshotAudience(args.subscribers);
+  record.audienceMac = audienceProof(published, subscribers, args.audienceKey).audienceMac;
+  const sameInput = (current: ShadowCheckpoint) => current.published === published &&
+    current.manifest === record.manifest && current.audienceMac === record.audienceMac;
   let last = now;
   function clock() {
     const current = args.clock?.() ?? now;
@@ -91,7 +98,7 @@ export async function shadowGeneration(args: {
     storage, blobName: key, initial: null, skipUnchanged: true,
     mutate(current) {
       claimed = !current;
-      if (current && current.manifest !== args.manifest) throw new Error('Conflicting alert publication');
+      if (current && !sameInput(current)) throw new Error('Conflicting alert publication');
       return current ?? record;
     },
   });
@@ -100,10 +107,12 @@ export async function shadowGeneration(args: {
     record.state = 'expired';
     record.reasons.push('outside_window');
   } else {
-    for (const alert of args.subscribers) {
+    for (const alert of subscribers) {
       if (!alert.isActive) continue;
       const snapshot = args.snapshots.get(alert.riverSlug);
-      const stateKey = 'shadow/state/' + alert.id + '.json';
+      // A new opt-in must not inherit another registration's simulated cooldown.
+      const identity = createHash('sha256').update(JSON.stringify([alert.id, alert.registration ?? null])).digest('hex');
+      const stateKey = 'shadow/state/' + identity + '.json';
       const initial: State = { generation: -1, lastState: alert.lastState, belowSince: alert.belowSince, lastTriggeredAt: alert.lastTriggeredAt };
       const previous = await storage.readJson<State>(stateKey) ?? initial;
       const matching = snapshot?.generatedAt === new Date(published).toISOString()
@@ -160,10 +169,14 @@ export async function shadowGeneration(args: {
   record.reasons = [...new Set(record.reasons)];
   // Serialize completion with competing claim readers. A direct local write
   // truncates the file first and can expose an empty checkpoint to a retry.
-  return mutateJson({
-    storage, blobName: key, initial: record,
-    mutate: current => current.state === 'claimed' ? record : current,
+  const completed = await mutateJson<ShadowCheckpoint | null>({
+    storage, blobName: key, initial: null, skipUnchanged: true,
+    mutate(current) {
+      if (!current || !sameInput(current)) throw new Error('Lost or conflicting shadow claim');
+      return current.state === 'claimed' ? record : current;
+    },
   });
+  return completed!;
 }
 
 export function auditInterval(slot: number, now: number, published?: number, checkpoint?: ShadowCheckpoint) {

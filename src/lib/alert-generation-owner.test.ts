@@ -6,6 +6,7 @@ import { createJsonStorage, type JsonStorage } from './blob-storage';
 import { observeAlertCommit, recordPublicationHour } from './alert-generation-owner';
 import { closeProducerSlot, producerCommit } from './alert-producer-inventory';
 import { collectAlertCoverage } from './alert-coverage';
+import { audiencePath, audienceProof } from './alert-audience';
 import { checkpointKey } from './alert-shadow';
 
 const minute = 60_000;
@@ -47,9 +48,71 @@ async function fixture(generated = slot, active = 1, published = generated + 100
     id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
     lastState: 'below_threshold' as const, lastTriggeredAt: null,
   }] : [];
-  return { storage, source, catalog, latest, slot: generated, commit, clock,
+  const audienceKey = new Uint8Array(32).fill(42);
+  await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, audienceKey));
+  return { storage, source, catalog, latest, slot: generated, commit, clock, audienceKey,
     subscribers, stillActive: vi.fn(async () => true) };
 }
+
+it.each([
+  { id: 'b'.repeat(32) }, { threshold: 'strong' as const }, { registration: 'replaced' },
+  { lastState: 'at_or_above_threshold' as const }, { lastTriggeredAt: new Date(slot - minute).toISOString() },
+])('rejects changed inputs with the same count before evaluation and replay (%#)', async change => {
+  const event = await fixture();
+  const wrong = { ...event, subscribers: [{ ...event.subscribers[0], ...change }] };
+  await expect(observeAlertCommit(wrong)).rejects.toThrow('audience');
+  expect(await storage.readJson(checkpointKey(slot))).toBeNull();
+  expect(await storage.readJson('shadow/watermark.json')).toBeNull();
+  expect(event.stillActive).not.toHaveBeenCalled();
+  const first = await observeAlertCommit(event);
+  await expect(observeAlertCommit(wrong)).rejects.toThrow('audience');
+  expect(await storage.readJson(checkpointKey(slot))).toEqual(first);
+  expect(event.stillActive).toHaveBeenCalledTimes(1);
+});
+
+it('freezes the evaluated roster on admission, before queued work gets the storage lock', async () => {
+  const event = await fixture();
+  const pending = observeAlertCommit(event);
+  event.subscribers[0].id = 'b'.repeat(32);
+  await pending;
+  expect(event.stillActive).toHaveBeenCalledWith('a'.repeat(32));
+});
+
+it('keeps an independently published generation in the denominator after its audience evidence is lost', async () => {
+  const event = await fixture();
+  await observeAlertCommit(event);
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
+  await storage.writeJson('audience/' + slot + '.json', { generated: slot, recipients: 1 });
+  const audit = await collectAlertCoverage(storage, catalog, start, 1, now);
+  expect(audit).toMatchObject({ published: 1, verified: 1, checked: 0, timely: 0, timelyPercent: 0, totals: null });
+  expect(audit.issues.map(item => item.reason)).toContain('audience_unverified');
+  await expect(observeAlertCommit(event)).rejects.toThrow('audience');
+});
+
+it('binds replay to the original checkpoint even if the independent file is replaced', async () => {
+  const event = await fixture();
+  const first = await observeAlertCommit(event);
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
+  const replacement = [{ ...event.subscribers[0], id: 'b'.repeat(32) }];
+  await storage.writeJson(audiencePath(slot), audienceProof(slot, replacement, event.audienceKey));
+  await expect(observeAlertCommit({ ...event, subscribers: replacement })).rejects.toThrow('Conflicting shadow audience');
+  expect(await storage.readJson(checkpointKey(slot))).toEqual(first);
+  const report = await collectAlertCoverage(storage, catalog, start, 1, now);
+  expect(report).toMatchObject({ verified: 1, checked: 0, timely: 0, wouldSend: null, totals: null });
+  expect(JSON.stringify(report)).not.toContain('audienceMac');
+  expect(event.stillActive).toHaveBeenCalledTimes(1);
+});
+
+it('preserves independent history when the roster is unavailable, then accepts a corrected capture', async () => {
+  const event = await fixture();
+  const proof = await storage.readJson(audiencePath(slot));
+  await storage.deleteJson(audiencePath(slot));
+  await expect(observeAlertCommit(event)).rejects.toThrow('audience');
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
+  expect(await recordPublicationHour(storage, catalog, bucket, clock)).toMatchObject({ generated: slot });
+  await storage.writeJson(audiencePath(slot), proof);
+  await expect(observeAlertCommit(event)).resolves.toMatchObject({ evaluated: 1 });
+});
 
 it('evaluates immediately, before the slot closes, with only one decision for overlapping consumers', async () => {
   const event = await fixture();

@@ -20,7 +20,7 @@ function fixture(storage: JsonStorage, inner = stamp) {
     readiness: { status: 'ready' }, confidence: { label: 'High' }, liveData: { overall: 'live' },
   } } as RiverDetailSnapshot;
   return {
-    storage, published, now: published + minute, subscribers: [subscriber],
+    storage, published, now: published + minute, subscribers: [subscriber], audienceKey: new Uint8Array(32).fill(42),
     snapshots: new Map([['test', detail]]), stillActive: async () => true,
     outcome: vi.fn(() => 'pending' as const),
   };
@@ -34,6 +34,36 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
+});
+
+it('does not reuse a claim with different active registrations', async () => {
+  const args = fixture(storage);
+  await shadowGeneration(args);
+  await expect(shadowGeneration({ ...args, subscribers: [{ ...subscriber, id: 'replacement' }] })).rejects.toThrow('Conflicting');
+  expect(args.outcome).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a new registration from inheriting a simulated trigger', async () => {
+  const args = fixture(storage);
+  await expect(shadowGeneration(args)).resolves.toMatchObject({ accepted: 1 });
+  const next = published + minute;
+  const retry = fixture(storage, new Date(next).toISOString());
+  retry.snapshots.get('test')!.generatedAt = new Date(next).toISOString();
+  const subscribers = [{ ...subscriber, registration: 'fresh' }];
+  const renewed = await shadowGeneration({ ...retry, subscribers, published: next, now: next });
+  expect(renewed.accepted).toBe(1);
+});
+
+it.each(['removed', 'replaced'])('refuses to finish a %s claim', async fault => {
+  const args = fixture(storage);
+  const name = 'shadow/generations/' + published + '.json';
+  const stillActive = async () => {
+    if (fault === 'removed') await storage.deleteJson(name);
+    else await storage.writeJson(name, { state: 'claimed', published, audienceMac: 'a'.repeat(64) });
+    return true;
+  };
+  await expect(shadowGeneration({ ...args, stillActive })).rejects.toThrow('claim');
+  expect((await storage.readJson<{ state: string }>(name))?.state).not.toBe('checked');
 });
 
 describe('offline generation checks', () => {

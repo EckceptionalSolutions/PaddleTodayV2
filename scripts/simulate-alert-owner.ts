@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { audiencePath, audienceProof } from '../src/lib/alert-audience';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -17,6 +19,7 @@ async function simulate(dir: string) {
     localDirectory: join(dir, folder), validate: () => true, label: 'synthetic', space: 0,
   });
   const storage = open('evidence');
+  const audienceKey = randomBytes(32);
   const latest = open('latest');
   const handoffs = new Set<string>();
   let now = start;
@@ -49,11 +52,12 @@ async function simulate(dir: string) {
         id: letter.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
         lastState: 'below_threshold' as const, lastTriggeredAt: null,
       }));
+      await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, audienceKey));
       const commit = producerCommit(summary, published, subscribers.length);
       now = published + (i === 81 ? 11 : 2) * minute;
       if (i === 94) await latest.writeJson('summary.json', { generatedAt: new Date(now).toISOString() });
       const event = {
-        source, latest, catalog, slot, commit, subscribers, clock,
+        source, latest, catalog, slot, commit, subscribers, clock, audienceKey,
         async stillActive(id: string) {
           assert.ok(!blocked && !low);
           const key = generated + '/' + id;
@@ -96,7 +100,26 @@ async function simulate(dir: string) {
   assert.equal(handoffs.size, 15);
   assert.equal(rows.length, report.published);
   assert.ok(recovered);
-  console.log(JSON.stringify({ mode: 'synthetic-local', recovered, ...report }, null, 2));
+  // Swap one active registration for another in two independent fixture exports.
+  // The headcount stays at two. Both generations remain in the denominator.
+  for (const { generated } of rows.slice(0, 2)) {
+    const changed = ['a', 'c'].map(letter => ({
+      id: letter.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
+      lastState: 'below_threshold' as const, lastTriggeredAt: null,
+    }));
+    await storage.writeJson(audiencePath(generated), audienceProof(generated, changed, audienceKey));
+  }
+  const drift = await collectAlertCoverage(storage, catalog, start, 168, start + 168 * hour);
+  assert.equal(drift.published, report.published);
+  assert.equal(drift.verified, report.verified);
+  assert.equal(drift.historyHours, report.historyHours);
+  assert.equal(drift.checked, report.checked - 2);
+  assert.equal(drift.timely, report.timely - 2);
+  assert.equal(drift.issues.filter(issue => issue.reason === 'audience_unverified').length, 2);
+  assert.ok(report.timelyPercent! >= 99 && drift.timelyPercent! < 99);
+  const changedAudience = { published: drift.published, checked: drift.checked, timely: drift.timely,
+    timelyPercent: drift.timelyPercent, historyHours: drift.historyHours };
+  console.log(JSON.stringify({ mode: 'synthetic-local', recovered, changedAudience, ...report }, null, 2));
 }
 
 const dir = await mkdtemp(join(tmpdir(), 'paddle-alert-fixture-'));

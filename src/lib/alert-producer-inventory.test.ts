@@ -70,7 +70,7 @@ describe('independent publication export', () => {
     await expect(captureAlertPublication(storage, source, catalog, { ...event, recipients: 1 })).rejects.toThrow('Conflicting');
     expect(await output.readJson('publications.json')).toHaveLength(1);
     const checkpoint = await shadowGeneration({
-      storage, ...publication, published: generated, subscribers: [], now: published + minute,
+      storage, ...publication, published: generated, subscribers: [], audienceKey: new Uint8Array(32).fill(42), now: published + minute,
       stillActive: async () => { throw new Error('unexpected subscriber'); },
       outcome: () => { throw new Error('unexpected handoff'); },
     });
