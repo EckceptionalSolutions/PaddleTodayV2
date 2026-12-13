@@ -135,7 +135,15 @@ For an explicitly approved device test, supply only that device's Expo token thr
 npm run alert:mock-push -- --send-test=<preview-uuid>
 ```
 
-The preview is claimed before the network request. Do not resend after an uncertain result. The notification expires after two minutes. Clear the token from the environment after the attempt. Keep the local records under `~/.paddletoday/device-checks` private, including provider tickets. With a recorded ticket, check the same ID after 15 minutes and before 24 hours. A pending result can be checked again. Expired tickets without a result are unresolved.
+The preview is claimed before the network request. Do not resend after an uncertain result. The notification expires after two minutes. Clear the token from the environment after the attempt. Keep the local records under `~/.paddletoday/device-checks` private, including provider tickets. To review a claimed attempt after restarting, use the same machine and account. This command only reads local files and needs no token.
+
+```powershell
+npm run alert:mock-push -- --status=<preview-uuid>
+```
+
+`ticketAccepted` is true for a verified ticket, false for a recorded refusal, and null when acceptance is unknown. A missing receipt leaves `providerReceipt` null. An interrupted attempt can remain unknown indefinitely. Keep the claim and do not resend. Neither command can establish device presentation.
+
+A receipt lookup can contact Expo. A dry run blocks both sending and receipt lookup. With a recorded ticket, check the same ID after 15 minutes and before 24 hours. A pending result can be checked again. Expired tickets without a result are unresolved.
 
 ```powershell
 npm run alert:mock-push -- --receipt=<preview-uuid>

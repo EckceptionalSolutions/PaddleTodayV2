@@ -3,7 +3,16 @@ import type { RiverDetailApiResult, RiverSummaryApiItem } from './api-contract';
 import { conditionZoneIdForRiver } from './condition-zones';
 import { getRiverBySlug } from './rivers';
 import { gaugeDisplayForSource } from './source-adapters';
-import type { GaugeBand, RiverGaugeSource } from './types';
+import type { GaugeBand, River, RiverGaugeSource } from './types';
+
+// The scoring zone did not change when the landing moved off Station Rapids.
+// Restore only the affected routes' access metadata, never the observed values.
+export function winneboujouAccess(river: River | undefined) {
+  if (river?.slug !== 'bois-brule-river-stones-winneboujou'
+    && river?.slug !== 'bois-brule-river-winneboujou-bois-brule') return undefined;
+  const { latitude, longitude, putIn, takeOut, accessPoints } = river;
+  return { latitude, longitude, putIn, takeOut, accessPoints };
+}
 
 export function normalizeSummarySnapshotItem(item: RiverSummaryApiItem): RiverSummaryApiItem {
   const river = getRiverBySlug(item.river.slug);
@@ -23,6 +32,7 @@ export function normalizeSummarySnapshotItem(item: RiverSummaryApiItem): RiverSu
       putIn: item.river.putIn || river?.putIn,
       takeOut: item.river.takeOut || river?.takeOut,
       accessPoints: item.river.accessPoints || river?.accessPoints,
+      ...winneboujouAccess(river),
       logistics: {
         campingClassification:
           storedLogistics?.campingClassification
