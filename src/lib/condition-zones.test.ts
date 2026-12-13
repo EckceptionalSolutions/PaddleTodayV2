@@ -17,6 +17,14 @@ const base = {
 };
 
 describe('condition zones', () => {
+  it('distinguishes a legal closure, a recommendation and an ordinary upper shoulder', () => {
+    const prior = conditionZoneIdForRiver(base);
+    expect(prior).toBe('cedar-river::usgs:05457700:discharge_cfs:two-sided:400:600:200:1200:medium::::4,5,6,7,8,9');
+    const zone = (flags: object) => conditionZoneIdForRiver({ ...base, profile: { ...base.profile, ...flags } });
+    expect(zone({ tooHighInclusive: false, recommendedMaxExclusive: false })).toBe(prior);
+    expect(new Set([prior, zone({ tooHighInclusive: true }), zone({ recommendedMaxExclusive: true })]).size).toBe(3);
+  });
+
   it('groups routes with the same water-condition model', () => {
     expect(conditionZoneIdForRiver(base)).toBe(conditionZoneIdForRiver({ ...base, name: 'Cedar River reach 2' }));
   });

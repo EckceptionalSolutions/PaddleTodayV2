@@ -13,6 +13,8 @@ type ConditionZoneInput = {
     idealMax?: number;
     tooLow?: number;
     tooHigh?: number;
+    tooHighInclusive?: boolean;
+    recommendedMaxExclusive?: boolean;
     rainfallSensitivity: string;
     windSensitivity?: number;
     rainSensitivity?: number;
@@ -41,6 +43,10 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     profile.rainSensitivity,
     profile.tempSensitivity,
     profile.seasonMonths.join(','),
+    // Preserve all other cache keys. A numeric boundary alone cannot tell
+    // whether equality used to be allowed or whether the rule is advisory.
+    ...(profile.tooHighInclusive ? ['closed-high-v1'] : []),
+    ...(profile.recommendedMaxExclusive ? ['recommended-max-v1'] : []),
   ].map((value) => value ?? '').join(':');
 
   // Reject pre-guard persisted scores for routes with alternate series.

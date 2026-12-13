@@ -3,6 +3,7 @@ import { routeDecisionPresentation } from './map-decision';
 import { isRecord } from './storage';
 
 export interface OfflineConditions {
+  conditionZoneId?: string;
   downloadedAt: string;
   generatedAt: string | null;
   facts: Array<{ label: string; text: string; observedAt: string | null; source: string | null }>;
@@ -17,6 +18,7 @@ export function captureOfflineConditions(detail: RiverDetailApiResult, downloade
   const gauge = detail.gauge, weather = detail.weather;
   const fact = (label: string, text: string, observedAt: unknown = null, source: string | null = null) => ({ label, text, observedAt: timestamp(observedAt), source });
   return {
+    conditionZoneId: detail.river.conditionZoneId,
     downloadedAt,
     generatedAt: timestamp(detail.generatedAt),
     facts: [
@@ -37,6 +39,7 @@ export function captureOfflineConditions(detail: RiverDetailApiResult, downloade
 
 export function validOfflineConditions(value: unknown): value is OfflineConditions {
   return isRecord(value) && timestamp(value.downloadedAt) !== null
+    && (value.conditionZoneId === undefined || typeof value.conditionZoneId === 'string')
     && (value.generatedAt === null || timestamp(value.generatedAt) !== null)
     && Array.isArray(value.facts) && value.facts.length <= 20
     && value.facts.every(fact => isRecord(fact) && typeof fact.label === 'string' && typeof fact.text === 'string'

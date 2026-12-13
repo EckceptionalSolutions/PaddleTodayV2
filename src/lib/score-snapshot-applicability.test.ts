@@ -11,11 +11,11 @@ import fixture from '../../tests/mobile-web/fixtures/route-detail.json';
 const now = new Date('2026-07-25T18:00:00Z');
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); forgetCache('snapshot:', { prefix: true }); });
 
-function installSnapshot(route: River, missingIdentity = false) {
+function installSnapshot(route: River, missingIdentity = false, current = 3750) {
   const gauge: GaugeReading = {
-    sourceId: route.gaugeSource.id, observedAt: now.toISOString(), current: 3750, unit: 'cfs',
+    sourceId: route.gaugeSource.id, observedAt: now.toISOString(), current, unit: 'cfs',
     trend: 'steady', delta24h: 0, changePercent24h: 0, recentSamples: [], gaugeHeightNow: null,
-    dischargeNow: 3750, waterTempF: 68, waterTempObservedAt: now.toISOString(), gaugeSource: 'Synthetic verification observation', waterTempSource: 'Synthetic verification observation',
+    dischargeNow: current, waterTempF: 68, waterTempObservedAt: now.toISOString(), gaugeSource: 'Synthetic verification observation', waterTempSource: 'Synthetic verification observation',
   };
   const weather = { ...fixture.result.weather, observedAt: now.toISOString() } as unknown as WeatherSnapshot;
   const result = scoreRiverCondition({ river: route, gauge, weather, now });
@@ -61,6 +61,25 @@ describe('stored-score eligibility and condition-zone applicability', () => {
     installSnapshot(route, true);
     await expectNoStoredRecommendation(route.slug, route.riverId!);
   });
+  it.each([
+    'chattahoochee-river-abbotts-bridge-medlock-bridge',
+    'chattahoochee-river-island-ford-don-white',
+    'chattahoochee-river-johnson-ferry-powers-island',
+  ])('rejects a fresh pre-limit score at the same station for %s', async slug => {
+    const route = getRiverBySlug(slug)!;
+    expect(route.profile.recommendedMaxExclusive).toBe(true);
+    installSnapshot({ ...route, profile: { ...route.profile, recommendedMaxExclusive: undefined } }, false, 4000);
+    await expectNoStoredRecommendation(route.slug, route.riverId!);
+    expect(await getStoredRiverDetailSnapshot(route.slug, { allowStale: true })).toBeNull();
+  });
+
+  it('serves new at-limit Skip records after the policy migration', async () => {
+    const route = getRiverBySlug('chattahoochee-river-abbotts-bridge-medlock-bridge')!;
+    installSnapshot(route, false, 4000);
+    expect((await getStoredRiverDetailSnapshot(route.slug))?.result.readiness.status).toBe('skip');
+    expect((await getStoredRiverSummarySnapshot())?.rivers[0].readiness.status).toBe('skip');
+  });
+
   it('keeps fresh scores that actually match the current route condition zone', async () => {
     const route = getRiverBySlug('ouachita-river-remmel-whitewater-park')!;
     installSnapshot(route);
