@@ -1523,6 +1523,21 @@ describe('winter policy through route scoring', () => {
       expect(Date.parse(later.winterValidUntil!)).toBeGreaterThan(+now);
     });
 
+  it('keeps recent observations across the hour and expires only active winter evidence', () => {
+    const at = (minutes: number) => new Date(+now + minutes * 60_000).toISOString();
+    const evaluate = (value: number, time = at(-55)) => scoreRiverCondition({ ...input,
+      independentWater: sample(70), weather: { ...forecast, stationTemperature: { value, time } } });
+    expect(evaluate(32)).toMatchObject({ winter: { code: 'air' }, winterValidUntil: at(5) });
+    expect(evaluate(32, at(-60)).winterValidUntil).toBe(at(0));
+    expect(evaluate(32, at(-61)).winter).toBeUndefined();
+    expect(evaluate(33).winterValidUntil).toBe(at(120));
+    const history = { ...forecast, lastObservedFreezeAt: at(-48 * 60 + 9) };
+    expect(scoreRiverCondition({ ...input, weather: history })).toMatchObject({
+      winter: { code: 'possible-ice' }, winterValidUntil: at(9) });
+    expect(scoreRiverCondition({ ...input, weather: history, independentWater: sample(70) }).winterValidUntil).toBe(at(120));
+    expect(scoreRiverCondition({ ...input, independentIce: at(-24 * 60 + 7) }).winterValidUntil).toBe(at(7));
+  });
+
   it('requires the reviewed direct instrument and the exact itinerary', () => {
     for (const [slug, stationId] of Object.entries(reviewedWaterStations)) {
       const route = rivers.find(r => r.slug === slug)!;

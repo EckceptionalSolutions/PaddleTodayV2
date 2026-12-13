@@ -100,8 +100,13 @@ export function assessWinterConditions(input: {
   slug: string; accessIds: string[]; notices: readonly WinterNotice[];
   water: WinterWater | null; representative: boolean; waterUnavailable?: true; iceObservedAt?: string;
   weather: WeatherSnapshot | null; now: number; window: WinterWindow; forecastFresh: boolean;
+  /** Limit reuse of the current call to the lifetime of evidence actually used. */
+  onExpiry?: (time: number) => void;
 }): WinterAssessment | null {
-  const { window, now, water } = input;
+  const { now, water } = input;
+  // A station observation is a point in the original outing. Only the
+  // remaining hours matter for forecast coverage and access notices.
+  const window = { start: Math.max(now, input.window.start), end: input.window.end };
   let possibleIce: WinterAssessment | null = null;
   for (const notice of input.notices) {
     if (!notice.routes.includes(input.slug) || (notice.accessIds && !notice.accessIds.some(id => input.accessIds.includes(id)))) continue;
@@ -120,18 +125,23 @@ export function assessWinterConditions(input: {
   const evidence = { evidenceAt: water?.waterTempObservedAt ?? undefined, source: water?.waterTempSource ?? undefined };
   const air = winterAirCoverage(input.forecastFresh ? input.weather : null, window);
   const observed = Date.parse(input.weather?.stationTemperature?.time ?? '');
-  const freezingObservation = (input.weather?.stationTemperature?.value ?? Infinity) <= 32 && observed <= now
-    && observed >= Math.floor(window.start / HOUR) * HOUR && observed < window.end
-    && window.start <= now && now < window.end && now - observed <= HOUR;
+  const temperature = input.weather?.stationTemperature?.value;
+  const stationFreeze = typeof temperature === 'number' && Number.isFinite(temperature) && temperature <= 32 && observed <= now;
+  const freezingObservation = stationFreeze && observed >= input.window.start && now < window.end
+    && now - observed <= HOUR && air.minimum > 32;
+  if (freezingObservation) input.onExpiry?.(observed + HOUR);
   const airWarning = air.minimum <= 32
     ? 'Freezing air during the trip. Forecast low ' + formatTemperature(air.minimum, 33) + '.'
     : freezingObservation ? 'Freezing air observed during the trip window.' : '';
   const iceTime = Date.parse(input.iceObservedAt ?? '');
-  const freezeTime = Date.parse(input.weather?.lastObservedFreezeAt ?? '');
-  // A warning still in effect at launch overlaps the trip, even if it
-  // expires before takeout. Temperature freshness still uses the trip end.
-  if (!possibleIce && ((iceTime <= now && Math.max(window.start, now) - iceTime <= DAY)
-    || (status !== 'fresh' && freezeTime <= now && window.start - freezeTime <= 2 * DAY))) {
+  const history = Date.parse(input.weather?.lastObservedFreezeAt ?? '');
+  // Older snapshots can contain the station reading without the history field.
+  const freezeTime = Math.max(history <= now ? history : -Infinity, stationFreeze ? observed : -Infinity);
+  // Either source independently supports the same possible-ice warning.
+  const iceUntil = Math.max(iceTime <= now ? iceTime + DAY : -Infinity,
+    status !== 'fresh' ? freezeTime + 2 * DAY : -Infinity);
+  if (!possibleIce && iceUntil >= window.start) {
+    input.onExpiry?.(iceUntil);
     possibleIce = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Possible ice. Check the channel and both access points before launch.' };
   }
 
