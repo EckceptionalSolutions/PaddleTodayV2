@@ -44,6 +44,99 @@ describe.sequential('push receipt reconciliation', () => {
   const gone = { status: 'error', details: { error: 'DeviceNotRegistered' } };
   const unregistered = async () => Response.json({ data: { ticket: gone } });
 
+  it.each(['river', 'area'])('keeps one %s event when a committed append is retried', async kind => {
+    const real = blob.createJsonStorage;
+    let writes = 0;
+    const spy = vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+      const store = real(options);
+      return { ...store, async writeJson(name, value, conditions) {
+        await store.writeJson(name, value, conditions);
+        if (name.endsWith('/events.json') && ++writes === 1) throw new blob.BlobPreconditionError();
+      } };
+    });
+    try {
+      if (kind === 'river') await appendAcceptedPushEvent('a', 'ticket');
+      else await appendAreaTicket('ticket');
+    } finally { spy.mockRestore(); }
+    expect(kind === 'river' ? await listRiverAlertEvents() : await listAreaNotificationEvents()).toHaveLength(1);
+    expect(writes).toBe(1);
+  });
+
+  it('protects a renewed registration when one ticket names two different events', async () => {
+    const { alert } = await createPushAlert();
+    await appendAcceptedPushEvent(alert.id, 'ticket');
+    await updateRiverAlert(alert.id, { isActive: false });
+    const fresh = await createPushAlert();
+    await appendAcceptedPushEvent(alert.id, 'ticket', undefined, fresh.alert.registration);
+    await appendAcceptedPushEvent(alert.id, 'independent');
+    const requests: string[][] = [];
+    const result = await reconcileRiverAlertPushReceipts({ now, fetchImpl: async (_url, init) => {
+      requests.push(JSON.parse(String(init?.body)).ids);
+      return Response.json({ data: { ticket: gone, independent: { status: 'ok' } } });
+    } });
+    expect(result).toMatchObject({ pending: 3, missing: 2, ambiguous: 2, checked: 1, delivered: 1, failed: 0, alertsDeactivated: 0 });
+    expect(requests).toEqual([['independent']]);
+    expect((await getRiverAlertById(alert.id))?.isActive).toBe(true);
+    const later = new Date(+now + 24 * 3600_000);
+    const fetchImpl = vi.fn(unregistered);
+    expect(await reconcileRiverAlertPushReceipts({ now: later, fetchImpl })).toMatchObject({ expired: 2 });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect((await listRiverAlertEvents()).map(row => row.deliveryStatus)).toEqual(['unresolved', 'unresolved', 'delivered']);
+  });
+
+  it('detects tickets shared between nearby and threshold ledgers', async () => {
+    await appendAcceptedPushEvent('a', 'ticket');
+    await appendAreaTicket('ticket');
+    const fetchImpl = vi.fn(unregistered);
+    for (const poll of [reconcileRiverAlertPushReceipts, reconcileAreaNotificationPushReceipts]) {
+      expect(await poll({ now, fetchImpl })).toMatchObject({ checked: 0, missing: 1 });
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each(['river', 'area'])('rechecks ticket ownership after a new %s event during lookup', async channel => {
+    const { alert } = await createPushAlert();
+    await appendAcceptedPushEvent(alert.id, 'ticket');
+    const result = await reconcileRiverAlertPushReceipts({ now, fetchImpl: async () => {
+      if (channel === 'river') await appendAcceptedPushEvent('another', 'ticket');
+      else await appendAreaTicket('ticket');
+      return unregistered();
+    } });
+    expect(result).toMatchObject({ checked: 0, missing: 1, ambiguous: 1, alertsDeactivated: 0 });
+    const pending = [...await listRiverAlertEvents(), ...await listAreaNotificationEvents()];
+    expect(pending.map(row => row.deliveryStatus)).toEqual(['accepted', 'accepted']);
+    expect((await getRiverAlertById(alert.id))?.isActive).toBe(true);
+  });
+
+  it('counts byte-identical legacy event copies once and settles every copy', async () => {
+    const real = blob.createJsonStorage;
+    const spy = vi.spyOn(blob, 'createJsonStorage').mockImplementation(options => {
+      const store = real(options);
+      return { ...store, async writeJson(name, value, conditions) {
+        const { events } = value as { events: unknown[] };
+        await store.writeJson(name, { events: [...events, ...events] }, conditions);
+      } };
+    });
+    try { await appendAcceptedPushEvent('a', 'ticket'); } finally { spy.mockRestore(); }
+    const stats = await reconcileRiverAlertPushReceipts({ now, fetchImpl: async () =>
+      Response.json({ data: { ticket: { status: 'ok' } } }) });
+    expect(stats).toMatchObject({ pending: 1, checked: 1, delivered: 1 });
+    expect((await listRiverAlertEvents()).map(row => row.deliveryStatus)).toEqual(['delivered', 'delivered']);
+  });
+
+  it.each([[['private provider error']], ['malformed']])('rejects conflicting provider errors and permits clean recovery', async errors => {
+    const { alert } = await createPushAlert();
+    await appendAcceptedPushEvent(alert.id, 'ticket');
+    const failure = reconcileRiverAlertPushReceipts({ now, fetchImpl: async () =>
+      Response.json({ errors, data: { ticket: gone } }) });
+    await expect(failure).rejects.toMatchObject({ category: 'response', message: 'Expo push receipt lookup failed' });
+    expect((await getRiverAlertById(alert.id))?.isActive).toBe(true);
+    expect((await listRiverAlertEvents())[0].deliveryStatus).toBe('accepted');
+    const retry = await reconcileRiverAlertPushReceipts({ now, fetchImpl: async () =>
+      Response.json({ errors: [], data: { ticket: { status: 'ok' } } }) });
+    expect(retry).toMatchObject({ delivered: 1, alertsDeactivated: 0 });
+  });
+
   it('does not let a late failure disable the same token after a fresh opt-in', async () => {
     const { alert } = await createPushAlert();
     await appendAcceptedPushEvent(alert.id, 'ticket');
@@ -299,7 +392,7 @@ describe.sequential('push receipt reconciliation', () => {
     const stats = await reconcileAreaNotificationPushReceipts({
       now, fetchImpl: async () => Response.json({ data: { gone: { status: 'error', details: { error: 'DeviceNotRegistered' } } } }),
     });
-    expect(stats).toEqual({ pending: 2, checked: 1, delivered: 0, failed: 1, missing: 1, expired: 0, configurationFailures: 0, subscriptionsDeactivated: 1 });
+    expect(stats).toEqual({ pending: 2, checked: 1, delivered: 0, failed: 1, missing: 1, ambiguous: 0, expired: 0, configurationFailures: 0, subscriptionsDeactivated: 1 });
     for (const event of await listAreaNotificationEvents()) {
       const waiting = event.deliveryId === 'wait';
       expect(event.deliveryStatus).toBe(waiting ? 'accepted' : 'failed');
@@ -326,6 +419,12 @@ describe.sequential('push receipt reconciliation', () => {
   });
 });
 
+async function appendAreaTicket(deliveryId: string) {
+  await appendAreaNotificationEvent({ subscriptionId: 'b', notificationType: 'nearby_today',
+    title: '', body: '', routeSlugs: [], sentAt: '2026-07-26T12:00:00Z',
+    provider: 'expo', deliveryId, deliveryStatus: 'accepted' });
+}
+
 async function createPushAlert() {
   return createRiverThresholdAlert({
     expoPushToken: 'ExponentPushToken[test-token]',
@@ -342,10 +441,11 @@ async function createPushAlert() {
 async function appendAcceptedPushEvent(
   alertId: string,
   deliveryId: string,
-  sentAt = '2026-07-26T12:00:00.000Z'
+  sentAt = '2026-07-26T12:00:00.000Z',
+  registration?: string,
 ) {
   await appendRiverAlertEvent({
-    alertId,
+    alertId, registration,
     riverSlug: 'rice-creek-peltier-to-long-lake',
     threshold: 'good',
     triggeredScore: 75,

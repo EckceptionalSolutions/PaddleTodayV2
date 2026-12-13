@@ -1,5 +1,5 @@
 import { mutateJson, type JsonStorage } from './blob-storage';
-import type { ReceiptEvent, Settlement } from './expo-push-receipts';
+import { receiptInventory, type ReceiptEvent, type Settlement } from './expo-push-receipts';
 
 // Store the receipt and any required invalidation together. A retry can finish
 // the invalidation even after the provider's lookup window has closed.
@@ -19,7 +19,11 @@ export function receiptStore<Event extends ReceiptEvent>(
     async settle(changes: Settlement<Event>[]) {
       const byId = new Map(changes.map(change => [change.event.id, change]));
       const applied: Settlement<Event>[] = [];
+      const conflicts = new Set<string>();
       await edit(events => {
+        const { ambiguous } = receiptInventory(events);
+        conflicts.clear();
+        const seen = new Set<string>();
         // A conditional write may lose to another poll. Count and act only on
         // receipts this attempt actually transitioned from accepted.
         applied.length = 0;
@@ -27,12 +31,17 @@ export function receiptStore<Event extends ReceiptEvent>(
           const change = byId.get(event.id);
           if (!change || event.provider !== 'expo' || event.deliveryStatus !== 'accepted'
             || event.deliveryId !== change.event.deliveryId) continue;
+          if (change.patch.deliveryStatus !== 'unresolved' && event.deliveryId && ambiguous.has(event.deliveryId)) {
+            conflicts.add(event.id);
+            continue;
+          }
           Object.assign(event, change.patch);
           if (change.patch.deliveryError === 'DeviceNotRegistered') event.invalidationPending = true;
-          applied.push({ event, patch: change.patch });
+          if (!seen.has(event.id)) applied.push({ event, patch: change.patch });
+          seen.add(event.id);
         }
       });
-      return applied;
+      return { applied, conflicts: conflicts.size };
     },
 
     async invalidate(events: Event[], updatedAt: string) {
