@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getRiverBySlug } from './rivers';
 import { conditionZoneIdForRiver } from './condition-zones';
 
 const base = {
@@ -27,6 +28,14 @@ describe('condition zones', () => {
 
   it('groups routes with the same water-condition model', () => {
     expect(conditionZoneIdForRiver(base)).toBe(conditionZoneIdForRiver({ ...base, name: 'Cedar River reach 2' }));
+  });
+
+  it('keeps thermometer policy scoped to the reviewed reach and series', () => {
+    const key = (slug: string) => conditionZoneIdForRiver(getRiverBySlug(slug)!);
+    expect(conditionZoneIdForRiver({ ...base, slug: 'untested-reach' })).toBe(conditionZoneIdForRiver(base));
+    expect(key('rice-creek-peltier-to-long-lake')).toContain('::thermometer-v1:usgs-05288580:active');
+    expect(key('cedar-river-cedar-bend-three-rivers')).toContain('::thermometer-v1:usgs-05458300:historical');
+    expect(key('cedar-river-three-rivers-kohlmann')).toContain('::thermometer-v1:usgs-05458300:historical');
   });
 
   it('separates routes when the gauge or threshold changes', () => {

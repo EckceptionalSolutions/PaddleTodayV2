@@ -1507,6 +1507,22 @@ describe('winter policy through route scoring', () => {
     ...measured, waterTempF, waterTempObservedAt: new Date(+now - minutes * 60000).toISOString(),
   });
 
+  it.each([['weather', 180], ['water', 1440], ['water', 10080]] as const)(
+    'does not renew %s evidence at the exact %i-minute deadline', (kind, minutes) => {
+      const reading = { ...gauge, observedAt: new Date(+now - 2).toISOString(),
+        ...sample(70, kind === 'water' ? minutes : 1) };
+      // Hold the other observation just before the cutoff so neither is in the future.
+      const observedAt = new Date(+now - (kind === 'weather' ? minutes * 60_000 : 2)).toISOString();
+      const args = { ...input, river, gauge: reading, weather: { ...forecast, observedAt } };
+      const score = (ms: number) => scoreRiverCondition({ ...args, now: new Date(+now + ms) });
+      expect(score(-1).winterValidUntil).toBe(now.toISOString());
+      expect(score(0).winterValidUntil).toBe(now.toISOString());
+      const later = score(1);
+      if (minutes === 1440) expect(later.winterTrip?.waterUnavailable).toBe(true);
+      if (kind === 'weather') expect(later.liveData.weather.state).toBe('stale');
+      expect(Date.parse(later.winterValidUntil!)).toBeGreaterThan(+now);
+    });
+
   it('requires the reviewed direct instrument and the exact itinerary', () => {
     for (const [slug, stationId] of Object.entries(reviewedWaterStations)) {
       const route = rivers.find(r => r.slug === slug)!;
