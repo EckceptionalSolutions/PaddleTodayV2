@@ -10,7 +10,6 @@ import {
   type RiverThresholdAlert,
 } from './alerts';
 import { sendRiverAlertEmail } from './alert-email';
-import { allowPush, pushPolicy } from './alert-push-policy';
 import { sendRiverAlertPush } from './alert-push';
 import {
   alertSnapshotIneligibility,
@@ -18,7 +17,7 @@ import {
 } from './alert-policy';
 import { openAlertCommit, getStoredRiverDetailSnapshot, type RiverDetailSnapshot } from './river-snapshots';
 import { withJsonStorageLock } from './blob-storage';
-import { AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
+import { alertDeliveryPolicy, allowAlertDelivery, AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
 
 const DEFAULT_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 export const DEFAULT_ALERT_REARM_MS = 2 * 60 * 60 * 1000;
@@ -42,7 +41,9 @@ async function evaluateOnce(args: EvaluationOptions) {
   const alerts = await listRiverAlerts({ activeOnly: true });
 
   const stats = {
-    pushMode: pushPolicy().mode,
+    emailMode: alertDeliveryPolicy('email').mode,
+    emailHeld: 0,
+    pushMode: alertDeliveryPolicy('push').mode,
     pushHeld: 0,
     listed: alerts.length,
     evaluated: 0,
@@ -111,7 +112,7 @@ async function evaluateOnce(args: EvaluationOptions) {
     const state = previous?.state === 'released' ? { ...alert, lastTriggeredAt: previous.reservedAt } : alert;
     const evaluation = evaluateAlertSnapshot(state, snapshot, now, maxSnapshotAgeMs, cooldownMs, rearmMs);
     if (snapshot) stats.evaluated++;
-    const held = method === 'push' && !allowPush(snapshot?.generatedAt, now);
+    const held = !allowAlertDelivery(method, snapshot?.generatedAt, now);
     // Keep unresolved handoffs quarantined. A held evaluation must not turn a
     // previously ambiguous send into permission to retry.
     if (held && previous?.state === 'pending') { stats.skipped++; continue; }
@@ -174,7 +175,11 @@ async function evaluateOnce(args: EvaluationOptions) {
       }
       // Leave the crossing available for evaluation on fresh post-release
       // evidence. No reservation, simulated ticket or cooldown for a hold.
-      if (held) { stats.pushHeld++; continue; }
+      if (held) {
+        if (method === 'push') stats.pushHeld++;
+        else stats.emailHeld++;
+        continue;
+      }
       const attempt = { key: deliveryKey, generatedAt: evaluation.snapshot.generatedAt, reservedAt: evaluatedAt, state: 'pending' as const };
       reserved = await update({
         attempt, lastState: 'at_or_above_threshold', belowSince: null,

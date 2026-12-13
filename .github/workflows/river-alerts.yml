@@ -37,7 +37,8 @@ jobs:
           ALERTS_FROM_EMAIL: ${{ vars.ALERTS_FROM_EMAIL || 'river-alerts@paddletoday.com' }}
           ALERTS_REPLY_TO_EMAIL: ${{ vars.ALERTS_REPLY_TO_EMAIL || 'river-alerts@paddletoday.com' }}
           ALERTS_SIGNING_SECRET: ${{ secrets.ALERTS_SIGNING_SECRET }}
-          ACS_EMAIL_CONNECTION_STRING: ${{ secrets.ACS_EMAIL_CONNECTION_STRING }}
+          ACS_EMAIL_CONNECTION_STRING: ${{ vars.ALERT_EMAIL_START_UTC && vars.ALERT_EMAIL_START_UTC != 'hold' && secrets.ACS_EMAIL_CONNECTION_STRING || '' }}
+          ALERT_EMAIL_START_UTC: ${{ vars.ALERT_EMAIL_START_UTC || 'hold' }}
           ALERT_PUSH_START_UTC: ${{ vars.ALERT_PUSH_START_UTC || 'hold' }}
           AREA_NOTIFICATIONS_ENABLED: ${{ vars.AREA_NOTIFICATIONS_ENABLED || 'false' }}
         run: |
@@ -53,12 +54,12 @@ jobs:
 
           export RIVER_ALERTS_REQUIRE_ROSTER=true
           threshold_status=0
-          if [ -z "$ACS_EMAIL_CONNECTION_STRING" ] || [ -z "$ALERTS_FROM_EMAIL" ] || [ -z "$ALERTS_SIGNING_SECRET" ]; then
-            echo "Threshold alert email or signing configuration is missing."
+          if [ "${ALERT_EMAIL_START_UTC:-hold}" != "hold" ] && { [ -z "$ACS_EMAIL_CONNECTION_STRING" ] || [ -z "$ALERTS_FROM_EMAIL" ] || [ -z "$ALERTS_SIGNING_SECRET" ]; }; then
+            echo "Threshold email configuration is missing. Holding email for this run."
+            export ALERT_EMAIL_START_UTC=hold
             threshold_status=1
-          else
-            npm run alerts:evaluate || threshold_status=$?
           fi
+          npm run alerts:evaluate || threshold_status=$?
 
           area_status=0
           npm run area-notifications:evaluate || area_status=$?
