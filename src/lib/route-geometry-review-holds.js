@@ -1,8 +1,10 @@
 import { roughCreekHolds } from '../data/routes/rough-creek-holds.js';
+import { bruneauHolds } from '../data/routes/bruneau-holds.js';
 import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
 
 export const routeGeometryReviewHolds = new Map([
   ...Object.entries(roughCreekHolds),
+  ...Object.entries(bruneauHolds),
   ...Object.entries(garvinsFallsHolds),
   ['androscoggin-river-hanover-mexico', 'This trip is withdrawn. The old line omits required transfers at Rumford Falls. Do not follow the old route.'],
   ['androscoggin-river-mexico-rumford', 'This trip is withdrawn. The old line omits required transfers at Rumford Falls. Do not follow the old route.'],
