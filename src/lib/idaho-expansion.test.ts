@@ -4,6 +4,11 @@ import { publicRivers } from '../data/rivers';
 import { idahoRoutes } from '../data/routes/idaho';
 import { maxPublishedRapidClass } from '../data/route-publication';
 
+const heldAccess = new Set([
+  'salmon-river-stanley-rough-creek', 'salmon-river-rough-creek-yankee-fork',
+  'west-fork-bruneau-rowland-indian-hot-springs',
+]);
+
 const expectedIds = [
   'secesh-river-canyon-lower',
   'north-fork-coeur-dalene-jordan-teepee',
@@ -231,7 +236,7 @@ describe('Idaho statewide paddling expansion', () => {
     );
     const expectedScoredIds = scoredIds.filter((id) => !highConsequenceIds.has(id));
     const expectedPlanningIds = [...planningIds, ...scoredIds.filter((id) => highConsequenceIds.has(id))];
-    expect([...publicIds].sort()).toEqual(expectedIds.sort());
+    expect([...publicIds].sort()).toEqual(expectedIds.filter(id => !heldAccess.has(id)).sort());
     expect(idahoRoutes.filter((route) => route.scoreEligibility === 'scored').map((route) => route.id).sort()).toEqual(expectedScoredIds.sort());
     expect(idahoRoutes.filter((route) => route.scoreEligibility === 'planning').map((route) => route.id).sort()).toEqual(expectedPlanningIds.sort());
   });
@@ -247,7 +252,7 @@ describe('Idaho statewide paddling expansion', () => {
       expect(route.gaugeSource.siteId).toMatch(/^\d{8}$/);
       expect(route.gaugeSource.kind).toMatch(/^(direct|proxy)$/);
       expect(route.profile.thresholdModel).toMatch(/^(minimum-only|two-sided)$/);
-      expect(route.safetyProfile?.reviewStatus).toBe('reviewed');
+      expect(route.safetyProfile?.reviewStatus).toBe(heldAccess.has(route.id) ? 'needs_review' : 'reviewed');
       expect(route.safetyProfile?.hazards.length).toBeGreaterThanOrEqual(3);
       expect(route.logistics?.campingClassification).toBeTruthy();
       expect(route.evidenceNotes.length).toBeGreaterThanOrEqual(8);
@@ -632,7 +637,7 @@ describe('Idaho statewide paddling expansion', () => {
     expect(highConsequenceRoutes).toHaveLength(80);
     expect(highConsequenceRoutes.some(route => route.id === 'south-fork-payette-deer-creek-banks')).toBe(true);
     expect(classFiveRoutes).toHaveLength(37);
-    expect(highConsequenceRoutes.every((route) => route.safetyProfile?.reviewStatus === 'reviewed')).toBe(true);
+    expect(highConsequenceRoutes.every(route => route.safetyProfile?.reviewStatus === (heldAccess.has(route.id) ? 'needs_review' : 'reviewed'))).toBe(true);
     expect(highConsequenceRoutes.every((route) => route.safetyProfile?.riskLevel === 'advanced')).toBe(true);
     expect(highConsequenceRoutes.every((route) => (route.safetyProfile?.hazards.length ?? 0) >= 4)).toBe(true);
     expect(highConsequenceRoutes.every((route) => (route.safetyProfile?.safetyNotes.length ?? 0) >= 3)).toBe(true);

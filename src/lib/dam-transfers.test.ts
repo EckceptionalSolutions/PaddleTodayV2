@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs';
+import type { ServerResponse } from 'node:http';
+import { expect, it, vi } from 'vitest';
+import { listRoutePageConsolidations } from '../data/route-page-consolidations';
+import { publicRivers } from '../data/rivers';
+import { routeAccessReviewHolds } from '../data/route-access-review-holds';
+import { getRiverBySlug, listAllRiversForAudit, listRiverGroups, WITHHELD_ROUTE_SLUGS } from './rivers';
+import { loadBuildRouteGeometry, loadRouteGeometry } from '../server/routes/river-geometry';
+import { handleRiverTripPack } from '../server/routes/trip-pack';
+import { acceptsRouteGeometry, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
+
+const cases = [
+  ['merrimack-river-sewalls-falls-ferry-street', 'Garvins Falls', 43.22954, 43.1282927],
+  ['merrimack-river-everett-arena-ferry-street', 'Garvins Falls', 43.2096002, 43.1282927],
+  ['merrimack-river-sewalls-bow', 'Garvins Falls', 43.22954, 43.130415],
+  ['merrimack-river-boscawen-bow', 'Garvins Falls', 43.363534, 43.130415],
+  ['merrimack-river-boscawen-lambert-park', 'Garvins Falls', 43.363534, 43.100449],
+  ['merrimack-river-intervale-bow', 'Garvins Falls', 43.353121, 43.130415],
+  ['merrimack-river-intervale-lambert-park', 'Garvins Falls', 43.353121, 43.100449],
+  ['merrimack-river-sewalls-lambert-park', 'Garvins Falls', 43.22954, 43.100449],
+  ['penobscot-river-medway-lincoln', 'Mattaseunk', 45.61483, 45.34172],
+  ['penobscot-river-lincoln-passadumkeag', 'West Enfield', 45.34172, 45.18585],
+  ['penobscot-river-medway-greenbush', 'Mattaseunk', 45.61483, 45.05796],
+  ['androscoggin-river-hanover-mexico', 'Rumford Falls', 44.48727, 44.55536],
+  ['androscoggin-river-mexico-rumford', 'Rumford Falls', 44.51516, 44.55536],
+  ['androscoggin-river-turner-durham', 'Deer Rips', 44.2573, 44.014],
+  ['penobscot-river-t3r11-medway', 'Dolby', 45.8761, 45.61483],
+] as const;
+
+it.each(cases)('retains the original endpoints but withholds %s across every public route collection', (slug, barrier, start, end) => {
+  const source = listAllRiversForAudit().find(route => route.slug === slug);
+  expect(source?.putIn?.latitude).toBe(start);
+  expect(source?.takeOut?.latitude).toBe(end);
+  expect(source?.safetyProfile?.reviewStatus).toBe('needs_review');
+  expect(source?.safetyProfile?.hazards).toContain('portage');
+  expect(routeAccessReviewHolds[slug]).toContain(barrier);
+  expect(WITHHELD_ROUTE_SLUGS.has(slug)).toBe(true);
+  expect(listRoutePageConsolidations().some(route => route.slug === slug)).toBe(false);
+  expect(publicRivers.some(r => r.slug === slug)).toBe(false);
+  expect(getRiverBySlug(slug) === undefined).toBe(true);
+  expect(listRiverGroups().some(group => group.routes.some(r => r.slug === slug))).toBe(false);
+});
+
+it.each(cases)('rejects cached lines and trip exports for %s', async slug => {
+  expect(acceptsRouteGeometry(slug, { properties: { fullRouteReviewedOn: '2026-09-05' } })).toBe(false);
+  expect(await loadRouteGeometry(slug) === null).toBe(true);
+  expect(await loadBuildRouteGeometry(slug) === null).toBe(true);
+  const file = 'public/data/canonical-river-geometries/routes/' + slug + '.json';
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ properties: { geometryReviewStatus: 'withheld' }, geometry: null });
+  for (const path of [`canonical-river-geometries/states/${slug.startsWith('merrimack-') ? 'new-hampshire' : 'maine'}`, 'explore-map-overview']) {
+    expect(readFileSync('public/data/' + path + '.json', 'utf8').includes(slug)).toBe(false);
+  }
+  for (const format of ['gpx', 'ics'] as const) {
+    for (const query of ['', '?putin=' + slug + '-put-in&takeout=' + slug + '-take-out']) {
+      const response = { writeHead: vi.fn(), end: vi.fn() } as unknown as ServerResponse;
+      await handleRiverTripPack(new URL('https://example.test/api/rivers/' + slug + '/trip.' + format + query),
+        response, 'test', true, slug, format);
+      expect(response.writeHead).toHaveBeenCalledWith(404, expect.any(Object));
+    }
+  }
+});
+
+it('keeps South Lincoln to Howland as a staged plan without a continuous line across the dam', async () => {
+  const slug = 'penobscot-river-lincoln-howland';
+  const route = getRiverBySlug(slug);
+  expect(route?.putIn).toMatchObject({ name: 'South Lincoln Boat Launch', latitude: 45.34172, longitude: -68.56991 });
+  expect(route?.logistics?.distanceLabel).toContain('9.6 river-mile span');
+  expect(route?.summary).toContain('Merrill Brook');
+  const reason = routeGeometryReviewHolds.get(slug);
+  expect(reason).toContain('ends near Merrill Brook, short of Howland');
+  expect(reason).toContain('carry around West Enfield Dam');
+  const feature = JSON.parse(readFileSync('public/data/canonical-river-geometries/routes/' + slug + '.json', 'utf8'));
+  expect(feature).toMatchObject({ geometry: null, properties: { geometryReviewStatus: 'withheld', geometryReviewReason: reason } });
+  expect(await loadRouteGeometry(slug) === null).toBe(true);
+  expect(acceptsRouteGeometry(slug, {})).toBe(false);
+  const response = { writeHead: vi.fn(), end: vi.fn() } as unknown as ServerResponse;
+  await handleRiverTripPack(new URL('https://example.test/api/rivers/' + slug + '/trip.gpx'), response, 'test', true, slug, 'gpx');
+  expect(response.writeHead).toHaveBeenCalledWith(409, expect.any(Object));
+});
+
+it('keeps the distinct neighboring planning reaches in the catalog', () => {
+  for (const slug of ['merrimack-river-intervale-sewalls-falls', 'merrimack-river-bow-lambert-park', 'merrimack-river-ferry-street-lambert-park', 'androscoggin-river-hanover-bethel', 'west-branch-penobscot-river-t3r11-t2r10']) {
+    expect(getRiverBySlug(slug)?.slug).toBe(slug);
+  }
+});

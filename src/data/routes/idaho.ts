@@ -1,3 +1,5 @@
+import { roughCreekHolds } from "./rough-creek-holds.js";
+import { bruneauHolds } from "./bruneau-holds.js";
 import type {
   River,
   RiverRouteAccessPoint,
@@ -892,7 +894,10 @@ function withVerifiedCoordinates(access: Access): Access {
   return { ...access, ...(verifiedAccessCoordinates[access.name] ?? {}) };
 }
 
+const accessReview: Readonly<Record<string, string>> = { ...roughCreekHolds, ...bruneauHolds };
+
 function makeRoute(spec: Spec): River {
+  const hold = accessReview[spec.id];
   const gaugeKind = spec.gaugeKind ?? "direct";
   const scoreEligibility = spec.scoreEligibility ?? "planning";
   const thresholdUrl = spec.thresholdUrl ?? spec.sourceUrl;
@@ -920,8 +925,8 @@ function makeRoute(spec: Spec): River {
     safetyProfile: {
       riskLevel: spec.risk,
       hazards: spec.hazards,
-      safetyNotes: spec.safety,
-      reviewStatus: "reviewed",
+      safetyNotes: hold ? [hold, ...spec.safety] : spec.safety,
+      reviewStatus: hold ? "needs_review" : "reviewed",
     },
     gaugeSource: {
       id: `usgs-${spec.gauge}`,

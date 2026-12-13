@@ -270,9 +270,9 @@ const groupDescription = isAccessPlanningHub
   : isKennebecHub
   ? 'Compare 15 Kennebec River trips across upper, central, and tide-influenced lower sections. Check North Sidney proxy data upstream, the Gardiner gauge downstream, and route-specific access, release, wind, and tide notes.'
   : isAndroscogginMaineHub
-  ? 'Plan Androscoggin River trips in Maine by the Mahoosucs and Greenway–Riverlands sections. Compare 11 endpoint choices and check the Rumford falls portage, public access, and tidal conditions with the watershed council.'
+  ? 'Plan Androscoggin River trips in Maine by the Mahoosucs and Greenway–Riverlands sections. Check the Rumford falls portage, public access, and tidal conditions with the watershed council.'
   : isPenobscotHub
-  ? 'Compare North-central Penobscot sections from T3 R11 and Medway through Lincoln, Howland, Passadumkeag, and Milford, plus the Bangor Valley and tidal estuary. Check West Enfield or Bangor water-level information and public access for your exact trip.'
+  ? 'Compare Penobscot River sections from Winn to the tidal estuary. Review dam portages and the landing for each section. Check West Enfield or Bangor water-level information and public access for your exact trip.'
   : isCedarRiverAdirondacksHub
   ? 'Compare two Adirondack Cedar River outings: an 8.5-mile Cedar River Flow out-and-back above Wakely Dam and the advanced 18-mile Pelon Road to Outer Gooley wilderness route. Check seasonal access, portages, gauge limits, and egress for the exact trip.'
   : isCedarRiverHub
@@ -306,7 +306,7 @@ const groupDescription = isAccessPlanningHub
   : isSaludaHub
   ? 'Plan the 3.5-mile upper Lower Saluda reach from either Saluda Shoals Park or Hope Ferry to Gardendale. Compare the two public launch choices, carry-in take-out, below-dam water-level information and downstream rapid boundary.'
   : isMerrimackHub
-  ? `Compare ${group.routeCount} Merrimack River trips from Franklin and Boscawen through Concord, Bow, Allenstown, and Hooksett. Five Franklin–Concord routes have published flow guidance; lower-valley trips need separate gauge and access checks.`
+  ? `Compare ${group.routeCount} Merrimack River trips above and below Garvins Falls Dam, including trips near Franklin, Concord, Bow and Hooksett. Five Franklin–Concord routes have published flow guidance; lower-valley trips need separate gauge and access checks.`
   : isAnimasHub
   ? 'Plan Animas River trips from Cedar Hill through Aztec and Farmington. Compare source-documented sections, public landings, diversion hazards, and route-specific USGS gauges across ten trip choices.'
   : isSanJuanHub
@@ -742,7 +742,7 @@ const faqItems = [
   {
     question: `Where can I paddle the ${group.name}?`,
     answer: isMerrimackHub
-      ? 'Choose from five documented Franklin–Concord routes, the short Sewalls Falls–Everett Arena trip, or lower-valley access pairs from Boscawen through Hooksett. Fourteen overlapping planning combinations remain selectable in the trip picker with their own distance and access notes.'
+      ? 'Choose from five documented Franklin–Concord routes, the short Sewalls Falls–Everett Arena trip, or separate planning trips above and below Garvins Falls Dam. Do not connect the routes across the dam.'
       : isCurrentRiverHub
       ? 'Choose the upper Current from Cedar Grove through Akers, Pulltite, and Round Spring, or the separate lower Current from Waymeyer through Van Buren, Big Spring, Cataract, and Gooseneck. All 16 endpoint choices remain in the trip picker; begin with a documented section, then compare longer combinations by time, shuttle, and access.'
       : isJacksForkHub
@@ -972,13 +972,19 @@ const groupStructuredData = [
           <span>{stateDisplay}</span>
         </p>
         <h1 class="river-group-page__title">{group.name}</h1>
+        <div class="status-banner status-banner--degraded status-banner--compact" data-group-withdrawal role="alert" hidden>
+          <div class="status-banner__body">
+            <strong>This trip was withdrawn. Choose another trip below.</strong>
+            <p></p>
+          </div>
+        </div>
         <p class="river-group-page__lede" data-group-headline>
           {isAccessPlanningHub
             ? publicationReview.guide.introduction
             : isBroadRiverHub
             ? 'Start with the eight South Carolina trips named by Paddle SC, then use the picker to compare alternate launch and take-out pairs. These routes cross different gauge areas and include the Ninety-Nine Islands, Lockhart, and Neal Shoals dam boundaries; check the source and access notes for your exact trip.'
             : isMerrimackHub
-            ? 'Choose the documented Franklin–Concord trips for published flow guidance, or compare lower-valley access pairs from Boscawen through Hooksett. The Franklin gauge and flow range do not apply to every downstream option, and the Allenstown Ferry Street launch requires a resident permit.'
+            ? 'Choose the documented Franklin–Concord trips for published flow guidance, or compare separate planning trips on either side of Garvins Falls Dam. The Franklin gauge and flow range do not apply to every downstream option, and the Allenstown Ferry Street launch requires a resident permit.'
             : isHousatonicHub
             ? 'Plan the Berkshire Housatonic by reach: the upper mainstem and Woods Pond portage, separate trips above and below Glendale Dam, and the Great Barrington–Sheffield access chain. Gauge context, skill, and launch access change by section, so compare the selected trip’s details before planning a shuttle.'
             : isSanJuanHub
@@ -1014,7 +1020,7 @@ const groupStructuredData = [
             : isKennebecHub
             ? 'Compare central-river trips from Waterville and Sidney toward Augusta, or tidal trips toward Bath and Phippsburg. Upper-river access pairs are being checked for downstream direction and dam portages before they are offered as trips. North Sidney measures a different part of the river from these central trips; the Gardiner station and tide or wind checks are more relevant downstream. These planning trips have no live paddle score.'
             : isPenobscotHub
-            ? 'Plan by river section: North-central reaches around T3 R11, Medway, Lincoln, Howland, and Passadumkeag use West Enfield water-level information; the Bangor Valley and Bangor-to-Verona reach use the Bangor gauge and add tide, wind, and marine traffic. Check the exact access and take-out notes.'
+            ? 'North-central sections use West Enfield water-level information. The Bangor Valley and lower river use the Bangor gauge. Check tide, wind and marine traffic on the tidal section. Check the exact access and take-out notes.'
             : isBlackCreekHub
             ? 'Choose among six documented Black Creek reaches from Churchwell Road through Fairley Bridge. Their distances and access notes are specific to each section; plan longer outings by linking consecutive landings and check current water and Forest Service conditions.'
             : isLamoilleHub
@@ -1790,7 +1796,8 @@ const groupStructuredData = [
             </ul>
           </article>
           <article class="river-hub-context__item">
-            <h3>Boscawen to Hooksett</h3>
+            <h3>Separate trips above and below Garvins Falls Dam</h3>
+            <p>Do not follow old trip lines across the dam. The affected trips are unavailable while we verify the take-out, transfer and relaunch.</p>
             <p>
               The shorter lower-valley choices use different landings, current, dam boundaries, and shuttle lengths. They remain planning-only because this review did not verify a recreational flow band for each reach; the Franklin gauge is upstream context, not a route-specific score. Compare each trip’s access and hazard notes before setting a shuttle.
             </p>
@@ -2240,7 +2247,7 @@ const groupStructuredData = [
               : isSusquehannaHub
               ? `The guide groups 13 upper main-stem options in New York and 20 public North Branch options in Pennsylvania. Twelve focused North Branch section and day-trip pages appear above; all ${group.routeCount} endpoint choices remain in the picker with their own access and water-level information.`
               : isMerrimackHub
-              ? `Compare all ${group.routeCount} Merrimack endpoint choices here. Five published Franklin–Concord trips and the short Sewalls Falls–Everett Arena option keep focused pages; 14 overlapping lower-valley combinations remain selectable with their own access and hazard notes. The Franklin flow range applies only to the documented upper run.`
+              ? `Compare all ${group.routeCount} Merrimack endpoint choices here. Five published Franklin–Concord trips and the short Sewalls Falls–Everett Arena option have dedicated pages. Check the access and hazard notes for each separate planning trip. The Franklin flow range applies only to the documented upper run.`
               : `Compare ${group.routeCount} ${routeLabel} (${scoredRouteCount} scored · ${planningRouteCount} planning) across ${regionSummary}. Open a route page for put-in, take-out, distance, data reliability, and access notes.`}
           </p>
         </article>
@@ -2299,7 +2306,7 @@ const groupStructuredData = [
               <h3 class="section-title" id="androscoggin-maine-sections-title">Choose a section before planning the shuttle</h3>
             </div>
             <p class="muted river-group-page__section-note">
-              The trail guide documents more than 50 access sites and presents distinct North Woods, Mahoosucs, and Greenway–Riverlands sections with different river character and logistics. These 11 cards preserve endpoint choices; each card is a planning option, not an official trail itinerary.
+              The trail guide documents more than 50 access sites and presents distinct North Woods, Mahoosucs, and Greenway–Riverlands sections with different river character and logistics. Each card lists a pair of access points. Verify the route with the trail guide.
             </p>
           </div>
 
@@ -2307,10 +2314,8 @@ const groupStructuredData = [
             <article class="river-hub-context__item">
               <h3>Mahoosucs · Gilead through Rumford</h3>
               <p>
-                The watershed council describes a relatively gentle run through Gilead, Bethel, and Hanover before Rumford’s falls and dams. It identifies a popular Gilead-to-Bethel paddle and says the Rumford falls require a significant portage, with a take-out above town. Any longer card that crosses this boundary needs a separate portage and relaunch plan; do not treat it as continuous paddling.
+                The watershed council describes a relatively gentle run through Gilead, Bethel, and Hanover before Rumford’s falls and dams. It identifies a popular Gilead-to-Bethel paddle and says the Rumford falls require a significant portage, with a take-out above town. Trips crossing Rumford Falls are withheld while the take-out, carry and relaunch are checked.
               </p>
-              <a href="#trip-androscoggin-river-hanover-mexico">Review the Hanover–Mexico access option</a>
-              {' '}
               <a href="#trip-androscoggin-river-rumford-hanover">Compare the Hanover–Rumford access option</a>
             </article>
             <article class="river-hub-context__item">
@@ -2325,8 +2330,7 @@ const groupStructuredData = [
               <p>
                 Farther south, Turner’s Gulf Island Pond is backed up by a dam and has little current, while valley winds can still be strong. Near Brunswick, the council describes a tidal paddle and says upstream travel is easier with the tide; tide and wind can change conditions quickly. Treat these as different plans, and use the specific card’s endpoints and access notes.
               </p>
-              <a href="#trip-androscoggin-river-turner-durham">Review the Turner–Durham access option</a>
-              {' '}
+              <p>Turner to Durham is withheld while transfers at Gulf Island, Deer Rips and Lewiston Falls are reviewed.</p>
               <a href="#trip-androscoggin-river-brunswick-topsham">Review the Brunswick–Topsham access option</a>
             </article>
           </div>
@@ -2907,28 +2911,26 @@ const groupStructuredData = [
               <h3 class="section-title" id="penobscot-water-trail-sections-title">Choose the river section before checking a gauge</h3>
             </div>
             <p class="muted river-group-page__section-note">
-              The 17 trip cards span north-central Maine, the West Enfield Dam transfer, the Bangor Valley, and the tidal estuary. These are distinct planning areas; a gauge or access note for one should not be applied to the others.
+              These trips span north-central Maine, the Bangor Valley and the tidal estuary. Check the gauge and access notes for your section.
             </p>
           </div>
 
           <div class="river-hub-context__grid">
             <article class="river-hub-context__item">
-              <h3>North-central trail · Medway to Greenbush</h3>
+              <h3>North-central trail · Winn to Greenbush</h3>
               <p>
-                The official access table places Medway at river mile 0, Winn at 17, Lincoln at 28, Passadumkeag at 43.8, and Greenbush at 54.5. The hub offers shorter endpoint choices and longer staged itineraries along this access chain. The separate T3 R11 WELS–Medway card begins in the remote corridor; confirm road access and designated campsite rules, and remember that West Enfield measures a different part of the river and does not establish a suitable water level for this trip.
+                Trips from Medway require a carry at Mattaseunk Dam. The longer routes from Medway and the upstream T3 R11 WELS trip are withheld while their transfers are reviewed. Lincoln and South Lincoln are different landings, two river miles apart.
               </p>
-              <a href="#trip-penobscot-river-t3r11-medway">Review T3 R11–Medway access notes</a>
-              {' '}
-              <a href="#trip-penobscot-river-medway-lincoln">Compare a Medway–Lincoln trip</a>
+              <a href="#trip-penobscot-river-winn-lincoln">Review the Winn trip</a>
               {' '}
               <a href="https://www.penobscotriverpaddlingtrail.org/index.php/campsites-and-access-points/" target="_blank" rel="noopener noreferrer">Official access and campsite table</a>
             </article>
             <article class="river-hub-context__item">
               <h3>West Enfield Dam · take out and portage</h3>
               <p>
-                The trail identifies Merrill Brook at river mile 38.2 as the take-out above the dam and Howland at mile 39.6 as the downstream relaunch. Through paddlers can use the signed 0.46-mile land portage from Merrill Brook to the re-entry below the dam. Howland is a separate launch farther downstream. The documented day trips split at Merrill Brook and resume at Howland.
+                The trail identifies Merrill Brook at river mile 38.2 as the take-out above the dam. Howland at mile 39.6 is a separate launch below the dam. Through paddlers can use the signed 0.46-mile land portage from Merrill Brook to the re-entry below the dam. The documented day trips split at Merrill Brook and resume at Howland.
               </p>
-              <a href="#trip-penobscot-river-lincoln-howland">Review the Lincoln–Howland transfer notes</a>
+              <a href="#trip-penobscot-river-lincoln-howland">Review the South Lincoln–Howland transfer notes</a>
               {' '}
               <a href="https://www.penobscotriverpaddlingtrail.org/index.php/elementor-1142/" target="_blank" rel="noopener noreferrer">Official one-day trip descriptions</a>
             </article>

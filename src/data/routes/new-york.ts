@@ -13,6 +13,7 @@ const waterTrailSafetyUrl = 'https://paddle607.com/safety/checklist';
 const susquehannaRiverName = 'Susquehanna River';
 
 type AdditionalRouteSpec = {
+  reviewStatus?: RouteSafetyProfile['reviewStatus'];
   id: string;
   riverId?: string;
   riverName?: string;
@@ -109,7 +110,7 @@ function buildAdditionalNewYorkRoute(spec: AdditionalRouteSpec): River {
       riskLevel: spec.riskLevel ?? 'caution',
       hazards: ['fast_rise', 'cold_water', 'private_banks', 'access_uncertain', ...spec.hazards],
       safetyNotes: spec.safetyNotes,
-      reviewStatus: 'reviewed',
+      reviewStatus: spec.reviewStatus ?? 'reviewed',
     },
     gaugeSource: {
       id: `usgs-${spec.gaugeSiteId}`,
@@ -6562,6 +6563,7 @@ export const newYorkRoutes: River[] = [
   }),
   buildAdditionalNewYorkRoute({
     id: 'grass-river-pyrites-canton',
+    reviewStatus: 'needs_review',
     riverId: 'grass-river',
     riverName: 'Grass River',
     contextImageUrl: 'https://ny.water.usgs.gov/images/StationPictures/04265432.jpg',
@@ -6572,8 +6574,8 @@ export const newYorkRoutes: River[] = [
     safetyUrl: 'https://dec.ny.gov/things-to-do/boating/launch-sites/st-lawrence-county',
     safetyLabel: 'NYSDEC St. Lawrence County boating access guidance',
     seasonMonths: [5, 6, 7, 8, 9],
-    seasonNotes: 'CanWePaddle identifies May–September as the more dependable planning season. The North Country reach can become shallow late in summer, while small dams and changing current near Canton require an early take-out plan and same-day visual inspection.',
-    reach: 'Pyrites Route 21 kayak/canoe launch to Canton DEC launch area above the village dams',
+    seasonNotes: 'The mapped access pair is withdrawn in all seasons.',
+    reach: 'Pyrites to Canton (withdrawn pending upstream take-out review)',
     aliases: ['Pyrites to Canton', 'Grasse River Pyrites to Canton', 'CanWePaddle Grass River Pyrites to Canton'],
     region: 'St. Lawrence County',
     pageUrl: 'https://canwepaddle.com/rivers/new-york/grass-river-pyrites-to-canton/',
@@ -6588,32 +6590,32 @@ export const newYorkRoutes: River[] = [
     distanceMiles: 6,
     distanceLabel: '6 river miles',
     paddleTime: 'About 3 hours depending on flow, group pace, breaks, and shuttle timing',
-    summary: 'A six-mile Class I Grass/Grasse River route from the public Pyrites Route 21 kayak/canoe launch to the Canton DEC launch area. The corridor adds a distinct North Country flatwater option with documented safe Pyrites parking and ADA carry, a public Canton endpoint, explicit small-dam boundary, and a downstream same-river proxy gauge.',
-    statusText: 'Use USGS 04265432 at Chase Mills only as a downstream same-river proxy; local inflow and the Canton dams can differ from the route. CanWePaddle estimates 150–2,500 cfs for this six-mile Class I reach. Launch from the documented Pyrites facility, take out above the Canton small dams at the confirmed DEC launch, and treat the route as planning-only rather than live-scored.',
+    summary: 'This itinerary is withdrawn. The DEC launch is downstream of impassable falls in Canton. Do not use the old route line or take-out directions.',
+    statusText: 'The Route 68 launch is below the village. The downstream Chase Mills gauge cannot establish a continuous route or a safe take-out.',
     latitude: 44.621358,
     longitude: -75.226687,
     putIn: { name: 'Pyrites Route 21 kayak/canoe launch', latitude: 44.523528, longitude: -75.19125 },
     takeOut: { name: 'Canton DEC Grass River launch area', latitude: 44.621358, longitude: -75.226687 },
     accessPoints: [
       { id: 'grass-river-pyrites-canton-put-in', name: 'Pyrites Route 21 kayak/canoe launch', latitude: 44.523528, longitude: -75.19125, mileFromStart: 0, note: 'Grasse River Heritage documents a kayak/canoe facility north of Pyrites with safe Route 21 loading/unloading parking and an ADA-accessible trail to the launch. Confirm the current site condition, parking, and river entry before launching.' },
-      { id: 'grass-river-pyrites-canton-take-out', name: 'Canton DEC Grass River launch area', latitude: 44.621358, longitude: -75.226687, mileFromStart: 6, note: 'NYSDEC lists a Grass River hard-surface launch in Canton at 44.621358, -75.226687, suitable for canoes and small motorboats. CanWePaddle warns of small dams in Canton; take out above them and confirm the exact landing before staging.' },
+      { id: 'grass-river-pyrites-canton-take-out', name: 'Canton DEC Grass River launch area', latitude: 44.621358, longitude: -75.226687, mileFromStart: 6, note: 'NYSDEC lists a Grass River hard-surface launch in Canton at 44.621358, -75.226687, suitable for canoes and small motorboats. This facility is downstream of the village falls and is not a take-out for the Pyrites reach.' },
     ],
     hazards: ['low_water', 'low_head_dam', 'strainers', 'private_banks'],
     difficulty: 'easy',
-    difficultyNotes: 'The route source rates this reach Class I and flatwater-oriented, but low water, strainers, small dams near Canton, private banks, and a downstream proxy gauge require conservative planning and a verified early take-out.',
-    confidenceNotes: 'High corridor and endpoint confidence with guarded flow confidence: CanWePaddle publishes the six-mile reach, Class I character, endpoint names, season, and proxy station. Grasse River Heritage documents the Pyrites launch facility and NYSDEC documents the Canton launch; the Chase Mills gauge is downstream and therefore keeps the route planning-only.',
+    difficultyNotes: 'The mapped pair crosses an impassable section. The upstream difficulty rating does not apply to this itinerary.',
+    confidenceNotes: 'The launch coordinates identify a real facility on the wrong side of Canton. No replacement take-out has been verified.',
     safetyNotes: [
       'CanWePaddle rates this six-mile reach Class I, but shallow water, strainers, cold water, and wind can still create problems for a loaded canoe or kayak. Wear a fitted PFD and carry a float plan.',
-      'Small dams occur in or near Canton. Take out above the documented dam boundary; never run an unfamiliar low-head dam, and do not extend downstream just because the channel remains open.',
+      'Impassable falls and former industrial structures interrupt the route through Canton. No upstream take-out is confirmed for this itinerary.',
       'The Chase Mills gauge is a downstream proxy. Local rainfall, tributary inflow, and dam operations can make the route differ materially from the reading; compare the gauge trend with the Pyrites launch visual.',
-      'Use the Route 21 Pyrites facility and DEC Canton launch only, respect private banks and posted signs, and follow Clean.Drain.Dry and current New York boating rules.',
+      'Do not attempt a through trip to the Route 68 launch.',
     ],
-    shuttle: 'Stage the downstream vehicle at the confirmed Canton DEC launch area above the village dams, then drive to the Pyrites Route 21 facility. Confirm the exact take-out boundary, parking, and carry before launching.',
+    shuttle: 'Do not stage a shuttle from Pyrites to the Route 68 launch. This itinerary is withdrawn.',
     camping: 'No legal on-route or endpoint campground is documented for the Pyrites-to-Canton reach. The wider Grass River complex has separate managed access and camping sites, but those are not substituted for this route. Arrange separate lodging or a confirmed legal campground; do not camp at either launch or on private banks.',
     campingClassification: 'none',
     accessCaveats: [
       'The Pyrites facility is documented as a kayak/canoe launch with safe Route 21 loading/unloading parking and an ADA-accessible trail. Confirm current ownership, hours, parking, and any posted event-day restrictions before use.',
-      'NYSDEC lists the Canton launch for canoes and small motorboats, but CanWePaddle identifies small dams in Canton. The route boundary is above those dams; verify the exact landing and do not portage or continue without a separate hazard/access review.',
+      'The DEC launch is below the village falls. It is not an upstream take-out.',
       'The route uses the common Grass/Grasse River naming. Keep source names intact when searching locally, and treat the Chase Mills station as downstream proxy telemetry rather than a route-local reading.',
     ],
     watchFor: [
@@ -6622,10 +6624,10 @@ export const newYorkRoutes: River[] = [
       'private banks, parking restrictions, launch maintenance, limited bailout options, daylight loss, and a proxy-gauge decision',
     ],
     evidenceNotes: [
-      { label: 'Named New York corridor', value: 'Pyrites to Canton; 6 miles; Class I', note: 'CanWePaddle publishes the matching reach, distance, Class I character, season, endpoint names, proxy station, and conservative flow band.', sourceUrl: 'https://canwepaddle.com/rivers/new-york/grass-river-pyrites-to-canton/' },
+      { label: 'Named New York corridor', value: 'Pyrites to Canton; 6 miles; Class I', note: 'This historical estimate does not describe the mapped access pair and must not be used to plan a trip.', sourceUrl: 'https://canwepaddle.com/rivers/new-york/grass-river-pyrites-to-canton/' },
       { label: 'Public water access', value: 'Pyrites Route 21 kayak/canoe launch and NYSDEC Canton Grass River launch', note: 'Grasse River Heritage documents safe parking and an ADA-accessible Pyrites launch trail, while NYSDEC lists the Canton hard-surface launch and its canoe/small-boat suitability.', sourceUrl: 'https://www.grasseriverheritage.org/parks-projects' },
       { label: 'Proxy flow guidance', value: '150–2,500 cfs estimated runnable range using USGS 04265432 at Chase Mills', note: 'CanWePaddle labels Chase Mills as a downstream proxy and the range as conservative and informational; local inflow and Canton dam operations can diverge.', sourceUrl: 'https://canwepaddle.com/rivers/new-york/grass-river-pyrites-to-canton/' },
-      { label: 'Canton dam and launch context', value: 'Take out above Canton small dams at the DEC launch area', note: 'The route source sets the small-dam boundary and NYSDEC publishes the Canton launch location and facilities.', sourceUrl: 'https://dec.ny.gov/things-to-do/boating/launch-sites/st-lawrence-county' },
+      { label: 'Canton take-out conflict', value: 'Route 68 is below the village falls', note: 'The municipal trail plan places impassable falls between the Pyrites reach and the DEC launch.', sourceUrl: 'https://cms3.revize.com/revize/canton/Documents/Goverment/Community%20Vision%20And%20Plans/Grasse-River-Blueway-Trail-Plan-FINAL-July-2018.pdf#page=19' },
     ],
   }),
   buildAdditionalNewYorkRoute({
