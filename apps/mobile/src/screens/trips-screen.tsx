@@ -12,7 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { createTripsClient, TripApiError, tripJoinFailure, type PendingTripWork } from '@paddletoday/api-client';
 import { newTripPlan, isTripPlan, isTripRoute, tripPlan, historicalWaterSuggestion, normalizeSearchText, type Trip, type TripPlan, type PaddleLogInput, type TripCommand, type RiverSummaryApiItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
-import { saveGuestTripForSignIn } from '../lib/guest-trip-plans';
+import { saveEditorPlan } from '../lib/trip-editor-save';
 import { tripSession, syncTrips, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { resolveApiBaseUrl, resolveWebUrl } from '../lib/api-base-url';
 import { AppButton } from '../components/app-button';
@@ -626,19 +626,22 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
         if (editing.expectedDate && (!editing.expected || !editing.date || editing.expectedDate < editing.date)) throw new Error('Choose a return time and a date on or after launch.');
         if ((editing.preparation?.note.length ?? 0) > 2000) throw new Error('Keep trip notes to 2,000 characters or fewer. Your existing details are kept until you save.');
         if (!isTripPlan(editing)) throw new Error('Check the dates, times, time zone, and optional group details before saving.');
-        if (!repo) {
-          const canReturn = await saveGuestTripForSignIn(editing, signInTarget);
+        const saved = await saveEditorPlan({ repo, plan: editing, editId, baseline: editingBaseline.current, signInTarget });
+        if ('canReturn' in saved) {
           setEditing(null);
           try { await clearEditorDraft(); }
           catch {
             setMessage('Trip saved on this device. An older editor copy may remain. Sign in to sync your saved trip.');
             return;
           }
-          if (canReturn) router.push('/account');
+          if (saved.canReturn) router.push('/account');
           else setMessage('Trip saved on this device. Sign in to sync trips, then open Trips to find your plan.');
           return;
         }
-        const id = await repo.savePlan(editing, editId || undefined, editId ? editingBaseline.current : undefined); setSelected(id); setEditing(null); setViewLogId(''); setPanel(null); await clearEditorDraft(); await sync(); setMessage(repo.getSnapshot().pending.length ? 'Trip saved on this device. Changes are waiting to sync.' : 'Trip saved.');
+        setSelected(saved.id); setEditing(null); setViewLogId(''); setPanel(null);
+        await clearEditorDraft();
+        await sync();
+        setMessage(repo?.getSnapshot().pending.length ? 'Trip saved on this device. Changes are waiting to sync.' : 'Trip saved.');
       })} /><AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
     </SectionCard> : log && logMode === 'record' && !tracking ? <SectionCard title="Choose your route" subtitle="Start a private GPS recording when you’re ready to launch.">
       {routeFields(log.route, route => setLog({ ...log, route }))}
