@@ -32,7 +32,7 @@ import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, 
 import { prepareSnapshotGauges } from './usgs';
 import { beginPublication, planPublication, type PublicationJournal } from './snapshot-publication';
 import { assertSnapshotQuality } from './snapshot-quality';
-import { readAlertCommit, readAreaAlertBoards } from './alert-publication';
+import { alertCatalog, readAlertCommit, readAreaAlertBoards } from './alert-publication';
 import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
 import { gaugeDisplayForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
@@ -197,7 +197,8 @@ export async function captureRiverSnapshots(args: {
   // Keep upstream/storage fan-out bounded so a refresh cannot starve normal API
   // traffic. Group responses are derived from the summary instead of writing a
   // duplicate collection for every river family. Publish summaries last.
-  const plan = args.publication && planPublication(args.publication, summary, storage, snapshotPrefix(), routeBlobs);
+  const plan = args.publication && planPublication(args.publication, summary, storage, snapshotPrefix(),
+    routeBlobs, alertCatalog(listRivers()));
   const write = await prepareSnapshotWriter(storage, summaryBlobName(), generatedAt);
   const confirmation = plan && await beginPublication(plan);
   await publishDetails(routeBlobs, args.writeConcurrency ?? 12, write);
@@ -666,15 +667,12 @@ function buildDetailSnapshots(results: RiverScoreResult[], generatedAt: string) 
 }
 
 export function openAlertCommit() {
-  return readAlertCommit(snapshotStorage(), summaryBlobName(), {
-    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
-  });
+  return readAlertCommit(snapshotStorage(), summaryBlobName(), alertCatalog(listRivers()));
 }
 
 export async function openAreaAlertBoards(includeWeekend: boolean) {
-  const boards = await readAreaAlertBoards(snapshotStorage(), summaryBlobName(), weekendSummaryBlobName(), {
-    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
-  }, includeWeekend);
+  const boards = await readAreaAlertBoards(snapshotStorage(), summaryBlobName(), weekendSummaryBlobName(),
+    alertCatalog(listRivers()), includeWeekend);
   const eligible = (item: RiverSummaryApiItem | WeekendSummaryApiItem) =>
     isCurrentScoreSnapshot(item.river) && !winterExpired(item);
   return { ...boards, today: boards.today.filter(eligible), weekend: boards.weekend?.filter(eligible) ?? null };

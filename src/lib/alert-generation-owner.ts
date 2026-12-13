@@ -99,8 +99,11 @@ async function observe(args: Observation, beforeClosure: boolean) {
       if ((commit.detailManifest !== undefined && prior.manifest !== commit.detailManifest) ||
           prior.published !== generated || !matches?.length || matches.some(event => event.slot !== slot || event.published !== published ||
           event.recipients !== subscribers.length || event.manifest !== prior.manifest)) throw new Error('Conflicting shadow replay');
-      const archived = await storage.readJson<RiverSummarySnapshot>('archive/' + generated + '/summary.json');
-      if (!archived || producerCommit(archived, published, subscribers.length).summaryHash !== commit.summaryHash) {
+      // A preserved summary hash alone cannot establish current scoring identity.
+      const archived = await readAlertPublication({
+        kind: 'local', readJson: name => storage.readJson('archive/' + generated + '/' + name),
+      }, catalog, generated);
+      if (archived.manifest !== prior.manifest || archived.summaryHash !== commit.summaryHash) {
         throw new Error('Conflicting shadow commit');
       }
       return prior;
