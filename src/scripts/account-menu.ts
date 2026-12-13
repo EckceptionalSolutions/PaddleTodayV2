@@ -1,4 +1,5 @@
 import '../lib/web-saved-routes';
+import { isTripToken } from '@paddletoday/api-contract';
 import { onAuthStateChanged } from 'firebase/auth';
 import { getWebAuth, signOutWebAccount } from '../lib/web-account-session';
 
@@ -12,11 +13,15 @@ if (menu) {
   const login = menu.querySelector<HTMLAnchorElement>('[data-account-sign-in]')!;
   const logout = menu.querySelector<HTMLButtonElement>('[data-account-sign-out]')!;
   const status = menu.querySelector<HTMLElement>('[data-account-status]')!;
-  if (location.pathname === '/trips/') {
+  function updateTripSignIn() {
+    if (location.pathname !== '/trips/') return;
     const source = new URLSearchParams(location.search), target = new URLSearchParams();
     for (const key of ['id', 'route', 'name', 'putin', 'takeout', 'date', 'launch', 'expected', 'timeZone']) { const value = source.get(key); if (value) target.set(key, value); }
     login.href = '/account/web/' + (target.size ? '?' + target.toString() : '');
+    const invite = new URLSearchParams(location.hash.slice(1)).get('invite');
+    if (target.has('id') && isTripToken(invite)) login.hash = 'invite=' + invite;
   }
+  updateTripSignIn();
   if (location.pathname === '/favorites/') login.href = '/account/web/?next=saved';
   const guestIcon = avatar.innerHTML;
   function close(restoreFocus = false) {
@@ -25,6 +30,7 @@ if (menu) {
     if (restoreFocus) trigger.focus();
   }
   trigger.addEventListener('click', () => {
+    updateTripSignIn();
     popover.hidden = !popover.hidden;
     trigger.setAttribute('aria-expanded', String(!popover.hidden));
   });
@@ -45,7 +51,13 @@ if (menu) {
     finally { logout.disabled = false; }
   });
   const auth = getWebAuth();
+  let wasSignedIn = false;
   if (auth) onAuthStateChanged(auth, user => {
+    if (wasSignedIn && !user) {
+      login.hash = '';
+      try { localStorage.removeItem('trip-pending-invite'); } catch { /* Storage may be disabled. */ }
+    }
+    wasSignedIn = Boolean(user);
     label.textContent = user ? 'Account' : 'Sign in';
     identity.textContent = user?.displayName || user?.email || 'Your Paddle Today';
     if (user) avatar.textContent = (user.displayName || user.email || 'P').slice(0, 1).toUpperCase();
