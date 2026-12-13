@@ -1,7 +1,7 @@
 import { requireAffirmativeAlert } from './alert-policy';
 import type { RiverAlertThreshold, RiverThresholdAlert } from './alerts';
 import { riverAlertManageUrl } from './alert-links';
-import { AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
+import { allowAlertDelivery, AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
 import { escapeEmailHtml as escapeHtml, isAzureEmailProvider, sendAzureEmail } from './email-transport';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { routePageHref } from '../data/route-page-consolidations';
@@ -19,7 +19,10 @@ export async function sendRiverAlertEmail(args: AlertEmailPayload): Promise<{
   deliveryKey: string;
   deliveryStatus: 'accepted' | 'simulated';
 }> {
-  requireAffirmativeAlert(args.snapshot, args.alert.threshold, args.now);
+  const now = args.now ?? new Date();
+  requireAffirmativeAlert(args.snapshot, args.alert.threshold, now);
+  // Direct calls and claims made just before a hold must obey the same boundary.
+  if (!allowAlertDelivery('email', args.snapshot.generatedAt, now)) throw new AlertNotSent('Email delivery held');
   const deliveryKey = riverAlertDeliveryKey(args.alert, args.snapshot);
   const subject = subjectForAlert(args.alert, args.snapshot);
   let text: string, html: string;

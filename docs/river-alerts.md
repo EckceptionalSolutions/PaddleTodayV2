@@ -57,9 +57,11 @@ Stored files:
 
 ## Delivery
 
-Customer push for route, Today and Weekend alerts defaults to **hold**. Email and receipt reconciliation continue. A held opportunity does not claim a send or consume the crossing or window. It can still qualify on a later publication. Other eligibility checks and area opt-in continue to apply.
+Customer threshold email and push both default to **hold**, with independent release times. This changes the previous email default. An unset email start will pause threshold email on upgrade even when Azure is configured. Push covers route, Today and Weekend alerts. Holding one channel leaves the other channel's gate unchanged. Receipt reconciliation continues. A held opportunity does not claim a send or consume the crossing or window. It can still qualify on a later publication. Other eligibility checks and area opt-in continue to apply.
 
-Use the GitHub Actions repository variable `ALERT_PUSH_START_UTC` for the scheduled evaluator and the same environment variable for any separate evaluator. Unset, empty or `hold` suppresses customer push. Use only a UTC ISO instant ending in Z, with seconds and optional three-digit milliseconds. Other values, including `true`, fail closed and signal an evaluation error. An armed evaluator also requires its clock to reach the start and the snapshot generation to be strictly newer. Check the held count and mode with the generation time.
+Use the GitHub Actions repository variables `ALERT_EMAIL_START_UTC` and `ALERT_PUSH_START_UTC` for the scheduled evaluator and the same environment variables for any separate evaluator. Unset, empty or `hold` suppresses that channel. Use only a UTC ISO instant ending in Z, with seconds and optional three-digit milliseconds. Other values, including `true`, fail closed and signal an evaluation error. An armed evaluator also requires its clock to reach the start and the snapshot generation to be strictly newer. Check the held count and mode with the generation time.
+
+The workflow omits the Azure email connection when the email start is absent or held. Missing required mail settings for an armed start fail the workflow, hold email and allow the other evaluations and receipt checks to proceed. Check each mode and held count separately. A zero count can mean no qualifying crossings. Held runs still observe publications, reconcile durable events and track below-threshold conditions. Unresolved attempts remain quarantined during a hold.
 
 1. Before restoring provider credentials, verify the hold is deployed on every sending path. Account for queued or running jobs and old revisions, including manual reruns that ignore this setting. Confirm email and pending receipt processing separately.
 2. With approval, check each supported device using the isolated test below. A provider receipt alone cannot establish display or tap behavior.
@@ -70,7 +72,7 @@ The scheduled workflow sends email with Azure Communication Services Email and p
 
 Expo's initial response is only an acceptance ticket, not proof of delivery. Each scheduled run also reconciles tickets that are at least 15 minutes old:
 
-- successful receipts are marked `delivered`
+- successful receipts are marked `delivered` in storage and confirm provider handoff only. Verify device display and opening separately
 - provider errors are retained on the alert event for operations review
 - `DeviceNotRegistered` receipts deactivate the affected phone alert
 - tickets that cannot be reconciled within Expo's 24-hour receipt window are marked `unresolved`
@@ -83,6 +85,8 @@ GitHub secrets and variables:
 - secret: `RIVER_ALERTS_CONTAINER_SAS_URL`
 - secret: `ALERTS_SIGNING_SECRET`
 - secret: `ACS_EMAIL_CONNECTION_STRING`
+- variable: `ALERT_EMAIL_START_UTC` (defaults to hold)
+- variable: `ALERT_PUSH_START_UTC` (defaults to hold)
 - variable: `RIVER_SNAPSHOT_BLOB_PREFIX`
 - variable: `RIVER_ALERTS_BLOB_PREFIX`
 - variable: `ALERTS_FROM_EMAIL` (optional, defaults to `river-alerts@paddletoday.com`)
@@ -115,7 +119,7 @@ Run the evaluator locally:
 npm run alerts:evaluate
 ```
 
-Without `ACS_EMAIL_CONNECTION_STRING`, email delivery falls back to logging so local testing does not require live email credentials.
+Use an isolated fixture store with `ALERTS_EMAIL_PROVIDER=log`, no live credentials and push held for email simulations. The log provider also requires a start before the fixture generation and records simulated events. Keep both starts held for evaluation without simulated sends.
 
 ### Isolated device check
 

@@ -23,6 +23,7 @@ import type { WeatherSnapshot } from './types';
 
 vi.mock('./river-snapshots', () => ({ getStoredRiverDetailSnapshot: vi.fn(), openAlertCommit: vi.fn() }));
 beforeEach(() => {
+  vi.stubEnv('ALERT_EMAIL_START_UTC', '2020-01-01T00:00:00Z');
   vi.stubEnv('ALERT_PUSH_START_UTC', '2020-01-01T00:00:00Z');
   vi.mocked(openAlertCommit).mockResolvedValue({ publication: { generatedAt, detailLayout: undefined }, matches: () => true, current: async () => true });
 });
@@ -181,6 +182,63 @@ describe('durable threshold crossing reservations', () => {
     } finally { await dispose(); }
   });
 
+  it.each([
+    [undefined, 'hold'], ['', 'hold'], ['hold', 'hold'], ['true', 'invalid'],
+    ['2026-02-30T00:00:00Z', 'invalid'], ['2026-06-12T15:00:00', 'invalid'],
+    ['2026-06-12T17:00:00Z', 'armed'], [generatedAt, 'armed'],
+  ] as const)('keeps an email crossing unclaimed until fresh evidence after %s', async (setting, mode) => {
+    const { run, alert, dispose } = await subscription('email');
+    try {
+      vi.stubEnv('ALERT_EMAIL_START_UTC', setting);
+      vi.mocked(sendAzureEmail).mockClear();
+      const before = await getRiverAlertById(alert.id);
+      expect(await run()).toMatchObject({
+        evaluated: 1, emailMode: mode, emailHeld: 1, pushHeld: 0, triggered: 0, emailsSent: 0, emailFailures: 0,
+      });
+      expect(await getRiverAlertById(alert.id)).toEqual(before);
+      expect(await listRiverAlertEvents()).toEqual([]);
+      await expect(sendRiverAlertEmail({ alert, snapshot: fixture(), now })).rejects.toThrow('Email delivery held');
+      expect(sendAzureEmail).not.toHaveBeenCalled();
+      vi.stubEnv('ALERT_EMAIL_START_UTC', generatedAt);
+      expect(await run(0, false, 0.1)).toMatchObject({ emailHeld: 1 });
+      expect(await run(1)).toMatchObject({ emailHeld: 0, emailsSent: 1 });
+      await run(1);
+      expect(sendAzureEmail).toHaveBeenCalledTimes(1);
+    } finally { await dispose(); }
+  });
+
+  it('evaluates push independently while email is held without email credentials', async () => {
+    const { run, alert, post, dispose } = await subscription('email');
+    try {
+      vi.stubEnv('ALERT_EMAIL_START_UTC', 'hold');
+      vi.stubEnv('ACS_EMAIL_CONNECTION_STRING', undefined);
+      vi.mocked(sendAzureEmail).mockClear();
+      await createRiverThresholdAlert({
+        deliveryMethod: 'push', expoPushToken: 'ExponentPushToken[other]', riverSlug: river.slug,
+        riverName: river.name, riverReach: river.reach, threshold: 'good', initialState: 'below_threshold', now: generatedAt,
+      });
+      expect(await run()).toMatchObject({ evaluated: 2, emailHeld: 1, emailFailures: 0, pushesSent: 1, triggered: 1 });
+      expect((await getRiverAlertById(alert.id))?.attempt).toBeUndefined();
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(sendAzureEmail).not.toHaveBeenCalled();
+    } finally { await dispose(); }
+  });
+
+  it('preserves an uncertain email handoff across a hold and observed lows', async () => {
+    const { run, alert, dispose } = await subscription('email');
+    try {
+      vi.mocked(sendAzureEmail).mockClear().mockRejectedValueOnce(new Error('unknown'));
+      await run();
+      const previous = (await getRiverAlertById(alert.id))?.attempt;
+      expect(previous?.state).toBe('pending');
+      vi.stubEnv('ALERT_EMAIL_START_UTC', 'hold');
+      await run(1, true);
+      await run(4, true);
+      expect((await getRiverAlertById(alert.id))?.attempt).toEqual(previous);
+      expect(sendAzureEmail).toHaveBeenCalledTimes(1);
+    } finally { await dispose(); }
+  });
+
   it('keeps email working on the same board as a held push', async () => {
     const { run, alert, post, dispose } = await subscription();
     try {
@@ -252,8 +310,32 @@ describe('durable threshold crossing reservations', () => {
     } finally { await dispose(); }
   });
 
-  it('recovers a durable event after losing the last subscription write, even on a new generation', async () => {
-    const { run, post, alert, dispose } = await subscription();
+  it('rechecks the email hold after reserving, before provider handoff', async () => {
+    const { run, alert, dispose } = await subscription('email');
+    try {
+      vi.mocked(sendAzureEmail).mockClear();
+      vi.mocked(openAlertCommit).mockResolvedValueOnce({
+        publication: { generatedAt, detailLayout: undefined }, matches: () => true,
+        async current() {
+          vi.stubEnv('ALERT_EMAIL_START_UTC', 'hold');
+          return true;
+        },
+      });
+      expect(await run()).toMatchObject({ emailFailures: 1, uncertain: 0, triggered: 0 });
+      expect(sendAzureEmail).not.toHaveBeenCalled();
+      expect(await getRiverAlertById(alert.id)).toMatchObject({
+        lastState: 'below_threshold', lastTriggeredAt: null, attempt: { state: 'rejected' },
+      });
+      vi.stubEnv('ALERT_EMAIL_START_UTC', generatedAt);
+      await run();
+      expect(await run(1)).toMatchObject({ triggered: 1, emailsSent: 1 });
+      expect(sendAzureEmail).toHaveBeenCalledTimes(1);
+    } finally { await dispose(); }
+  });
+
+  it.each(['push', 'email'] as const)('recovers a durable %s event during a hold after losing the final write', async method => {
+    const { run, post, alert, dispose } = await subscription(method);
+    vi.mocked(sendAzureEmail).mockClear();
     const original = alertStore.updateRiverAlert;
     try {
       const write = vi.spyOn(alertStore, 'updateRiverAlert').mockImplementation((id, patch, expected) => {
@@ -263,10 +345,13 @@ describe('durable threshold crossing reservations', () => {
       expect((await run()).uncertain).toBe(1);
       expect(await listRiverAlertEvents()).toHaveLength(1);
       write.mockRestore();
+      vi.stubEnv('ALERT_EMAIL_START_UTC', 'hold');
+      vi.stubEnv('ALERT_PUSH_START_UTC', 'hold');
       expect(await run(1)).toMatchObject({ recovered: 1, triggered: 0, uncertain: 0 });
       expect(await getRiverAlertById(alert.id)).toMatchObject({ lastTriggeredAt: generatedAt, attempt: { state: 'recorded' } });
       await run(15);
-      expect(post).toHaveBeenCalledTimes(1);
+      expect(post).toHaveBeenCalledTimes(method === 'push' ? 1 : 0);
+      expect(sendAzureEmail).toHaveBeenCalledTimes(method === 'email' ? 1 : 0);
     } finally { await dispose(); }
   });
 

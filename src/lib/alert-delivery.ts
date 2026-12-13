@@ -6,6 +6,23 @@ import type { RiverDetailSnapshot } from './river-snapshots';
 // A timeout, server error or malformed success response has an unknown outcome.
 export class AlertNotSent extends Error {}
 
+// Push and threshold email have independent operator-controlled starts.
+// No process clock, credential or provider default grants permission to send.
+export function alertDeliveryPolicy(channel: 'push' | 'email') {
+  const value = channel === 'push' ? process.env.ALERT_PUSH_START_UTC : process.env.ALERT_EMAIL_START_UTC;
+  if (!value || value === 'hold') return { mode: 'hold' } as const;
+  const start = Date.parse(value);
+  if (!Number.isFinite(start) || (new Date(start).toISOString() !== value &&
+      new Date(start).toISOString().replace('.000Z', 'Z') !== value)) return { mode: 'invalid' } as const;
+  return { mode: 'armed', start } as const;
+}
+
+export function allowAlertDelivery(channel: 'push' | 'email', generatedAt: string | undefined, now: Date) {
+  const policy = alertDeliveryPolicy(channel);
+  return policy.mode === 'armed' && now.getTime() >= policy.start &&
+    !!generatedAt && Date.parse(generatedAt) > policy.start;
+}
+
 export function riverAlertDeliveryKey(
   alert: Pick<RiverThresholdAlert, 'id' | 'threshold'>,
   snapshot: Pick<RiverDetailSnapshot, 'generatedAt'>
