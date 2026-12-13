@@ -332,8 +332,8 @@ export async function appendRiverAlertEvent(args: {
     deliveryUpdatedAt: args.deliveryStatus ? sentAt : undefined,
     deliveryError: null,
   };
-  await mutateJson({ storage, blobName: eventsBlobName(), initial: { events: [] } as AlertEventsStore, mutate: (store) => {
-    store.events.push(event);
+  await mutateJson({ storage, blobName: eventsBlobName(), initial: { events: [] } as AlertEventsStore, skipUnchanged: true, mutate: (store) => {
+    if (!store.events.some(row => row.id === event.id)) store.events.push(event);
     return store;
   }});
   return event;

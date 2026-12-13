@@ -66,7 +66,7 @@ export async function simulateReceiptPoll(
               current.statuses[Number(event.id)] = patch.deliveryStatus;
               if (patch.deliveryError === 'InvalidCredentials') current.configurationFailures++;
             }
-            return changes;
+            return { applied: changes, conflicts: 0 };
           },
           invalidate: async invalid => invalid.length, // Count simulated invalidations only.
           lookupError: 'shadow_lookup',

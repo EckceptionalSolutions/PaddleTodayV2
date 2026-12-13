@@ -116,6 +116,16 @@ For an authorized rollback, pause area scheduling first. Preserve claims, ticket
 
 ## Recovering push receipt failures
 
+### Receipt identity and conflicts
+
+Treat a ticket as evidence for one event. The command reads both event histories once at startup and checks the entire retained set, including terminal events and tickets too young for lookup. A storage failure on either initial read prevents both polls. After that check, provider lookups run independently. Before applying a nonempty response, the worker rereads the other history once per batch and checks its own history on every conditional settlement attempt. This costs one extra history read per batch with results. It does not provide a distributed lock across histories. Preserve the single-sender requirement and investigate any collisions before activation.
+
+- An append retry reuses its original event ID. Identical stored copies of one event count once and settle together. Inconsistent records with the same ID fail the poll. Preserve the original files for investigation.
+- The ambiguous count is included in missing. A ticket shared between distinct events stays pending until expiry. A pending invalidation with ambiguous ownership stays on hold for review. Do not disable an active registration using that receipt. Check event and registration identity privately, without exposing tokens or IDs in logs. A provider response with conflicting top-level errors is rejected as a whole for that batch. Retry the lookup with a clean response.
+- Run `node node_modules/vitest/vitest.mjs run src/lib/alert-push-receipts.test.ts src/lib/expo-push-receipts.test.ts` for local fault injection. These tests use synthetic storage and responses. For rollback, stop the poller and preserve both histories, pending cleanup and delivery reservations. Resolve ambiguous records before resuming a compatible worker. Never send another message to reconstruct a receipt.
+
+### Poll results
+
 The receipt poller has two independent inputs, the threshold and nearby event histories. A lookup failure in one still prints the other's result. Each channel has its own counts and either channel can fail the command. A provider receipt marked OK cannot establish that the device displayed the notification.
 
 - `pending` counts accepted events seen on entry, including young tickets. The worker uses a 15-minute minimum age, a 24-hour maximum age and a 15-second request timeout. Missing ticket IDs or missing, invalid or contradictory receipt statuses count as missing once due. A future poll retries the lookup if it has an ID. After the maximum age, record unresolved and cease lookup. Never send the notification again to resolve a receipt.

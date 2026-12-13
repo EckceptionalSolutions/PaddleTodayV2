@@ -247,8 +247,8 @@ export async function listAreaNotificationEvents() {
 export async function appendAreaNotificationEvent(args: Omit<AreaNotificationEvent, 'id'>) {
   const storage = areaNotificationStorage();
   const event: AreaNotificationEvent = { id: `area_event_${randomUUID()}`, ...args };
-  await mutateJson({ storage, blobName: eventsBlobName(), initial: { events: [] } as EventStore, mutate: (store) => {
-    store.events.push(event);
+  await mutateJson({ storage, blobName: eventsBlobName(), initial: { events: [] } as EventStore, skipUnchanged: true, mutate: (store) => {
+    if (!store.events.some(row => row.id === event.id)) store.events.push(event);
     return store;
   }});
   return event;
