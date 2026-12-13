@@ -59,6 +59,21 @@ describe('winter ratings', () => {
     expect(assess({ weather: limited, window: { start: now + 2.9 * HOUR, end: now + 4 * HOUR } })?.code).toBe('air');
     expect(assess({ weather: limited, forecastFresh: false })?.code).toBe('coverage');
   });
+  it('checks point readings against launch, separately from overlapping forecast hours', () => {
+    const time = new Date(now + 5 * 60_000).toISOString();
+    const latest = { ...weather, stationTemperature: { time, value: 32 } };
+    const launch = now + 46 * 60_000;
+    const active = { now: launch, weather: latest, window: { start: launch, end: window.end } };
+    expect(assess(active)).toBeNull();
+    expect(assess({ ...active, water: null })?.code).toBe('possible-ice');
+    expect(assess({ ...active, weather: { ...latest, hourlyAir: { ...weather.hourlyAir!, values: [31, 60, 60, 60, 60, 60] } } })?.reason).toContain('Forecast low');
+    const during = { weather: latest, window: { start: Date.parse(time), end: window.end } };
+    expect(assess({ ...during, now: Date.parse(time) + HOUR })).toMatchObject({ code: 'air', evidenceAt: time });
+    expect(assess({ ...during, now: Date.parse(time) + HOUR + 1 })).toBeNull();
+    expect(assess({ ...during, now, water: null })?.code).not.toBe('possible-ice');
+    expect(assess({ ...during, now: launch, weather: { ...weather, stationTemperature: { time, value: -Infinity } } })).toBeNull();
+  });
+
   it('uses previous freezes only for unresolved water and scopes closures to required access', () => {
     const history = { ...weather, lastObservedFreezeAt: new Date(now - HOUR).toISOString() };
     expect(assess({ weather: history })).toBeNull();
@@ -88,6 +103,12 @@ it('rechecks selected trip hours and required landings from the recorded evidenc
     winterTrip: { water: water(66), representative: true, notices: [] },
     weather: { ...weather, observedAt: new Date(now).toISOString(), hourlyAir: { start: new Date(now).toISOString(), values: [31, 65, 65, 65] } } } as unknown as import('./index').RiverDetailApiResult;
   expect(tripWinterMessage(trip, detail, now)).toContain('Freezing air');
+  const current = now + 46 * 60_000;
+  const station = { ...detail, generatedAt: new Date(current).toISOString(), weather: { ...weather,
+    observedAt: new Date(current).toISOString(), stationTemperature: { time: new Date(now + 5 * 60_000).toISOString(), value: 31 } } };
+  expect(tripWinterMessage({ ...trip, launch: '10:46' }, station, current)).toBeNull();
+  expect(tripWinterMessage(trip, station, now + HOUR)).toContain('Freezing air observed');
+  expect(tripWinterMessage({ ...trip, launch: '10:06' }, station, current)).toBeNull();
   const later = { ...trip, launch: '11:00' };
   expect(tripWinterMessage(later, detail, now)).toBeNull();
   const outage = { ...detail, winterTrip: { ...detail.winterTrip!, water: null, waterUnavailable: true as const } };

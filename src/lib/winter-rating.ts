@@ -16,6 +16,7 @@ export function winterEvidenceExpired(slug: string, validUntil: string | undefin
 export type WinterInputs = {
   river: River; gauge: GaugeReading | null; weather: WeatherSnapshot | null; now: number;
   representative?: boolean; accessIds?: string[]; evidence?: WinterTripEvidence;
+  onExpiry?: (time: number) => void;
 };
 
 export function isReviewedWaterStation(river: River, sourceId: string) {
@@ -67,7 +68,7 @@ export function assessTripWindow(args: WinterInputs, window: WinterWindow) {
   ).map(point => point.id);
   return assessWinterConditions({
     slug: args.river.slug, accessIds, ...(args.evidence ?? winterTripEvidence(args)),
-    weather: args.weather, now: args.now, window, forecastFresh: age >= -300_000 && age <= WEATHER_STALE_MINUTES * 60_000,
+    weather: args.weather, now: args.now, window, onExpiry: args.onExpiry, forecastFresh: age >= -300_000 && age <= WEATHER_STALE_MINUTES * 60_000,
   });
 }
 
@@ -86,7 +87,7 @@ export function assessWinterDay(args: WinterInputs, date?: string): WinterAssess
     if (remaining?.cap === 49) return remaining;
     return { code: 'past', cap: 74, exclude: true, reason: 'The 10 a.m. to 4 p.m. local paddle window has passed. Check the next outlook.' };
   }
-  const winter = assessTripWindow(args, { ...window, start: Math.max(args.now, window.start) });
+  const winter = assessTripWindow(args, window);
   if (winter?.code === 'air' || winter?.code === 'coverage') {
     return { ...winter, reason: winter.reason + ' Assessed window: 10 a.m. to 4 p.m. local time.' };
   }
@@ -137,10 +138,10 @@ export function applyWinterRating(result: RiverScoreResult, evidence: WinterTrip
     const end = winterDayWindow(date, args.weather.timeZone).end;
     if (end > args.now) expiries.push(end);
   }
-  const winterValidUntil = new Date(Math.min(...expiries)).toISOString();
   const inputs = { ...args, evidence };
   const outlooks = result.outlooks.map(outlook => winterOutlook(inputs, outlook));
-  const winter = assessWinterDay(inputs);
+  const winter = assessWinterDay({ ...inputs, onExpiry: time => expiries.push(time) });
+  const winterValidUntil = new Date(Math.min(...expiries)).toISOString();
   if (!winter) return { ...result, winterValidUntil, winterTrip: evidence, outlooks };
   const score = Math.min(result.score, winter.cap);
   const rating = ratingForScore(score);
