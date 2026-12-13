@@ -10,7 +10,7 @@ for (const [slug, putin, takeout] of [
   ['bois-brule-river-stones-winneboujou', "Stone's Bridge Landing:46.43415:-91.67486", 'Winneboujou Landing:46.5133:-91.6022'],
   ['bois-brule-river-winneboujou-bois-brule', 'winneboujou-landing-bois-brule', 'bois-brule-landing-campground'],
 ]) {
-  test('refreshes only pre-existing GPX cache entries on ' + slug, async ({ page }) => {
+  test('refreshes only pre-existing GPX cache entries on ' + slug, async ({ page }, testInfo) => {
     const base = '/api/rivers/' + slug + '/trip.gpx';
     const paths = [base, base + '?' + new URLSearchParams({ putin, takeout })];
     const root = resolve('dist');
@@ -58,6 +58,16 @@ for (const [slug, putin, takeout] of [
       expect(hits).toEqual([]);
 
       await page.goto(route);
+      // The iPhone project uses a Safari user agent. Even an empty cache
+      // can trigger a network request on that engine, so require a click.
+      const manual = testInfo.project.name === 'mobile-iphone-chromium';
+      if (manual) {
+        const action = page.getByRole('button', { name: 'Refresh old GPX links' });
+        await expect(action).toBeVisible();
+        expect(hits).toEqual([]);
+        await action.click();
+        await expect(action).toHaveCount(0);
+      }
       await expect.poll(() => hits.slice().sort()).toEqual(paths);
       for (const path of paths) {
         const downloaded = page.waitForEvent('download');
@@ -94,7 +104,7 @@ for (const [slug, putin, takeout] of [
       corrected = true;
       await refresh.click();
       await expect(refresh).toHaveCount(0);
-      expect(hits).toEqual([paths[1]]);
+      expect(hits.slice().sort()).toEqual(manual ? paths : [paths[1]]);
     } finally {
       server.close();
       server.closeAllConnections();
