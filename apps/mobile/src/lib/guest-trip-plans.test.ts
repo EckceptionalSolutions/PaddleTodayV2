@@ -346,3 +346,59 @@ it('imports and sends a restored guest create exactly once through the real repo
   expect(Object.keys(reopened!.getSnapshot().trips)).toEqual([legacyId]);
   expect(reopened!.getSnapshot().pending).toHaveLength(0);
 });
+
+it('persists the final guest edit privately when sign-in starts during the debounce', async () => {
+  const { scheduleEditorDraft, editorDraftKey } = await import('./trip-editor-autosave');
+  const { tripDeviceStorage } = await import('./trip-device-storage');
+  const { parseEditorDraft } = await import('./trip-editor-draft');
+  const session = await app();
+  const draft = { editing: second, editId: '', log: null, logId: '', logRevision: 0 };
+  const fail = vi.fn();
+  const previous = scheduleEditorDraft(null, { ...draft, editing: first }, fail);
+  previous.cancel();
+  const save = scheduleEditorDraft(null, draft, fail);
+  const account = await session.activateTripSession(user('one'));
+  expect(account).not.toBeNull();
+  expect(parseEditorDraft((await tripDeviceStorage.getItem(editorDraftKey(null)))!)?.editing).toEqual(second);
+  expect(await tripDeviceStorage.getItem(editorDraftKey(account!))).toBeNull();
+  expect(account!.getSnapshot().pending).toHaveLength(0);
+  await tripDeviceStorage.removeItem(editorDraftKey(null));
+  save.flush();
+  previous.flush();
+  await session.activateTripSession(null);
+  expect(await tripDeviceStorage.getItem(editorDraftKey(null))).toBeNull();
+  expect(fail).not.toHaveBeenCalled();
+});
+
+it('never rewrites an account editor after sign-out or a cancelled guest draft on sign-in', async () => {
+  const { scheduleEditorDraft, editorDraftKey } = await import('./trip-editor-autosave');
+  const { tripDeviceStorage } = await import('./trip-device-storage');
+  const session = await app();
+  const draft = { editing: first, editId: '', log: null, logId: '', logRevision: 0 };
+  const fail = vi.fn();
+  scheduleEditorDraft(null, draft, fail).cancel();
+  const account = await session.activateTripSession(user('one'));
+  expect(account).not.toBeNull();
+  const save = scheduleEditorDraft(account!, draft, fail);
+  await session.activateTripSession(null);
+  save.flush();
+  expect(await tripDeviceStorage.getItem(editorDraftKey(account!))).toBeNull();
+  expect(await tripDeviceStorage.getItem(editorDraftKey(null))).toBeNull();
+  expect(fail).not.toHaveBeenCalled();
+});
+
+it('keeps guest edits made while a new account repository is still loading', async () => {
+  const { scheduleEditorDraft, editorDraftKey } = await import('./trip-editor-autosave');
+  const { tripDeviceStorage } = await import('./trip-device-storage');
+  const session = await app();
+  const loading = session.activateTripSession(user('one'));
+  expect(session.tripSession()).toBeNull();
+  const draft = { editing: first, editId: '', log: null, logId: '', logRevision: 0 };
+  const fail = vi.fn();
+  scheduleEditorDraft(null, draft, fail);
+  const account = await loading;
+  expect(account).not.toBeNull();
+  expect(await tripDeviceStorage.getItem(editorDraftKey(null))).toBe(JSON.stringify(draft));
+  expect(await tripDeviceStorage.getItem(editorDraftKey(account!))).toBeNull();
+  expect(fail).not.toHaveBeenCalled();
+});

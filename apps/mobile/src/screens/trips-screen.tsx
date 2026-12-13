@@ -39,6 +39,7 @@ import { TripOverview, TripScreenHeader, TripFact, rsvpLabel, readableTripDate, 
 import { NextPaddleCard } from '../components/next-paddle-card';
 import { historyRows, upcomingTripRows, tripLibraryKey, type TripLibraryRow } from '../lib/trip-library-rows';
 import { indexPaddleLogs, nextDatedTrip, paddleLogSchedule } from '../lib/trip-dashboard';
+import { editorDraftKey, scheduleEditorDraft } from '../lib/trip-editor-autosave';
 import { parseEditorDraft, type EditorDraft, type LogMode } from '../lib/trip-editor-draft';
 import { tripTitleForRoute, titleFollowsRoute } from '../lib/trip-title';
 import { tripSyncRecovery } from '../lib/trip-sync-recovery';
@@ -140,7 +141,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   const [joinError, setJoinError] = useState('');
   const [inviteAttempt, setInviteAttempt] = useState(0);
   const [editorReadyUid, setEditorReadyUid] = useState<string | null>(null);
-  const editorStorageKey = repo ? repo.storageKey + ':editor' : 'paddletoday:trip-guest-editor';
+  const editorStorageKey = editorDraftKey(repo);
   const pendingSave = useRef<{ flush: () => void; cancel: () => void } | null>(null);
   const isFocused = useIsFocused();
   const routeSearch = useRouteSearch(isFocused && routeSearchOpen, routeQuery, 'trips');
@@ -203,21 +204,12 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   }, []);
   useLayoutEffect(() => {
     pendingSave.current?.cancel();
+    pendingSave.current = null;
     if (editorReadyUid !== (repo?.uid || 'guest') || (!editing && !log)) return;
     const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
-    const cancel = () => {
-      clearTimeout(timer);
-      pendingSave.current = null;
-    };
-    const flush = () => {
-      cancel();
-      if (tripSession() !== repo) return;
-      void tripDeviceStorage.setItem(editorStorageKey, JSON.stringify(value)).catch(() =>
-        setMessage('Could not save this editor on the device. Keep the screen open and try Save again.'));
-    };
-    const timer = setTimeout(flush, 350);
-    pendingSave.current = { cancel, flush };
-    if (AppState.currentState === 'background' || AppState.currentState === 'inactive') flush();
+    pendingSave.current = scheduleEditorDraft(repo, value, () =>
+      setMessage('Could not save this editor on the device. Keep the screen open and try Save again.'));
+    if (AppState.currentState === 'background' || AppState.currentState === 'inactive') pendingSave.current.flush();
   }, [repo, editorStorageKey, editorReadyUid, editing, editId, log, logId, logMode, planStep]);
   useEffect(() => { if (params.id) setSelected(params.id); if (params.invite) setInvitation(params.invite); }, [params.id, params.invite]);
   useEffect(() => {
