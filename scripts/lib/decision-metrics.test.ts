@@ -31,17 +31,17 @@ it('reconciles action totals independently across channels, including missing da
     directions_failed: { events: 1 }, private_token: { events: 901 },
   }, [{ name: 'shared_itinerary_rendered', events: 4 }, { name: 'directions_opened', events: null }]).join('\n');
   expect(report).toContain('Current route decision displayed | 7 | —');
-  expect(report).toContain('Saved to recheck later | 1 | —');
-  expect(report).toContain('Discarded unsaved trip edits after a save error | 1 | —');
+  expect(report).toContain('Saved to recheck later | 1 | n/a');
+  expect(report).toContain('Discarded unsaved trip edits after a save error | 1 | n/a');
   expect(report).toContain('Manual recheck without a current call | 2 | —');
   expect(report).toContain('Trip sharing cancelled | 2 | —');
   expect(report).toContain('Trip sharing unavailable | 1 | —');
   expect(report).toContain('Route saved | 2 | —');
   expect(report).toContain('Route removed | 1 | —');
   expect(report).toContain('Trip plan saved | 3 | —');
-  expect(report).toContain('Map handoff succeeded | 0 | —');
-  expect(report).toContain('Map handoff failed | 1 | —');
-  expect(report).toContain('Shared itinerary displayed | — | 4');
+  expect(report).toContain('Map handoff succeeded | 0 | n/a');
+  expect(report).toContain('Map handoff failed | 1 | n/a');
+  expect(report).toContain('Shared itinerary displayed | — | n/a');
   expect(report).toContain('Qualified return within 28 days | — | —');
   expect(report).not.toMatch(/private_token|901/);
 });

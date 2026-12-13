@@ -1,6 +1,7 @@
 export { usStateAbbreviations } from './us-state-abbreviations';
 export { normalizeApiText } from './normalize-api-text';
 import type { CampingClassification } from './camping';
+export { mobileDecisionEvents, webDecisionEvents } from './decision-events';
 export { currentDecision, decisionDayKey, decisionVisit } from './decision-activity';
 export { SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, snapshotFreshnessMetadata, staleSnapshotReadiness } from './snapshot-freshness';
 import { routeHazardLabels, type RouteHazard } from './route-hazards';

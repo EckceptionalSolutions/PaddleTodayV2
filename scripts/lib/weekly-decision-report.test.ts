@@ -10,7 +10,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 const sample = { events: [['decision_viewed', '8', '5'], ['directions_opened', '2', '1'], ['directions_failed', '0', '0']],
   web: [{ x: 'decision_viewed', y: 3 }, { x: 'Open route directions', y: 4 }] };
-async function dashboard(options: { failed?: string[]; empty?: string[]; duplicate?: boolean; date?: string } = {}) {
+async function dashboard(options: { failed?: string[]; empty?: string[]; duplicate?: boolean; unsupported?: boolean; date?: string } = {}) {
   const windows = reportingWindows(options.date ?? '2026-12-09');
   const urls: URL[] = [];
   function reply(section: string, payload: unknown, empty: unknown = []) {
@@ -24,7 +24,7 @@ async function dashboard(options: { failed?: string[]; empty?: string[]; duplica
       const dim = req.dimensions?.[0]?.name;
       const section = ({eventName:'events', platform:'installs', sessionDefaultChannelGroup:'acquisition', cohort:'retention'} as Record<string,string>)[dim]
         ?? (req.dateRanges[0].startDate === windows.current.startDate ? 'current' : 'previous');
-      const rows = section === 'events' ? [...sample.events, ...(options.duplicate ? [['directions_opened', '7', '2']] : [])]
+      const rows = section === 'events' ? [...sample.events, ...(options.unsupported ? [['trip_share_copied','99001','1']] : []), ...(options.duplicate ? [['directions_opened', '7', '2']] : [])]
         : section === 'retention' ? [['previous_week_acquisition', '0001', '1', '2']]
         : section === 'installs' ? [['iOS','iOS','0','0']] : section === 'acquisition' ? [['Direct','3','2','0']] : [['4','1','6','3']];
       const size = req.dimensions?.length ?? 0;
@@ -34,7 +34,7 @@ async function dashboard(options: { failed?: string[]; empty?: string[]; duplica
     }
     urls.push(url);
     const type = url.searchParams.get('type') ?? 'stats';
-    if (type === 'event') return reply(type, [...sample.web, ...(options.duplicate ? [{ x: 'Open route directions', y: 14 }] : [])]);
+    if (type === 'event') return reply(type, [...sample.web, ...(options.unsupported ? [{ x: 'directions_opened', y: 99002 }, { x: 'shared_itinerary_rendered', y: 99003 }] : []), ...(options.duplicate ? [{ x: 'Open route directions', y: 14 }] : [])]);
     if (type === 'stats') return reply(type, { visitors: 7 }, {});
     return reply(type, [{x: type === 'path' ? '/rivers/' : 'example.test', y: 4}]);
   });
@@ -46,11 +46,43 @@ async function dashboard(options: { failed?: string[]; empty?: string[]; duplica
   return { markdown, report, urls, adoption: adoptionFromWeekly(report, new Date(report.generatedAt)) };
 }
 
+it('marks sparse event responses partial even when every returned count is valid', async () => {
+  const { report, adoption, markdown } = await dashboard();
+  for (const source of [report.sources.firebase, report.sources.umami]) {
+    expect(source).toMatchObject({ value: { coverage: { events: 'partial' } } });
+  }
+  expect(markdown).toContain('events partial');
+  expect(adoption.warnings.join(' ')).toMatch(/missing or ambiguous/);
+  expect(adoption.sources.mobile.eventCounts.directions_failed).toBe(0);
+});
+
+it('ignores a clipboard count on mobile and claims of accepted handoff or private itinerary display on web', async () => {
+  const { markdown, report, adoption } = await dashboard({ unsupported: true });
+  expect(markdown).toContain('Trip copied to clipboard | n/a | —');
+  expect(markdown).toContain('Map handoff succeeded | 2 | n/a');
+  expect(markdown).toContain('Shared itinerary displayed | — | n/a');
+  expect(JSON.stringify(report)).not.toMatch(/99001|99002|99003/);
+  expect(adoption.sources.mobile.eventCounts).not.toHaveProperty('trip_share_copied');
+  expect(adoption.sources.web.eventCounts).not.toHaveProperty('directions_opened');
+  expect(adoption.sources.web.eventCounts).not.toHaveProperty('shared_itinerary_rendered');
+});
+
+it('rejects ambiguous legacy web counts in adoption without dropping independent evidence', async () => {
+  const { report } = await dashboard();
+  const source = report.sources.umami as any;
+  delete source.value.coverage;
+  source.value.conversions.push({ name: 'Open route directions', events: 17 }, { name: 'directions_opened', events: 19 });
+  const summary = adoptionFromWeekly(report, new Date(report.generatedAt));
+  expect(summary.actions.directionsOpens).toEqual({ mobile: 2, web: null });
+  expect(summary.sources.web.eventCounts.decision_viewed).toBe(3);
+  expect(summary.sources.web.eventCounts).not.toHaveProperty('directions_opened');
+});
+
 it('distinguishes web link clicks from accepted and failed app handoffs', async () => {
   const { markdown, adoption } = await dashboard();
-  expect(markdown).toContain('Web directions link clicked | — | 4');
-  expect(markdown).toContain('Map handoff succeeded | 2 | —');
-  expect(markdown).toContain('Map handoff failed | 0 | —');
+  expect(markdown).toContain('Web directions link clicked | n/a | 4');
+  expect(markdown).toContain('Map handoff succeeded | 2 | n/a');
+  expect(markdown).toContain('Map handoff failed | 0 | n/a');
   expect(adoption.actions.directionsOpens).toEqual({ mobile: 2, web: 4 });
 });
 
