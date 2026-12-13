@@ -204,12 +204,8 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
     );
   }
 
-  const modeTabs = <ModeTabs mode={mode} hasLocation={Boolean(location)} locationStatus={status}
-    saveError={modeSaveError} onRetrySave={() => chooseMode(mode)}
-    onChange={(nextMode) => {
-      chooseMode(nextMode);
-      if (nextMode === 'closest' && !location) void requestLocation();
-    }} />;
+  const sortControl = <RouteSort mode={mode} saveError={modeSaveError}
+    onRetrySave={() => chooseMode(mode)} onChange={chooseMode} />;
 
   return (
     <ScrollView
@@ -247,6 +243,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
           <MotionReveal key={headline?.river.slug ?? 'no-headline'} reducedMotion={reducedMotion}>
             <BoardHero
               emptyHeadline={emptyHeadline}
+              refreshNotice={summaryQuery.isRefetchError || summaryQuery.data?.snapshotStatus === 'stale'}
               headline={headline}
               snapshot={snapshot}
               snapshotContext={snapshotContext}
@@ -268,12 +265,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
           </MotionReveal>
           {showNextSteps && (
             <View style={styles.zeroReadyActions}>
-              {snapshot.watch > 0 && <AppButton
-                label={snapshot.watch === 1 ? 'See Watch route' : `See all ${snapshot.watch} Watch routes`}
-                onPress={() => openExploreIntent('watch')} />}
               <AppButton label="Check Weekend" variant={snapshot.watch ? 'secondary' : 'primary'} onPress={() => router.push('/weekend')} />
-              {!snapshot.watch && <AppButton label={snapshot.skip ? 'Review skip reasons' : 'Review routes without a call'}
-                variant="secondary" onPress={() => openExploreIntent(snapshot.skip ? 'skip' : 'no-call')} />}
+              {!snapshot.watch && !snapshot.skip && <AppButton label="Review routes without a call"
+                variant="secondary" onPress={() => openExploreIntent('no-call')} />}
             </View>
           )}
           {locationOutOfRange && (
@@ -304,7 +298,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
               onToggleSaved={(river) => void toggleSavedRiver(toSavedRiver(river))}
               onOpen={openBoardRoute}
             >
-              {modeTabs}
+              {sortControl}
             </RiverCarousel>
           )}
           <ExploreActionStrip hasPaddle={snapshot.paddleable > 0} onOpenIntent={openExploreIntent} />
@@ -381,6 +375,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
 
 function BoardHero({
   emptyHeadline,
+  refreshNotice,
   headline,
   snapshot,
   snapshotContext,
@@ -391,6 +386,7 @@ function BoardHero({
   onSetLocation,
   onSearch,
 }: {
+  refreshNotice: boolean;
   emptyHeadline?: { title: string; reason: string };
   headline: BoardItem | null;
   snapshot: ReturnType<typeof buildBoardSnapshot>;
@@ -409,6 +405,7 @@ function BoardHero({
   const decision = headline && routeDecisionPresentation(headline);
   const badge = headline && decision && decisionColors(headline.rating, decision.readiness, colors);
   const watch = decision?.call === 'watch';
+  const hasCalls = snapshot.paddleable + snapshot.watch + snapshot.skip > 0;
   const reason = headline && normalizeApiText(headline.winter?.reason || (watch && headline.readiness?.reason) || headline.summary.shortExplanation);
 
   return (
@@ -420,7 +417,7 @@ function BoardHero({
               <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
               <AppButton label="Search" accessibilityLabel="Search for a river or route" icon="magnify" variant="secondary" onPress={onSearch} />
             </View>
-            {emptyHeadline && <Text style={styles.freshness}>{emptyHeadline.reason}</Text>}
+            {emptyHeadline && (!refreshNotice || snapshot.skip > 0) && <Text style={styles.freshness}>{emptyHeadline.reason}</Text>}
           </View>
 
           {headline && decision && badge ? (
@@ -454,11 +451,13 @@ function BoardHero({
           <AppButton label="Change" accessibilityLabel="Change planning location" variant="secondary" onPress={onSetLocation} />
         </View>
         {watch && snapshot.paddleable === 0 && <Text style={styles.snapshotNote}>No Paddle calls nearby today</Text>}
-        <View style={styles.snapshotRow}>
-          <SnapshotPill label="Paddle" value={snapshot.paddleable} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
-          <SnapshotPill label="Watch" value={snapshot.watch} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />
-          <SnapshotPill label="Skip" value={snapshot.skip} tone={styles.snapshotNoGo} onPress={() => onOpenStatus('skip')} />
-        </View>
+        {(hasCalls || snapshot.unavailable > 0) && (
+          <View style={styles.snapshotRow}>
+            <SnapshotPill label="Paddle" value={hasCalls ? snapshot.paddleable : null} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
+            <SnapshotPill label="Watch" value={hasCalls ? snapshot.watch : null} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />
+            <SnapshotPill label="Skip" value={hasCalls ? snapshot.skip : null} tone={styles.snapshotNoGo} onPress={() => onOpenStatus('skip')} />
+          </View>
+        )}
       </View>
     </View>
   );
@@ -536,10 +535,6 @@ function RiverCarousel({
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.todayCallsSection}>
-      <SectionHeading
-        title={boardIntroTitleForMode(mode)}
-        subtitle={sectionSubtitleForMode(mode)}
-      />
       {children}
       <FlatList
         key={mode}
@@ -586,6 +581,10 @@ function RiverImageCard({
   const image = useRoutePhoto(river.river);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onPress={onOpen} android_ripple={foregroundRipple}>
+      <View style={styles.cardHeading}>
+        <Text style={styles.imageCardTitle}>{river.river.name}</Text>
+        <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
+      </View>
       <ImageBackground
         source={image.unavailable ? undefined : { uri: image.photo.uri }}
         onError={image.onError}
@@ -598,13 +597,11 @@ function RiverImageCard({
               <Text style={styles.imageVerdictText}>{routeDecisionPresentation(river).label}</Text>
               <Text style={styles.imageScoreLabel}>{routeDecisionPresentation(river).scoreLabel}</Text>
             </View>
-            <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
           </View>
         </View>
       </ImageBackground>
       <View style={styles.imageCardBody}>
         <View style={styles.imageCardCopy}>
-          <Text style={styles.imageCardTitle}>{river.river.name}</Text>
           <Text style={styles.imageCardMeta}>
             {[routeReachWithState(river), distanceLabelForRiver(river), routeCount > 1 ? `${routeCount} routes` : null].filter(Boolean).join(' - ')}
           </Text>
@@ -624,25 +621,6 @@ function RiverImageCard({
         </View>
       </View>
     </Pressable>
-  );
-}
-
-function SectionHeading({
-  title,
-  subtitle,
-}: {
-  title: string;
-  subtitle: string;
-}) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.sectionHeading}>
-      <View style={styles.sectionHeadingTop}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
-
-      </View>
-      <Text style={styles.sectionSubtitle}>{subtitle}</Text>
-    </View>
   );
 }
 
@@ -698,53 +676,47 @@ function ExploreActionChip({
   );
 }
 
-function ModeTabs({
-  mode,
-  hasLocation,
-  locationStatus,
-  onChange,
-  saveError,
-  onRetrySave,
-}: {
+function RouteSort({ mode, onChange, saveError, onRetrySave }: {
   mode: BoardMode;
-  hasLocation: boolean;
-  locationStatus: string;
   onChange: (mode: BoardMode) => void;
   saveError: boolean;
   onRetrySave: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const [expanded, setExpanded] = useState(false);
+  const trigger = useRef<View>(null);
+  const { colors } = useAppTheme();
   return (
-    <View style={styles.previewSortCard}>
-      <Text style={styles.previewSortLabel}>Sort today’s routes</Text>
-      <View style={styles.modeTabs}>
+    <View style={styles.todayCallsSection}>
+      <View style={styles.sortHeading}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>More nearby</Text>
+        <Pressable ref={trigger} accessibilityRole="button" accessibilityLabel={`Sort routes: ${modeLabels[mode]}`}
+          accessibilityState={{ expanded }} aria-expanded={expanded} style={styles.modeTab}
+          onPress={() => setExpanded(value => !value)}>
+          <Text style={styles.modeTabText}>{modeLabels[mode]}</Text>
+          <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.textMuted} size={18} />
+        </Pressable>
+      </View>
+      {expanded && <View style={styles.modeTabs}>
         {(['best', 'closest', 'score', 'certain'] as const).map((item) => {
           const active = item === mode;
-          const requestingLocation = item === 'closest' && !hasLocation && locationStatus === 'requesting';
           return (
-            <Pressable
-              key={item}
-              style={[
-                styles.modeTab,
-                active ? styles.modeTabActive : null,
-                requestingLocation ? styles.modeTabDisabled : null,
-              ]}
-              disabled={Platform.OS !== 'web' && requestingLocation}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active, disabled: requestingLocation }}
-              aria-disabled={requestingLocation}
-              aria-busy={requestingLocation}
-              aria-pressed={active}
-              onPress={() => { if (!requestingLocation) onChange(item); }}
+            <Pressable key={item} style={[styles.modeTab, active && styles.modeTabActive]}
+              accessibilityRole="button" accessibilityState={{ selected: active }} aria-pressed={active}
+              onPress={() => {
+                onChange(item);
+                setExpanded(false);
+                if (Platform.OS === 'web') trigger.current?.focus();
+              }}
               android_ripple={foregroundRipple}
             >
               <Text style={[styles.modeTabText, active ? styles.modeTabTextActive : null]}>
-                {item === 'closest' && !hasLocation ? 'Nearest' : modeLabels[item]}
+                {modeLabels[item]}
               </Text>
             </Pressable>
           );
         })}
-      </View>
+      </View>}
       {saveError ? <>
         <Text style={styles.emptyText} accessibilityLiveRegion="polite">Your sort is applied, but could not be saved on this device.</Text>
         <AppButton label="Retry saving sort" variant="secondary" onPress={onRetrySave} />
@@ -781,16 +753,24 @@ function OutOfRangeState({
   );
 }
 
-function SnapshotPill({ label, value, tone, onPress }: { label: string; value: number; tone: object; onPress: () => void }) {
+function SnapshotPill({ label, value, tone, onPress }: { label: string; value: number | null; tone: object; onPress: () => void }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const muted = !value && styles.snapshotMuted;
+  const description = value === null ? `${label} count unavailable` : `${value} ${label} ${value === 1 ? 'route' : 'routes'}`;
+  const content = (
+    <View style={styles.snapshotCopy}>
+      <Text style={[styles.snapshotValue, muted]}>{value ?? '—'}</Text>
+      <Text style={[styles.snapshotLabel, muted]}>{label}</Text>
+    </View>
+  );
+  if (!value) {
+    return <View style={styles.snapshotPill} accessible accessibilityRole="text" accessibilityLabel={description}>{content}</View>;
+  }
   return (
     <Pressable style={[styles.snapshotPill, tone]} onPress={onPress} android_ripple={foregroundRipple}
-      accessibilityRole="button" accessibilityLabel={`${value} ${label} ${value === 1 ? 'route' : 'routes'}`} accessibilityHint={`Show ${label.toLowerCase()} routes in Explore.`}>
-      <View>
-        <Text style={styles.snapshotValue}>{value}</Text>
-        <Text style={styles.snapshotLabel}>{label}</Text>
-      </View>
+      accessibilityRole="button" accessibilityLabel={description} accessibilityHint={`Show ${label.toLowerCase()} routes in Explore.`}>
+      {content}
       <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={17} />
     </Pressable>
   );
@@ -831,13 +811,6 @@ function isBoardMode(value: unknown): value is BoardMode {
   return value === 'best' || value === 'closest' || value === 'score' || value === 'certain';
 }
 
-function sectionSubtitleForMode(mode: BoardMode) {
-  if (mode === 'closest') return 'Shortest drives first.';
-  if (mode === 'score') return 'Rivers ordered by score.';
-  if (mode === 'certain') return 'Stronger evidence first, then score.';
-  return 'More nearby rivers, ranked by conditions and drive time.';
-}
-
 function emptyBoardHeadline(snapshot: ReturnType<typeof buildBoardSnapshot>, routes: BoardItem[]) {
   if (snapshot.skip && !snapshot.watch && !snapshot.paddleable) {
     const example = selectSkipExample(routes);
@@ -845,13 +818,6 @@ function emptyBoardHeadline(snapshot: ReturnType<typeof buildBoardSnapshot>, rou
     if (example && reason) return { title: 'Skip paddling nearby today', reason: `${example.river.name}: ${normalizeApiText(reason)}` };
   }
   return { title: 'Current conditions need a recheck', reason: 'Check the latest readings before choosing a nearby route.' };
-}
-
-function boardIntroTitleForMode(mode: BoardMode) {
-  if (mode === 'closest') return 'Closest routes';
-  if (mode === 'score') return 'Rivers ordered by score';
-  if (mode === 'certain') return 'Routes by evidence strength';
-  return 'Today\'s Calls';
 }
 
 function homeFactItems(river: BoardItem) {
@@ -941,7 +907,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textAlign: 'center',
   },
   heroImage: {
-    minHeight: 310,
+    minHeight: 260,
     backgroundColor: colors.canvasMuted,
   },
   heroImageEmpty: {
@@ -952,7 +918,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderTopRightRadius: radius.lg,
   },
   heroOverlay: {
-    minHeight: 310,
+    minHeight: 260,
     gap: spacing.md,
     justifyContent: 'space-between',
     padding: spacing.md,
@@ -1065,16 +1031,18 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flex: 1,
     minWidth: 0,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 6,
     paddingVertical: spacing.sm,
-    minHeight: 62,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: 'rgba(21, 49, 43, 0.08)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.xs,
+    gap: 2,
   },
+  snapshotCopy: { flexShrink: 1 },
+  snapshotMuted: { color: colors.textMuted },
   snapshotStrong: {
     backgroundColor: colors.strongSoft,
   },
@@ -1128,22 +1096,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  previewSortCard: {
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.sm,
-    gap: spacing.xs,
-  },
-  previewSortLabel: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-    paddingHorizontal: 4,
-  },
   modeTabs: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1165,9 +1117,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.accent,
     borderColor: colors.accent,
   },
-  modeTabDisabled: {
-    opacity: 0.48,
-  },
   modeTabText: {
     color: colors.textMuted,
     fontSize: 12,
@@ -1179,27 +1128,17 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   todayCallsSection: {
     gap: spacing.sm,
   },
-  sectionHeading: {
-    paddingHorizontal: 2,
-    gap: 2,
-  },
-  sectionHeadingTop: {
-    minHeight: 32,
+  sortHeading: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
   sectionTitle: {
-    flex: 1,
     color: colors.text,
     fontSize: 19,
     fontWeight: '900',
-  },
-  sectionSubtitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
   },
   carouselTrack: {
     gap: spacing.md,
@@ -1214,7 +1153,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     overflow: 'hidden',
   },
   imageCardMedia: {
-    height: 120,
+    minHeight: 80,
     backgroundColor: colors.canvasMuted,
   },
   imageCardImage: {
@@ -1258,7 +1197,15 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   imageCardCopy: {
     gap: 4,
   },
+  cardHeading: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   imageCardTitle: {
+    flex: 1,
     color: colors.text,
     fontSize: 21,
     lineHeight: 25,

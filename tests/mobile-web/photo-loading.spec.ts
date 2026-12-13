@@ -41,14 +41,13 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
       await label.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `tmp/scenic-fallback-${path.split('/')[1]}-${page.viewportSize()!.width}.png` });
       if (path.startsWith('/river/')) {
-        const badge = (await label.boundingBox())!;
-        const action = (await page.getByRole('button', { name: 'Add a photo of Peltier Lake to Long Lake', exact: true }).boundingBox())!;
-        expect(badge.x + badge.width <= action.x || badge.y + badge.height <= action.y).toBe(true);
+        await expect(page.getByRole('button', { name: /^Add a photo of/ })).toHaveCount(0);
+        expect((await label.boundingBox())!.y).toBeGreaterThan((await page.getByTestId('route-detail-title').boundingBox())!.y);
       }
       return;
     }
-    await expect(page.getByText('Photo unavailable', { exact: true }).first()).toBeVisible();
-    expect(imagesRequested).toBeGreaterThan(0);
+    await expect.poll(() => imagesRequested).toBeGreaterThan(0);
+    await expect(page.getByText('Photo unavailable', { exact: true })).toHaveCount(0);
     await expect(page.getByText('No photo yet', { exact: true })).toBeHidden();
     if (path === '/saved') {
       await expect(page.getByRole('button', { name: 'Open route: Rice Creek, Peltier Lake to Long Lake', exact: true })).toBeVisible();
@@ -56,10 +55,8 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
       await page.getByRole('button', { name: /^Rice Creek,.*?, score 80$/ }).press('Enter');
       await expect(page).toHaveURL(/river\/rice-creek-peltier-to-long-lake/);
     } else {
-      const label = (await page.getByText('Photo unavailable', { exact: true }).first().boundingBox())!;
-      const action = (await page.getByRole('button', { name: 'Add a photo of Peltier Lake to Long Lake', exact: true }).boundingBox())!;
-      expect(label.y + label.height <= action.y || label.x + label.width <= action.x).toBe(true);
-      await page.getByRole('button', { name: 'Add a photo of Peltier Lake to Long Lake', exact: true }).click();
+      await page.getByRole('button', { name: 'Show Reports section' }).click();
+      await page.getByRole('button', { name: 'Contribute route photos', exact: true }).click();
       await expect(page).toHaveURL(/contribute-photo\/rice-creek-peltier-to-long-lake/);
     }
   });

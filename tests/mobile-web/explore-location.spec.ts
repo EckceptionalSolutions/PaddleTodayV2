@@ -22,15 +22,17 @@ test('Explore focuses a saved planning city without replacing it with GPS', asyn
     liveData: { overall: 'live', summary: 'Fixture', gaugeState: 'live', weatherState: 'live' },
   }] } }));
   await page.goto('/explore');
-  const controls = page.getByRole('button', { name: 'Focus nearest rivers', exact: true });
-  await expect(controls).toHaveCount(2);
-  await controls.first().press('Space');
-  await controls.last().press('Space');
+  const controls = page.getByRole('button', { name: /^Focus (nearest rivers|rivers near)/ });
+  await expect(controls).toHaveCount(1);
+  await expect(controls).toHaveAccessibleName('Focus rivers near Duluth');
+  await expect(controls).toHaveText(/Near Duluth/);
+  await controls.press('Space');
+  await expect(page.getByRole('button', { name: 'Show all rivers' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { gpsCalls: number }).gpsCalls)).toBe(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!))).toEqual(location);
 });
 
-test('Explore location controls share pending state and expose failed retry', async ({ page }) => {
+test('Explore has one location prompt with pending and failed retry states', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
     const state = window as unknown as { gpsCalls: number; failGps: () => void };
@@ -50,12 +52,12 @@ test('Explore location controls share pending state and expose failed retry', as
     liveData: { overall: 'live', summary: 'Fixture', gaugeState: 'live', weatherState: 'live' },
   }] } }));
   await page.goto('/explore');
-  const focus = page.getByRole('button', { name: 'Focus nearest rivers', exact: true });
+  await expect(page.getByRole('button', { name: /^Focus (nearest rivers|rivers near)/ })).toHaveCount(0);
+  const focus = page.getByRole('button', { name: 'Use location', exact: true });
   await focus.press('Space');
   const finding = page.getByRole('button', { name: 'Finding location', exact: true });
   await expect(finding).toBeDisabled();
-  await expect(focus).toBeDisabled();
-  await expect(focus).toHaveAttribute('aria-busy', 'true');
+  await expect(finding).toHaveAttribute('aria-busy', 'true');
   await finding.dispatchEvent('click');
   await expect.poll(() => page.evaluate(() => (window as unknown as { gpsCalls: number }).gpsCalls)).toBe(1);
   await page.evaluate(() => (window as unknown as { failGps: () => void }).failGps());

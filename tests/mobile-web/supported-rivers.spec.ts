@@ -5,6 +5,7 @@ test('supported rivers retry directly and state selection works by keyboard', as
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.goto('/more');
+  await page.getByRole('button', { name: 'Supported rivers', exact: true }).click();
   const retry = page.getByRole('button', { name: 'Retry supported rivers', exact: true });
   await expect(retry).toBeVisible();
   let pending: Route | null = null;
@@ -43,6 +44,7 @@ test('the river directory shows full names and route counts without implying a r
     river: { ...fixture.result.river, name, riverId: 'directory-test', slug: `directory-${number}` },
   })) } }));
   await page.goto('/more');
+  await page.getByRole('button', { name: 'Supported rivers', exact: true }).click();
   const row = page.getByRole('button', { name: `Browse ${name}: 2 routes`, exact: true });
   await row.scrollIntoViewIfNeeded();
   await expect(row).toBeVisible();
