@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { gpxSegment, gpxSourceLines } from '../../lib/gpx-segments';
-import { gpxPutInId, routeAccessPoints, parsePaddleTimeHours } from '@paddletoday/api-contract';
+import { gpxPutInId, gpxTakeOutId, previousWinneboujouPair, routeAccessPoints, parsePaddleTimeHours } from '@paddletoday/api-contract';
 import { buildGpx, buildIcs, estimateSegmentDurationMinutes, orientRouteCoordinates, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';
@@ -21,7 +21,11 @@ export async function handleRiverTripPack(
   const points = routeAccessPoints(river);
   const requestedPutIn = requestUrl.searchParams.get('putin');
   const putInId = format === 'gpx' ? gpxPutInId(slug, requestedPutIn, points) : requestedPutIn;
-  const takeOutId = requestUrl.searchParams.get('takeout');
+  const previous = format === 'gpx' ? previousWinneboujouPair(slug) : null;
+  const requestedTakeOut = requestUrl.searchParams.get('takeout');
+  const takeOutId = previous && requestedPutIn === previous.putin && requestedTakeOut === previous.takeout
+    ? gpxTakeOutId(slug, requestedTakeOut)
+    : requestedTakeOut;
   const putIn = putInId ? selectPoint(points, putInId) : points[0];
   const takeOut = takeOutId ? selectPoint(points, takeOutId) : points.at(-1);
   const putInIndex = putIn ? points.indexOf(putIn) : -1;
@@ -116,7 +120,7 @@ export async function handleRiverTripPack(
     200,
     Buffer.from(body, 'utf8'),
     'application/gpx+xml; charset=utf-8',
-    'public, max-age=86400, stale-while-revalidate=604800',
+    previous ? 'public, no-cache, must-revalidate' : 'public, max-age=86400, stale-while-revalidate=604800',
     includeBody,
     {
       'content-disposition': `attachment; filename="${tripPackFilename(basePlan, 'gpx')}"`,

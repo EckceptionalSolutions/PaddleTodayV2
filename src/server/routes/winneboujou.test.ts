@@ -14,6 +14,7 @@ async function download(slug: string, path: string) {
   const response = { writeHead: vi.fn(), end: vi.fn() };
   await handleRiverTripPack(new URL(path, 'https://paddletoday.com'), response as unknown as ServerResponse, 'landing', true, slug, 'gpx');
   expect(response.writeHead).toHaveBeenCalledWith(200, expect.any(Object));
+  expect(response.writeHead.mock.calls[0][1]['cache-control']).toBe('public, no-cache, must-revalidate');
   return String(response.end.mock.calls[0][0]);
 }
 
@@ -94,6 +95,28 @@ it('rejects a changed coordinate, a different route, and a GPX-only alias in the
   ] as const) {
     const res = { writeHead: vi.fn(), end: vi.fn() };
     await handleRiverTripPack(new URL(path, 'https://paddletoday.com'), res as unknown as ServerResponse, 'test', true, route, format);
+    expect(res.writeHead).toHaveBeenCalledWith(400, expect.any(Object));
+    expect(String(res.end.mock.calls[0][0])).toContain('invalid_access_selection');
+  }
+});
+
+it('refreshes the legacy Stones URL only for the exact published GPX pair', async () => {
+  const slug = 'bois-brule-river-stones-winneboujou';
+  const path = '/api/rivers/' + slug + '/trip.gpx?' + new URLSearchParams({
+    putin: "Stone's Bridge Landing:46.43415:-91.67486", takeout: 'Winneboujou Landing:46.5133:-91.6022',
+  });
+  const body = await download(slug, path);
+  expect(body).toContain('lat="46.51654" lon="-91.60344"');
+  expect(body).not.toContain('46.5133%3A-91.6022');
+  for (const [route, format, url] of [
+    [slug, 'gpx', path + '0'],
+    [slug, 'gpx', path.replace('46.43415', '46.43416')],
+    [slug, 'gpx', '/trip.gpx?takeout=' + path.split('takeout=')[1]],
+    [slug, 'ics', path.replace('.gpx', '.ics')],
+    ['bois-brule-river-winneboujou-bois-brule', 'gpx', path],
+  ] as const) {
+    const res = { writeHead: vi.fn(), end: vi.fn() };
+    await handleRiverTripPack(new URL(url, 'https://paddletoday.com'), res as unknown as ServerResponse, 'test', true, route, format);
     expect(res.writeHead).toHaveBeenCalledWith(400, expect.any(Object));
     expect(String(res.end.mock.calls[0][0])).toContain('invalid_access_selection');
   }
