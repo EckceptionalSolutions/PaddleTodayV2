@@ -50,6 +50,18 @@ it('refuses an expired preview, a changed device, combined operations and malfor
   expect(post).not.toHaveBeenCalled();
 });
 
+it('rejects a dry-run flag consumed by npm before claiming the preview', async () => {
+  const id = await preview();
+  vi.stubEnv('npm_config_dry_run', 'true');
+  try {
+    await expect(run(['--send-test=' + id])).rejects.toThrow(/dry.run/i);
+    expect(await readdir(directory)).toEqual([id + '.preview']);
+    expect(post).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 it('makes one synthetic handoff and keeps presentation unknown after a successful receipt', async () => {
   const id = await preview();
   const send = '--send-test=' + id;

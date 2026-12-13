@@ -73,6 +73,9 @@ export async function runDeviceCheck(args: string[], options: Options) {
     return { id, status, devicePresentation: null };
   }
 
+  // npm consumes --dry-run before the argument separator and forwards it
+  // through the environment instead. Fail before claiming the preview.
+  if (process.env.npm_config_dry_run) throw new Error('Device test blocked by npm dry-run');
   if (!token || !tokenPattern.test(token)) throw new Error('Missing device');
   const { slug, created, binding } = await read(id + '.preview');
   const age = now.getTime() - Date.parse(created);
