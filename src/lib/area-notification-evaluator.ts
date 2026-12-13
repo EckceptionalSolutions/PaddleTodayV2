@@ -12,7 +12,7 @@ import {
   listAreaNotificationEvents, listAreaNotificationSubscriptions, sameAreaDecision,
   updateAreaNotificationSubscription, type AreaAttempt, type AreaNotificationSubscription,
 } from './area-notifications';
-import { listRiverAlertEvents, listRiverAlerts } from './alerts';
+import { listRiverAlertEvents, listRiverAlerts, observeAlertPublication } from './alerts';
 import { areaDryRun, areaNotificationDeliveryKey, sendAreaNotificationPush } from './area-notification-push';
 import { openAreaAlertBoards } from './river-snapshots';
 
@@ -113,6 +113,12 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
   }
   if (!windows.length) return stats;
   const boards = await openAreaAlertBoards(windows.some(job => job.weekend));
+  const isLatest = await observeAlertPublication(boards.generatedAt, clock(), dry).catch(() => null);
+  if (!isLatest) {
+    stats.unavailable += windows.length;
+    return stats;
+  }
+  const guarded = { ...boards, current: async (weekend: boolean) => await boards.current(weekend) && await isLatest() };
   const recent = windows.some(job => !job.weekend) ? await routeHistory() : null;
   const completed: RecordedAreaDelivery[] = [];
   async function flush() {
@@ -127,7 +133,7 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
   }
   for (const job of windows) {
     try {
-      const recorded = await deliver(job, boards, recent, clock, stats, dry);
+      const recorded = await deliver(job, guarded, recent, clock, stats, dry);
       if (recorded) completed.push(recorded);
     } catch {
       stats.failures++;

@@ -158,8 +158,12 @@ export async function shadowGeneration(args: {
     record.checked = clock();
   }
   record.reasons = [...new Set(record.reasons)];
-  await storage.writeJson(key, record);
-  return record;
+  // Serialize completion with competing claim readers. A direct local write
+  // truncates the file first and can expose an empty checkpoint to a retry.
+  return mutateJson({
+    storage, blobName: key, initial: record,
+    mutate: current => current.state === 'claimed' ? record : current,
+  });
 }
 
 export function auditInterval(slot: number, now: number, published?: number, checkpoint?: ShadowCheckpoint) {

@@ -59,6 +59,17 @@ afterEach(async () => {
 });
 
 describe('nearby delivery windows', () => {
+  it('rejects older boards after a newer publication had no eligible routes', async () => {
+    board = publication('2026-08-21T14:10:00.000Z');
+    board.today = [];
+    await run();
+    board = publication();
+    await run('2026-08-21T14:11:00.000Z');
+    expect(post).not.toHaveBeenCalled();
+    board = publication('2026-08-21T14:15:00.000Z');
+    expect((await run()).sent).toBe(1);
+  });
+
   it.each([
     ['2026-08-20T19:59:00Z', 0], // Thursday 14:59 in Chicago
     ['2026-08-20T20:00:00Z', 1],

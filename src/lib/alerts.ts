@@ -395,12 +395,36 @@ function alertsPrefix() {
   return cleanPathSegment(process.env.RIVER_ALERTS_BLOB_PREFIX || 'river-alerts');
 }
 
-function alertsStorage(): JsonStorage {
+// One timestamp per alert store, shared by threshold, Today and Weekend jobs.
+// An older producer can finish last with a perfectly current summary ETag.
+// Keep this separate from the roster so unchanged decisions cost one write
+// per new generation, regardless of how many subscriptions are evaluated.
+export async function observeAlertPublication(generatedAt: string, now: Date, dry = false) {
+  const generation = Date.parse(generatedAt);
+  if (!Number.isSafeInteger(generation) || !(generation <= now.getTime() + 5 * 60_000)) return null;
+  type Marker = { generation: number };
+  const storage = alertsStorage(value => !!value && typeof value === 'object' &&
+    'generation' in value && Number.isSafeInteger(value.generation));
+  const blobName = `${alertsPrefix()}/publication.json`;
+  const read = () => storage.readJson<Marker>(blobName);
+  if (dry) {
+    const allowed = async () => ((await read())?.generation ?? -Infinity) <= generation;
+    return await allowed() ? allowed : null;
+  }
+  const marker = await mutateJson<Marker>({
+    storage, blobName, initial: { generation }, skipUnchanged: true,
+    mutate: current => current.generation < generation ? { generation } : current,
+  });
+  if (marker.generation !== generation) return null;
+  return async () => (await read())?.generation === generation;
+}
+
+function alertsStorage(validate: (value: unknown) => boolean = value => isAlertsStore(value) || isAlertEventsStore(value)): JsonStorage {
   return createJsonStorage({
     containerSasUrl: process.env.RIVER_ALERTS_CONTAINER_SAS_URL,
     requireBlobContainer: Boolean(process.env.RIVER_ALERTS_CONTAINER_SAS_URL) || process.env.RIVER_ALERTS_REQUIRE_ROSTER === 'true',
     localDirectory: process.env.RIVER_ALERTS_DIR || DEFAULT_ALERTS_DIR,
-    validate: (value) => isAlertsStore(value) || isAlertEventsStore(value),
+    validate,
     label: 'alerts',
   });
 }
