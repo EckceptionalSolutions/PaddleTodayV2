@@ -1,5 +1,6 @@
 import type { River } from '../../lib/types';
 import type { RouteHazard } from '@paddletoday/api-contract';
+import { reviewMerrimackTransfer } from './merrimack-transfer-review';
 import { buildStarterPlanningRoute } from './starter-planning';
 
 const accessDirectory = { label: 'New Hampshire public boating and fishing access directory', url: 'https://www.visit-newhampshire.com/state/boat-ramps/', provider: 'local' as const };
@@ -63,4 +64,4 @@ export const newHampshireMerrimackRoutes: River[] = [
   makeRoute({ id: 'merrimack-river-sewalls-falls-ferry-street', reach: 'Sewalls Falls public ramp to Pelissier Boat Launch at Ferry Street, Allenstown (resident permit required)', start: sewall, end: ferry, miles: 13.5, summary: 'A longer Concord-to-Allenstown Merrimack itinerary that uses the resident-permit Pelissier Boat Launch as its take-out.', time: 'Allow 5–8 hours with wind, current, bridge and shuttle margin', note: 'This access-chain route keeps Everett Arena as an intermediate bailout. Allenstown’s ordinance describes Pelissier Boat Launch as open to Allenstown residents with a current vehicle sticker; out-of-town shuttle vehicles should choose another take-out.' }),
   makeRoute({ id: 'merrimack-river-everett-arena-ferry-street', reach: 'Everett Arena public ramp to Pelissier Boat Launch at Ferry Street, Allenstown (resident permit required)', start: everett, end: ferry, miles: 11, summary: 'A central Merrimack Valley day reach from Concord’s Everett Arena ramp to Allenstown’s resident-permit Pelissier Boat Launch.', time: 'Allow 4–7 hours with wind, current, bridge and shuttle margin', note: 'Allenstown’s ordinance describes Pelissier Boat Launch as open to Allenstown residents with a current vehicle sticker; out-of-town shuttle vehicles should choose another take-out.' }),
   makeRoute({ id: 'merrimack-river-ferry-street-lambert-park', reach: 'Pelissier Boat Launch at Ferry Street, Allenstown (resident permit required) to Lambert Park public ramp', start: ferry, end: lambert, miles: 3, summary: 'A short Hooksett-area Merrimack connector from Allenstown’s resident-permit launch to Lambert Park.', time: 'Allow 2–4 hours with current, bridge and access checks', note: 'Allenstown’s ordinance describes Pelissier Boat Launch as open to Allenstown residents with a current vehicle sticker. Confirm eligibility before using it as your put-in; also check the Hooksett Power Plant boundary and the Lambert water-entry edge.' }),
-];
+].map(reviewMerrimackTransfer);

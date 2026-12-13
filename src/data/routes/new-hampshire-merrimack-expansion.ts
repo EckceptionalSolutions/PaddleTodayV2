@@ -1,5 +1,6 @@
 import type { River } from '../../lib/types';
 import type { RouteHazard } from '@paddletoday/api-contract';
+import { reviewMerrimackTransfer } from './merrimack-transfer-review';
 import { buildStarterPlanningRoute } from './starter-planning';
 
 const accessDirectory = { label: 'New Hampshire public boating and fishing access directory', url: 'https://www.merrimackvalleypaddlers.com/access/public-access-2015.html', provider: 'local' as const };
@@ -46,4 +47,4 @@ export const newHampshireMerrimackExpansionRoutes: River[] = [
   makeRoute({ id: 'merrimack-river-intervale-bow', reach: 'Canterbury Intervale Road Canoe Access to Bow / PSNH River Road ramp', start: points.interval, end: points.bow, miles: 14.2, summary: 'A mid-valley Merrimack planning itinerary from Canterbury Intervale through the Sewalls Falls corridor to Bow.', note: 'Use Riverland and Sewalls Falls as documented intermediate exits. Confirm public carries, bridge current, dam boundaries, Bow parking and current water-quality notices before launch.', time: 'Plan 6–9 hours with wind, current, bridge and shuttle margin' }),
   makeRoute({ id: 'merrimack-river-intervale-lambert-park', reach: 'Canterbury Intervale Road Canoe Access to Lambert Park public ramp', start: points.interval, end: points.lambert, miles: 17.6, summary: 'A longer Canterbury-to-Hooksett Merrimack planning reach connecting Intervale, Bow and Lambert public access facilities.', note: 'Keep Riverland, Sewalls Falls and Bow as documented intermediate bailouts. Confirm hydroelectric boundaries, bridge current, parking and the Lambert water-entry edge before committing.', time: 'Plan 7–11 hours with wind, current, dam checks and shuttle margin' }),
   makeRoute({ id: 'merrimack-river-sewalls-lambert-park', reach: 'Sewalls Falls public boat ramp to Lambert Park public ramp', start: points.sewall, end: points.lambert, miles: 7.8, summary: 'A central Concord-to-Hooksett Merrimack planning reach between two documented public ramps.', note: 'Confirm the Sewalls Falls approach, bridge current, Hooksett Power Plant and dam boundary, parking and the Lambert water-entry edge before launch.', time: 'Allow 4–6 hours with wind, current, dam and shuttle checks' }),
-];
+].map(reviewMerrimackTransfer);

@@ -1,6 +1,7 @@
 // Maine's first statewide expansion batch. Routes are intentionally planning-only
 // until Maine-specific recreational threshold ladders are independently verified.
 import type { River, RiverConsolidation, RouteSafetyProfile, SourceProvider } from '../../lib/types';
+import { maineTransferHolds } from './maine-transfer-holds';
 import { applySacoSourceReview } from './saco-source-review';
 
 export type MaineRouteSpec = {
@@ -81,6 +82,7 @@ export function buildMaineRoute(spec: MaineRouteSpec): River {
     { label: 'Approved route-context image', url: spec.imageUrl, provider: 'manual' as const },
   ];
 
+  const transferHold = maineTransferHolds[slug];
   return applySacoSourceReview({
     id: spec.id,
     riverId: spec.riverId,
@@ -97,9 +99,9 @@ export function buildMaineRoute(spec: MaineRouteSpec): River {
     longitude: spec.putIn.longitude,
     safetyProfile: {
       riskLevel: spec.risk,
-      hazards: spec.hazards,
-      safetyNotes: spec.safety,
-      reviewStatus: 'reviewed',
+      hazards: transferHold ? [...new Set([...spec.hazards, 'portage' as const, 'mandatory_takeout' as const])] : spec.hazards,
+      safetyNotes: transferHold ? [transferHold] : spec.safety,
+      reviewStatus: transferHold ? 'needs_review' : 'reviewed',
     },
     gaugeSource: {
       id: `usgs-${spec.gauge}`,
