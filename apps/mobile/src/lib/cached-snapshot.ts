@@ -110,6 +110,9 @@ export function currentWeekendSnapshot(response: WeekendSummaryResponse, now: nu
   const allExpired = !online || expired(response, now);
   let anyExpired = allExpired;
   const rivers = response.rivers.map(item => {
+    // A favorable expired forecast must not remain in rankings or on the
+    // Weekend map. A different route can still have fresh evidence.
+    if (item.winterValidUntil !== undefined && !(Date.parse(item.winterValidUntil) > now)) return null;
     const stale = allExpired || expired(item, now);
     anyExpired ||= stale;
     return applyRouteAccessWeekend(stale ? markSummary(item, online) : item, now);

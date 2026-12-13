@@ -7,7 +7,7 @@ import { prepareHomeSearch, rankRouteSearch } from '../lib/home-search';
 import { apiClient } from './client';
 import { catalogOptions, type loadMobileExplore, mobileScopeKey } from './mobile-discovery';
 import { EXPLORE_STALE_TIME, exploreCatalogQueryOptions, riverQueryKeys, useExploreCatalogQuery } from './queries';
-import { useFreshnessClock } from '../hooks/use-freshness-clock';
+import { useFreshnessClock, useSnapshotDeadline } from '../hooks/use-freshness-clock';
 import { useOnlineStatus } from '../hooks/use-online-status';
 import { currentExploreSnapshot } from '../lib/cached-snapshot';
 
@@ -92,6 +92,7 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
     return data ? [data.catalogRevision] : [];
   }));
   const mixed = revisions.size > 1;
+  useSnapshotDeadline(parts.map(part => part.data as Cards | undefined), now, ready && !mixed);
   const full = useExploreCatalogQuery(ready && mixed, { slugs: mixed ? slugs : [] });
   const matches = mixed ? [full] : parts;
   const groupCounts = useMemo(() => {

@@ -17,7 +17,7 @@ import type {
 } from '@paddletoday/api-contract';
 import { queryOptions, useIsRestoring, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
-import { useFreshnessClock } from '../hooks/use-freshness-clock';
+import { useFreshnessClock, useSnapshotDeadline } from '../hooks/use-freshness-clock';
 import { useOnlineStatus } from '../hooks/use-online-status';
 import { currentDetailSnapshot, currentExploreSnapshot, currentGroupSnapshot, currentSummarySnapshot, currentWeekendSnapshot } from '../lib/cached-snapshot';
 import { apiClient } from './client';
@@ -68,7 +68,7 @@ export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRout
     : !requestedScope && location
     ? [...riverQueryKeys.summary, { latitude: location.latitude, longitude: location.longitude, radiusMiles: 300 }]
     : undefined;
-  return useQuery({
+  const query = useQuery({
     queryKey,
     enabled,
     subscribed: enabled,
@@ -93,6 +93,8 @@ export function useRiverSummaryQuery(enabled = true, requestedScope?: MobileRout
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
+  useSnapshotDeadline(query.data, now, enabled);
+  return query;
 }
 
 export const EXPLORE_STALE_TIME = 5 * 60_000;
@@ -110,7 +112,7 @@ export function useExploreCatalogQuery(enabled = true, scope: MobileRouteScope =
   const client = useQueryClient();
   const now = useFreshnessClock(enabled);
   const online = useOnlineStatus(enabled);
-  return useQuery({
+  const query = useQuery({
     ...exploreCatalogQueryOptions(client, scope),
     enabled,
     // Closed search dialogs and hidden tabs can read the shared cache on
@@ -118,6 +120,8 @@ export function useExploreCatalogQuery(enabled = true, scope: MobileRouteScope =
     subscribed: enabled,
     select: useCallback((response: Awaited<ReturnType<typeof apiClient.getExplore>>) => currentExploreSnapshot(response, now, online), [now, online]),
   });
+  useSnapshotDeadline(query.data, now, enabled);
+  return query;
 }
 
 function retryRouteRequest(failureCount: number, error: Error) {
@@ -137,7 +141,9 @@ export function riverDetailQueryOptions(slug: string) {
 export function useRiverDetailQuery(slug: string) {
   const now = useFreshnessClock();
   const online = useOnlineStatus();
-  return useQuery({ ...riverDetailQueryOptions(slug), select: useCallback((response: Parameters<typeof currentDetailSnapshot>[0]) => currentDetailSnapshot(response, now, online), [now, online]) });
+  const query = useQuery({ ...riverDetailQueryOptions(slug), select: useCallback((response: Parameters<typeof currentDetailSnapshot>[0]) => currentDetailSnapshot(response, now, online), [now, online]) });
+  useSnapshotDeadline(query.data, now, Boolean(slug));
+  return query;
 }
 
 export function riverGroupQueryOptions(riverId: string) {
@@ -153,8 +159,10 @@ export function riverGroupQueryOptions(riverId: string) {
 export function useRiverGroupQuery(riverId: string, enabled = true) {
   const now = useFreshnessClock();
   const online = useOnlineStatus();
-  return useQuery({ ...riverGroupQueryOptions(riverId), enabled: enabled && Boolean(riverId),
+  const query = useQuery({ ...riverGroupQueryOptions(riverId), enabled: enabled && Boolean(riverId),
     select: useCallback((response: Parameters<typeof currentGroupSnapshot>[0]) => currentGroupSnapshot(response, now, online), [now, online]) });
+  useSnapshotDeadline(query.data, now, enabled && Boolean(riverId));
+  return query;
 }
 
 export function useRiverHistoryQuery(slug: string, days = 7, enabled = true) {
@@ -173,7 +181,7 @@ export function useWeekendSummaryQuery(enabled = true, requestedScope?: MobileRo
   enabled = enabled && status !== 'loading';
   const now = useFreshnessClock(enabled);
   const online = useOnlineStatus(enabled);
-  return useQuery({
+  const query = useQuery({
     queryKey: [...riverQueryKeys.weekend, mobileScopeKey(scope)],
     enabled,
     subscribed: enabled,
@@ -181,6 +189,8 @@ export function useWeekendSummaryQuery(enabled = true, requestedScope?: MobileRo
     select: useCallback((response: WeekendSummaryResponse) => currentWeekendSnapshot(dedupeWeekendSummaryResponse(response), now, online), [now, online]),
     staleTime: 15 * 60 * 1000,
   });
+  useSnapshotDeadline(query.data, now, enabled);
+  return query;
 }
 
 export function useRouteCommunityQuery(slug: string, enabled = true) {
