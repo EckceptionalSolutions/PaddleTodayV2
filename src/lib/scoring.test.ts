@@ -1567,6 +1567,43 @@ describe('winter policy through route scoring', () => {
     expect(isReviewedWaterStation(route, route.gaugeSource.id)).toBe(false);
   });
 
+  it.each([null, sample(70, -1), sample(70, 1441), sample(42, 1441), sample(48, 10081), sample(NaN)])(
+    'withholds suggestions when the usual thermometer has no current reading (%j)', reading => {
+      const flow = { ...station, sourceId: gauge.sourceId, unit: gauge.unit, ...reading };
+      const lost = scoreRiverCondition({ ...input, river, gauge: flow });
+      expect(lost.gauge?.current).toBe(flow.current);
+      expect(lost.winterTrip?.waterUnavailable).toBe(true);
+      expect(lost.winter).toMatchObject({ exclude: true, cap: 74 });
+      expect(lost.winter?.allowColdWaterTrip).toBeUndefined();
+      expect(lost.explanation).toMatch(/water temperature/i);
+      expect(lost.readiness.status).toBe('withheld');
+      expect(lost.outlooks.every(o => o.availability === 'withheld')).toBe(true);
+      const recovered = scoreRiverCondition({ ...input, river, gauge: flow, independentWater: sample(48) });
+      expect(recovered.winterTrip?.waterUnavailable).toBeUndefined();
+      expect(recovered.winter?.allowColdWaterTrip).toBe(true);
+      expect(recovered.readiness.status).toBe('verify');
+    });
+
+  it('distinguishes a thermometer gap from a future forecast, another gauge or a flow hazard', () => {
+    const fresh = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(69) } });
+    expect(fresh.winterTrip?.waterUnavailable).toBeUndefined();
+    expect(fresh.winter).toBeUndefined();
+    const boundary = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(50, 1440) } });
+    expect(boundary.winterTrip?.waterUnavailable).toBeUndefined();
+    expect(boundary.winter?.code).toBe('stale-water');
+    const lost = { ...gauge, waterTempF: null, waterTempObservedAt: null };
+    const ice = scoreRiverCondition({ ...input, river, gauge: lost, independentIce: now.toISOString() });
+    expect(ice.winter?.code).toBe('possible-ice');
+    expect(ice.winter?.reason).toMatch(/water temperature/i);
+    expect(scoreRiverCondition({ ...input, river, gauge: { ...lost, current: 0 } }).readiness.status).toBe('skip');
+    expect(scoreRiverCondition({ ...input, river, gauge: lost, winterPolicy: false }).winterTrip).toBeUndefined();
+    expect(scoreRiverCondition(input).winterTrip?.waterUnavailable).toBeUndefined();
+    const alternate = { ...river, fallbackGaugeSources: [{ ...river.gaugeSource, id: 'other', kind: 'proxy' as const }] };
+    const fallback = scoreRiverCondition({ ...input, river: alternate, gauge: { ...gauge, sourceId: 'other', ...sample(75) } });
+    expect(fallback.winterTrip?.waterUnavailable).toBe(true);
+    expect(fallback.winter?.exclude).toBe(true);
+  });
+
   it('uses the same freshest reviewed sample for points, cap and saved trip evidence', () => {
     const cold = sample(38);
     const result = scoreRiverCondition({ ...input, river, gauge: { ...gauge, ...sample(70, 20) }, independentWater: cold });

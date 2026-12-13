@@ -1,5 +1,5 @@
 import { assessWinterConditions, winterDayWindow, winterWaterStatus, type WinterAssessment, type WinterWindow, type WinterTripEvidence } from '@paddletoday/api-contract';
-import { reviewedWaterStations, winterNotices } from '../data/winter-evidence';
+import { discontinuedThermometers, reviewedWaterStations, winterNotices } from '../data/winter-evidence';
 import { addDaysToDateKey, forecastDateKey, upcomingWeekendDateKeys } from './forecast-time';
 import type { GaugeReading, River, RiverOutlook, RiverScoreResult, WeatherSnapshot } from './types';
 import { WEATHER_STALE_MINUTES } from './weather-freshness';
@@ -47,7 +47,14 @@ export function winterTripEvidence(args: WinterInputs, independent?: WinterTripE
   const preferred = independent && Number.isFinite(independentTime) &&
     (independentTime > cachedTime || (independentTime === cachedTime &&
       (independent.waterTempF ?? Infinity) < (water?.waterTempF ?? Infinity))) ? independent : null;
-  return { water: preferred ?? water, representative: representative || !!preferred,
+  const selected = preferred ?? water;
+  const reviewed = representative || !!preferred;
+  const primary = args.river.gaugeSource.id;
+  // Judge a reporting gap at collection time. A later trip can outlive a
+  // perfectly current observation without indicating a station outage.
+  const waterUnavailable = isReviewedWaterStation(args.river, primary) && !discontinuedThermometers.has(primary)
+    && winterWaterStatus(selected, reviewed, args.now, args.now) !== 'fresh';
+  return { water: selected, representative: reviewed, ...(waterUnavailable && { waterUnavailable: true }),
     iceObservedAt: station?.kind === 'direct' ? args.gauge?.iceObservedAt : undefined,
     notices: winterNotices.filter(notice => notice.routes.includes(args.river.slug)) };
 }
@@ -99,7 +106,7 @@ function winterOutlook(args: WinterInputs, outlook: RiverOutlook): RiverOutlook 
   const mixed = conditions.some(({ winter }) => winter?.code !== first?.code
     || winter?.exclude !== first?.exclude || winter?.allowColdWaterTrip !== first?.allowColdWaterTrip
     || winter?.reason !== first?.reason);
-  if (mixed || conditions.some(day => ['coverage', 'past'].includes(day.winter?.code ?? ''))) {
+  if (args.evidence?.waterUnavailable || mixed || conditions.some(day => ['coverage', 'past'].includes(day.winter?.code ?? ''))) {
     return { ...outlook, availability: 'withheld', rating: null, score: null, scoreRange: null, confidence: null,
       direction: 'uncertain', explanation: conditions.map(day => day.date + ' — ' + (day.winter?.reason ?? 'No winter cap indicated.')).join(' ') };
   }
@@ -132,9 +139,16 @@ export function applyWinterRating(result: RiverScoreResult, evidence: WinterTrip
   if (!winter) return { ...result, winterValidUntil, winterTrip: evidence, outlooks };
   const score = Math.min(result.score, winter.cap);
   const rating = ratingForScore(score);
-  const readiness: RiverScoreResult['readiness'] = result.readiness.status === 'withheld' || (result.readiness.status === 'skip' && winter.cap !== 49) ? result.readiness
-    : winter.cap === 49 ? { status: 'skip' as const, label: 'Skip', reason: winter.reason }
-    : { status: 'verify' as const, label: 'Verify', reason: winter.reason };
+  let readiness = result.readiness;
+  if (readiness.status !== 'withheld') {
+    if (winter.cap === 49) readiness = { status: 'skip', label: 'Skip', reason: winter.reason };
+    else if (readiness.status !== 'skip') {
+      // Keep an independent No-go visible even if a thermometer also went offline.
+      readiness = evidence.waterUnavailable && rating !== 'No-go'
+        ? { status: 'withheld', label: 'Withheld', reason: winter.reason }
+        : { status: 'verify', label: 'Verify', reason: winter.reason };
+    }
+  }
   const lead = result.readiness.status === 'skip' && winter.cap > 49 ? result.readiness.reason + ' ' : '';
   return { ...result, winterValidUntil, winterTrip: evidence, winter, outlooks, score, rating, readiness, explanation: lead + winter.reason,
     checklist: result.checklist.map(item => {
