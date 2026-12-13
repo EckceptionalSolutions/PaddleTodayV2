@@ -1,3 +1,5 @@
+import { canShowNativeMap } from '../lib/native-map-availability';
+import { PaddleTrackDiagram } from './paddle-track-diagram';
 import { darkMapStyle } from '../theme/native-map-style';
 import type { PaddleTrack } from '@paddletoday/api-contract';
 import MapView, { Marker, Polyline } from 'react-native-maps';
@@ -8,6 +10,11 @@ import { radius, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 export function PaddleTrackMap({ track, height = 220 }: { track: PaddleTrack; height?: number }) {
+  if (!canShowNativeMap()) return <PaddleTrackDiagram track={track} height={height} />;
+  return <NativePaddleTrackMap track={track} height={height} />;
+}
+
+function NativePaddleTrackMap({ track, height }: { track: PaddleTrack; height: number }) {
   const { colors, colorScheme } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const segments = useMemo(() => decodePaddleTrackPolylines(track), [track]);
