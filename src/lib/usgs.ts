@@ -47,6 +47,7 @@ function flushPendingSites() {
 const EXPECTED_UNITS = { '00065': 'ft', '00060': 'ft^3/s', '00010': 'degC' } as const;
 type ParameterCode = keyof typeof EXPECTED_UNITS;
 type ObservationPage = {
+  numberReturned?: number;
   features: Array<{ properties?: Record<string, unknown> }>;
   links?: Array<{ rel?: string; href?: string }>;
 };
@@ -258,6 +259,11 @@ function decodeObservationPage(body: unknown): ObservationPage {
   const page = body as Partial<ObservationPage> | null;
   if (!Array.isArray(page?.features) || (page.links !== undefined && !Array.isArray(page.links))) {
     throw new Error('Invalid USGS scoring observation response');
+  }
+  // A partial response can retain a valid flow while dropping the cold-water
+  // or ice evidence. Check each raw page before filtering or caching a site.
+  if (page.numberReturned !== undefined && page.numberReturned !== page.features.length) {
+    throw new Error('USGS scoring observation count mismatch');
   }
   return page as ObservationPage;
 }
