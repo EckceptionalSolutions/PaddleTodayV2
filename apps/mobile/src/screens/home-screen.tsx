@@ -265,12 +265,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
           </MotionReveal>
           {showNextSteps && (
             <View style={styles.zeroReadyActions}>
-              {snapshot.watch > 0 && <AppButton
-                label={snapshot.watch === 1 ? 'See Watch route' : `See all ${snapshot.watch} Watch routes`}
-                onPress={() => openExploreIntent('watch')} />}
               <AppButton label="Check Weekend" variant={snapshot.watch ? 'secondary' : 'primary'} onPress={() => router.push('/weekend')} />
-              {!snapshot.watch && <AppButton label={snapshot.skip ? 'Review skip reasons' : 'Review routes without a call'}
-                variant="secondary" onPress={() => openExploreIntent(snapshot.skip ? 'skip' : 'no-call')} />}
+              {!snapshot.watch && !snapshot.skip && <AppButton label="Review routes without a call"
+                variant="secondary" onPress={() => openExploreIntent('no-call')} />}
             </View>
           )}
           {locationOutOfRange && (
@@ -408,9 +405,7 @@ function BoardHero({
   const decision = headline && routeDecisionPresentation(headline);
   const badge = headline && decision && decisionColors(headline.rating, decision.readiness, colors);
   const watch = decision?.call === 'watch';
-  // When no Paddle is featured, the next-step button already opens Watch or Skip.
-  const showWatch = Boolean(headline && !watch && snapshot.watch);
-  const showSkip = snapshot.skip > 0 && Boolean(headline || snapshot.watch);
+  const hasCalls = snapshot.paddleable + snapshot.watch + snapshot.skip > 0;
   const reason = headline && normalizeApiText(headline.winter?.reason || (watch && headline.readiness?.reason) || headline.summary.shortExplanation);
 
   return (
@@ -456,11 +451,11 @@ function BoardHero({
           <AppButton label="Change" accessibilityLabel="Change planning location" variant="secondary" onPress={onSetLocation} />
         </View>
         {watch && snapshot.paddleable === 0 && <Text style={styles.snapshotNote}>No Paddle calls nearby today</Text>}
-        {(snapshot.paddleable > 0 || showWatch || showSkip) && (
+        {(hasCalls || snapshot.unavailable > 0) && (
           <View style={styles.snapshotRow}>
-            {snapshot.paddleable > 0 && <SnapshotPill label="Paddle" value={snapshot.paddleable} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />}
-            {showWatch && <SnapshotPill label="Watch" value={snapshot.watch} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />}
-            {showSkip && <SnapshotPill label="Skip" value={snapshot.skip} tone={styles.snapshotNoGo} onPress={() => onOpenStatus('skip')} />}
+            <SnapshotPill label="Paddle" value={hasCalls ? snapshot.paddleable : null} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
+            <SnapshotPill label="Watch" value={hasCalls ? snapshot.watch : null} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />
+            <SnapshotPill label="Skip" value={hasCalls ? snapshot.skip : null} tone={styles.snapshotNoGo} onPress={() => onOpenStatus('skip')} />
           </View>
         )}
       </View>
@@ -758,16 +753,24 @@ function OutOfRangeState({
   );
 }
 
-function SnapshotPill({ label, value, tone, onPress }: { label: string; value: number; tone: object; onPress: () => void }) {
+function SnapshotPill({ label, value, tone, onPress }: { label: string; value: number | null; tone: object; onPress: () => void }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const muted = !value && styles.snapshotMuted;
+  const description = value === null ? `${label} count unavailable` : `${value} ${label} ${value === 1 ? 'route' : 'routes'}`;
+  const content = (
+    <View style={styles.snapshotCopy}>
+      <Text style={[styles.snapshotValue, muted]}>{value ?? '—'}</Text>
+      <Text style={[styles.snapshotLabel, muted]}>{label}</Text>
+    </View>
+  );
+  if (!value) {
+    return <View style={styles.snapshotPill} accessible accessibilityRole="text" accessibilityLabel={description}>{content}</View>;
+  }
   return (
     <Pressable style={[styles.snapshotPill, tone]} onPress={onPress} android_ripple={foregroundRipple}
-      accessibilityRole="button" accessibilityLabel={`${value} ${label} ${value === 1 ? 'route' : 'routes'}`} accessibilityHint={`Show ${label.toLowerCase()} routes in Explore.`}>
-      <View>
-        <Text style={styles.snapshotValue}>{value}</Text>
-        <Text style={styles.snapshotLabel}>{label}</Text>
-      </View>
+      accessibilityRole="button" accessibilityLabel={description} accessibilityHint={`Show ${label.toLowerCase()} routes in Explore.`}>
+      {content}
       <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={17} />
     </Pressable>
   );
@@ -1028,7 +1031,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flex: 1,
     minWidth: 0,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 6,
     paddingVertical: spacing.sm,
     minHeight: 48,
     borderWidth: 1,
@@ -1036,8 +1039,10 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.xs,
+    gap: 2,
   },
+  snapshotCopy: { flexShrink: 1 },
+  snapshotMuted: { color: colors.textMuted },
   snapshotStrong: {
     backgroundColor: colors.strongSoft,
   },
