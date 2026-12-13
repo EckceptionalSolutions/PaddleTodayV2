@@ -13,7 +13,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { createTripsClient, TripApiError, tripJoinFailure, type PendingTripWork } from '@paddletoday/api-client';
 import { newTripPlan, isTripPlan, isTripRoute, tripPlan, historicalWaterSuggestion, normalizeSearchText, type Trip, type TripPlan, type PaddleLogInput, type TripCommand, type RiverSummaryApiItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
 import { saveEditorPlan } from '../lib/trip-editor-save';
-import { tripSession, syncTrips, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
+import { captureTripSession, tripSession, syncTrips, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { resolveApiBaseUrl, resolveWebUrl } from '../lib/api-base-url';
 import { AppButton } from '../components/app-button';
 import { SectionCard } from '../components/section-card';
@@ -142,6 +142,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   const [inviteAttempt, setInviteAttempt] = useState(0);
   const [editorReadyUid, setEditorReadyUid] = useState<string | null>(null);
   const editorStorageKey = editorDraftKey(repo);
+  const ownsEditor = captureTripSession(repo);
   const pendingSave = useRef<{ flush: () => void; cancel: () => void } | null>(null);
   const isFocused = useIsFocused();
   const routeSearch = useRouteSearch(isFocused && routeSearchOpen, routeQuery, 'trips');
@@ -283,15 +284,19 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     ]);
   }
   async function closeEditor() {
+    if (!ownsEditor()) return;
     const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
     pendingSave.current?.cancel();
     await tripDeviceStorage.setItem(editorStorageKey, JSON.stringify(value));
+    if (!ownsEditor()) return;
     setDraft(value); setEditing(null); setLog(null); setRouteSearchOpen(false);
     setMessage(tracking ? '' : 'Draft saved on this device.');
   }
   async function clearEditorDraft() {
+    if (!ownsEditor()) return;
     pendingSave.current?.cancel();
     await tripDeviceStorage.removeItem(editorStorageKey);
+    if (!ownsEditor()) return;
     setDraft(null); setMessage('');
   }
   function back() {
@@ -312,7 +317,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   }
   usePreventRemove(Boolean(editing || log), ({ data }) => {
     if (busy) return;
-    run(async () => { await closeEditor(); navigation.dispatch(data.action); });
+    run(async () => { await closeEditor(); if (ownsEditor()) navigation.dispatch(data.action); });
   });
   useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -619,20 +624,25 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
         if ((editing.preparation?.note.length ?? 0) > 2000) throw new Error('Keep trip notes to 2,000 characters or fewer. Your existing details are kept until you save.');
         if (!isTripPlan(editing)) throw new Error('Check the dates, times, time zone, and optional group details before saving.');
         const saved = await saveEditorPlan({ repo, plan: editing, editId, baseline: editingBaseline.current, signInTarget });
+        if (!ownsEditor()) return;
         if ('canReturn' in saved) {
           setEditing(null);
           try { await clearEditorDraft(); }
           catch {
+            if (!ownsEditor()) return;
             setMessage('Trip saved on this device. An older editor copy may remain. Sign in to sync your saved trip.');
             return;
           }
+          if (!ownsEditor()) return;
           if (saved.canReturn) router.push('/account');
           else setMessage('Trip saved on this device. Sign in to sync trips, then open Trips to find your plan.');
           return;
         }
         setSelected(saved.id); setEditing(null); setViewLogId(''); setPanel(null);
         await clearEditorDraft();
+        if (!ownsEditor()) return;
         await sync();
+        if (!ownsEditor()) return;
         setMessage(repo?.getSnapshot().pending.length ? 'Trip saved on this device. Changes are waiting to sync.' : 'Trip saved.');
       })} /><AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
     </SectionCard> : log && logMode === 'record' && !tracking ? <SectionCard title="Choose your route" subtitle="Start a private GPS recording when you’re ready to launch.">

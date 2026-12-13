@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { createTripsClient, TripRepository } from '@paddletoday/api-client';
 import { resolveApiBaseUrl } from './api-base-url';
@@ -14,8 +13,22 @@ async function restoreGuestTrips(repo: TripRepository) {
   await importGuestTrips(repo, () => current === repo);
   if (pendingImport === repo) pendingImport = null;
 }
+const cleaning = new Map<string, Promise<void>>();
+async function clearSignedOutTrips(previous: TripRepository) {
+  await previous.settle();
+  await tripDeviceStorage.clearAccount(previous.storageKey);
+  const { trips, pending, guestImports } = previous.getSnapshot();
+  const imported = new Set([...(guestImports ?? []), ...Object.keys(trips), ...pending.filter(p => p.kind === 'trip').map(p => p.id)]);
+  await clearClaimedGuestTrips(previous.uid, imported);
+}
+
 const listeners = new Set<() => void>();
 export const tripSession = () => current;
+// A guest editor can leave and return to a null repository during one write.
+export function captureTripSession(owner: TripRepository | null) {
+  const started = activation;
+  return () => started === activation && owner === current;
+}
 export const subscribeTripSession = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export async function activateTripSession(user: TripUser | null) {
   if (account?.uid === user?.uid) {
@@ -34,16 +47,15 @@ export async function activateTripSession(user: TripUser | null) {
   const started = ++activation;
   const previous = current;
   current?.dispose(); current = null; account = user; pendingImport = null; loading = null;
-  listeners.forEach(fn => fn());
   if (previous && !user) {
-    await previous.settle();
-    const keys = (await AsyncStorage.getAllKeys()).filter(key => key === previous.storageKey || key.startsWith(previous.storageKey + ':'));
-    for (const key of keys) await tripDeviceStorage.removeItem(key);
-    await tripDeviceStorage.clearAccountFiles(previous.storageKey);
-    const { trips, pending, guestImports } = previous.getSnapshot();
-    const imported = new Set([...(guestImports ?? []), ...Object.keys(trips), ...pending.filter(p => p.kind === 'trip').map(p => p.id)]);
-    await clearClaimedGuestTrips(previous.uid, imported);
+    const cleanup = clearSignedOutTrips(previous);
+    cleaning.set(previous.uid, cleanup);
+    listeners.forEach(fn => fn());
+    try { await cleanup; }
+    finally { cleaning.delete(previous.uid); }
+    return null;
   }
+  listeners.forEach(fn => fn());
   if (!user) return null;
   const captured = user;
   const client = createTripsClient(resolveApiBaseUrl(), async () => {
@@ -52,6 +64,12 @@ export async function activateTripSession(user: TripUser | null) {
   });
   const next = new TripRepository(user.uid, client, tripDeviceStorage, Crypto.randomUUID);
   const attempt = (async () => {
+    // A rapid sign-in must not load or overwrite a departing session's data.
+    const cleanup = cleaning.get(captured.uid);
+    if (cleanup) {
+      await cleanup;
+      if (activation !== started) { next.dispose(); return; }
+    }
     await next.load();
     if (activation !== started || account?.uid !== captured.uid) { next.dispose(); return; }
     current = next; listeners.forEach(fn => fn());

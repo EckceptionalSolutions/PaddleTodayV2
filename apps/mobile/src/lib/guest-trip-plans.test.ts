@@ -402,3 +402,106 @@ it('keeps guest edits made while a new account repository is still loading', asy
   expect(await tripDeviceStorage.getItem(editorDraftKey(account!))).toBeNull();
   expect(fail).not.toHaveBeenCalled();
 });
+
+it.each(['success', 'failure'])('waits for the first account editor write on sign-out (%s)', async result => {
+  const { editorDraftKey, scheduleEditorDraft } = await import('./trip-editor-autosave');
+  const { tripDeviceStorage } = await import('./trip-device-storage');
+  const session = await app();
+  const repo = (await session.activateTripSession(user('one')))!;
+  const editor = editorDraftKey(repo);
+  const other = editor.replace(':one:', ':two:');
+  storage.values.set(other, 'other account editor');
+  storage.values.set(editorDraftKey(null), 'guest editor');
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let started!: () => void;
+  const writing = new Promise<void>(resolve => { started = resolve; });
+  const set = vi.spyOn(storage, 'setItem').mockImplementation(async (key, value) => {
+    if (key === editor) {
+      started(); await gate;
+      if (result === 'failure') throw new Error('Device full');
+    }
+    storage.values.set(key, value);
+  });
+  try {
+    const draft = { editing: first, editId: '', log: null, logId: '', logRevision: 0 };
+    const fail = vi.fn();
+    scheduleEditorDraft(repo, draft, fail).flush();
+    await writing;
+    expect(storage.values.has(editor)).toBe(false);
+    let completed = false;
+    const logout = session.activateTripSession(null).then(() => { completed = true; });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const finishedWhileWriting = completed;
+    release();
+    await logout;
+    expect(await tripDeviceStorage.getItem(editor)).toBeNull();
+    expect(finishedWhileWriting).toBe(false);
+    expect(fail).toHaveBeenCalledTimes(result === 'failure' ? 1 : 0);
+    expect(storage.values.get(other)).toBe('other account editor');
+    expect(storage.values.get(editorDraftKey(null))).toBe('guest editor');
+  } finally { release(); set.mockRestore(); }
+});
+
+it('keeps an immediate sign-in from reopening data still being cleared for that account', async () => {
+  const session = await app();
+  const repo = (await session.activateTripSession(user('one')))!;
+  const { editorDraftKey } = await import('./trip-editor-autosave');
+  const editor = editorDraftKey(repo);
+  storage.values.set(editor, 'previous session');
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let started!: () => void;
+  const deleting = new Promise<void>(resolve => { started = resolve; });
+  storage.removeItem.mockImplementationOnce(async key => {
+    started(); await gate; storage.values.delete(key);
+  });
+  const logout = session.activateTripSession(null);
+  await deleting;
+  const login = session.activateTripSession(user('one'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const openedEarly = session.tripSession() !== null;
+  release();
+  await logout;
+  const current = await login;
+  expect(openedEarly).toBe(false);
+  expect(current?.uid).toBe('one');
+  expect(storage.values.has(editor)).toBe(false);
+});
+
+it('rejects editor completions from a previous guest or account session', async () => {
+  const session = await app();
+  const guest = session.captureTripSession(null);
+  expect(guest()).toBe(true);
+  const repo = await session.activateTripSession(user('one'));
+  const account = session.captureTripSession(repo);
+  expect(guest()).toBe(false);
+  expect(account()).toBe(true);
+  await session.activateTripSession(null);
+  expect(guest()).toBe(false);
+  expect(account()).toBe(false);
+  expect(session.captureTripSession(null)()).toBe(true);
+  await session.activateTripSession(user('one'));
+  expect(account()).toBe(false);
+});
+
+it('retains the previous guest draft and reports a failed write during sign-in', async () => {
+  const { editorDraftKey, scheduleEditorDraft } = await import('./trip-editor-autosave');
+  const { tripDeviceStorage } = await import('./trip-device-storage');
+  const session = await app();
+  const key = editorDraftKey(null);
+  const draft = { editing: first, editId: '', log: null, logId: '', logRevision: 0 };
+  await tripDeviceStorage.setItem(key, JSON.stringify(draft));
+  const set = vi.spyOn(storage, 'setItem').mockImplementation(async (k, raw) => {
+    if (k === key) throw new Error('Device full');
+    storage.values.set(k, raw);
+  });
+  const fail = vi.fn();
+  try {
+    scheduleEditorDraft(null, { ...draft, editing: second }, fail);
+    const repo = (await session.activateTripSession(user('one')))!;
+    expect(await tripDeviceStorage.getItem(key)).toBe(JSON.stringify(draft));
+    expect(await tripDeviceStorage.getItem(editorDraftKey(repo))).toBeNull();
+    expect(fail).toHaveBeenCalledTimes(1);
+  } finally { set.mockRestore(); }
+});
