@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { gpxSegment, gpxSourceLines } from '../../lib/gpx-segments';
-import { routeAccessPoints, parsePaddleTimeHours } from '@paddletoday/api-contract';
+import { gpxPutInId, routeAccessPoints, parsePaddleTimeHours } from '@paddletoday/api-contract';
 import { buildGpx, buildIcs, estimateSegmentDurationMinutes, orientRouteCoordinates, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';
@@ -19,7 +19,8 @@ export async function handleRiverTripPack(
   if (!river) return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody);
 
   const points = routeAccessPoints(river);
-  const putInId = requestUrl.searchParams.get('putin');
+  const requestedPutIn = requestUrl.searchParams.get('putin');
+  const putInId = format === 'gpx' ? gpxPutInId(slug, requestedPutIn, points) : requestedPutIn;
   const takeOutId = requestUrl.searchParams.get('takeout');
   const putIn = putInId ? selectPoint(points, putInId) : points[0];
   const takeOut = takeOutId ? selectPoint(points, takeOutId) : points.at(-1);

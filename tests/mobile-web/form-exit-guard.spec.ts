@@ -5,6 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.goto('/more');
+  await page.getByRole('button', { name: 'Help and feedback' }).click();
   await page.getByRole('button', { name: /Request a route/ }).click();
 });
 

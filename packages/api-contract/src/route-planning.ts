@@ -83,6 +83,30 @@ function asRouteAccessPoint(
   };
 }
 
+const connector = 'bois-brule-river-winneboujou-bois-brule';
+const launch = 'winneboujou-landing-bois-brule';
+const landing = '46.51654:-91.60344';
+const exportLaunch = launch + ':' + landing;
+
+// An older API ignores extra query parameters and would cache the previous
+// landing under the new URL. It rejects an unknown put-in ID. Only resolve
+// this GPX alias when the selected point actually has the reviewed location.
+export function gpxPutInId(slug: string, id: string | null, points: readonly RiverRouteAccessPoint[]) {
+  if (slug !== connector || id !== exportLaunch) return id;
+  const point = points.find(p => p.id === launch);
+  return point && point.latitude + ':' + point.longitude === landing ? launch : id;
+}
+
+export function tripGpxPath(slug: string, putin: string, takeout: string) {
+  const params = new URLSearchParams({ putin, takeout });
+  if (slug === connector && putin === launch) params.set('putin', exportLaunch);
+  // A saved detail can still carry the old coordinate-based takeout ID.
+  if (slug === 'bois-brule-river-stones-winneboujou' && takeout === 'Winneboujou Landing:46.5133:-91.6022') {
+    params.set('takeout', 'Winneboujou Landing:' + landing);
+  }
+  return `/api/rivers/${encodeURIComponent(slug)}/trip.gpx?${params}`;
+}
+
 export function routeAccessPoints(river: RoutePlanningRiver): RiverRouteAccessPoint[] {
   const points = new Map<string, RiverRouteAccessPoint>();
 

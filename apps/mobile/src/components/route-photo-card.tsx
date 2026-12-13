@@ -16,7 +16,7 @@ interface RoutePhotoCardProps {
   height?: number;
   compact?: boolean;
   showCaption?: boolean;
-  onContributePhotos: () => void;
+  onContributePhotos?: () => void;
 }
 
 export function RoutePhotoCard({
@@ -32,6 +32,7 @@ export function RoutePhotoCard({
   const narrowLayout = windowWidth < 360;
   const { photo, unavailable, onError } = useRoutePhoto(river, compact ? 'card' : 'hero');
   const showFallback = unavailable;
+  if (unavailable && !onContributePhotos) return null;
 
   return (
     <MotionPhotoBackground
@@ -61,7 +62,7 @@ export function RoutePhotoCard({
           </Text>
         </View>
       ) : null}
-      <Pressable
+      {onContributePhotos ? <Pressable
         style={[styles.contributeButton, compact ? styles.contributeButtonCompact : null, showFallback ? styles.contributeButtonPlaceholder : null]}
         onPress={onContributePhotos}
         accessibilityRole="button"
@@ -71,7 +72,7 @@ export function RoutePhotoCard({
         <Text style={[styles.contributeText, compact ? styles.contributeTextCompact : null, showFallback ? styles.contributeTextPlaceholder : null]}>
           Add a photo
         </Text>
-      </Pressable>
+      </Pressable> : null}
     </MotionPhotoBackground>
   );
 }

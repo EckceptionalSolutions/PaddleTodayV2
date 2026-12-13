@@ -37,8 +37,9 @@ export const riverQueryKeys = {
   community: (slug: string) => ['river-community', slug] as const,
 };
 
-export function useRiverCatalogQuery() {
+export function useRiverCatalogQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['river-catalog'],
     queryFn: ({ signal }) => apiClient.getCatalog({ signal }),
     retry: false,

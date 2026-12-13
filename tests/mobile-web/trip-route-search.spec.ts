@@ -22,7 +22,6 @@ test('trip planning selects an individual reach using only scoped route cards', 
   });
   await page.goto('/trips');
   await page.getByRole('button', { name: 'Choose a route', exact: true }).click();
-  await page.getByRole('button', { name: 'Choose app route', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Search rivers and routes' }).fill('Rice Creek');
   await expect(dialog.getByRole('button', { name: /^Choose Rice Creek:/ })).toHaveCount(10);

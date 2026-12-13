@@ -5851,8 +5851,8 @@ export const wisconsinRoutes: River[] = [
     "region": "Northwest Wisconsin",
     "summary": "Short upper-to-middle Bois Brule connector from Winneboujou Landing to the Bois Brule state-forest campground landing, closing the public landing gap between the existing Stone's-to-Winneboujou and Bois-Brule-to-Pine-Tree cards.",
     "statusText": "Use the Bois Brule at Brule gauge. Wisconsin Trail Guide BB1 says below 125 cfs is not recommended, 200 to 350 cfs is the best novice-friendly medium band, and 600+ cfs should be left to more experienced judgment.",
-    "latitude": 46.5133,
-    "longitude": -91.6022,
+    "latitude": 46.51654,
+    "longitude": -91.60344,
     "routeType": "recreational",
     "gaugeSource": { ...routeGauges["usgs-04025500/direct/discharge_cfs"] },
     "profile": {
@@ -5894,11 +5894,11 @@ export const wisconsinRoutes: River[] = [
       {
         "id": "winneboujou-landing-bois-brule",
         "name": "Winneboujou Landing",
-        "latitude": 46.5133,
-        "longitude": -91.6022,
+        "latitude": 46.51654,
+        "longitude": -91.60344,
         "mileFromStart": 0,
         "segmentKind": "creek",
-        "note": "Designated state-forest hand-carry canoe landing from Wisconsin Trail Guide BB1 and Wisconsin DNR Brule paddling materials."
+        "note": "Use the designated Winneboujou carry-in near County Highway B, downstream of Station Rapids. Wisconsin Trail Guide BB1 lists the two points separately on page 3."
       },
       {
         "id": "bois-brule-landing-campground",

@@ -47,7 +47,7 @@ export function AlertSetupSheet({
                 <Text style={styles.alertSheetKicker}>{routeName}</Text>
                 <Text accessibilityRole="header" style={styles.alertSheetTitle}>Route alerts</Text>
                 <Text style={styles.alertSheetSubtitle}>
-                  Get notified when {routeReach} reaches Good or Strong.
+                  Get notified when the rating for {routeReach} reaches your threshold. Check the current call and warnings before going.
                 </Text>
               </View>
               <Pressable style={styles.alertSheetClose} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close route alerts">
@@ -60,7 +60,7 @@ export function AlertSetupSheet({
               <Text accessibilityRole="header" style={styles.alertSheetSectionTitle}>Phone notifications</Text>
               {!isHydrated ? <Text style={styles.alertStatus}>Loading saved alert choices…</Text> : null}
               {savedThresholds.length ? <Text style={styles.alertStatus}>Saved phone alerts: {savedThresholds.map(alertThresholdLabel).join(', ')}.</Text> : null}
-              <Text style={styles.alertStatus}>{savedThresholds.length ? 'Tap a saved alert to check phone permission and confirm it again.' : 'Choose Good, Strong, or both.'}</Text>
+              <Text style={styles.alertStatus}>{savedThresholds.length ? 'Tap a saved alert to check phone permission and confirm it again.' : 'Choose Good or higher, Strong only, or both alerts.'}</Text>
               <View style={styles.alertButtonRow}>
                 {(['good', 'strong'] as const).map((threshold) => {
                   const saved = savedThresholds.includes(threshold);

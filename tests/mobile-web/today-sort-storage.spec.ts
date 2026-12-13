@@ -30,10 +30,11 @@ test('a late Today preference read cannot replace the chosen sort', async ({ pag
   }, key);
   await page.goto('/');
   const score = page.getByRole('button', { name: 'Score ranking', exact: true });
+  await page.getByRole('button', { name: /^Sort routes:/ }).click();
   await score.click();
   await page.evaluate(() => (window as any).__releaseTodayRead());
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await expect(score).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Sort routes: Score ranking' })).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('Today saves sorts in order and retries the currently applied choice', async ({ page }) => {
@@ -55,16 +56,19 @@ test('Today saves sorts in order and retries the currently applied choice', asyn
     };
   }, key);
   await page.goto('/');
+  await page.getByRole('button', { name: /^Sort routes:/ }).click();
   await page.getByRole('button', { name: 'Score ranking', exact: true }).click();
+  await page.getByRole('button', { name: /^Sort routes:/ }).click();
   await page.getByRole('button', { name: 'Evidence first', exact: true }).click();
   expect(await page.evaluate(() => (window as any).__todayWrites)).toEqual(['score']);
   await page.evaluate(() => (window as any).__releaseTodayWrite());
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) || '{}').mode, key)).toBe('certain');
   await page.evaluate(() => { (window as any).__failTodaySave = true; });
+  await page.getByRole('button', { name: /^Sort routes:/ }).click();
   await page.getByRole('button', { name: 'Recommended', exact: true }).click();
   const retry = page.getByRole('button', { name: 'Retry saving sort', exact: true });
   await expect(retry).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Recommended', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Sort routes: Recommended' })).toBeVisible();
   await page.evaluate(() => { (window as any).__failTodaySave = false; });
   await retry.click();
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) || '{}').mode, key)).toBe('best');

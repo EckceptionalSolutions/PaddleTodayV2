@@ -24,7 +24,7 @@ test('follows device changes, applies manual choices immediately, and remembers 
   await expect(page.locator('body')).toHaveCSS('background-color', lightCanvas);
   await page.getByRole('radio', { name: 'Dark appearance' }).click();
   await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
-  await expect(page.getByText('Safety and app help', { exact: true })).toHaveCSS('color', 'rgb(240, 243, 234)');
+  await expect(page.getByText('Settings and help', { exact: true })).toHaveCSS('color', 'rgb(240, 243, 234)');
   await expect.poll(() => page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('dark');
   await page.reload();
   await page.getByRole('button', { name: /^Appearance/ }).click();
@@ -103,6 +103,8 @@ test('updates the open sheet and Today controls when switching between themes', 
   await page.screenshot({ path: 'tmp/appearance-dark-today.png' });
 
   const paddle = page.getByRole('button', { name: /^\d+ Paddle routes?$/ });
+  const sort = page.getByRole('button', { name: /^Sort routes:/ });
+  await sort.click();
   const recommended = page.getByRole('button', { name: 'Recommended', exact: true });
   const score = page.getByRole('button', { name: 'Score ranking', exact: true });
   await page.getByRole('button', { name: 'Find a different trip' }).click();
@@ -125,6 +127,8 @@ test('updates the open sheet and Today controls when switching between themes', 
   await expect(recommended).toBeInViewport({ ratio: 1 });
   await expect(evidence).toBeInViewport({ ratio: 1 });
   await score.click();
+  await expect(sort).toHaveAccessibleName('Sort routes: Score ranking');
+  await sort.click();
   await expect(score).toHaveCSS('background-color', 'rgb(47, 107, 89)');
   await expect(recommended).toHaveCSS('background-color', 'rgb(251, 248, 241)');
 });

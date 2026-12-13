@@ -43,7 +43,8 @@ function SupportContent() {
   const account = useAccountStatus();
   const insets = useSafeAreaInsets();
   const bottomContentInset = androidBottomInset(insets.bottom);
-  const summaryQuery = useRiverCatalogQuery();
+  const [panel, setPanel] = useState<'safety' | 'help' | 'rivers' | 'diagnostics' | null>(null);
+  const summaryQuery = useRiverCatalogQuery(panel === 'rivers');
   const [summaryRetrying, setSummaryRetrying] = useState(false);
   const summaryRetryInFlight = useRef(false);
   const [diagnosticState, setDiagnosticState] = useState<DiagnosticState>('idle');
@@ -148,180 +149,190 @@ function SupportContent() {
         },
       ]}
     >
-      <View style={styles.hero}>
-        <Text style={styles.kicker}>More</Text>
-        <Text accessibilityRole="header" style={styles.title}>Safety and app help</Text>
-        <Text style={styles.subtitle}>
-          Safety notes, feedback, and troubleshooting.
-        </Text>
-      </View>
-
+      <Text accessibilityRole="header" style={styles.title}>Settings and help</Text>
       <AppearanceSettings />
+      <ActionRow icon="account-circle-outline" title="Account & backup" body={accountSupportSubtitle(account)} onPress={() => router.push('/account' as never)} />
+      <ActionRow icon="bell-outline" title="Notification settings" body="Choose nearby Today and Weekend alerts." onPress={() => router.push('/notifications' as never)} />
 
-      <SectionCard title="Before you launch" subtitle="Use PaddleToday to plan. Check conditions at the launch.">
-        <View style={styles.list}>
-          <SafetyRow icon="waves" title="Check official sources" body="Confirm gauges, weather, closures, and access status before launching." />
-          <SafetyRow icon="weather-lightning" title="Conditions change fast" body="Strainers, storms, construction, and water levels can change after the app refreshes." />
-          <SafetyRow icon="shield-check-outline" title="Match the route to your group" body="Bring proper gear and skip routes that do not fit the paddlers, season, or current conditions." />
-        </View>
-      </SectionCard>
+      <ActionRow icon="shield-check-outline" title="Before you launch" body="Safety checklist and official sources"
+        expanded={panel === 'safety'} onPress={() => setPanel(panel === 'safety' ? null : 'safety')} />
+      {panel === 'safety' ? <>
+        <SectionCard title="Launch checklist" subtitle="Use PaddleToday to plan. Check conditions at the launch.">
+          <View style={styles.list}>
+            <SafetyRow icon="waves" title="Check official sources" body="Confirm gauges, weather, closures, and access status before launching." />
+            <SafetyRow icon="weather-lightning" title="Conditions change fast" body="Strainers, storms, construction, and water levels can change after the app refreshes." />
+            <SafetyRow icon="shield-check-outline" title="Match the route to your group" body="Bring proper gear and skip routes that do not fit the paddlers, season, or current conditions." />
+          </View>
+        </SectionCard>
 
-      <SectionCard title="Support" subtitle="Fast links for feedback, route requests, and app help.">
-        <View style={styles.actionList}>
-          <ActionRow icon="account-circle-outline" title="Account & backup" body={accountSupportSubtitle(account)} onPress={() => router.push('/account' as never)} />
-          <ActionRow icon="bell-outline" title="Notification settings" body="Choose nearby Today and Weekend alerts." onPress={() => router.push('/notifications' as never)} />
-          <ActionRow icon="information-outline" title="Take the app tour" body="Review scores, conditions, and route details whenever you like." onPress={() => router.push('/tour' as never)} />
-          <ActionRow icon="message-text-outline" title="Send feedback" body="Share an idea, issue, or missing feature." onPress={openManualFeedback} />
-          <ActionRow icon="email-outline" title="Email support" body="hello@paddletoday.com" onPress={() => openUrl('mailto:hello@paddletoday.com')} />
-          {showReleaseDiagnostics ? (
-            <ActionRow icon="bug-outline" title="Email app diagnostics" body="Send build, connection, and environment details." onPress={() => openUrl(buildDiagnosticsEmailUrl())} />
+        <SectionCard title="Frequently used sources" subtitle="Official places to verify conditions before a trip.">
+          <View style={styles.sourceList}>
+            {FREQUENT_SOURCES.map((source) => (
+              <Pressable
+                key={source.label}
+                style={styles.sourceRow}
+                onPress={() => openUrl(source.url)}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${source.label}`}
+              >
+                <View style={styles.sourceCopy}>
+                  <Text style={styles.sourceTitle}>{source.label}</Text>
+                  <Text style={styles.sourceDetail}>{source.detail}</Text>
+                </View>
+                <MaterialCommunityIcons name="open-in-new" color={colors.accent} size={19} />
+              </Pressable>
+            ))}
+          </View>
+        </SectionCard>
+      </> : null}
+
+      <ActionRow icon="map-search-outline" title="Supported rivers" body="Browse by state"
+        expanded={panel === 'rivers'} onPress={() => setPanel(panel === 'rivers' ? null : 'rivers')} />
+      {panel === 'rivers' ? <>
+        <SectionCard title="Rivers by state">
+          <AppRefreshNotice
+            isError={summaryQuery.isError || summaryRetrying}
+            retrying={summaryRetrying}
+            dataUpdatedAt={summaryQuery.dataUpdatedAt}
+            label={summaryQuery.data ? 'Showing the last available supported rivers.' : 'Supported rivers could not load.'}
+            actionLabel="Retry supported rivers"
+            onRetry={() => {
+              if (summaryRetryInFlight.current) return;
+              summaryRetryInFlight.current = true;
+              setSummaryRetrying(true);
+              void summaryQuery.refetch().finally(() => {
+                summaryRetryInFlight.current = false;
+                setSummaryRetrying(false);
+              });
+            }}
+          />
+          {summaryQuery.isPending && !summaryQuery.data && !summaryRetrying ? (
+            <Text style={styles.supportedEmptyText}>Loading supported rivers.</Text>
+          ) : summaryQuery.data ? (
+            <View style={styles.supportedStates}>
+              <View style={styles.supportedSummary}>
+                <Text style={styles.supportedSummaryValue}>{rivers.length}</Text>
+                <Text style={styles.supportedSummaryText}>
+                  {rivers.length === 1 ? 'route' : 'routes'} across {supportedStates.length} {supportedStates.length === 1 ? 'state' : 'states'}
+                </Text>
+              </View>
+              {activeSupportedState && supportedStates.length > 1 ? <SupportedStatePicker
+                options={supportedStates.map(state => ({ value: state.state, label: stateLabel(state.state), count: state.rivers.length }))}
+                value={activeSupportedState.state} onChange={setSelectedSupportedState} /> : null}
+              {activeSupportedState ? (
+                <View style={styles.supportedStateGroup}>
+                  <View style={styles.supportedStateHeader}>
+                    <Text style={styles.supportedStateTitle}>{stateLabel(activeSupportedState.state)}</Text>
+                    <Text style={styles.supportedStateCount}>{activeSupportedState.rivers.length} {activeSupportedState.rivers.length === 1 ? 'river' : 'rivers'}</Text>
+                  </View>
+                  <View style={styles.supportedRiverList}>
+                    {activeSupportedState.rivers.map((river) => {
+                      const routeCount = routeGroupMetaForRoute(river, routeCounts).routeCount;
+                      return (
+                        <Pressable
+                          key={river.river.riverId ?? river.river.slug}
+                          style={styles.supportedRiverRow}
+                          onPress={() => openSupportedRiver(router, river, routeCount)}
+                          android_ripple={foregroundRipple}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Browse ${river.river.name}: ${routeCount} ${routeCount === 1 ? 'route' : 'routes'}`}
+                        >
+                          <View style={styles.supportedRiverIcon}>
+                            <MaterialCommunityIcons name="waves" color={colors.accent} size={22} accessible={false} />
+                          </View>
+                          <View style={styles.supportedRiverCopy}>
+                            <Text style={styles.supportedRiverName}>{river.river.name}</Text>
+                            <Text style={styles.supportedRiverMeta}>
+                              {[river.river.region, routeCount > 1 ? `${routeCount} routes` : '1 route'].filter(Boolean).join(' · ')}
+                            </Text>
+                          </View>
+                          <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={21} />
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+            </View>
           ) : null}
-          <ActionRow icon="plus-circle-outline" title="Request a route" body="Send river, area, access, and notes." onPress={() => router.push('/request-route')} />
-          <ActionRow icon="shield-check-outline" title="Privacy policy" body="How app and route information is handled." onPress={() => router.push('/privacy')} />
-          <ActionRow icon="file-document-outline" title="Terms and safety" body="Use, safety, and submission terms." onPress={() => router.push('/terms')} />
-        </View>
-      </SectionCard>
+        </SectionCard>
+      </> : null}
 
-      <SectionCard title="Supported rivers" subtitle="Browse rivers by state.">
-        <AppRefreshNotice
-          isError={summaryQuery.isError || summaryRetrying}
-          retrying={summaryRetrying}
-          dataUpdatedAt={summaryQuery.dataUpdatedAt}
-          label={summaryQuery.data ? 'Showing the last available supported rivers.' : 'Supported rivers could not load.'}
-          actionLabel="Retry supported rivers"
-          onRetry={() => {
-            if (summaryRetryInFlight.current) return;
-            summaryRetryInFlight.current = true;
-            setSummaryRetrying(true);
-            void summaryQuery.refetch().finally(() => {
-              summaryRetryInFlight.current = false;
-              setSummaryRetrying(false);
-            });
-          }}
-        />
-        {summaryQuery.isPending && !summaryQuery.data && !summaryRetrying ? (
-          <Text style={styles.supportedEmptyText}>Loading supported rivers.</Text>
-        ) : summaryQuery.data ? (
-          <View style={styles.supportedStates}>
-            <View style={styles.supportedSummary}>
-              <Text style={styles.supportedSummaryValue}>{rivers.length}</Text>
-              <Text style={styles.supportedSummaryText}>
-                {rivers.length === 1 ? 'route' : 'routes'} across {supportedStates.length} {supportedStates.length === 1 ? 'state' : 'states'}
-              </Text>
-            </View>
-            {activeSupportedState && supportedStates.length > 1 ? <SupportedStatePicker
-              options={supportedStates.map(state => ({ value: state.state, label: stateLabel(state.state), count: state.rivers.length }))}
-              value={activeSupportedState.state} onChange={setSelectedSupportedState} /> : null}
-            {activeSupportedState ? (
-              <View style={styles.supportedStateGroup}>
-                <View style={styles.supportedStateHeader}>
-                  <Text style={styles.supportedStateTitle}>{stateLabel(activeSupportedState.state)}</Text>
-                  <Text style={styles.supportedStateCount}>{activeSupportedState.rivers.length} {activeSupportedState.rivers.length === 1 ? 'river' : 'rivers'}</Text>
-                </View>
-                <View style={styles.supportedRiverList}>
-                  {activeSupportedState.rivers.map((river) => {
-                    const routeCount = routeGroupMetaForRoute(river, routeCounts).routeCount;
-                    return (
-                      <Pressable
-                        key={river.river.riverId ?? river.river.slug}
-                        style={styles.supportedRiverRow}
-                        onPress={() => openSupportedRiver(router, river, routeCount)}
-                        android_ripple={foregroundRipple}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Browse ${river.river.name}: ${routeCount} ${routeCount === 1 ? 'route' : 'routes'}`}
-                      >
-                        <View style={styles.supportedRiverIcon}>
-                          <MaterialCommunityIcons name="waves" color={colors.accent} size={22} accessible={false} />
-                        </View>
-                        <View style={styles.supportedRiverCopy}>
-                          <Text style={styles.supportedRiverName}>{river.river.name}</Text>
-                          <Text style={styles.supportedRiverMeta}>
-                            {[river.river.region, routeCount > 1 ? `${routeCount} routes` : '1 route'].filter(Boolean).join(' · ')}
-                          </Text>
-                        </View>
-                        <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={21} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
+      <ActionRow icon="help-circle-outline" title="Help and feedback" body="App tour, support, route requests and policies"
+        expanded={panel === 'help'} onPress={() => setPanel(panel === 'help' ? null : 'help')} />
+      {panel === 'help' ? <>
+        <SectionCard title="Support">
+          <View style={styles.actionList}>
+            <ActionRow icon="information-outline" title="Take the app tour" body="Review scores, conditions, and route details whenever you like." onPress={() => router.push('/tour' as never)} />
+            <ActionRow icon="message-text-outline" title="Send feedback" body="Share an idea, issue, or missing feature." onPress={openManualFeedback} />
+            <ActionRow icon="email-outline" title="Email support" body="hello@paddletoday.com" onPress={() => openUrl('mailto:hello@paddletoday.com')} />
+            {showReleaseDiagnostics ? (
+              <ActionRow icon="bug-outline" title="Email app diagnostics" body="Send build, connection, and environment details." onPress={() => openUrl(buildDiagnosticsEmailUrl())} />
             ) : null}
+            <ActionRow icon="plus-circle-outline" title="Request a route" body="Send river, area, access, and notes." onPress={() => router.push('/request-route')} />
+            <ActionRow icon="shield-check-outline" title="Privacy policy" body="How app and route information is handled." onPress={() => router.push('/privacy')} />
+            <ActionRow icon="file-document-outline" title="Terms and safety" body="Use, safety, and submission terms." onPress={() => router.push('/terms')} />
           </View>
-        ) : null}
-      </SectionCard>
-
-      <SectionCard title="Frequently used sources" subtitle="Official places to verify conditions before a trip.">
-        <View style={styles.sourceList}>
-          {FREQUENT_SOURCES.map((source) => (
-            <Pressable
-              key={source.label}
-              style={styles.sourceRow}
-              onPress={() => openUrl(source.url)}
-              accessibilityRole="button"
-              accessibilityLabel={`Open ${source.label}`}
-            >
-              <View style={styles.sourceCopy}>
-                <Text style={styles.sourceTitle}>{source.label}</Text>
-                <Text style={styles.sourceDetail}>{source.detail}</Text>
-              </View>
-              <MaterialCommunityIcons name="open-in-new" color={colors.accent} size={19} />
-            </Pressable>
-          ))}
-        </View>
-      </SectionCard>
-
-      <SectionCard title="Connection check" subtitle="Use this when routes do not load.">
-        <View style={styles.diagnosticCard}>
-          <View style={[styles.diagnosticIcon, diagnosticTone(diagnosticState, styles)]}>
-            <MaterialCommunityIcons name={diagnosticIcon(diagnosticState)} color={colors.onAccent} size={20} />
-          </View>
-          <View style={styles.diagnosticCopy}>
-            <Text style={styles.diagnosticTitle}>{diagnosticTitle(diagnosticState)}</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.diagnosticText}>{diagnosticText}</Text>
-          </View>
-        </View>
-        <Pressable
-          style={[styles.primaryButton, diagnosticState === 'checking' ? styles.primaryButtonDisabled : null]}
-          disabled={diagnosticState === 'checking'}
-          accessibilityRole="button"
-          accessibilityLabel="Check connection"
-          accessibilityState={{ disabled: diagnosticState === 'checking', busy: diagnosticState === 'checking' }}
-          aria-busy={diagnosticState === 'checking'}
-          onPress={() => void runDiagnostic()}
-        >
-          <MaterialCommunityIcons name="refresh" color={colors.onAccent} size={18} />
-          <Text style={styles.primaryButtonText}>{diagnosticState === 'checking' ? 'Checking...' : 'Check connection'}</Text>
-        </Pressable>
-      </SectionCard>
-
-      {showReleaseDiagnostics ? (
-        <SectionCard title="Observability" subtitle={diagnostics.enabled
-          ? 'Release diagnostics are enabled for this build.'
-          : 'Release diagnostics are not enabled for this build.'}>
-        <View style={styles.observabilityCard}>
-          <Text style={styles.observabilityLabel}>Status</Text>
-          <Text style={styles.observabilityValue}>
-            {diagnostics.enabled ? 'Enabled' : 'Not configured'}
-          </Text>
-          <Text style={styles.observabilityMeta}>
-            {diagnostics.environment} · {diagnostics.release}
-          </Text>
-        </View>
         </SectionCard>
-      ) : null}
+      </> : null}
 
-      {showReleaseDiagnostics ? (
-        <SectionCard title="Build details" subtitle="Share these values when a TestFlight or Play test build has an issue.">
-        <View style={styles.diagnosticTable}>
-          {appDiagnosticRows().map((row) => (
-            <View key={row.label} style={styles.diagnosticRow}>
-              <Text style={styles.diagnosticRowLabel}>{row.label}</Text>
-              <Text selectable style={styles.diagnosticRowValue}>{row.value}</Text>
+      <ActionRow icon="connection" title="Troubleshooting" body="Check the connection when routes fail to load"
+        expanded={panel === 'diagnostics'} onPress={() => setPanel(panel === 'diagnostics' ? null : 'diagnostics')} />
+      {panel === 'diagnostics' ? <>
+        <SectionCard title="Connection check" subtitle="Use this when routes do not load.">
+          <View style={styles.diagnosticCard}>
+            <View style={[styles.diagnosticIcon, diagnosticTone(diagnosticState, styles)]}>
+              <MaterialCommunityIcons name={diagnosticIcon(diagnosticState)} color={colors.onAccent} size={20} />
             </View>
-          ))}
-        </View>
+            <View style={styles.diagnosticCopy}>
+              <Text style={styles.diagnosticTitle}>{diagnosticTitle(diagnosticState)}</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.diagnosticText}>{diagnosticText}</Text>
+            </View>
+          </View>
+          <Pressable
+            style={[styles.primaryButton, diagnosticState === 'checking' ? styles.primaryButtonDisabled : null]}
+            disabled={diagnosticState === 'checking'}
+            accessibilityRole="button"
+            accessibilityLabel="Check connection"
+            accessibilityState={{ disabled: diagnosticState === 'checking', busy: diagnosticState === 'checking' }}
+            aria-busy={diagnosticState === 'checking'}
+            onPress={() => void runDiagnostic()}
+          >
+            <MaterialCommunityIcons name="refresh" color={colors.onAccent} size={18} />
+            <Text style={styles.primaryButtonText}>{diagnosticState === 'checking' ? 'Checking...' : 'Check connection'}</Text>
+          </Pressable>
         </SectionCard>
-      ) : null}
+
+        {showReleaseDiagnostics ? (
+          <SectionCard title="Observability" subtitle={diagnostics.enabled
+            ? 'Release diagnostics are enabled for this build.'
+            : 'Release diagnostics are not enabled for this build.'}>
+          <View style={styles.observabilityCard}>
+            <Text style={styles.observabilityLabel}>Status</Text>
+            <Text style={styles.observabilityValue}>
+              {diagnostics.enabled ? 'Enabled' : 'Not configured'}
+            </Text>
+            <Text style={styles.observabilityMeta}>
+              {diagnostics.environment} · {diagnostics.release}
+            </Text>
+          </View>
+          </SectionCard>
+        ) : null}
+
+        {showReleaseDiagnostics ? (
+          <SectionCard title="Build details" subtitle="Share these values when a TestFlight or Play test build has an issue.">
+          <View style={styles.diagnosticTable}>
+            {appDiagnosticRows().map((row) => (
+              <View key={row.label} style={styles.diagnosticRow}>
+                <Text style={styles.diagnosticRowLabel}>{row.label}</Text>
+                <Text selectable style={styles.diagnosticRowValue}>{row.value}</Text>
+              </View>
+            ))}
+          </View>
+          </SectionCard>
+        ) : null}
+      </> : null}
+
     </ScrollView>
   );
 }
@@ -354,17 +365,20 @@ function ActionRow({
   icon,
   title,
   body,
+  expanded,
   onPress,
 }: {
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   title: string;
   body: string;
+  expanded?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable style={styles.actionRow} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}>
+    <Pressable style={styles.actionRow} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={body}
+      accessibilityState={{ expanded }} aria-expanded={expanded}>
       <View style={styles.rowIcon}>
         <MaterialCommunityIcons name={icon} color={colors.accent} size={19} />
       </View>
@@ -372,7 +386,7 @@ function ActionRow({
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowBody}>{body}</Text>
       </View>
-      <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />
+      <MaterialCommunityIcons name={expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down'} color={colors.textMuted} size={22} />
     </Pressable>
   );
 }
@@ -475,26 +489,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.xl,
   },
-  hero: {
-    gap: spacing.sm,
-  },
-  kicker: {
-    color: colors.accentDeep,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
   title: {
     color: colors.text,
     fontSize: 26,
     lineHeight: 31,
     fontWeight: '900',
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
   },
   list: {
     gap: spacing.md,
