@@ -1,8 +1,8 @@
 /// <reference types="astro/client" />
-import { isTripToken, routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
+import { isTripRoute, isTripToken, routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
 import { getWebAuth } from '../lib/web-account-session';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, type User } from 'firebase/auth';
-import { createTripsClient, createPaddleTodayApiClient, TripRepository, tripJoinFailure, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
+import { createTripsClient, createPaddleTodayApiClient, TripApiError, TripRepository, tripJoinFailure, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
 import { tripNotes, withTripNotes, newTripPlan, isTripPlan, tripPlan, tripTimeIssue, historicalWaterSuggestion, type Trip, type TripPlan, type PaddleLog, type PaddleLogInput, type TripCommand, type RiverAccessPoint, type RiverCatalogItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
 import { planReviewFields, logReviewFields, reviewLabels, reviewText, mergeReviewed } from '../lib/trip-recovery';
 import { logsForTrip, pastOutings } from '../lib/trip-history';
@@ -22,7 +22,7 @@ let guestSignIn = false;
 let recoveryLatest: Trip | PaddleLog | null = null;
 let recoveryLoadError = '';
 let pausedEditor: string | null = null;
-let invitation: { title: string; date: string } | null = null, invitationError = '';
+let invitation: { title: string; date: string; route?: TripRoute } | null = null, invitationError = '';
 async function loadInvitation() {
   const token = invite;
   invitationError = '';
@@ -39,7 +39,13 @@ async function loadInvitation() {
   render();
 }
 function invitationMarkup() {
-  return `<section class="trip-card"><p class="trip-eyebrow">Invitation</p><h2>${esc(invitation?.title || 'You’re invited to paddle')}</h2>${invitation ? `<p>${esc(readableDate(invitation.date))}</p><p>Join to see the plan, respond, and arrange a ride. Members can edit the shared itinerary. Your paddle notes and photos stay private.</p>${user && clientState()?.trips[invitationId] ? '<p>You already have access to this trip.</p>' : user ? button('join', 'Join trip', '', true) : '<p>Sign in below to join.</p>'}` : invitationError ? `<p>${esc(invitationError)}</p>${button('retry-invitation', 'Retry invitation')}` : '<p role="status">Checking invitation…</p>'}</section>`;
+  // Custom access names can contain private meeting details. Keep those for members.
+  const route = invitation?.route;
+  const access = isTripRoute(route) && route.slug
+    ? `${route.name === invitation?.title ? '' : `<p>${esc(route.name)}</p>`}${accessMarkup({
+      ...route, putInName: route.putInId && route.putInName, takeOutName: route.takeOutId && route.takeOutName,
+    })}` : '';
+  return `<section class="trip-card"><p class="trip-eyebrow">Invitation</p><h2>${esc(invitation?.title || 'You’re invited to paddle')}</h2>${invitation ? `<p>${esc(readableDate(invitation.date))}</p>${access}<p>Join to see the plan, respond, and arrange a ride. Members can edit the shared itinerary. Your paddle notes and photos stay private.</p>${user && clientState()?.trips[invitationId] ? '<p>You already have access to this trip.</p>' : user ? button('join', 'Join trip', '', true) : '<p>Sign in below to join.</p>'}` : invitationError ? `<p>${esc(invitationError)}</p>${button('retry-invitation', 'Retry invitation')}` : '<p role="status">Checking invitation…</p>'}</section>`;
 }
 const configuredAuth = getWebAuth();
 const uuid = () => crypto.randomUUID();
@@ -699,11 +705,47 @@ async function finishEmailCallback() {
   linkEmail = false;
   cleanEmailCallback();
 }
-async function start() {
-  if (view) {
-    try { const { trip: t } = await api.view(selected, view); root.innerHTML = `<section class="trip-card"><p class="trip-eyebrow">Shared trip · ${esc(t.status)}</p><h1>${esc(t.title)}</h1><p>${esc(t.route.name)}</p><p>${esc(t.route.putInName)} → ${esc(t.route.takeOutName)}</p><p>${esc(t.date)} ${esc(t.launch)} ${esc(t.timeZone)}</p>${t.expected ? '<p>Expected return: ' + esc(t.expectedDate || t.date) + ' · ' + esc(t.expected) + '</p>' : ''}${t.itinerary.map(s => `<p><strong>${esc(s.time)} ${esc(s.location)}</strong><br>${esc(s.note)}</p>`).join('')}<p class="trip-muted">Updated ${esc(new Date(t.updatedAt).toLocaleString())}. Check current conditions before launching.</p>${t.route.slug ? `<a class="trip-button" href="${esc(tripRouteUrl(t.route))}">View route</a>` : ''}</section>`; }
-    catch (e) { root.textContent = e instanceof Error ? e.message : 'This link is unavailable.'; } root.setAttribute('aria-busy', 'false'); return;
+let viewRequest = 0;
+function clearSharedView() {
+  root.setAttribute('aria-busy', 'true');
+  root.innerHTML = '<p role="status">Checking shared trip…</p>';
+  return ++viewRequest;
+}
+async function loadSharedView() {
+  const request = clearSharedView();
+  const token = view;
+  const current = () => request === viewRequest && token === new URLSearchParams(location.hash.slice(1)).get('view');
+  try {
+    if (!isTripToken(token)) throw new TripApiError(400, 'invalid_link', 'Invalid trip link');
+    const { trip: t } = await api.view(selected, token);
+    if (!current()) return;
+    if (t?.id !== selected || !isTripRoute(t.route) || !Array.isArray(t.itinerary)) throw new Error('Invalid trip');
+    const planned = t.status === 'planned';
+    const warning = planned && routeWindowRestriction(t.route.slug, t.date, t.expectedDate || t.date);
+    root.innerHTML = `<section class="trip-card"><p class="trip-eyebrow">Shared trip · ${esc(t.status)}</p>
+      <h1>${esc(t.title)}</h1><p>${esc(t.route.name)}</p>
+      <p>${esc(t.route.putInName || 'Put-in to be decided')} → ${esc(t.route.takeOutName || 'Take-out to be decided')}</p>
+      <p>Launch: ${esc(t.date || 'Date to be decided')} · ${esc(t.launch || 'Time to be decided')} · ${esc(t.timeZone)}</p>
+      ${t.expected ? '<p>Expected return: ' + esc(t.expectedDate || t.date) + ' · ' + esc(t.expected) + '</p>' : ''}
+      ${t.itinerary.map(s => `<p><strong>${esc(s.time)} ${esc(s.location)}</strong><br>${esc(s.note)}</p>`).join('')}
+      <p class="trip-muted">Updated ${esc(new Date(t.updatedAt).toLocaleString())}.</p>
+      ${warning ? `<p role="alert" class="trip-safety-note">${esc(warning)}</p>` : ''}
+      ${planned && t.route.slug ? `<a class="trip-button" href="${esc(tripRouteUrl(t.route))}">Check current conditions</a>` : ''}
+    </section>`;
+  } catch (e) {
+    if (!current()) return;
+    if (e instanceof TripApiError && [400, 403, 404, 410].includes(e.status)) {
+      root.innerHTML = '<p role="alert">This link is unavailable or has expired. Ask the organizer for a new one.</p>';
+    } else {
+      root.innerHTML = '<p role="alert">Could not load the shared trip. Check your connection and try again.</p><button type="button" class="trip-button">Retry shared trip</button>';
+      root.querySelector('button')!.addEventListener('click', () => void loadSharedView());
+    }
+  } finally {
+    if (current()) root.setAttribute('aria-busy', 'false');
   }
+}
+async function start() {
+  if (view) return loadSharedView();
   if (invite) void loadInvitation();
   if (incomingPlan && !editing && !selected) editing = structuredClone(incomingPlan);
   if (!settingsPage && !authPage) await restoreGuestEditor();
@@ -788,10 +830,23 @@ async function start() {
   render();
 
 }
-// Opening another invitation for this trip may change only the fragment.
+// View links are read-only and skip account initialization. Reload only when
+// crossing that boundary, finishing any editor debounce before leaving it.
 window.addEventListener('hashchange', () => {
-  const token = new URLSearchParams(location.hash.slice(1)).get('invite');
-  if (!token || token === invite || view || !invitationId || new URLSearchParams(location.search).get('id') !== invitationId) return;
+  const next = new URLSearchParams(location.hash.slice(1));
+  const nextView = next.get('view') || '';
+  if (view && nextView) {
+    view = nextView;
+    void loadSharedView();
+    return;
+  }
+  if (view) { clearSharedView(); location.reload(); return; }
+  if (nextView) {
+    void persistEditor().then(() => location.reload()).catch(() => message('Save your draft before opening the shared trip.', true));
+    return;
+  }
+  const token = next.get('invite');
+  if (!token || token === invite || !invitationId || new URLSearchParams(location.search).get('id') !== invitationId) return;
   capturePlan();
   captureLog();
   invite = token;
@@ -802,7 +857,15 @@ window.addEventListener('hashchange', () => {
   render();
 });
 window.addEventListener('online', () => void sync());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+// A trip can be revoked while the reader is elsewhere, including in the back-forward cache.
+window.addEventListener('pagehide', () => { if (view) clearSharedView(); });
+window.addEventListener('pageshow', event => { if (view && event.persisted) void loadSharedView(); });
+document.addEventListener('visibilitychange', () => {
+  if (view) {
+    if (document.hidden) clearSharedView();
+    else void loadSharedView();
+  } else if (!document.hidden) void sync();
+});
 void start().catch(e => { loading = false; loadFailed = true; message(e instanceof Error ? e.message : 'Could not open your trips.', true); });
 
 window.addEventListener('paddletoday:sign-out', event => {
