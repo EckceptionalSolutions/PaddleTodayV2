@@ -206,6 +206,10 @@ The Analytics Data, Search Console, IAM Credentials, and Security Token Service 
 
 The report covers acquisition quality, Search Console queries/pages, GA4 first opens, active users, engagement, channel quality, independent river-hub audiences, week-1 cohort retention, decision events, Cloudflare volume, Azure cost, alerts, and route requests.
 
+Each GA4 request must report its property time zone in [ResponseMetaData.timeZone](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData). The report checks all six sections against `METRICS_TIME_ZONE` (default `America/Chicago`), including the previous week and retention cohort. Named aliases such as `US/Central` are accepted. A matching UTC offset alone cannot establish that two reporting weeks align.
+
+If a zone is missing, invalid or different, the affected section shows an error in Data readiness. Its counts remain unknown. Other verified sections and web results remain available. If every mobile section fails, mobile analytics are unavailable. Check the property reporting time zone and the configured reporting week before rerunning or reconciling counts. Leave the gap open until both agree. The report omits the provider's raw zone and error details.
+
 #### Comparing decision counts offline
 
 The weekly dashboard shows `n/a` for outcomes a client cannot emit, a dash for an unobserved supported event and zero only for an explicit zero. A browser map link records a click. Only the mobile client reports successful or failed handoff to the operating system. The event section is partial when supported events are missing or ambiguous, even when all returned rows contain numbers.

@@ -10,7 +10,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 const sample = { events: [['decision_viewed', '8', '5'], ['directions_opened', '2', '1'], ['directions_failed', '0', '0']],
   web: [{ x: 'decision_viewed', y: 3 }, { x: 'Open route directions', y: 4 }] };
-async function dashboard(options: { failed?: string[]; empty?: string[]; duplicate?: boolean; unsupported?: boolean; date?: string } = {}) {
+async function dashboard(options: { failed?: string[]; empty?: string[]; duplicate?: boolean; unsupported?: boolean; date?: string; defaultZone?: string; metadata?: Record<string, unknown> } = {}) {
   const windows = reportingWindows(options.date ?? '2026-12-09');
   const urls: URL[] = [];
   function reply(section: string, payload: unknown, empty: unknown = []) {
@@ -29,7 +29,9 @@ async function dashboard(options: { failed?: string[]; empty?: string[]; duplica
         : section === 'installs' ? [['iOS','iOS','0','0']] : section === 'acquisition' ? [['Direct','3','2','0']] : [['4','1','6','3']];
       const size = req.dimensions?.length ?? 0;
       const cells = (values: string[]) => values.map(value => ({value}));
-      const headers = { dimensionHeaders: req.dimensions, metricHeaders: req.metrics };
+      const metadata = options.metadata && Object.hasOwn(options.metadata,section)
+        ? options.metadata[section] : {timeZone: options.defaultZone ?? 'America/Chicago'};
+      const headers = { dimensionHeaders: req.dimensions, metricHeaders: req.metrics, metadata };
       return reply(section, { ...headers, rows: rows.map(row => ({ dimensionValues: cells(row.slice(0,size)), metricValues: cells(row.slice(size)) })) }, headers);
     }
     urls.push(url);
@@ -45,6 +47,61 @@ async function dashboard(options: { failed?: string[]; empty?: string[]; duplica
   const markdown = renderMarkdown(report);
   return { markdown, report, urls, adoption: adoptionFromWeekly(report, new Date(report.generatedAt)) };
 }
+
+it('withholds only events from a property in another zone, even at the same current offset', async () => {
+  const { report, markdown, adoption } = await dashboard({metadata: {events: {timeZone: 'America/Winnipeg'}}});
+  expect(report.sources.firebase).toMatchObject({status:'ready',value:{
+    coverage:{events:'error', current:'ready'}, coverageReasons:{events:'GA4 time zone differs from the reporting time zone.'},
+    summary:{current:{activeUsers:4}}, installs:{total:0}, retention:{value:{weekOneRate:0.5}},
+  }});
+  expect(markdown).toContain('Current route decision displayed | — | 3');
+  expect(markdown).toContain('GA4 time zone differs from the reporting time zone.');
+  expect(adoption.sources.mobile.status).toBe('error');
+  expect(adoption.actions.directionsOpens).toEqual({mobile:null,web:4});
+  expect(JSON.stringify({report,markdown,adoption})).not.toContain('America/Winnipeg');
+});
+
+it('rejects missing or malformed metadata independently of HTTP failures and valid event counts', async () => {
+  const { report, markdown, adoption } = await dashboard({failed:['acquisition'],metadata:{
+    current:undefined, previous:{timeZone:'private-provider-zone'}, installs:{timeZone:['America/Chicago']},
+    retention:{timeZone:'UTC'},
+  }});
+  expect(report.sources.firebase).toMatchObject({status:'ready',value:{
+    coverage:{current:'error',previous:'error',installs:'error',acquisition:'error',retention:'error',events:'partial'},
+    coverageReasons:{current:'GA4 time zone missing or invalid.',previous:'GA4 time zone missing or invalid.',
+      installs:'GA4 time zone missing or invalid.',retention:'GA4 time zone differs from the reporting time zone.'},
+    summary:{activeUsersChangePercent:null}, installs:{total:null}, retention:{status:'error'},
+  }});
+  expect(markdown).toContain('— active users (n/a WoW)');
+  expect(markdown).toContain('Current route decision displayed | 8 | 3');
+  expect(markdown).not.toContain('50.0% week-1');
+  expect(adoption.actions.directionsOpens).toEqual({mobile:2,web:4});
+  expect(JSON.stringify({report,markdown,adoption})).not.toContain('private-provider');
+});
+
+it.each([null, {}, {timeZone:''}, {timeZone:'CST'}, {timeZone:' America/Chicago '}, {timeZone:-6}])(
+  'does not treat unverified property metadata %j as a missing observation', async metadata => {
+    const { report } = await dashboard({metadata:{events:metadata},empty:['events']});
+    expect(report.sources.firebase).toMatchObject({value:{coverage:{events:'error'}}});
+  });
+
+it('accepts IANA aliases across DST boundaries and a configured zone other than Chicago', async () => {
+  for (const [configured,reported] of [['America/Chicago','US/Central'], ['US/Pacific','America/Los_Angeles']]) {
+    vi.stubEnv('METRICS_TIME_ZONE',configured);
+    const { adoption, report } = await dashboard({date:'2026-03-18',defaultZone:reported});
+    expect(adoption.actions.directionsOpens).toEqual({mobile:2,web:4});
+    expect(report.sources.firebase).toMatchObject({value:{coverage:{current:'ready',previous:'ready',
+      events:'partial',installs:'ready',acquisition:'ready',retention:'ready'}}});
+  }
+});
+
+it('reports a sanitized provider outage if no section has a verified reporting zone', async () => {
+  const { report, markdown, adoption } = await dashboard({defaultZone:'private-provider-zone'});
+  expect(report.sources.firebase).toMatchObject({status:'error'});
+  expect(markdown).toContain('GA4 time zone missing or invalid.');
+  expect(adoption.actions.directionsOpens).toEqual({mobile:null,web:4});
+  expect(JSON.stringify({report,markdown,adoption})).not.toContain('private-provider');
+});
 
 it('marks sparse event responses partial even when every returned count is valid', async () => {
   const { report, adoption, markdown } = await dashboard();

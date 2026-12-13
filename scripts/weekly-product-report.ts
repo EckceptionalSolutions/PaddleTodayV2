@@ -68,7 +68,7 @@ async function main() {
     generatedAt: generatedAt.toISOString(),
     period: {
       cadence: "weekly",
-      timezone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
+      timezone: reportingTimeZone(),
       current: windowJson(windows.current),
       previous: windowJson(windows.previous),
       note: "Uses the latest completed Sunday-Saturday week so delayed Search Console data can settle.",
@@ -105,7 +105,7 @@ async function main() {
 
 export function reportingWindows(asOf?: string) {
   const reportDate = asOf ?? new Intl.DateTimeFormat("en-CA", {
-    timeZone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
+    timeZone: reportingTimeZone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -230,15 +230,17 @@ async function sections<T extends Record<string, Promise<unknown>>>(requests: T)
   type Data = { [K in keyof T]?: Awaited<T[K]> };
   const data: Data = {};
   const coverage: Record<string, Coverage> = {};
+  const coverageReasons: Record<string, string> = {};
   await Promise.all(Object.keys(requests).map(async key => {
     try {
       Object.assign(data, { [key]: await requests[key] });
       coverage[key] = "ready";
-    } catch {
+    } catch (error) {
       coverage[key] = "error";
+      if (error instanceof AnalyticsTimeZoneError) coverageReasons[key] = error.message;
     }
   }));
-  return { data, coverage };
+  return { data, coverage, coverageReasons };
 }
 
 function checkCoverage(coverage: Record<string, Coverage>, name: string, counts: Array<number | null | undefined>) {
@@ -279,7 +281,7 @@ export async function loadFirebaseAnalytics(
   const analytics = (range: DateWindow, query: Record<string, unknown>) =>
     runAnalyticsReport(token.value, propertyId, {dateRanges: [gaDateRange(range)], ...query});
   const summary = { metrics: gaMetrics("activeUsers", "newUsers", "sessions", "engagedSessions") };
-  const { data, coverage } = await sections({
+  const { data, coverage, coverageReasons } = await sections({
     current: analytics(windows.current, summary),
     previous: analytics(windows.previous, summary),
     events: analytics(windows.current, {
@@ -302,7 +304,10 @@ export async function loadFirebaseAnalytics(
     }),
     retention: runRetentionReport(token.value, propertyId, windows.previous),
   });
-  if (!Object.keys(data).length) return failed("Mobile reporting requests failed.");
+  if (!Object.keys(data).length) {
+    const reasons = [...new Set(Object.values(coverageReasons))].sort();
+    return failed(["Mobile reporting requests failed.", ...reasons].join(" "));
+  }
   const current = data.current?.totals ?? {};
   const previous = data.previous?.totals ?? {};
   const byPlatform = data.installs?.rows ?? [];
@@ -328,7 +333,7 @@ export async function loadFirebaseAnalytics(
   checkCoverage(coverage, "acquisition", acquisition.map(row => row.sessions));
   checkCoverage(coverage, "retention", [data.retention?.weekOneRate]);
   return ready({
-    propertyId, coverage,
+    propertyId, coverage, coverageReasons,
     summary: {
       current, previous,
       activeUsersChangePercent: percentChange(current.activeUsers, previous.activeUsers),
@@ -346,7 +351,7 @@ export async function loadFirebaseAnalytics(
       tripSelectionUsers: events.corridor_trip_selected?.users ?? null,
       routeOpenUsers: events.route_opened?.users ?? null,
     },
-    retention: data.retention ? ready(data.retention) : failed("Cohort request failed."),
+    retention: data.retention ? ready(data.retention) : failed(coverageReasons.retention ?? "Cohort request failed."),
   });
 }
 
@@ -372,6 +377,31 @@ async function runRetentionReport(
   return cohortRetention(report.rows);
 }
 
+class AnalyticsTimeZoneError extends Error {}
+
+function reportingTimeZone() {
+  return process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago";
+}
+
+// ICU also accepts numeric offsets and ambiguous abbreviations such as CST.
+// Accept named IANA zones and their links, then compare identities, not offsets.
+function canonicalZone(zone: string) {
+  if (!zone || zone !== zone.trim() || /^[+-]/.test(zone)) return null;
+  if (/^[a-z]{3}$/i.test(zone) && !/^(CET|EET|EST|GMT|HST|MET|MST|PRC|ROC|ROK|UCT|UTC|WET)$/i.test(zone)) return null;
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
+function verifyAnalyticsTimeZone(payload: unknown) {
+  const property = canonicalZone(readString(readObject(payload, "metadata"), "timeZone"));
+  const expected = canonicalZone(reportingTimeZone());
+  if (!property || !expected) throw new AnalyticsTimeZoneError("GA4 time zone missing or invalid.");
+  if (property !== expected) throw new AnalyticsTimeZoneError("GA4 time zone differs from the reporting time zone.");
+}
+
 async function runAnalyticsReport(
   token: string,
   propertyId: string,
@@ -394,6 +424,7 @@ async function runAnalyticsReport(
       `Analytics Data API: ${apiError(payload, response.status)}`,
     );
 
+  verifyAnalyticsTimeZone(payload);
   const dimensionHeaders = readArray(payload, "dimensionHeaders").map(
     (value) => readString(value, "name") || "",
   );
@@ -613,7 +644,7 @@ async function umamiGet(
   window: DateWindow,
   extra: Record<string, string> = {},
 ) {
-  const timezone = process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago";
+  const timezone = reportingTimeZone();
   const startAt = tripLocalEpoch(window.startDate, "00:00", timezone);
   const nextDate = isoDate(new Date(window.end.getTime() + DAY_MS));
   const nextStart = tripLocalEpoch(nextDate, "00:00", timezone);
@@ -808,7 +839,7 @@ export function renderMarkdown(report: {
   for (const [name, source] of Object.entries(report.sources)) {
     const gaps = source.status === "ready"
       ? Object.entries(source.value.coverage ?? {}).filter(([, state]) => state !== "ready")
-          .map(([section, state]) => section + " " + state)
+          .map(([section, state]) => [section, state, source.value.coverageReasons?.[section]].filter(Boolean).join(" "))
       : [];
     const status =
       name === "operations"
