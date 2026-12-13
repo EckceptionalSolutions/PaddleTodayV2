@@ -1,9 +1,11 @@
-import { archiveCommittedPublication, archiveVerifiedDetails, producerCommit, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
+import { archiveCommittedPublication, archiveVerifiedDetails, producerCommit, producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
 import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
 import { checkpointKey, shadowGeneration, type ShadowCheckpoint, type ShadowSubscriber } from './alert-shadow';
 import { withJsonStorageLock, type JsonStorage } from './blob-storage';
 import { captureLocalPublicationHistory, localHistoryVerifier } from './history';
 import { audiencePath, audienceProof, readAudience, snapshotAudience } from './alert-audience';
+import { confirmedOpenCommit } from './snapshot-publication';
+import { frozenPublication, rawPublicationKey } from './frozen-publication';
 import type { PublicationEvent } from './alert-coverage';
 import type { RiverSummarySnapshot } from './river-snapshots';
 
@@ -11,7 +13,7 @@ const hour = 3_600_000;
 
 // This is an isolated, single-process rehearsal. The latest commit is read
 // separately from the immutable event source. There is no sender argument.
-export async function observeAlertCommit(args: {
+interface Observation {
   storage: JsonStorage;
   source: LocalReader;
   latest: Pick<JsonStorage, 'kind' | 'readJsonWithEtag' | 'readEtag'>;
@@ -22,7 +24,33 @@ export async function observeAlertCommit(args: {
   audienceKey: Uint8Array;
   stillActive: (id: string) => Promise<boolean>;
   clock: () => number;
+}
+
+export async function observeAlertCommit(args: Observation) {
+  return observe(args, false);
+}
+
+// Read an exported writer acknowledgment immediately. Never update the producer
+// tally, manufacture a slot closure or substitute mutable latest for the archive.
+export async function observeOpenPublication(args: Omit<Observation, 'commit' | 'source'> & {
+  producer: LocalReader;
+  generated: number;
 }) {
+  const { producer, storage, latest, slot, generated, clock } = args;
+  if ([producer, storage, latest].some(store => store.kind !== 'local') || producer === storage ||
+      !Number.isSafeInteger(slot) || slot < 0 || slot % 1_800_000 !== 420_000 ||
+      !Number.isSafeInteger(generated) || generated < slot) throw new Error('Invalid local observation');
+  const subscribers = snapshotAudience(args.subscribers);
+  const audienceKey = new Uint8Array(args.audienceKey);
+  const commit = confirmedOpenCommit(await producer.readJson(producerKey(slot)), slot, generated, clock());
+  const source: LocalReader = commit.detailManifest
+    ? await frozenPublication(await producer.readJson(rawPublicationKey(generated)), slot, generated)
+    : { kind: 'local', readJson: name => producer.readJson('raw/' + generated + '/' + name) };
+  return observe({ storage, latest, slot, clock, catalog: args.catalog, stillActive: args.stillActive,
+    commit, source, subscribers, audienceKey }, true);
+}
+
+async function observe(args: Observation, beforeClosure: boolean) {
   const { storage, source, latest, catalog, slot, commit, clock } = args;
   const { generated, published } = commit;
   if ([storage, source, latest].some(store => store.kind !== 'local')) throw new Error('Local observation only');
@@ -38,7 +66,11 @@ export async function observeAlertCommit(args: {
     const invalid = ids.size !== subscribers.length || roster.some(row => typeof row.isActive !== 'boolean') ||
       subscribers.some(row => typeof row.id !== 'string' || !/^[a-f0-9]{32}$/.test(row.id) ||
         !routes.has(row.riverSlug) || !['good', 'strong'].includes(row.threshold));
-    if (invalid || commit.activeRecipients !== subscribers.length) {
+    // The open writer does not see subscriptions. A missing tally can defer
+    // to the independent audience proof below, including for an empty roster.
+    // The audit separately requires the final, confirmed count for credit.
+    const awaitingCount = beforeClosure && commit.activeRecipients === null;
+    if (invalid || (!awaitingCount && commit.activeRecipients !== subscribers.length)) {
       await archiveVerifiedDetails(storage, source, catalog, slot, commit);
       throw new Error(invalid ? 'Invalid shadow roster' : 'Unconfirmed shadow population');
     }

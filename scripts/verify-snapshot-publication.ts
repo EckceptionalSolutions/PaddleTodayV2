@@ -12,10 +12,11 @@ import { captureRiverSnapshots } from '../src/lib/river-snapshots';
 import { listRivers, listScoredRivers } from '../src/lib/rivers';
 import { catalogRevision } from '../src/lib/catalog-coverage';
 import { scoreRiverCondition } from '../src/lib/scoring';
-import { observeAlertCommit } from '../src/lib/alert-generation-owner';
+import { observeOpenPublication, recordPublicationHour } from '../src/lib/alert-generation-owner';
 import { collectAlertCoverage } from '../src/lib/alert-coverage';
 import { rawPublicationKey } from '../src/lib/frozen-publication';
-import { sealPublicationSlot } from '../src/lib/snapshot-publication';
+import { closeProducerSlot, producerKey } from '../src/lib/alert-producer-inventory';
+import { reconcilePublicationSlot } from '../src/lib/snapshot-publication';
 import { DETAIL_BATCH_FORMAT } from '../src/lib/snapshot-detail-batches';
 
 function exampleScores(rivers: ReturnType<typeof listScoredRivers>, now: Date) {
@@ -54,6 +55,12 @@ async function main() {
     const storage = createJsonStorage({
       localDirectory: join(dir, 'private'), label: 'evidence', validate: () => true, space: 0,
     });
+    const producer = createJsonStorage({
+      localDirectory: join(dir, 'writer'), label: 'private journal', validate: () => true, space: 0,
+    });
+    const latest = createJsonStorage({
+      localDirectory: join(dir, 'snapshots', 'isolated', 'publisher'), label: 'published', validate: () => true,
+    });
     const audienceKey = randomBytes(32);
     const rivers = listScoredRivers();
     const catalog = { revision: catalogRevision(listRivers()), slugs: rivers.map(row => row.slug) };
@@ -66,56 +73,75 @@ async function main() {
     const generations: { slot: number; generated: number; archiveBytes: number }[] = [];
     let offset = 0;
     const clock = () => Date.now() + offset;
-    for (const [index, detailLayout] of (['legacy', DETAIL_BATCH_FORMAT] as const).entries()) {
-      const slot = start + (7 + index * 30) * 60_000;
-      offset = slot - Date.now();
+    for (const [index, detailLayout] of (['legacy', DETAIL_BATCH_FORMAT, DETAIL_BATCH_FORMAT] as const).entries()) {
+      const slot = start + (index === 2 ? 37 : 7) * 60_000;
+      const started = slot + (index === 1 ? 5 * 60_000 : 0);
+      offset = started - Date.now();
       const generated = clock();
       await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, audienceKey));
       const receipt = await captureRiverSnapshots({
         results: exampleScores(rivers, new Date(generated)), detailLayout, generatedAt: new Date(generated).toISOString(),
         publication: {
-          slot, storage, clock, activeRecipients: rivers.length, archive: true,
-          observe: async ({ source, latest, commit }) => {
-            const checkpoint = await observeAlertCommit({
-              storage, source, latest, catalog, slot, commit, subscribers, clock, audienceKey, stillActive: async () => true,
-            });
-            assert.equal(checkpoint.state, 'checked');
-            assert.equal(checkpoint.evaluated, subscribers.length);
-            assert.equal(checkpoint.accepted, 0);
-            assert.ok(checkpoint.manifest);
-          },
+          slot, storage: producer, clock, activeRecipients: null, archive: true,
+          ...(index === 1 ? { manualStartedAt: started } : {}),
         },
       });
       assert.equal(receipt.storage, 'local');
-      const closed = await sealPublicationSlot(storage, slot, [generated], clock());
-      assert.ok(closed && 'closedAt' in closed);
-      assert.match(closed.commits[0].detailManifest ?? '', /^[a-f0-9]{64}$/);
-      const archiveBytes = (await stat(join(dir, 'private', rawPublicationKey(generated)))).size;
+      const checkpoint = await observeOpenPublication({
+        storage, producer, latest, catalog, slot, generated, subscribers, clock, audienceKey, stillActive: async () => true,
+      });
+      assert.equal(checkpoint.state, 'checked');
+      assert.equal(checkpoint.evaluated, subscribers.length);
+      assert.equal(checkpoint.accepted, 0);
+      assert.ok(checkpoint.manifest);
+      const ledger = await producer.readJson<Parameters<typeof reconcilePublicationSlot>[0]>(producerKey(slot));
+      assert.ok(ledger);
+      const archiveBytes = (await stat(join(dir, 'writer', rawPublicationKey(generated)))).size;
       generations.push({ slot, generated, archiveBytes });
+      assert.deepEqual(ledger.commits.map(row => row.activeRecipients), index === 1 ? [null, null] : [null]);
+      assert.equal(await storage.readJson(producerKey(slot)), null);
+      if (index === 0) continue; // A manual generation will share this slot.
+      // Model the separate end-of-slot export. Only the synthetic controller
+      // supplies the count. Never patch the writer or backdate an evaluation.
+      offset = slot + 1_800_000 - Date.now();
+      const closed = reconcilePublicationSlot(ledger, {
+        slot, closedAt: clock(), attempts: ledger.commits.map(row => ({ ...row, activeRecipients: subscribers.length })),
+      }, clock());
+      await closeProducerSlot(storage, closed);
+      assert.match(closed.commits[0].detailManifest ?? '', /^[a-f0-9]{64}$/);
+      if (index === 1) await recordPublicationHour(storage, catalog, start / 3_600_000, clock);
     }
     const report = await collectAlertCoverage(storage, catalog, start, 1, clock());
-    // Import from scratch after both generations have passed through latest.
+    // Import from scratch after all generations have passed through latest.
     // No checkpoints or history are copied. Retention cannot create a timely evaluation.
     const target = join(dir, 'delayed');
     const imported = createJsonStorage({ localDirectory: target, label: 'delayed', validate: () => true });
-    for (const { slot, generated } of generations) {
+    for (const slot of new Set(generations.map(row => row.slot))) {
+      const count = generations.filter(row => row.slot === slot).length;
       const out = execFileSync(process.execPath, [...process.execArgv, 'scripts/capture-alert-publications.ts',
-        join(dir, 'private'), target, String(slot)], { encoding: 'utf8' });
-      assert.deepEqual(JSON.parse(out), { slot, published: 1, captured: 1, issues: [] });
+        join(dir, 'private'), target, String(slot), join(dir, 'writer')], { encoding: 'utf8' });
+      assert.deepEqual(JSON.parse(out), { slot, published: count, captured: count, issues: [] });
+    }
+    for (const { generated } of generations) {
       assert.deepEqual(await imported.readJson(audiencePath(generated)), audienceProof(generated, subscribers, audienceKey));
     }
     const delayed = await collectAlertCoverage(imported, catalog, start, 1, clock());
-    assert.equal(delayed.verified, 2);
+    assert.equal(delayed.verified, 3);
     assert.equal(delayed.checked, 0);
     assert.equal(delayed.timely, 0);
     console.log(JSON.stringify({ mode: 'synthetic', routes: rivers.length, generations,
       delayed: { verified: delayed.verified, checked: delayed.checked, timely: delayed.timely }, ...report }, null, 2));
-    assert.equal(report.published, 2);
-    assert.equal(report.checked, 2);
-    assert.equal(report.timely, 2);
-    assert.equal(report.totals?.evaluated, 2 * rivers.length);
+    assert.equal(report.published, 3);
+    assert.equal(report.checked, 3);
+    assert.equal(report.timely, 3);
+    assert.equal(report.historyHours, 1);
+    assert.equal(report.totals?.evaluated, 3 * rivers.length);
     assert.equal(report.totals?.accepted, 0);
     assert.equal(report.wouldSend, 1);
+    assert.equal(report.totals?.receipts, 0);
+    assert.equal(report.totals?.unresolved, 0);
+    assert.equal(report.totals?.failed, 0);
+    assert.deepEqual(report.issues, []);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
