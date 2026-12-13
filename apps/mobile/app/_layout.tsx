@@ -74,7 +74,7 @@ function ThemedRootLayout() {
   const authEnabled = process.env.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1' && Platform.OS !== 'web';
   const [authSessionReady, setAuthSessionReady] = useState(!authEnabled);
   const [hasSignedInUser, setHasSignedInUser] = useState(false);
-  const [onboardingChecked, setOnboardingChecked] = useState(entryRoute);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
   const routingState = useRef({ ready: authSessionReady && onboardingChecked, pathname });
   const notificationRouter = useRef<ReturnType<typeof createNotificationRouter> | null>(null);
   if (!notificationRouter.current) notificationRouter.current = createNotificationRouter({
@@ -142,7 +142,9 @@ function ThemedRootLayout() {
         router.replace({ pathname: '/welcome', params: { returnTo } } as never);
         return;
       }
-      setOnboardingChecked(true);
+      // Welcome can receive a second native intent before the user continues.
+      // Keep the trip reader closed until the stored choice is confirmed.
+      setOnboardingChecked(false);
     }).catch(() => {
       if (active && authSessionReady) {
         setOnboardingChecked(true);

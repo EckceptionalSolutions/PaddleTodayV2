@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { createTripDraftSession, TripDraft, TripDraftState } from '../lib/trip-drafts';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
+import { trackAppEvent } from '../lib/observability';
 import { AppButton } from './app-button';
 
 export function TripDraftNotice({ state, session, defaults, locked, onClose, onReset }: {
@@ -33,7 +34,7 @@ export function TripDraftNotice({ state, session, defaults, locked, onClose, onR
     {state.saveError ? <View style={styles.actions}>
       <AppButton label="Retry saving draft" onPress={() => void session.save()} disabled={locked} />
       <AppButton label="Discard unsaved changes and close" variant="secondary" disabled={locked || state.saving}
-        onPress={() => { session.discardUnsaved(); onClose(); }} />
+        onPress={() => { session.discardUnsaved(); trackAppEvent('decision_abandoned'); onClose(); }} />
     </View> : null}
     {state.phase === 'ready' && state.savedAt && !state.saveError ? confirmReset ? <View style={styles.actions}>
       <Text style={styles.help}>Replace this draft’s timing and group details with a new plan? Your saved routes and alerts will stay as they are.</Text>

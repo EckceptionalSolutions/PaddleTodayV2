@@ -1,8 +1,14 @@
+import { decisionDayKey, decisionVisit, webDecisionEvents } from '@paddletoday/api-contract';
 import { EMBED_REFERRAL_STORAGE_KEY, resolveEmbedReferral, embedReferralProperties } from '../lib/embed-referrals';
 
 const ANALYTICS_EVENT_ATTRIBUTE = 'data-analytics-event';
-const analyticsAllowed = document.body?.dataset.analyticsEnabled === 'true';
+function allowsAnalytics() {
+  if (document.body?.dataset.analyticsEnabled !== 'true' || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return false;
+  try { return !localStorage.getItem('umami.disabled'); } catch { return false; }
+}
+const analyticsAllowed = allowsAnalytics();
 let referral = null;
+let referralLookup;
 async function loadReferral() {
   let stored = null;
   try { stored = sessionStorage.getItem(EMBED_REFERRAL_STORAGE_KEY); } catch { /* Storage may be blocked. */ }
@@ -11,13 +17,29 @@ async function loadReferral() {
   const candidate = resolved.referral;
   if (!candidate) return;
   // Check both arrivals and previously stored attribution against the current build.
-  const response = await fetch('/embed-attribution.json', { credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (!response.ok) return;
-  const { routes, partners } = await response.json();
-  if (!Array.isArray(routes) || !routes.includes(candidate.sourceRoute) || !Array.isArray(partners)) return;
-  referral = { ...candidate, partner: partners.includes(candidate.partner) ? candidate.partner : 'unattributed' };
-  try { sessionStorage.setItem(EMBED_REFERRAL_STORAGE_KEY, JSON.stringify(referral)); } catch { /* Optional storage. */ }
-  if (resolved.arrival) trackEvent('Route card referral');
+  const controller = new AbortController();
+  referralLookup = controller;
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const response = await fetch('/embed-attribution.json', {
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal,
+    });
+    if (!response.ok) return;
+    const { routes, partners } = await response.json();
+    if (controller.signal.aborted || !allowsAnalytics()) return;
+    if (!Array.isArray(routes) || !routes.includes(candidate.sourceRoute) || !Array.isArray(partners)) return;
+    referral = { ...candidate, partner: partners.includes(candidate.partner) ? candidate.partner : 'unattributed' };
+    try { sessionStorage.setItem(EMBED_REFERRAL_STORAGE_KEY, JSON.stringify(referral)); } catch { /* Optional storage. */ }
+    // Reserve one leading entry for the validated arrival. A fast save can
+    // already be in the queue when the lookup or the tracker finishes.
+    if (resolved.arrival && publicPath && (analyticsEnabled() || Date.now() < trackerDeadline)) {
+      pendingEvents.unshift({ name: 'Route card referral', properties: {} });
+    }
+  } finally {
+    clearTimeout(timeout);
+    referralLookup = undefined;
+    flushEvents();
+  }
 }
 
 // The deferred provider may load after page modules. Retain a small startup
@@ -40,17 +62,30 @@ function sendEvent(name, properties) {
 function flushEvents() {
   clearTimeout(trackerTimer);
   trackerTimer = undefined;
+  if (!analyticsAllowed || !allowsAnalytics()) {
+    pendingEvents.length = 0;
+    return;
+  }
+  if (referralLookup) return; // Its finally block resumes the queue, including on timeout.
   if (analyticsEnabled()) {
-    for (const { name, properties } of pendingEvents.splice(0)) sendEvent(name, properties);
+    for (const { name, properties } of pendingEvents.splice(0)) {
+      sendEvent(name, name && !outcomeEvents.has(name) ? eventData(properties) : properties);
+    }
   } else if (pendingEvents.length && Date.now() < trackerDeadline) {
     trackerTimer = setTimeout(flushEvents, 250);
   } else pendingEvents.length = 0;
 }
 
 document.querySelector('script[data-website-id]')?.addEventListener('load', flushEvents, { once: true });
-window.addEventListener('pagehide', () => { clearTimeout(trackerTimer); pendingEvents.length = 0; });
+window.addEventListener('pagehide', () => {
+  referralLookup?.abort();
+  clearTimeout(trackerTimer);
+  pendingEvents.length = 0;
+});
 
+const outcomeEvents = new Set(webDecisionEvents);
 const allowedEvents = new Set([
+  ...outcomeEvents,
   "Dismiss app download",
   "Download route share card",
   "Edit location",
@@ -116,8 +151,15 @@ function eventData(properties) {
 
 // Tracker auto-collection is off. Rebuild even a custom event before serialization.
 window.paddleTelemetry = (type, payload) => {
-  if (!analyticsAllowed || !publicPath || type !== 'event') return null;
+  if (!analyticsAllowed || !publicPath || !allowsAnalytics() || type !== 'event') return null;
   if (payload.name && !allowedEvents.has(payload.name)) return null;
+  if (payload.name === 'Open route directions') {
+    // Only validated referral tags. Never serialize the map URL or selected access points.
+    return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: { ...embedReferralProperties(referral) } };
+  }
+  if (outcomeEvents.has(payload.name)) {
+    return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: {} };
+  }
   const page = { website: payload.website, hostname: location.hostname, url: publicPath };
   return payload.name ? { ...page, name: payload.name, data: eventData(payload.data) } : page;
 };
@@ -134,18 +176,39 @@ function eventProperties(element) {
   };
 }
 
+export async function recordDecisionView() {
+  if (!analyticsAllowed || !publicPath || !allowsAnalytics()) return;
+  trackEvent('decision_viewed');
+  const now = Date.now();
+  function recordDay() {
+    if (!allowsAnalytics()) return;
+    const visit = decisionVisit(localStorage.getItem(decisionDayKey), now);
+    if (!visit.changed) return;
+    localStorage.setItem(decisionDayKey, visit.day);
+    if (visit.returning) trackEvent('decision_return_28d');
+  }
+  try {
+    if (navigator.locks) await navigator.locks.request(decisionDayKey, recordDay);
+    else recordDay();
+  } catch { /* Storage or locking unavailable. Skip the return count. */ }
+}
+
 export function trackEvent(name, properties = {}) {
   try {
     if (!allowedEvents.has(name)) return;
-    enqueueEvent(name, eventData(properties));
+    enqueueEvent(name, outcomeEvents.has(name) ? {} : eventData(properties));
   } catch { /* Ignore malformed optional metadata. */ }
 }
 
 function enqueueEvent(name, data) {
   try {
-    if (!analyticsAllowed || !publicPath) return;
-    if (analyticsEnabled()) { flushEvents(); sendEvent(name, data); }
-    else if (Date.now() < trackerDeadline && pendingEvents.length < 32) {
+    if (!analyticsAllowed || !publicPath || !allowsAnalytics()) return;
+    // A fast action can beat referral validation. Never delay the action itself
+    // or attach partner information to the separate anonymous outcome.
+    if (analyticsEnabled() && (!referralLookup || outcomeEvents.has(name))) {
+      flushEvents();
+      sendEvent(name, data);
+    } else if (Date.now() < trackerDeadline && pendingEvents.length < 32) {
       pendingEvents.push({ name, properties: data });
       if (!trackerTimer) flushEvents();
     }
@@ -166,6 +229,8 @@ document.addEventListener('click', (event) => {
     return;
   }
 
+  if (name === 'Open route directions' && (event.defaultPrevented || !(target instanceof HTMLAnchorElement)
+    || target.hidden || !target.hasAttribute('href') || target.getAttribute('aria-disabled') === 'true')) return;
   trackEvent(name, eventProperties(target));
 });
 

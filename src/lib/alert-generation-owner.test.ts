@@ -46,6 +46,8 @@ async function fixture(generated = slot, active = 1, published = generated + 100
   const commit = producerCommit(summary, published, active);
   const subscribers = active ? [{
     id: 'a'.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
+    attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+    updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     lastState: 'below_threshold' as const, lastTriggeredAt: null,
   }] : [];
   const audienceKey = new Uint8Array(32).fill(42);
@@ -81,6 +83,7 @@ it('freezes the evaluated roster on admission, before queued work gets the stora
 it('keeps an independently published generation in the denominator after its audience evidence is lost', async () => {
   const event = await fixture();
   await observeAlertCommit(event);
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
   await storage.writeJson('audience/' + slot + '.json', { generated: slot, recipients: 1 });
   const audit = await collectAlertCoverage(storage, catalog, start, 1, now);
@@ -92,6 +95,7 @@ it('keeps an independently published generation in the denominator after its aud
 it('binds replay to the original checkpoint even if the independent file is replaced', async () => {
   const event = await fixture();
   const first = await observeAlertCommit(event);
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
   const replacement = [{ ...event.subscribers[0], id: 'b'.repeat(32) }];
   await storage.writeJson(audiencePath(slot), audienceProof(slot, replacement, event.audienceKey));
@@ -108,6 +112,7 @@ it('preserves independent history when the roster is unavailable, then accepts a
   const proof = await storage.readJson(audiencePath(slot));
   await storage.deleteJson(audiencePath(slot));
   await expect(observeAlertCommit(event)).rejects.toThrow('audience');
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
   expect(await recordPublicationHour(storage, catalog, bucket, clock)).toMatchObject({ generated: slot });
   await storage.writeJson(audiencePath(slot), proof);
@@ -122,6 +127,7 @@ it('evaluates immediately, before the slot closes, with only one decision for ov
   expect(event.stillActive).toHaveBeenCalledTimes(1);
   expect(await observeAlertCommit({ ...event, storage: open('evidence') })).toEqual(records[0]);
   expect(event.stillActive).toHaveBeenCalledTimes(1);
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
   expect(await collectAlertCoverage(storage, catalog, start, 1, now)).toMatchObject({
     published: 1, checked: 1, timely: 1, wouldSend: 1, totals: { accepted: 0, receipts: 0, failed: 0 },
@@ -152,6 +158,7 @@ it('refuses future events, wrong populations, duplicate recipients and nonlocal 
 it('recovers interrupted history separately, including an empty audience and a second publication in the hour', async () => {
   const first = await fixture(slot, 0);
   expect(await observeAlertCommit(first)).toMatchObject({ state: 'checked', evaluated: 0 });
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [first.commit] });
   const write = storage.writeJson.bind(storage);
   const broken = vi.spyOn(storage, 'writeJson').mockImplementation(async (key, value, options) => {
@@ -160,10 +167,9 @@ it('recovers interrupted history separately, including an empty audience and a s
   });
   await expect(recordPublicationHour(storage, catalog, bucket, clock)).rejects.toThrow('interrupted history');
   expect(await storage.readJson('history/' + bucket + '.json')).toBeNull();
-  now += 30 * minute;
+  now = slot + 31 * minute;
   const next = await fixture(slot + 30 * minute);
   expect(await observeAlertCommit(next)).toMatchObject({ wouldSend: 1 });
-  await closeProducerSlot(storage, { slot: next.slot, closedAt: now, commitCount: 1, commits: [next.commit] });
   broken.mockRestore();
   const recovered = await recordPublicationHour(open('evidence'), catalog, bucket, clock);
   expect(recovered).toMatchObject({ generated: slot, routes: 1, recordedAt: now });
@@ -174,9 +180,42 @@ it('recovers interrupted history separately, including an empty audience and a s
   expect(await storage.readJson(name)).toMatchObject({ routes: { sample: [{
     score: 88, gaugeNow: '7.10 ft', capturedAt: new Date(first.commit.published).toISOString(),
   }] } });
+  now = next.slot + 30 * minute;
+  await closeProducerSlot(storage, { slot: next.slot, closedAt: now, commitCount: 1, commits: [next.commit] });
   expect(await collectAlertCoverage(storage, catalog, start, 1, now)).toMatchObject({
     historyHours: 1, zeroRecipients: 1, checked: 2, timely: 2, issues: [],
   });
+});
+
+it('requires closed earlier inventory before choosing the first publication of the next UTC hour', async () => {
+  const spill = await fixture(slot + 30 * minute, 0, start + 61 * minute);
+  now = start + 62 * minute;
+  await observeAlertCommit(spill);
+  const second = await fixture(slot + 60 * minute, 0);
+  now = start + 68 * minute;
+  await observeAlertCommit(second);
+  now = start + 97 * minute;
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 0, commits: [] });
+  await closeProducerSlot(storage, { slot: second.slot, closedAt: now, commitCount: 1, commits: [second.commit] });
+  const save = () => recordPublicationHour(storage, catalog, bucket + 1, clock, bucket);
+  await expect(save()).rejects.toThrow('Incomplete history inventory');
+  expect(await storage.readJson('history/' + (bucket + 1) + '.json')).toBeNull();
+  await closeProducerSlot(storage, { slot: spill.slot, closedAt: now, commitCount: 1, commits: [spill.commit] });
+  const saved = await save();
+  expect(saved).toMatchObject({ generated: spill.slot, recordedAt: now, routes: 1 });
+  now += 60 * minute;
+  expect(await save()).toEqual(saved);
+});
+
+it('does not let an operator discard earlier inventory by narrowing the window', async () => {
+  const event = await fixture(slot + 60 * minute);
+  now = start + 68 * minute;
+  await observeAlertCommit(event);
+  now = start + 97 * minute;
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 0, commits: [] });
+  await closeProducerSlot(storage, { slot: event.slot, closedAt: now, commitCount: 1, commits: [event.commit] });
+  await expect(recordPublicationHour(storage, catalog, bucket + 1, clock, bucket + 1)).rejects.toThrow('Outside history window');
+  expect(await storage.readJson('history/' + (bucket + 1) + '.json')).toBeNull();
 });
 
 it('uses publication time for the history hour but generation time for freshness', async () => {
@@ -209,6 +248,7 @@ it('suppresses a deactivation or expiration during the final check', async () =>
 it('keeps history independent when the roster cannot be confirmed and permits a corrected replay', async () => {
   const first = await fixture();
   await expect(observeAlertCommit({ ...first, subscribers: [] })).rejects.toThrow('Unconfirmed');
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [first.commit] });
   expect(await recordPublicationHour(storage, catalog, bucket, clock)).toMatchObject({ generated: slot });
   expect(await collectAlertCoverage(storage, catalog, start, 1, now)).toMatchObject({
@@ -219,10 +259,12 @@ it('keeps history independent when the roster cannot be confirmed and permits a 
 
 it('never substitutes a later archive for a lost first publication', async () => {
   const first = await fixture();
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [first.commit] });
-  now += 30 * minute;
+  now = slot + 31 * minute;
   const next = await fixture(slot + 30 * minute);
   await observeAlertCommit(next);
+  now = next.slot + 30 * minute;
   await closeProducerSlot(storage, { slot: next.slot, closedAt: now, commitCount: 1, commits: [next.commit] });
   await expect(recordPublicationHour(storage, catalog, bucket, clock)).rejects.toThrow('Missing history archive');
   await storage.writeJson('history/' + bucket + '.json', { generated: next.slot, recordedAt: now });
@@ -236,6 +278,7 @@ it('keeps both UTC samples when the Chicago clock repeats an hour', async () => 
     now = generated + minute;
     const event = await fixture(generated, 0);
     await observeAlertCommit(event);
+    now = generated + 30 * minute;
     await closeProducerSlot(storage, { slot: generated, closedAt: now, commitCount: 1, commits: [event.commit] });
     await recordPublicationHour(storage, catalog, Math.floor(generated / 3_600_000), clock);
   }
@@ -249,6 +292,7 @@ it('keeps both UTC samples when the Chicago clock repeats an hour', async () => 
 it.each(['missing', 'altered', 'duplicated', 'unbound'])('does not credit %s history after confirmation', async fault => {
   const first = await fixture();
   await observeAlertCommit(first);
+  now = slot + 30 * minute;
   await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [first.commit] });
   const confirmation = await recordPublicationHour(storage, catalog, bucket, clock);
   const [name] = (await storage.listJsonNames('shadow/history-data/')).filter(path => path.includes('/hourly/'));

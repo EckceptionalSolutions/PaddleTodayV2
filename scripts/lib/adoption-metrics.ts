@@ -1,5 +1,5 @@
-const mobileEvents = ['app_opened', 'river_hub_viewed', 'corridor_trip_selected', 'route_opened', 'saved_river_toggled', 'native_alert_create_succeeded', 'directions_opened', 'route_report_submitted', 'route_photo_contribution_submitted'];
-const webEvents = ['Route card referral', 'Route view', 'Guide-to-route click', 'Submit route request', 'Toggle favorite', 'Submit route alert', 'Share route', 'Open app download', 'Submit condition report', 'Submit route photos', 'river_hub_viewed', 'corridor_trip_selected', 'Open route directions', 'river_hub_no_results'];
+import { mobileEvents, webEvents } from './decision-metrics';
+
 type Row = Record<string, any>;
 const object = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 const count = (value: unknown) => {
@@ -19,27 +19,55 @@ export function adoptionFromWeekly(input: unknown, now = new Date()) {
   }
   if (period.startDate > period.endDate || Date.parse(period.endDate) > generatedAt) throw new Error('Invalid analytics observation period.');
   const source = object(report.sources);
-  const mobile = object(source.firebase);
-  const web = object(source.umami);
+  // A provider can have healthy visitor totals despite a failed event request.
+  // Pre-v3 artifacts did not report section-level coverage.
+  function eventSource(provider: Row): Row {
+    if (provider.status !== 'ready') return provider;
+    const section = object(object(provider.value).coverage).events;
+    if (section === 'error') return { status: 'error' };
+    if (section === 'missing') return { status: 'pending' };
+    return provider;
+  }
+  const mobile = eventSource(object(source.firebase));
+  const web = eventSource(object(source.umami));
   const mobileCounts: Record<string, number> = {};
   const webCounts: Record<string, number> = {};
   if (mobile.status === 'ready') {
     const raw = object(mobile.value).productEvents;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Mobile event aggregates are missing.');
     const values = object(raw);
-    for (const name of mobileEvents) mobileCounts[name] = count(object(values[name]).events ?? 0);
+    for (const name of mobileEvents) {
+      const observed = object(values[name]).events;
+      if (observed != null) mobileCounts[name] = count(observed);
+    }
   }
+  const duplicateWeb = new Set<string>();
   if (web.status === 'ready') {
     const values = object(web.value).conversions;
     if (!Array.isArray(values)) throw new Error('Web event aggregates are missing.');
+    const seen = new Set<string>();
     for (const row of values) {
-      if (webEvents.includes(object(row).name)) webCounts[row.name] = count(row.events);
+      const name = object(row).name;
+      if (!webEvents.includes(name)) continue;
+      if (seen.has(name)) {
+        duplicateWeb.add(name);
+        delete webCounts[name];
+        continue;
+      }
+      seen.add(name);
+      if (row.events != null) webCounts[name] = count(row.events);
     }
   }
   const status = (value: Row) => ['ready', 'manual', 'pending', 'error'].includes(value.status) ? value.status : 'pending';
   const warnings: string[] = [];
+  if (duplicateWeb.size) warnings.push('Conflicting web rows were excluded.');
   if (mobile.status !== 'ready') warnings.push('Mobile analytics unavailable; missing counts are unknown.');
-  if (web.status !== 'ready') warnings.push('Web analytics require a dashboard aggregate export on the current Umami plan; web counts are unknown.');
+  if (web.status !== 'ready') warnings.push(web.status === 'manual'
+    ? 'Web analytics require a dashboard aggregate export on the current Umami plan. Web counts are unknown.'
+    : 'Web event counts are unavailable.');
+  for (const provider of [mobile, web]) {
+    if (object(object(provider.value).coverage).events === 'partial') warnings.push('Some event counts are missing or ambiguous.');
+  }
   const observationAgeDays = Math.floor((now.getTime() - Date.parse(`${period.endDate}T23:59:59.999Z`)) / day);
   if (observationAgeDays > 10) warnings.push(`Analytics observation period ended ${observationAgeDays} days ago; refresh the weekly report.`);
   const actions = {
@@ -59,7 +87,7 @@ export function adoptionFromWeekly(input: unknown, now = new Date()) {
     period: { startDate: period.startDate as string, endDate: period.endDate as string, timezone: String(object(report.period).timezone ?? 'America/Chicago') },
     observationAgeDays,
     sources: { mobile: { status: status(mobile), eventCounts: mobileCounts }, web: { status: status(web), eventCounts: webCounts } },
-    eventCount: mobile.status === 'ready' || web.status === 'ready' ? Object.values(eventCounts).reduce((sum, value) => sum + value, 0) : null,
+    eventCount: Object.keys(eventCounts).length ? Object.values(eventCounts).reduce((sum, value) => sum + value, 0) : null,
     eventCounts,
     routeViews: actions.routeOpens.mobile === null && actions.routeOpens.web === null ? null : (actions.routeOpens.mobile ?? 0) + (actions.routeOpens.web ?? 0),
     noResultSearches: actions.noResultSearches.web,

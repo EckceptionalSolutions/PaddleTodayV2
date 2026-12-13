@@ -9,9 +9,14 @@ for (const stale of [false, true]) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     const generatedAt = stale ? '2020-01-01T00:00:00Z' : new Date().toISOString();
-    const routes = [1, 2, 3, 4].map(number => ({ ...fixture.result, generatedAt, score: 95, rating: 'Strong',
+    // The Saved response never contains full detail gauge or weather objects.
+    const { gauge, weather, ...base } = fixture.result;
+    const gaugeObservedAt = new Date(Date.parse(generatedAt) - 600000).toISOString();
+    const weatherObservedAt = new Date(Date.parse(generatedAt) - 1800000).toISOString();
+    const routes = [1, 2, 3, 4].map(number => ({ ...base,
+      ...(number === 1 ? { gaugeObservedAt, weatherObservedAt } : {}), generatedAt, score: 95, rating: 'Strong',
       readiness: { status: 'ready', label: 'Ready', reason: 'QA fixture' },
-      river: { ...fixture.result.river, slug: `saved-compare-${number}`, riverId: `river-${number}`, name: `River ${number}`, reach: 'Park to bridge', difficulty: 'moderate', ...(number === 4 ? { scoreEligibility: 'planning' } : {}),
+      river: { ...fixture.result.river, slug: stale && number === 3 ? 'kickapoo-river-rockton-la-farge' : `saved-compare-${number}`, riverId: `river-${number}`, name: `River ${number}`, reach: 'Park to bridge', difficulty: 'moderate', ...(number === 4 ? { scoreEligibility: 'planning' } : {}),
         putIn: { ...fixture.result.river.putIn, name: `Launch ${number}` } },
       summary: { gaugeNow: 'QA', shortExplanation: 'QA current route' },
       liveData: { overall: 'live', summary: 'QA', gaugeState: 'live', weatherState: 'live' },
@@ -27,7 +32,7 @@ for (const stale of [false, true]) {
     let detailRequests = 0;
     await page.route('**/api/rivers/saved-compare-1.json', route => {
       detailRequests++;
-      return route.fulfill({ json: { ...fixture, generatedAt, result: { ...routes[0], liveData: fixture.result.liveData } } });
+      return route.fulfill({ json: { ...fixture, generatedAt, result: { ...routes[0], gauge, weather, liveData: fixture.result.liveData } } });
     });
     await page.goto('/saved');
     const start = page.getByRole('button', { name: 'Compare saved routes', exact: true });
@@ -46,16 +51,30 @@ for (const stale of [false, true]) {
     await page.screenshot({ path: `tmp/saved-comparison-selection-${stale}-${page.viewportSize()!.width}.png` });
     await compare.click();
     const sheet = page.getByRole('dialog');
+    await expect(sheet).toHaveAccessibleName('Your route comparison');
     await expect(sheet.getByText('River 1', { exact: true })).toBeVisible();
     await expect(sheet.getByText('River 2', { exact: true })).toBeAttached();
     await expect(sheet.getByText('Difficulty: Moderate', { exact: true })).toHaveCount(3);
     await expect(sheet.getByText(stale ? 'Score: Current score unavailable' : 'Score: 95', { exact: true })).toHaveCount(3);
+    const [gaugeTime, weatherTime] = await page.evaluate(times => times.map(value =>
+      new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })), [gaugeObservedAt, weatherObservedAt]);
+    await expect(sheet.getByTestId('comparison-observed-0')).toContainText(gaugeTime);
+    await expect(sheet.getByTestId('comparison-weather-0')).toContainText(weatherTime);
+    await expect(sheet.getByTestId('comparison-observed-1')).toContainText('Time unavailable');
+    if (stale) {
+      await expect(sheet.getByText('Skip today', { exact: true })).toHaveCount(1);
+      await expect(sheet.getByText(/Bridge 19 and Landing 20/)).toHaveCount(1);
+      await expect(sheet.getByText('Update needed', { exact: true })).toHaveCount(2);
+      await expect(sheet.getByText('QA fixture', { exact: true })).toHaveCount(0);
+    }
     expect(detailRequests).toBe(0);
     await page.screenshot({ path: `tmp/saved-comparison-${stale}-${page.viewportSize()!.width}.png` });
     await sheet.getByRole('button', { name: 'Remove from comparison: River 3: Park to bridge', exact: true }).click();
+    await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
     await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
     const compareTwo = page.getByRole('button', { name: 'Compare 2 selected saved routes', exact: true });
     await expect(compareTwo).toBeEnabled();
+    await expect(compareTwo).toBeFocused();
     await expect(select(4)).toBeEnabled();
     if (!stale) {
       await select(4).click();
@@ -72,6 +91,11 @@ for (const stale of [false, true]) {
       await expect(compareTwo).toBeEnabled();
       await expect(select(1)).toBeChecked();
     }
+    await compareTwo.press('Enter');
+    await sheet.getByRole('button', { name: 'Remove from comparison: River 2: Park to bridge', exact: true }).press('Enter');
+    await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
+    await expect(page.getByTestId('saved-route-selection')).toBeFocused();
+    await select(2).click();
     await page.getByRole('button', { name: 'Remove saved route: River 2: Park to bridge', exact: true }).click();
     await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Compare 1 selected saved route', exact: true })).toBeDisabled();

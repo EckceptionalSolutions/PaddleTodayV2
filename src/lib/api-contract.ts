@@ -56,6 +56,12 @@ export function serializeSummaryRiver(river: River): RiverSummaryApiItem['river'
   };
 }
 
+function sourceInstant(value: string | null | undefined): string | undefined {
+  // A local clock without an offset cannot be placed in the paddler's time zone.
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+    && Number.isFinite(Date.parse(value)) ? value : undefined;
+}
+
 export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryApiItem {
   result = applyRouteAccessDetail(result, Date.parse(result.generatedAt));
   const primary = result.factors[0];
@@ -67,6 +73,9 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
   return {
     river: serializeSummaryRiver(result.river),
     gaugeContext: result.gaugeContext,
+    gaugeObservedAt: sourceInstant(result.gauge?.observedAt),
+    // Forecast-only NWS snapshots put the forecast period start in observedAt.
+    weatherObservedAt: result.weather?.weatherSource === 'NWS forecast' ? undefined : sourceInstant(result.weather?.observedAt),
     sources: summarySourceBadges(result),
     score: result.score,
     rating: result.rating,

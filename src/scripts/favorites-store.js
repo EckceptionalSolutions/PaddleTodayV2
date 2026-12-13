@@ -130,7 +130,9 @@ export function restoreFavorite(entry) {
   const favorites = readFavoritesForUpdate();
   if (!favorites.some((item) => item.slug === normalized.slug)) {
     writeFavorites([...favorites, normalized], favorites);
+    return true;
   }
+  return false;
 }
 
 export function updateFavoriteNotes(slug, notes) {

@@ -141,11 +141,11 @@ function isRiverAlertEvent(value: unknown): value is RiverAlertEvent {
   );
 }
 
-function isAlertsStore(value: unknown): value is AlertsStore {
+export function isAlertsStore(value: unknown): value is AlertsStore {
   return isRecord(value) && isArrayOf(value.alerts, isRiverThresholdAlert);
 }
 
-function isAlertEventsStore(value: unknown): value is AlertEventsStore {
+export function isAlertEventsStore(value: unknown): value is AlertEventsStore {
   return isRecord(value) && isArrayOf(value.events, isRiverAlertEvent);
 }
 

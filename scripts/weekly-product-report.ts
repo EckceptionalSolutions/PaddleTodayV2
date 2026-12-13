@@ -1,3 +1,7 @@
+import { validCost } from "./lib/operation-totals";
+import { cohortRetention, mobileEvents as PRODUCT_EVENTS, webEvents as WEB_CONVERSIONS, decisionTable, observedCount, providerCount } from "./lib/decision-metrics";
+import { tripLocalEpoch } from "../packages/api-contract/src/trips";
+import { pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
 import { createSign } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -10,34 +14,6 @@ const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/analytics.readonly",
   "https://www.googleapis.com/auth/webmasters.readonly",
 ].join(" ");
-const PRODUCT_EVENTS = [
-  "app_opened",
-  "river_hub_viewed",
-  "corridor_trip_selected",
-  "route_opened",
-  "saved_river_toggled",
-  "native_alert_create_succeeded",
-  "directions_opened",
-  "route_report_submitted",
-  "route_photo_contribution_submitted",
-];
-const WEB_CONVERSIONS = [
-  "Route card referral",
-  "Route view",
-  "Guide-to-route click",
-  "Submit route request",
-  "Toggle favorite",
-  "Submit route alert",
-  "Share route",
-  "Open app download",
-  "Submit condition report",
-  "Submit route photos",
-  "river_hub_viewed",
-  "corridor_trip_selected",
-  "Open route directions",
-  "river_hub_no_results",
-];
-
 type SourceResult<T> =
   | { status: "ready"; value: T }
   | { status: "manual"; reason: string; value?: T }
@@ -61,18 +37,19 @@ type AnalyticsReport = {
   totals: Record<string, number>;
 };
 
-type MetricItem = { name: string; value: number };
+type MetricItem = { name: string; value: number | null };
 
 async function main() {
   const generatedAt = new Date();
   const windows = reportingWindows(readArg("--as-of"));
-  const googleToken = await loadGoogleAccessToken();
   const pageUrl = process.env.METRICS_PAGE_URL?.trim();
   const startDate = process.env.METRICS_PAGE_START?.trim();
   const endDate = process.env.METRICS_PAGE_END?.trim();
+  if (pageUrl) requirePublicPage(pageUrl);
+  const googleToken = await loadGoogleAccessToken();
   let exactPage;
   if (pageUrl || startDate || endDate) {
-    if (!pageUrl || new URL(pageUrl).origin !== "https://paddletoday.com" ||
+    if (!pageUrl ||
         !startDate || !endDate || !validDay(startDate) || !validDay(endDate) || startDate > endDate) {
       throw new Error("Supply an exact PaddleToday URL and an ordered pair of YYYY-MM-DD dates.");
     }
@@ -89,11 +66,11 @@ async function main() {
   ]);
 
   const report = {
-    schemaVersion: 1,
+    schemaVersion: 3,
     generatedAt: generatedAt.toISOString(),
     period: {
       cadence: "weekly",
-      timezone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
+      timezone: reportingTimeZone(),
       current: windowJson(windows.current),
       previous: windowJson(windows.previous),
       note: "Uses the latest completed Sunday-Saturday week so delayed Search Console data can settle.",
@@ -128,9 +105,9 @@ async function main() {
   }
 }
 
-function reportingWindows(asOf?: string) {
+export function reportingWindows(asOf?: string) {
   const reportDate = asOf ?? new Intl.DateTimeFormat("en-CA", {
-    timeZone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
+    timeZone: reportingTimeZone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -165,7 +142,7 @@ function windowJson(window: DateWindow) {
   return { startDate: window.startDate, endDate: window.endDate };
 }
 
-async function loadGoogleAccessToken(): Promise<SourceResult<string>> {
+export async function loadGoogleAccessToken(): Promise<SourceResult<string>> {
   const supplied = process.env.GOOGLE_ACCESS_TOKEN?.trim();
   if (supplied) return ready(supplied);
 
@@ -183,8 +160,8 @@ async function loadGoogleAccessToken(): Promise<SourceResult<string>> {
         );
       }
       return ready(await exchangeServiceAccountJwt(credentials));
-    } catch (error) {
-      return failed(error);
+    } catch {
+      return failed("Google authentication failed. Check service account configuration and access.");
     }
   }
 
@@ -242,12 +219,54 @@ async function exchangeServiceAccountJwt(credentials: {
   const token = readString(payload, "access_token");
   if (!token)
     throw new Error(
-      `Google token exchange failed: ${apiError(payload, response.status)}`,
+      `Google token exchange failed: ${apiError(response.status)}`,
     );
   return token;
 }
 
-async function loadFirebaseAnalytics(
+type Coverage = "ready" | "missing" | "error" | "partial";
+
+// A failed acquisition or visitor request must not discard a successful event query.
+// Keep the provider response and credentials out of error details in both artifacts.
+async function sections<T extends Record<string, Promise<unknown>>>(requests: T) {
+  type Data = { [K in keyof T]?: Awaited<T[K]> };
+  const data: Data = {};
+  const coverage: Record<string, Coverage> = {};
+  const coverageReasons: Record<string, string> = {};
+  await Promise.all(Object.keys(requests).map(async key => {
+    try {
+      Object.assign(data, { [key]: await requests[key] });
+      coverage[key] = "ready";
+    } catch (error) {
+      coverage[key] = "error";
+      if (error instanceof AnalyticsTimeZoneError) coverageReasons[key] = error.message;
+    }
+  }));
+  return { data, coverage, coverageReasons };
+}
+
+function checkCoverage(coverage: Record<string, Coverage>, name: string, counts: Array<number | null | undefined>) {
+  if (coverage[name] === "error") return;
+  const valid = counts.filter(value => value != null && Number.isFinite(value)).length;
+  if (!valid) coverage[name] = "missing";
+  else if (valid !== counts.length) coverage[name] = "partial";
+}
+
+function eventIndex<T>(names: string[], rows: T[], key: (row: T) => string) {
+  const result = new Map<string, T | null>();
+  for (const row of rows) {
+    const name = key(row);
+    if (names.includes(name)) result.set(name, result.has(name) ? null : row);
+  }
+  return result;
+}
+
+function visitors(payload: unknown) {
+  const raw = (payload as {visitors?: unknown} | null)?.visitors;
+  return observedCount(typeof raw === "object" && raw ? (raw as {value?: unknown}).value : raw);
+}
+
+export async function loadFirebaseAnalytics(
   token: SourceResult<string>,
   windows: ReturnType<typeof reportingWindows>,
 ): Promise<SourceResult<unknown>> {
@@ -261,116 +280,81 @@ async function loadFirebaseAnalytics(
       : pending(token.reason);
   }
 
-  try {
-    const [current, previous, productEvents, installs, acquisition] =
-      await Promise.all([
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          metrics: gaMetrics(
-            "activeUsers",
-            "newUsers",
-            "sessions",
-            "engagedSessions",
-          ),
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.previous)],
-          metrics: gaMetrics(
-            "activeUsers",
-            "newUsers",
-            "sessions",
-            "engagedSessions",
-          ),
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          dimensions: gaDimensions("eventName"),
-          metrics: gaMetrics("eventCount", "totalUsers"),
-          dimensionFilter: inListFilter("eventName", PRODUCT_EVENTS),
-          limit: "100",
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          dimensions: gaDimensions("platform", "operatingSystem"),
-          metrics: gaMetrics("eventCount", "totalUsers"),
-          dimensionFilter: exactFilter("eventName", "first_open"),
-          limit: "20",
-        }),
-        runAnalyticsReport(token.value, propertyId, {
-          dateRanges: [gaDateRange(windows.current)],
-          dimensions: gaDimensions("sessionDefaultChannelGroup"),
-          metrics: gaMetrics("sessions", "engagedSessions", "keyEvents"),
-          orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
-          limit: "10",
-        }),
-      ]);
-    const retention = await runRetentionReport(
-      token.value,
-      propertyId,
-      windows.previous,
-    ).then(ready, failed);
-
-    const events = Object.fromEntries(
-      productEvents.rows.map((row) => [
-        row.dimensions.eventName,
-        {
-          events: row.metrics.eventCount ?? 0,
-          users: row.metrics.totalUsers ?? 0,
-        },
-      ]),
-    );
-    const hubUsers = eventUsers(events, "river_hub_viewed");
-    const tripUsers = eventUsers(events, "corridor_trip_selected");
-    const routeUsers = eventUsers(events, "route_opened");
-
-    return ready({
-      propertyId,
-      summary: {
-        current: current.totals,
-        previous: previous.totals,
-        activeUsersChangePercent: percentChange(
-          current.totals.activeUsers,
-          previous.totals.activeUsers,
-        ),
-        engagementRate: divide(
-          current.totals.engagedSessions,
-          current.totals.sessions,
-        ),
-      },
-      installs: {
-        definition:
-          "Firebase/GA4 first_open events; this is an analytics install proxy, not store download telemetry.",
-        total: installs.rows.reduce(
-          (sum, row) => sum + (row.metrics.eventCount ?? 0),
-          0,
-        ),
-        byPlatform: installs.rows,
-      },
-      acquisition: acquisition.rows.map((row) => ({
-        channel: row.dimensions.sessionDefaultChannelGroup,
-        sessions: row.metrics.sessions ?? 0,
-        engagedSessions: row.metrics.engagedSessions ?? 0,
-        engagementRate: divide(
-          row.metrics.engagedSessions,
-          row.metrics.sessions,
-        ),
-        keyEvents: row.metrics.keyEvents ?? 0,
-      })),
-      productEvents: events,
-      corridorFunnel: {
-        definition:
-          "Unique-user reach: river hub viewed → corridor trip selected → route detail opened.",
-        hubUsers,
-        tripSelectionUsers: tripUsers,
-        routeOpenUsers: routeUsers,
-        hubToTripRate: divide(tripUsers, hubUsers),
-        hubToRouteRate: divide(routeUsers, hubUsers),
-      },
-      retention,
-    });
-  } catch (error) {
-    return failed(error);
+  const analytics = (range: DateWindow, query: Record<string, unknown>) =>
+    runAnalyticsReport(token.value, propertyId, {dateRanges: [gaDateRange(range)], ...query});
+  const summary = { metrics: gaMetrics("activeUsers", "newUsers", "sessions", "engagedSessions") };
+  const { data, coverage, coverageReasons } = await sections({
+    current: analytics(windows.current, summary),
+    previous: analytics(windows.previous, summary),
+    events: analytics(windows.current, {
+      dimensions: gaDimensions("eventName"),
+      metrics: gaMetrics("eventCount", "totalUsers"),
+      dimensionFilter: inListFilter("eventName", PRODUCT_EVENTS),
+      limit: "100",
+    }),
+    installs: analytics(windows.current, {
+      dimensions: gaDimensions("platform", "operatingSystem"),
+      metrics: gaMetrics("eventCount", "totalUsers"),
+      dimensionFilter: exactFilter("eventName", "first_open"),
+      limit: "20",
+    }),
+    acquisition: analytics(windows.current, {
+      dimensions: gaDimensions("sessionDefaultChannelGroup"),
+      metrics: gaMetrics("sessions", "engagedSessions", "keyEvents"),
+      orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+      limit: "10",
+    }),
+    retention: runRetentionReport(token.value, propertyId, windows.previous),
+  });
+  if (!Object.keys(data).length) {
+    const reasons = [...new Set(Object.values(coverageReasons))].sort();
+    return failed(["Mobile reporting requests failed.", ...reasons].join(" "));
   }
+  const current = data.current?.totals ?? {};
+  const previous = data.previous?.totals ?? {};
+  const byPlatform = data.installs?.rows ?? [];
+  const counts = byPlatform.map(row => observedCount(row.metrics.eventCount));
+  const events = Object.fromEntries(Array.from(
+    eventIndex(PRODUCT_EVENTS, data.events?.rows ?? [], row => row.dimensions.eventName),
+    ([name, row]) => [name, {
+      events: observedCount(row?.metrics.eventCount),
+      users: observedCount(row?.metrics.totalUsers),
+    }],
+  ));
+  const acquisition = (data.acquisition?.rows ?? []).map(row => ({
+    channel: row.dimensions.sessionDefaultChannelGroup,
+    sessions: observedCount(row.metrics.sessions),
+    engagedSessions: observedCount(row.metrics.engagedSessions),
+    engagementRate: divide(row.metrics.engagedSessions, row.metrics.sessions),
+    keyEvents: Number.isFinite(row.metrics.keyEvents) ? row.metrics.keyEvents : null,
+  }));
+  checkCoverage(coverage, "current", Object.values(current));
+  checkCoverage(coverage, "previous", Object.values(previous));
+  checkCoverage(coverage, "events", PRODUCT_EVENTS.map(name => events[name]?.events));
+  checkCoverage(coverage, "installs", counts);
+  checkCoverage(coverage, "acquisition", acquisition.map(row => row.sessions));
+  checkCoverage(coverage, "retention", [data.retention?.weekOneRate]);
+  return ready({
+    propertyId, coverage, coverageReasons,
+    summary: {
+      current, previous,
+      activeUsersChangePercent: percentChange(current.activeUsers, previous.activeUsers),
+      engagementRate: divide(current.engagedSessions, current.sessions),
+    },
+    installs: {
+      definition: "First opens recorded by Firebase/GA4 are a proxy for installs.",
+      total: coverage.installs === "ready" ? observedCount(counts.reduce<number>((sum, n) => sum + n!, 0)) : null,
+      byPlatform,
+    },
+    acquisition,
+    productEvents: events,
+    corridorReach: {
+      hubUsers: events.river_hub_viewed?.users ?? null,
+      tripSelectionUsers: events.corridor_trip_selected?.users ?? null,
+      routeOpenUsers: events.route_opened?.users ?? null,
+    },
+    retention: data.retention ? ready(data.retention) : failed(coverageReasons.retention ?? "Cohort request failed."),
+  });
 }
 
 async function runRetentionReport(
@@ -392,19 +376,32 @@ async function runRetentionReport(
       cohortsRange: { granularity: "WEEKLY", startOffset: 0, endOffset: 1 },
     },
   });
-  const weekOne = report.rows.find(
-    (row) => row.dimensions.cohortNthWeek === "0001",
-  );
-  return {
-    definition:
-      "Week-1 active-user retention for users first seen during the previous complete week.",
-    acquiredUsers: weekOne?.metrics.cohortTotalUsers ?? 0,
-    retainedUsers: weekOne?.metrics.cohortActiveUsers ?? 0,
-    weekOneRate: divide(
-      weekOne?.metrics.cohortActiveUsers,
-      weekOne?.metrics.cohortTotalUsers,
-    ),
-  };
+  return cohortRetention(report.rows);
+}
+
+class AnalyticsTimeZoneError extends Error {}
+
+function reportingTimeZone() {
+  return process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago";
+}
+
+// ICU also accepts numeric offsets and ambiguous abbreviations such as CST.
+// Accept named IANA zones and their links, then compare identities, not offsets.
+function canonicalZone(zone: string) {
+  if (!zone || zone !== zone.trim() || /^[+-]/.test(zone)) return null;
+  if (/^[a-z]{3}$/i.test(zone) && !/^(CET|EET|EST|GMT|HST|MET|MST|PRC|ROC|ROK|UCT|UTC|WET)$/i.test(zone)) return null;
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
+function verifyAnalyticsTimeZone(payload: unknown) {
+  const property = canonicalZone(readString(readObject(payload, "metadata"), "timeZone"));
+  const expected = canonicalZone(reportingTimeZone());
+  if (!property || !expected) throw new AnalyticsTimeZoneError("GA4 time zone missing or invalid.");
+  if (property !== expected) throw new AnalyticsTimeZoneError("GA4 time zone differs from the reporting time zone.");
 }
 
 async function runAnalyticsReport(
@@ -426,9 +423,10 @@ async function runAnalyticsReport(
   const payload = await readJsonResponse(response);
   if (!response.ok)
     throw new Error(
-      `Analytics Data API: ${apiError(payload, response.status)}`,
+      `Analytics Data API: ${apiError(response.status)}`,
     );
 
+  verifyAnalyticsTimeZone(payload);
   const dimensionHeaders = readArray(payload, "dimensionHeaders").map(
     (value) => readString(value, "name") || "",
   );
@@ -448,7 +446,7 @@ async function runAnalyticsReport(
       metrics: Object.fromEntries(
         metricHeaders.map((name, index) => [
           name,
-          Number(readString(metricValues[index], "value") || 0),
+          Number(readString(metricValues[index], "value")?.trim() || NaN),
         ]),
       ),
     };
@@ -460,7 +458,7 @@ async function runAnalyticsReport(
   const totals = Object.fromEntries(
     metricHeaders.map((name, index) => [
       name,
-      Number(readString(totalValues[index], "value") || 0),
+      Number(readString(totalValues[index], "value")?.trim() || NaN),
     ]),
   );
   if (totalValues.length === 0 && dimensionHeaders.length === 0 && rows.length === 1) {
@@ -469,7 +467,7 @@ async function runAnalyticsReport(
   return { rows, totals };
 }
 
-async function loadSearchConsole(
+export async function loadSearchConsole(
   token: SourceResult<string>,
   windows: ReturnType<typeof reportingWindows>,
 ): Promise<SourceResult<unknown>> {
@@ -481,34 +479,59 @@ async function loadSearchConsole(
       : pending(token.reason);
   }
 
+  const { data, coverage } = await sections({
+    current: searchConsoleQuery(token.value, siteUrl, windows.current, []),
+    previous: searchConsoleQuery(token.value, siteUrl, windows.previous, []),
+    queries: searchConsoleQuery(token.value, siteUrl, windows.current, ["query"], 10),
+    pages: searchConsoleQuery(token.value, siteUrl, windows.current, ["page"], 10),
+  });
+  if (!Object.keys(data).length) return failed("Search Console requests failed.");
+  const current = data.current?.summary ?? missingSearchMetrics();
+  const previous = data.previous?.summary ?? missingSearchMetrics();
+  const topQueries = data.queries?.rows ?? [];
+  const pageRows = data.pages?.rows ?? [];
+  const topPages = pageRows.filter(row => publicPage(row.key));
+  const fields = (row: typeof current) => [row.clicks, row.impressions, row.ctr, row.position];
+  checkCoverage(coverage, "current", fields(current));
+  checkCoverage(coverage, "previous", fields(previous));
+  checkCoverage(coverage, "queries", topQueries.flatMap(fields));
+  checkCoverage(coverage, "pages", pageRows.flatMap(row => publicPage(row.key) ? fields(row) : [null]));
+  return ready({
+    siteUrl, coverage,
+    summary: {
+      current, previous,
+      clicksChangePercent: percentChange(current.clicks, previous.clicks),
+      impressionsChangePercent: percentChange(current.impressions, previous.impressions),
+    },
+    topQueries, topPages,
+    caveat: "Search Console returns top rows and may omit anonymized or low-volume queries.",
+  });
+}
+
+// Private links can carry a trip ID in the query and an invitation in the
+// fragment. Do not send either to Google, even when a page query is manual.
+const siteOrigin = "https://paddletoday.com";
+function publicPage(value: string) {
   try {
-    const [current, previous, queries, pages] = await Promise.all([
-      searchConsoleQuery(token.value, siteUrl, windows.current, []),
-      searchConsoleQuery(token.value, siteUrl, windows.previous, []),
-      searchConsoleQuery(token.value, siteUrl, windows.current, ["query"], 10),
-      searchConsoleQuery(token.value, siteUrl, windows.current, ["page"], 10),
-    ]);
-    return ready({
-      siteUrl,
-      summary: {
-        current: current.summary,
-        previous: previous.summary,
-        clicksChangePercent: percentChange(
-          current.summary.clicks,
-          previous.summary.clicks,
-        ),
-        impressionsChangePercent: percentChange(
-          current.summary.impressions,
-          previous.summary.impressions,
-        ),
-      },
-      topQueries: queries.rows,
-      topPages: pages.rows,
-      caveat:
-        "Search Console returns top rows and may omit anonymized or low-volume queries.",
-    });
-  } catch (error) {
-    return failed(error);
+    const url = new URL(value);
+    if (url.origin !== siteOrigin || (value !== siteOrigin && value !== siteOrigin + url.pathname)) return false;
+    const path = decodeURIComponent(url.pathname);
+    return !/[?#%\\]/.test(path) && !/^\/+(account|trips|favorites|share\/+trip)(?:\.html)?(?:\/|$)/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
+function requirePublicPage(value: string) {
+  if (!publicPage(value)) throw new Error("Use a public PaddleToday page URL without credentials, query parameters or fragments.");
+}
+
+function referrerHost(value: string) {
+  try {
+    const url = new URL(value.includes("://") ? value : "https://" + value);
+    return ["https:", "http:"].includes(url.protocol) ? url.hostname : "";
+  } catch {
+    return "";
   }
 }
 
@@ -517,8 +540,9 @@ function validDay(value: string) {
   return Number.isFinite(day.getTime()) && isoDate(day) === value;
 }
 
-async function measureExactPage(token: string, pageUrl: string, startDate: string, endDate: string) {
+export async function measureExactPage(token: string, pageUrl: string, startDate: string, endDate: string) {
   const siteUrl = process.env.SEARCH_CONSOLE_SITE_URL?.trim() || "sc-domain:paddletoday.com";
+  requirePublicPage(pageUrl);
   const [performance, inspection] = await Promise.allSettled([
     searchConsoleQuery(token, siteUrl, { startDate, endDate }, ["page"], 1, pageUrl),
     inspectIndexedPage(token, siteUrl, pageUrl),
@@ -527,8 +551,8 @@ async function measureExactPage(token: string, pageUrl: string, startDate: strin
     pageUrl, startDate, endDate,
     performance: performance.status === "fulfilled"
       ? ready(performance.value.rows.find(row => row.key === pageUrl) ?? null)
-      : failed(performance.reason),
-    inspection: inspection.status === "fulfilled" ? ready(inspection.value) : failed(inspection.reason),
+      : failed("Search Console page query failed."),
+    inspection: inspection.status === "fulfilled" ? ready(inspection.value) : failed("Search Console page inspection failed."),
   };
 }
 
@@ -539,7 +563,7 @@ async function inspectIndexedPage(token: string, siteUrl: string, pageUrl: strin
     body: JSON.stringify({ inspectionUrl: pageUrl, siteUrl }),
   });
   const payload = await readJsonResponse(response);
-  if (!response.ok) throw new Error(apiError(payload, response.status));
+  if (!response.ok) throw new Error(apiError(response.status));
   const status = readObject(readObject(payload, "inspectionResult"), "indexStatusResult");
   return {
     lastCrawlTime: readString(status, "lastCrawlTime") || null,
@@ -577,20 +601,20 @@ async function searchConsoleQuery(
   const payload = await readJsonResponse(response);
   if (!response.ok)
     throw new Error(
-      `Search Console API: ${apiError(payload, response.status)}`,
+      `Search Console API: ${apiError(response.status)}`,
     );
   const rows = readArray(payload, "rows").map((row) => ({
     key: readArray(row, "keys").map(String).join(" / ") || "(all)",
-    clicks: readNumber(row, "clicks"),
-    impressions: readNumber(row, "impressions"),
-    ctr: readNumber(row, "ctr"),
-    position: readNumber(row, "position"),
+    clicks: observedCount(readObjectField(row, "clicks")),
+    impressions: observedCount(readObjectField(row, "impressions")),
+    ctr: searchDecimal(row, "ctr", 1),
+    position: searchDecimal(row, "position"),
   }));
-  const first = rows[0] ?? { clicks: 0, impressions: 0, ctr: 0, position: 0 };
-  return { summary: first, rows };
+  // Empty or ambiguous totals cannot establish an observed zero.
+  return { summary: rows.length === 1 ? rows[0] : missingSearchMetrics(), rows };
 }
 
-async function loadUmami(
+export async function loadUmami(
   windows: ReturnType<typeof reportingWindows>,
 ): Promise<SourceResult<unknown>> {
   const apiKey = process.env.UMAMI_API_KEY?.trim();
@@ -607,57 +631,40 @@ async function loadUmami(
     };
   }
 
-  try {
-    const baseUrl = (
-      process.env.UMAMI_API_URL?.trim() || "https://cloud.umami.is/api"
-    ).replace(/\/$/, "");
-    const headers = { "x-umami-api-key": apiKey };
-    const [current, previous, referrers, paths, events] = await Promise.all([
-      umamiGet(baseUrl, headers, websiteId, "stats", windows.current),
-      umamiGet(baseUrl, headers, websiteId, "stats", windows.previous),
-      umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, {
-        type: "referrer",
-      }),
-      umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, {
-        type: "path",
-      }),
-      umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, {
-        type: "event",
-      }),
-    ]);
-    const eventMetrics = metricItems(events);
-    const eventMap = Object.fromEntries(
-      eventMetrics.map((item) => [item.name, item.value]),
-    );
-    const hubViews = eventMap.river_hub_viewed ?? 0;
-    const tripSelections = eventMap.corridor_trip_selected ?? 0;
-
-    return ready({
-      websiteId,
-      summary: {
-        current,
-        previous,
-        visitorsChangePercent: percentChange(
-          readNumber(current, "visitors"),
-          readNumber(previous, "visitors"),
-        ),
-      },
-      acquisition: metricItems(referrers).slice(0, 10),
-      topLandingPaths: metricItems(paths).slice(0, 10),
-      conversions: WEB_CONVERSIONS.map((name) => ({
-        name,
-        events: eventMap[name] ?? 0,
-      })),
-      corridorFunnel: {
-        definition: "Event reach: river hub viewed → corridor trip selected.",
-        hubViews,
-        tripSelections,
-        hubToTripRate: divide(tripSelections, hubViews),
-      },
-    });
-  } catch (error) {
-    return failed(error);
-  }
+  const baseUrl = (process.env.UMAMI_API_URL?.trim() || "https://cloud.umami.is/api").replace(/\/$/, "");
+  const headers = { "x-umami-api-key": apiKey };
+  const metrics = (type: string) => umamiGet(baseUrl, headers, websiteId, "metrics", windows.current, { type });
+  const { data, coverage } = await sections({
+    current: umamiGet(baseUrl, headers, websiteId, "stats", windows.current),
+    previous: umamiGet(baseUrl, headers, websiteId, "stats", windows.previous),
+    referrers: metrics("referrer"),
+    paths: metrics("path"),
+    events: metrics("event"),
+  });
+  if (!Object.keys(data).length) return failed("Web reporting requests failed.");
+  const eventMap = eventIndex(WEB_CONVERSIONS, metricItems(data.events), item => item.name);
+  const current = { visitors: visitors(data.current) };
+  const previous = { visitors: visitors(data.previous) };
+  const referrers = metricItems(data.referrers).slice(0, 10).map(row => ({ ...row, name: referrerHost(row.name) }));
+  const acquisition = referrers.filter(row => row.name);
+  const paths = metricItems(data.paths).slice(0, 10);
+  const isPublic = (path: string) => path.startsWith("/") && publicPage(siteOrigin + path);
+  const topLandingPaths = paths.filter(row => isPublic(row.name));
+  checkCoverage(coverage, "current", [current.visitors]);
+  checkCoverage(coverage, "previous", [previous.visitors]);
+  checkCoverage(coverage, "events", WEB_CONVERSIONS.map(name => eventMap.get(name)?.value));
+  checkCoverage(coverage, "referrers", referrers.map(row => row.name ? row.value : null));
+  checkCoverage(coverage, "paths", paths.map(row => isPublic(row.name) ? row.value : null));
+  return ready({
+    websiteId, coverage,
+    summary: { current, previous, visitorsChangePercent: percentChange(current.visitors, previous.visitors) },
+    acquisition, topLandingPaths,
+    conversions: WEB_CONVERSIONS.map(name => ({ name, events: eventMap.get(name)?.value ?? null })),
+    corridorReach: {
+      hubViews: eventMap.get("river_hub_viewed")?.value ?? null,
+      tripSelections: eventMap.get("corridor_trip_selected")?.value ?? null,
+    },
+  });
 }
 
 async function umamiGet(
@@ -668,10 +675,15 @@ async function umamiGet(
   window: DateWindow,
   extra: Record<string, string> = {},
 ) {
+  const timezone = reportingTimeZone();
+  const startAt = tripLocalEpoch(window.startDate, "00:00", timezone);
+  const nextDate = isoDate(new Date(window.end.getTime() + DAY_MS));
+  const nextStart = tripLocalEpoch(nextDate, "00:00", timezone);
+  if (startAt === null || nextStart === null) throw new Error("Invalid local reporting window");
   const query = new URLSearchParams({
-    startAt: String(window.start.getTime()),
-    endAt: String(window.end.getTime() + DAY_MS - 1),
-    timezone: process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago",
+    startAt: String(startAt),
+    endAt: String(nextStart - 1),
+    timezone,
     ...extra,
   });
   const response = await fetch(
@@ -680,8 +692,33 @@ async function umamiGet(
   );
   const payload = await readJsonResponse(response);
   if (!response.ok)
-    throw new Error(`Umami API: ${apiError(payload, response.status)}`);
+    throw new Error(`Umami API: ${apiError(response.status)}`);
   return payload;
+}
+
+export function weeklyOperations(stdout: string) {
+  const report = JSON.parse(stdout);
+  // A successful rolling week can still contain two failed optional queries.
+  // Also defend against older daily reports containing raw diagnostics.
+  const cloud = report.cloudflare?.ok === true ? report.cloudflare.value : undefined;
+  if (cloud?.last30d && cloud.last30d.ok !== true) {
+    cloud.last30d = { ok: false, error: "unavailable" };
+  }
+  if (cloud?.trend?.previous7d && cloud.trend.previous7d.ok !== true) {
+    cloud.trend.previous7d = { ok: false, error: "unavailable" };
+    cloud.trend.visits7dVsPrevious7d = null;
+  }
+  const cost = report.azureCost?.value;
+  if (report.azureCost?.ok === true && !validCost(cost?.cost, cost?.currency)) {
+    report.azureCost = { ok: false, error: "unavailable" };
+  }
+  for (const [field, kind] of [["cloudflare", "Cloudflare"], ["azureCost", "Azure"], ["paddleToday", "storage"]] as const) {
+    const metric = report[field];
+    if (metric && metric.ok !== true) {
+      report[field] = { ok: false, error: operationMetricMessage(kind, readString(metric, "error")) };
+    }
+  }
+  return ready(report);
 }
 
 async function loadOperations(): Promise<SourceResult<unknown>> {
@@ -695,13 +732,13 @@ async function loadOperations(): Promise<SourceResult<unknown>> {
         maxBuffer: 10 * 1024 * 1024,
       },
     );
-    return ready(JSON.parse(stdout));
-  } catch (error) {
-    return failed(error);
+    return weeklyOperations(stdout);
+  } catch {
+    return failed("Operations report unavailable.");
   }
 }
 
-function renderMarkdown(report: {
+export function renderMarkdown(report: {
   generatedAt: string;
   period: {
     current: { startDate: string; endDate: string };
@@ -730,11 +767,11 @@ function renderMarkdown(report: {
         : `week-1 retention ${sourceMessage(value.retention)}`;
     lines.push(
       `- Mobile: ${integer(value.summary.current.activeUsers)} active users (${signedPercent(value.summary.activeUsersChangePercent)} WoW), ${integer(value.installs.total)} first opens, ${percent(value.summary.engagementRate)} engagement rate, ${retentionSummary}.`,
-      `- Mobile corridor: ${integer(value.corridorFunnel.hubUsers)} hub users → ${integer(value.corridorFunnel.tripSelectionUsers)} trip selectors (${percent(value.corridorFunnel.hubToTripRate)}) → ${integer(value.corridorFunnel.routeOpenUsers)} route-detail users.`,
+      `- Independent mobile audiences include ${integer(value.corridorReach.hubUsers)} hub viewers, ${integer(value.corridorReach.tripSelectionUsers)} trip selectors and ${integer(value.corridorReach.routeOpenUsers)} route-detail viewers.`,
     );
   } else {
     lines.push(
-      `- Mobile acquisition, installs, corridor conversion, and retention: ${sourceMessage(firebase)}`,
+      `- Mobile acquisition, installs, corridor reach, and retention: ${sourceMessage(firebase)}`,
     );
   }
   if (searchConsole.status === "ready") {
@@ -748,7 +785,7 @@ function renderMarkdown(report: {
   if (umami.status === "ready") {
     const value = umami.value;
     lines.push(
-      `- Web product analytics: ${integer(readNumber(value.summary.current, "visitors"))} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW); hub-to-trip event conversion ${percent(value.corridorFunnel.hubToTripRate)}.`,
+      `- Web recorded ${integer(value.summary.current.visitors)} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW), ${integer(value.corridorReach.hubViews)} hub views and ${integer(value.corridorReach.tripSelections)} trip selections.`,
     );
   } else {
     lines.push(`- Web product analytics: ${sourceMessage(umami)}`);
@@ -794,15 +831,15 @@ function renderMarkdown(report: {
       lines.push(`- Week-1 retention: ${sourceMessage(value.retention)}.`);
     }
     lines.push(
-      `- Corridor hub → trip selection: **${percent(value.corridorFunnel.hubToTripRate)}**.`,
+      "Event audiences overlap. Counts do not establish an ordered conversion rate.",
       "",
       "| Mobile event | Events | Users |",
       "| --- | ---: | ---: |",
     );
     for (const name of PRODUCT_EVENTS) {
-      const metric = value.productEvents[name] ?? { events: 0, users: 0 };
+      const metric = value.productEvents[name];
       lines.push(
-        `| ${name} | ${integer(metric.events)} | ${integer(metric.users)} |`,
+        `| ${name} | ${integer(metric?.events)} | ${integer(metric?.users)} |`,
       );
     }
     lines.push("");
@@ -810,6 +847,10 @@ function renderMarkdown(report: {
     lines.push(`${sourceMessage(firebase)}`, "");
   }
 
+  lines.push(...decisionTable(
+    firebase.status === "ready" ? firebase.value.productEvents : undefined,
+    umami.status === "ready" ? umami.value.conversions : undefined,
+  ));
   lines.push("## Operations and cost", "");
   if (operations.status === "ready") {
     const value = operations.value;
@@ -852,11 +893,15 @@ function renderMarkdown(report: {
     "| --- | --- |",
   );
   for (const [name, source] of Object.entries(report.sources)) {
+    const gaps = source.status === "ready"
+      ? Object.entries(source.value.coverage ?? {}).filter(([, state]) => state !== "ready")
+          .map(([section, state]) => [section, state, source.value.coverageReasons?.[section]].filter(Boolean).join(" "))
+      : [];
     const status =
       name === "operations"
         ? operationsReadiness(source)
         : source.status === "ready"
-          ? "Ready"
+          ? gaps.length ? "Partial — " + gaps.join(", ") : "Ready"
           : sourceMessage(source);
     lines.push(`| ${name} | ${escapeCell(status)} |`);
   }
@@ -872,10 +917,7 @@ function metricItems(payload: unknown): MetricItem[] {
       readString(item, "name") ||
       readString(item, "value") ||
       "(unknown)",
-    value:
-      readNumber(item, "y") ||
-      readNumber(item, "count") ||
-      readNumber(item, "total"),
+    value: providerCount(item),
   }));
 }
 
@@ -910,12 +952,9 @@ function operationMetricMessage(
     kind === "storage" &&
     error.includes("Missing production storage settings")
   ) {
-    const missing = error
-      .split("Missing production storage settings:")[1]
-      ?.trim();
-    return `pending setup — add the ${missing || "storage SAS URL"} GitHub secret${missing?.includes(",") ? "s" : ""}`;
+    return "Missing production storage settings. Check the alerts and route requests storage configuration.";
   }
-  return `unavailable — ${error}`;
+  return "unavailable";
 }
 
 function operationsReadiness(source: SourceResult<any>) {
@@ -926,15 +965,14 @@ function operationsReadiness(source: SourceResult<any>) {
     ["storage", source.value.paddleToday] as const,
   ];
   const readyCount = metrics.filter(([, metric]) => metric?.ok).length;
-  if (readyCount === metrics.length) return "Ready";
-  const unavailable = metrics
+  const unavailable: string[] = metrics
     .filter(([, metric]) => !metric?.ok)
     .map(([kind, metric]) => operationMetricMessage(kind, metric?.error));
+  const traffic = source.value.cloudflare?.ok ? source.value.cloudflare.value : undefined;
+  if (traffic?.trend?.previous7d?.ok === false) unavailable.push("previous 7 days of traffic unavailable");
+  if (traffic?.last30d?.ok === false) unavailable.push("30 days of traffic unavailable");
+  if (!unavailable.length) return "Ready";
   return `${readyCount > 0 ? "Partial" : "Pending setup"} — ${unavailable.join("; ")}`;
-}
-
-function eventUsers(events: Record<string, { users?: number }>, name: string) {
-  return Number(events[name]?.users ?? 0);
 }
 
 function ready<T>(value: T): SourceResult<T> {
@@ -945,11 +983,9 @@ function pending<T = never>(reason: string): SourceResult<T> {
   return { status: "pending", reason };
 }
 
-function failed<T = never>(error: unknown): SourceResult<T> {
-  return {
-    status: "error",
-    error: error instanceof Error ? error.message : String(error),
-  };
+// Only supply a fixed diagnostic. Exceptions can include private JSON and response bodies.
+function failed<T = never>(error: string): SourceResult<T> {
+  return { status: "error", error };
 }
 
 function gaDateRange(window: DateWindow) {
@@ -974,13 +1010,15 @@ function inListFilter(fieldName: string, values: string[]) {
   };
 }
 
-function percentChange(current?: number, previous?: number) {
-  if (!previous) return current ? null : 0;
-  return ((Number(current ?? 0) - previous) / previous) * 100;
+function percentChange(current?: number | null, previous?: number | null) {
+  if (current == null || previous == null || !Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+  return ((current - previous) / previous) * 100;
 }
 
 function divide(numerator?: number, denominator?: number) {
-  return denominator ? Number(numerator ?? 0) / denominator : null;
+  if (numerator == null || denominator == null || !Number.isFinite(numerator) || !Number.isFinite(denominator)
+    || numerator < 0 || denominator <= 0 || numerator > denominator) return null;
+  return numerator / denominator;
 }
 
 function readArg(name: string) {
@@ -1007,18 +1045,13 @@ async function readJsonResponse(response: Response): Promise<unknown> {
     return text ? JSON.parse(text) : {};
   } catch {
     throw new Error(
-      `HTTP ${response.status} returned non-JSON: ${text.slice(0, 200)}`,
+      `HTTP ${response.status} returned non-JSON`,
     );
   }
 }
 
-function apiError(payload: unknown, status: number) {
-  const error = readObject(payload, "error");
-  return (
-    readString(error, "message") ||
-    readString(payload, "message") ||
-    `HTTP ${status}`
-  );
+function apiError(status: number) {
+  return `HTTP ${status}`;
 }
 
 function readObject(value: unknown, key: string): Record<string, unknown> {
@@ -1041,18 +1074,28 @@ function readString(value: unknown, key: string) {
   return typeof nested === "string" ? nested : "";
 }
 
-function readNumber(value: unknown, key: string) {
-  if (!value || typeof value !== "object") return 0;
-  return Number((value as Record<string, unknown>)[key] ?? 0);
+function missingSearchMetrics() {
+  return { key: "(all)", clicks: null, impressions: null, ctr: null, position: null };
 }
 
-function integer(value: number) {
+function readObjectField(row: unknown, key: string): unknown {
+  return row && typeof row === "object" ? (row as Record<string, unknown>)[key] : undefined;
+}
+
+function searchDecimal(row: unknown, key: string, max = Infinity) {
+  const value = readObjectField(row, key);
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max ? value : null;
+}
+
+function integer(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
     Number(value ?? 0),
   );
 }
 
-function decimal(value: number) {
+function decimal(value: number | null) {
+  if (value === null || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(
     Number(value ?? 0),
   );
@@ -1100,7 +1143,7 @@ function quoteCmdArg(value: string) {
     : `"${value.replace(/(["^&|<>])/g, "^$1")}"`;
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main().catch((error) => {
   console.error(error instanceof Error ? error.stack || error.message : error);
   process.exit(1);
 });

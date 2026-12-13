@@ -1,6 +1,6 @@
 import { gzip, gunzip } from 'node:zlib';
 import { promisify } from 'node:util';
-import { readAlertPublication, type LocalReader } from './alert-publication';
+import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
 import type { JsonStorage } from './blob-storage';
 import type { RiverSummarySnapshot } from './river-snapshots';
 
@@ -24,7 +24,7 @@ function reader(files: Record<string, unknown>): LocalReader {
 // Only a separate confirmed ledger entry establishes that it was published.
 export async function preservePublication(
   storage: JsonStorage, slot: number, generated: number, summary: RiverSummarySnapshot,
-  prefix: string, routes: { name: string; payload: unknown }[],
+  prefix: string, routes: { name: string; payload: unknown }[], catalog: Catalog,
 ) {
   const files: Record<string, unknown> = { 'summary.json': summary };
   for (const route of routes) {
@@ -34,9 +34,7 @@ export async function preservePublication(
     files[key] = route.payload;
   }
   const source = reader(files);
-  const { manifest } = await readAlertPublication(source, {
-    revision: summary.catalog!.revision, slugs: summary.rivers.map(row => row.river.slug),
-  }, generated);
+  const { manifest } = await readAlertPublication(source, catalog, generated);
   const bytes = Buffer.from(JSON.stringify(files));
   if (bytes.length > limit) throw Error('Oversized publication');
   const data = (await pack(bytes, { level: 1 })).toString('base64');

@@ -74,3 +74,36 @@ test('unavailable invitations offer recovery instead of joining blindly', async 
   await expect(page.getByRole('heading', { name: 'Sunday paddle' })).toBeVisible();
   await expect(page.getByText('You already have access to this trip.', { exact: true })).toBeVisible();
 });
+
+test('an offline join needs a tap after reload and a revoked link cannot block its replacement', async ({ page }) => {
+  await accountFixture(page);
+  const id = 'trip-test-join000001', retired = 'a'.repeat(64), replacement = 'b'.repeat(64);
+  const attempts: string[] = [];
+  await page.route(`**/api/trips/${id}`, route => {
+    const token = route.request().postDataJSON()?.command?.token;
+    attempts.push(token);
+    if (attempts.length === 1) return route.abort('internetdisconnected');
+    if (token === retired) return route.fulfill({ status: 404, json: { error: 'link_unavailable' } });
+    return route.fulfill({ json: { trip: { ...trip, id, title: 'New crew trip' } } });
+  });
+  const join = page.getByRole('button', { name: 'Join trip', exact: true });
+  await page.goto(`/trips/?id=${id}#invite=${retired}`);
+  await join.click();
+  await expect(page.getByText(/choose Join trip again/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('trip-pending-invite'))).toBeNull();
+  await page.reload();
+  await expect(join).toBeEnabled();
+  expect(attempts).toEqual([retired]);
+  await join.click();
+  await expect(page.getByText(/This invitation is unavailable/)).toBeVisible();
+  await expect(join).toHaveCount(0);
+  await page.goto(`/trips/?id=${id}#invite=${replacement}`);
+  await expect(join).toBeEnabled();
+  expect(await page.evaluate(() => localStorage.getItem('trip-pending-invite'))).toBeNull();
+  await join.click();
+  await expect(page.getByText(/You joined the trip/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New crew trip' })).toBeVisible();
+  expect(attempts).toEqual([retired, retired, replacement]);
+  expect(await page.evaluate(() => localStorage.getItem('trip-pending-invite'))).toBeNull();
+  expect(new URL(page.url()).hash).toBe('');
+});

@@ -2,6 +2,30 @@ import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect, type Route } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+test('saving a Watch call for later preserves the visible explanation and a single bookmark', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const { slug } = fixture.result.river;
+  const generatedAt = new Date().toISOString();
+  await page.route('**/api/rivers/' + slug + '.json', route => route.fulfill({ json: {
+    ...fixture, generatedAt, snapshotStatus: 'fresh',
+    result: { ...fixture.result, generatedAt, gauge: { ...fixture.result.gauge, observedAt: generatedAt },
+      readiness: { status: 'verify', label: 'Watch', reason: 'Check the water level.' } },
+  } }));
+  await page.goto('/river/' + slug);
+  const explanation = page.getByRole('heading', { name: 'Why this call?', exact: true });
+  const wait = page.getByRole('button', { name: 'Save to recheck later' });
+  await expect(explanation).toBeVisible();
+  await wait.click();
+  await expect(wait).toBeHidden();
+  await expect(explanation).toBeVisible();
+  await page.reload();
+  await expect(explanation).toBeVisible();
+  await expect(wait).toBeHidden();
+  const saves = await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:saved-rivers') || '[]'));
+  expect(saves).toEqual([expect.objectContaining({ slug })]);
+});
+
 test('cached route details stay usable during a failed refresh and explicit retry', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline' } }));

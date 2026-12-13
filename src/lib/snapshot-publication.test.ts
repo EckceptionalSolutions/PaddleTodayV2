@@ -9,10 +9,10 @@ import { listScoredRivers } from './rivers';
 import { scoreRiverCondition } from './scoring';
 import { DETAIL_BATCH_FORMAT } from './snapshot-detail-batches';
 import { collectAlertCoverage } from './alert-coverage';
-import { producerKey, type ProducerSlot } from './alert-producer-inventory';
-import { catalogRevision } from './catalog-coverage';
+import { closeProducerSlot, producerKey, type ProducerSlot } from './alert-producer-inventory';
+import { alertCatalog } from './alert-publication';
 import { audiencePath, audienceProof, type ShadowSubscriber } from './alert-audience';
-import { observeAlertCommit } from './alert-generation-owner';
+import { observeAlertCommit, observeOpenPublication } from './alert-generation-owner';
 import { reconcilePublicationSlot, sealPublicationSlot, workerPublicationJournal, type PublicationJournal } from './snapshot-publication';
 
 vi.mock('./rivers', async importOriginal => {
@@ -23,8 +23,9 @@ vi.mock('./rivers', async importOriginal => {
 
 const start = Date.parse('2026-12-12T14:00:00Z');
 const slot = start + 7 * 60_000;
+const closesAt = slot + 1_800_000;
 const rivers = listScoredRivers();
-const catalog = { revision: catalogRevision(rivers), slugs: rivers.map(r => r.slug) };
+const catalog = alertCatalog(rivers);
 let root: string, storage: JsonStorage, now: number;
 const clock = () => now;
 const audienceKey = new Uint8Array(32).fill(42);
@@ -55,6 +56,8 @@ afterEach(async () => {
 it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s publication without waiting for a poll', async layout => {
   const generated = now;
   const subscribers: ShadowSubscriber[] = [{ id: '1'.repeat(32), riverSlug: rivers[0].slug, isActive: true,
+    attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+    updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
     threshold: 'good', lastTriggeredAt: null, lastState: 'below_threshold' }];
   await recordAudience(generated, subscribers);
   const observe = vi.fn(async ({ commit, latest, source }: Parameters<NonNullable<PublicationJournal['observe']>>[0]) => {
@@ -70,8 +73,22 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('observes the actual %s public
   await capture({ storage, slot, activeRecipients: 1, clock, observe }, layout);
   expect(observe).toHaveBeenCalledOnce();
   expect((await audit()).published).toBeNull();
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, timely: 1, checked: 1, timelyPercent: 100 });
+});
+
+it('refuses a previously valid claim after a same-slug gauge reassignment', async () => {
+  const { request, journal } = openEvidence();
+  await recordAudience(now, request.subscribers);
+  await capture(journal);
+  expect(await observeOpenPublication(request)).toMatchObject({ state: 'checked', evaluated: 1 });
+  const changed = alertCatalog(rivers.map((river, index) => index ? river : {
+    ...river, gaugeSource: { ...river.gaugeSource, siteId: 'reassigned' },
+  }));
+  expect(changed.revision).toBe(catalog.revision);
+  await expect(observeOpenPublication({ ...request, catalog: changed })).rejects.toThrow('Invalid alert detail');
+  expect(await observeOpenPublication(request)).toMatchObject({ state: 'checked', evaluated: 1 });
 });
 
 it('keeps a missed manual evaluation in a mixed slot denominator without masking the scheduled run', async () => {
@@ -81,6 +98,12 @@ it('keeps a missed manual evaluation in a mixed slot denominator without masking
   await capture({ ...shared, observe: async event => {
     await observeAlertCommit({ ...event, storage, slot, catalog, clock, subscribers: [], audienceKey, stillActive: async () => true });
   } });
+  // A matching early scheduler export must not seal out a later API admission.
+  const partial = { slot, pending: [], commits: (await read())!.commits };
+  expect(() => reconcilePublicationSlot(partial, {
+    slot, closedAt: closesAt - 1, attempts: partial.commits,
+  }, closesAt)).toThrow('Invalid publication closure');
+  await expect(sealPublicationSlot(storage, slot, [scheduled], now)).rejects.toThrow('Invalid publication inventory');
   now += 22 * 60_000;
   const manual = now;
   await capture({ ...shared, manualStartedAt: manual - 1500 }, DETAIL_BATCH_FORMAT);
@@ -89,10 +112,8 @@ it('keeps a missed manual evaluation in a mixed slot denominator without masking
   expect(commits[0].manualStartedAt).toBeUndefined();
   expect(commits[1].manualStartedAt).toBe(manual - 1500);
   await expect(sealPublicationSlot(storage, slot, [scheduled, manual], now)).rejects.toThrow();
-  const next = slot + 1_800_000;
-  now = next + 5 * 60_000;
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [scheduled, manual], now);
-  await storage.writeJson(producerKey(next), { slot: next, closedAt: now, commitCount: 0, commits: [] });
   const report = await audit();
   expect(report).toMatchObject({ published: 2, verified: 1, checked: 1, timely: 1, timelyPercent: 50 });
   expect(report.rows[1]).toMatchObject({ generated: manual, producerMs: 1500, evaluationMs: null });
@@ -111,6 +132,7 @@ it('retains a committed generation when observation fails and prohibits closure 
     throw Error('private-canary');
   } })).rejects.toThrow(/^Summary committed but publication evidence is incomplete$/);
   await expect(sealPublicationSlot(storage, slot, [], now)).rejects.toThrow();
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, timely: 0, captured: 0, zeroRecipients: 0 });
   expect((await read())?.commits[0].activeRecipients).toBeNull();
@@ -226,6 +248,7 @@ it('joins only the exact independently closed inventory and never forwards untru
   const { commits } = (await read())!;
   const ledger = { slot, pending: [], commits: commits.map(row => ({ ...row, extra: 'private-canary' })) };
   const row = { generated: now, summaryHash: commits[0].summaryHash, activeRecipients: 3 };
+  now = closesAt;
   const closure = { slot, closedAt: now, attempts: [row] };
   const confirmed = reconcilePublicationSlot(ledger, closure, now);
   expect(confirmed.commits[0].activeRecipients).toBe(3);
@@ -250,6 +273,7 @@ it.each(['legacy', DETAIL_BATCH_FORMAT] as const)('retains %s for a delayed cons
   expect((await latest.readJsonWithEtag<{ generatedAt: string }>('summary.json')).value?.generatedAt).toBe(new Date(now).toISOString());
   expect((await source.readJson<{ generatedAt: string }>('summary.json'))?.generatedAt).toBe(new Date(generated).toISOString());
   const { commits } = (await read())!;
+  now = closesAt;
   const confirmed = reconcilePublicationSlot({ slot, pending: [], commits },
     { slot, closedAt: now, attempts: commits }, now);
   expect(commit.detailManifest).toMatch(/^[a-f0-9]{64}$/);
@@ -272,7 +296,8 @@ it('rejects a changed producer digest even when the summary and prior checkpoint
   await capture({ ...publication, observe: async event => {
     await observeAlertCommit({ ...event, storage, slot, clock, catalog, subscribers: [], audienceKey, stillActive: async () => true });
   } });
-  const closed = await sealPublicationSlot(storage, slot, [now], now);
+  const closed = await sealPublicationSlot(storage, slot, [now], closesAt);
+  now = closesAt;
   expect(await audit()).toMatchObject({ published: 1, verified: 1, checked: 1 });
   const commit = closed!.commits[0];
   await storage.writeJson(producerKey(slot), { ...closed, commits: [{ ...commit, detailManifest: '0'.repeat(64) }] });
@@ -335,6 +360,7 @@ it('includes time spent waiting for a slow write acknowledgment', async () => {
     now += 2 * 60_000;
     await observeAlertCommit({ storage, slot, source, latest, catalog, clock, commit, subscribers: [], audienceKey, stillActive: async () => true });
   } });
+  now = closesAt;
   await sealPublicationSlot(storage, slot, [generated], now);
   expect(await audit()).toMatchObject({ published: 1, checked: 1, timely: 0, rows: [{ evaluationMs: 660_000 }] });
 });
@@ -343,11 +369,13 @@ it('rejects malformed inventory and overlapping claims, even with equal counts',
   const observed = { storage, slot, activeRecipients: 0, clock };
   const result = await Promise.allSettled([capture(observed), capture(observed)]);
   expect(result.filter(row => row.status === 'fulfilled')).toHaveLength(1);
-  await expect(sealPublicationSlot(storage, slot, [now - 1], now)).rejects.toThrow();
-  const receipt = await sealPublicationSlot(storage, slot, [now], now);
+  const generated = now;
+  now = closesAt;
+  await expect(sealPublicationSlot(storage, slot, [generated - 1], now)).rejects.toThrow();
+  const receipt = await sealPublicationSlot(storage, slot, [generated], now);
   await storage.writeJson(producerKey(slot), { ...receipt, pending: [{ generated: now + 1 }] });
   expect((await audit()).published).toBeNull();
-  await expect(sealPublicationSlot(storage, slot, [now], now)).rejects.toThrow();
+  await expect(sealPublicationSlot(storage, slot, [generated], now)).rejects.toThrow();
 });
 
 it('does not initialize local observation on a blob writer', async () => {
@@ -359,4 +387,109 @@ it('does not initialize local observation on a blob writer', async () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(await read()).toBeNull();
   } finally { vi.unstubAllGlobals(); }
+});
+
+function openEvidence() {
+  const folder = (name: string) => createJsonStorage({
+    localDirectory: join(root, name), label: 'offline', validate: () => true,
+  });
+  const producer = folder('producer');
+  const latest = folder('snapshots/test-prefix');
+  const journal = { storage: producer, slot, clock, activeRecipients: null, archive: true };
+  const ledger = () => producer.readJson<Parameters<typeof reconcilePublicationSlot>[0]>(producerKey(slot));
+  const subscribers: ShadowSubscriber[] = [{ id: 'b'.repeat(32), riverSlug: rivers[0].slug, isActive: true,
+    attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+    updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
+    threshold: 'good', lastTriggeredAt: null, lastState: 'below_threshold' }];
+  const request = { storage, slot, catalog, clock, latest, producer, subscribers, audienceKey,
+    generated: now, stillActive: async () => true };
+  return { journal, ledger, request };
+}
+
+it('observes scheduled and manual acknowledgments immediately but credits only an independent closure', async () => {
+  const { journal, ledger, request } = openEvidence();
+  const transport = vi.fn();
+  vi.stubGlobal('fetch', transport);
+  try {
+    const scheduled = now;
+    await capture(journal);
+    await recordAudience(scheduled, request.subscribers);
+    const first = await observeOpenPublication(request);
+    expect(first).toMatchObject({ state: 'checked', evaluated: 1, accepted: 0, checked: scheduled });
+
+    now += 4 * 60_000;
+    const manual = now;
+    await capture({ ...journal, manualStartedAt: manual - 1000 }, DETAIL_BATCH_FORMAT);
+    await recordAudience(manual, request.subscribers);
+    const original = (await ledger())!;
+    expect(original.commits.map(row => row.activeRecipients)).toEqual([null, null]);
+    const second = { ...request, generated: manual };
+    const results = await Promise.all([observeOpenPublication(second), observeOpenPublication(second)]);
+    expect(results[0]).toEqual(results[1]);
+    expect(results[0]).toMatchObject({ state: 'checked', evaluated: 1, accepted: 0, checked: manual });
+    expect(await observeOpenPublication(request)).toEqual(first);
+    expect(await ledger()).toEqual(original);
+    expect(await read()).toBeNull();
+    expect(await audit()).toMatchObject({ published: null, timelyPercent: null, checked: 0 });
+
+    const attempts = original.commits.map(row => ({ ...row, activeRecipients: 1 }));
+    const close = () => reconcilePublicationSlot(original, { slot, closedAt: now, attempts }, now);
+    expect(close).toThrow();
+    now = closesAt;
+    await closeProducerSlot(storage, close());
+    now += 1_800_000;
+    await closeProducerSlot(storage, { slot: closesAt, closedAt: now, commits: [], commitCount: 0 });
+    const result = await audit();
+    expect(result).toMatchObject({ published: 2, checked: 2, timely: 2, timelyPercent: 100,
+      totals: { evaluated: 2, accepted: 0, receipts: 0 } });
+    expect(JSON.stringify(result)).not.toContain(request.subscribers[0].id);
+    expect(transport).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it.each([null, 2])('withholds credit when the independently closed count is %s', async count => {
+  const { journal, ledger, request } = openEvidence();
+  await capture(journal);
+  await recordAudience(now, request.subscribers);
+  expect(await observeOpenPublication(request)).toMatchObject({ evaluated: 1 });
+  const source = (await ledger())!;
+  const attempts = source.commits.map(row => ({ ...row, activeRecipients: count }));
+  now = closesAt;
+  await closeProducerSlot(storage, reconcilePublicationSlot(source, { slot, closedAt: now, attempts }, now));
+  expect(await audit()).toMatchObject({ published: 1, checked: 0, timely: 0, wouldSend: null,
+    issues: [{ reason: count === null ? 'population_unknown' : 'population_mismatch' }, { reason: 'evaluation_unverified' }] });
+});
+
+it('requires a separate proof even for zero recipients and rejects a same-size substitution', async () => {
+  const { journal, request } = openEvidence();
+  await capture(journal);
+  const empty = { ...request, subscribers: [] };
+  await expect(observeOpenPublication(empty)).rejects.toThrow('audience');
+  await recordAudience(now, [{ ...request.subscribers[0], registration: 'changed' }]);
+  await expect(observeOpenPublication(request)).rejects.toThrow('audience');
+  expect(await storage.readJson('publications.json')).toBeNull();
+  expect(await storage.readJson('shadow/watermark.json')).toBeNull();
+  expect(await storage.readJson('archive/' + now + '/summary.json')).toBeTruthy();
+  await recordAudience(now);
+  expect(await observeOpenPublication(empty)).toMatchObject({ state: 'checked', evaluated: 0, accepted: 0 });
+});
+
+it('never treats a raw archive or a pending write as a commit, and checks latest after rollover', async () => {
+  const { journal, ledger, request } = openEvidence();
+  await capture(journal);
+  await recordAudience(now, request.subscribers);
+  const original = (await ledger())!;
+  const replace = (value: unknown) => request.producer.writeJson(producerKey(slot), value);
+  await replace({ slot, pending: original.commits, commits: [] });
+  await expect(observeOpenPublication(request)).rejects.toThrow('Unconfirmed');
+  await replace({ ...original, pending: original.commits });
+  await expect(observeOpenPublication(request)).rejects.toThrow('Invalid publication attempt');
+  await replace({ ...original, commits: [{ ...original.commits[0], published: now + 1 }] });
+  await expect(observeOpenPublication(request)).rejects.toThrow('Unconfirmed');
+  await replace(original);
+  await expect(observeOpenPublication({ ...request, producer: { ...request.producer, kind: 'blob' } })).rejects.toThrow('local');
+  expect(await storage.readJson('publications.json')).toBeNull();
+  now += 60_000;
+  await capture(journal);
+  expect(await observeOpenPublication(request)).toMatchObject({ state: 'superseded', evaluated: 0, accepted: 0 });
 });

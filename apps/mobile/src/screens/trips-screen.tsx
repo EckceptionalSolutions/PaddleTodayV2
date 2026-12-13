@@ -1,6 +1,6 @@
 import { SharedTripPlan } from '../components/shared-trip-plan';
-import { LaunchReadyContext, readSharedTrip, type SharedEntry } from '../lib/shared-trip-entry';
-import { useContext, useEffect, useState, useCallback, useMemo, useRef, type ComponentProps } from 'react';
+import { LaunchReadyContext, discardSharedTrip, readSharedTrip, type SharedEntry } from '../lib/shared-trip-entry';
+import { useContext, useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef, type ComponentProps } from 'react';
 import { Alert, AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -10,9 +10,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { createTripsClient, type PendingTripWork } from '@paddletoday/api-client';
-import { newTripPlan, isTripPlan, tripPlan, historicalWaterSuggestion, normalizeSearchText, type Trip, type TripPlan, type PaddleLogInput, type TripCommand, type RiverSummaryApiItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
-import { tripSession, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
+import { createTripsClient, TripApiError, tripJoinFailure, type PendingTripWork } from '@paddletoday/api-client';
+import { newTripPlan, isTripPlan, isTripRoute, tripPlan, historicalWaterSuggestion, normalizeSearchText, type Trip, type TripPlan, type PaddleLogInput, type TripCommand, type RiverSummaryApiItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
+import { saveEditorPlan } from '../lib/trip-editor-save';
+import { captureTripSession, tripSession, syncTrips, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { resolveApiBaseUrl, resolveWebUrl } from '../lib/api-base-url';
 import { AppButton } from '../components/app-button';
 import { SectionCard } from '../components/section-card';
@@ -38,6 +39,7 @@ import { TripOverview, TripScreenHeader, TripFact, rsvpLabel, readableTripDate, 
 import { NextPaddleCard } from '../components/next-paddle-card';
 import { historyRows, upcomingTripRows, tripLibraryKey, type TripLibraryRow } from '../lib/trip-library-rows';
 import { indexPaddleLogs, nextDatedTrip, paddleLogSchedule } from '../lib/trip-dashboard';
+import { editorDraftKey, scheduleEditorDraft } from '../lib/trip-editor-autosave';
 import { parseEditorDraft, type EditorDraft, type LogMode } from '../lib/trip-editor-draft';
 import { tripTitleForRoute, titleFollowsRoute } from '../lib/trip-title';
 import { tripSyncRecovery } from '../lib/trip-sync-recovery';
@@ -54,8 +56,12 @@ export default function TripsScreen() {
 
 function SharedTripEntry({ handle }: { handle: string }) {
   const { colors } = useAppTheme();
+  const focused = useIsFocused();
   const [entry, setEntry] = useState<SharedEntry | null>();
   useEffect(() => {
+    // A different link can replace the handle while this screen is behind
+    // route detail or Account. Resolve it again before any new lookup.
+    if (!focused) { setEntry(undefined); return; }
     let version = 0;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const reset = () => { version++; clearTimeout(timeout); };
@@ -74,7 +80,8 @@ function SharedTripEntry({ handle }: { handle: string }) {
       else { reset(); setEntry(undefined); }
     });
     return () => { reset(); subscription.remove(); };
-  }, [handle]);
+  }, [handle, focused]);
+  if (!focused) return null;
   if (entry?.mode === 'invite') return <TripWorkspace params={{ id: entry.id, invite: entry.token, shared: handle }} />;
   return <ScrollView contentContainerStyle={{ padding: spacing.md }}>
     {entry ? <SharedTripPlan id={entry.id} token={entry.token} handle={handle} /> :
@@ -91,6 +98,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   const navigation = useNavigation();
   const stackScreen = navigation.getState()?.type === 'stack';
   const bottomContentInset = androidBottomInset(insets.bottom, 40);
+  const [syncFailed, setSyncFailed] = useState(false);
   const [repo, setRepo] = useState(tripSession());
   const [, refresh] = useState(0);
   const [selected, setSelected] = useState(params.id || '');
@@ -129,10 +137,13 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   const [vehicleFormOpen, setVehicleFormOpen] = useState(false);
   const [memberName, setMemberName] = useState('');
   const [invitePreview, setInvitePreview] = useState<{ title: string; date: string; route: TripRoute } | null>(null);
-  const [inviteError, setInviteError] = useState('');
+  const [inviteError, setInviteError] = useState<'offline' | 'unavailable' | null>(null);
+  const [joinError, setJoinError] = useState('');
+  const [inviteAttempt, setInviteAttempt] = useState(0);
   const [editorReadyUid, setEditorReadyUid] = useState<string | null>(null);
-  const editorStorageKey = repo ? repo.storageKey + ':editor' : 'paddletoday:trip-guest-editor';
-  const editorSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editorStorageKey = editorDraftKey(repo);
+  const ownsEditor = captureTripSession(repo);
+  const pendingSave = useRef<{ flush: () => void; cancel: () => void } | null>(null);
   const isFocused = useIsFocused();
   const routeSearch = useRouteSearch(isFocused && routeSearchOpen, routeQuery, 'trips');
   const state = repo?.getSnapshot(), trip = state?.trips[selected];
@@ -164,6 +175,8 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   }, [isFocused, state?.trips]);
   useEffect(() => subscribeTripSession(() => {
     const nextRepo = tripSession();
+    setSyncFailed(false);
+    setJoinError('');
     void readPaddleTrackingSession().then(session => {
       if (session && session.ownerUid !== nextRepo?.uid && session.status === 'recording') void pausePaddleTracking();
     });
@@ -182,46 +195,75 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     }).catch(() => { if (active) { setEditorReadyUid(repo?.uid || 'guest'); setMessage('An unfinished editor could not be restored. Your saved trips are unchanged.'); } });
     return () => { active = false; };
   }, [repo, editorStorageKey]);
-  useEffect(() => {
+  // Save the last committed edit before a background transition, link
+  // replacement or unmount can interrupt the normal typing debounce.
+  useLayoutEffect(() => {
+    const listener = AppState.addEventListener('change', next => {
+      if (next !== 'active') pendingSave.current?.flush();
+    });
+    return () => { listener.remove(); pendingSave.current?.flush(); };
+  }, []);
+  useLayoutEffect(() => {
+    pendingSave.current?.cancel();
+    pendingSave.current = null;
     if (editorReadyUid !== (repo?.uid || 'guest') || (!editing && !log)) return;
     const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
-    const timer = setTimeout(() => void tripDeviceStorage.setItem(editorStorageKey, JSON.stringify(value)).catch(() => setMessage('Could not save this editor on the device. Keep the screen open and try Save again.')), 350);
-    editorSaveTimer.current = timer;
-    return () => clearTimeout(timer);
+    pendingSave.current = scheduleEditorDraft(repo, value, () =>
+      setMessage('Could not save this editor on the device. Keep the screen open and try Save again.'));
+    if (AppState.currentState === 'background' || AppState.currentState === 'inactive') pendingSave.current.flush();
   }, [repo, editorStorageKey, editorReadyUid, editing, editId, log, logId, logMode, planStep]);
   useEffect(() => { if (params.id) setSelected(params.id); if (params.invite) setInvitation(params.invite); }, [params.id, params.invite]);
   useEffect(() => {
-    if (!invitation || !params.id) { setInvitePreview(null); setInviteError(''); return; }
+    setInvitePreview(null);
+    setInviteError(null);
+    setJoinError('');
+    if (!invitation || !params.id || !isFocused) return;
     let active = true;
-    setInvitePreview(null); setInviteError('');
     const client = createTripsClient(resolveApiBaseUrl(), async () => '');
-    void client.invitation(params.id, invitation).then(result => { if (active) setInvitePreview(result.invitation); })
-      .catch(() => { if (active) { const text = 'This invitation is unavailable. Try again or ask the organizer for a new link.'; setInvitePreview(null); setInviteError(text); setMessage(text); } });
+    void client.invitation(params.id, invitation).then(({ invitation: preview }) => {
+      if (!active) return;
+      if (!preview?.route?.name || typeof preview.title !== 'string') throw new Error('Invalid preview');
+      setInvitePreview(preview);
+    }).catch(error => {
+      if (!active) return;
+      const unavailable = error instanceof TripApiError && [400, 403, 404, 410].includes(error.status);
+      if (unavailable && params.shared) void discardSharedTrip(params.shared);
+      setInviteError(unavailable ? 'unavailable' : 'offline');
+    });
     return () => { active = false; };
-  }, [invitation, params.id]);
+  }, [invitation, params.id, params.shared, inviteAttempt, isFocused]);
   const sync = useCallback(async () => {
     if (!repo || AppState.currentState !== 'active') return;
     try {
-      await repo.sync();
+      if (tripSession() !== repo) return;
+      await syncTrips(repo.uid);
+      if (tripSession() !== repo) return;
+      setSyncFailed(false);
       setMessage(repo.getSnapshot().pending.length ? 'Some changes are waiting to sync or need review.'
         : editing || log || vehicleEdit ? 'Your open editor has not been saved to your trips yet.' : 'All changes saved.');
     }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Changes are saved on this device.'); }
+    catch (e) {
+      if (tripSession() !== repo) return;
+      setSyncFailed(true);
+      setMessage(e instanceof Error ? e.message : 'Changes are saved on this device.');
+    }
   }, [repo, editing, log, vehicleEdit]);
   useFocusEffect(useCallback(() => {
     void sync();
     const subscription = AppState.addEventListener('change', s => { if (s === 'active') void sync(); });
     return () => { subscription.remove(); };
   }, [sync]));
+  const running = useRef(false);
   const run = (action: () => Promise<void>) => {
-    if (busy) return;
-    setBusy(true); void action().catch(e => { setMessage(e instanceof Error ? e.message : 'Could not complete this action.'); scrollToTop(true); }).finally(() => setBusy(false));
+    if (busy || running.current) return;
+    running.current = true;
+    setBusy(true); void action().catch(e => { setMessage(e instanceof Error ? e.message : 'Could not complete this action.'); scrollToTop(true); }).finally(() => { running.current = false; setBusy(false); });
   };
   const command = async (c: TripCommand) => { if (!repo) return; setMessage(''); await repo.command(selected, c); await sync(); };
   function confirm(title: string, action: () => Promise<void>) { Alert.alert(title, undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Continue', style: 'destructive', onPress: () => run(action) }]); }
+  const signInTarget = params.shared ? '/trips?shared=' + params.shared : '/trips?' + (selected ? 'id=' + selected : '');
   async function signIn() {
-    const target = params.shared ? '/trips?shared=' + params.shared : '/trips?' + (selected ? 'id=' + selected : '');
-    await AsyncStorage.setItem(TRIP_RETURN_KEY, target);
+    await AsyncStorage.setItem(TRIP_RETURN_KEY, signInTarget);
     router.push('/account');
   }
   function resumeDraft() {
@@ -242,15 +284,19 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     ]);
   }
   async function closeEditor() {
+    if (!ownsEditor()) return;
     const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
-    if (editorSaveTimer.current) clearTimeout(editorSaveTimer.current);
+    pendingSave.current?.cancel();
     await tripDeviceStorage.setItem(editorStorageKey, JSON.stringify(value));
+    if (!ownsEditor()) return;
     setDraft(value); setEditing(null); setLog(null); setRouteSearchOpen(false);
     setMessage(tracking ? '' : 'Draft saved on this device.');
   }
   async function clearEditorDraft() {
-    if (editorSaveTimer.current) clearTimeout(editorSaveTimer.current);
+    if (!ownsEditor()) return;
+    pendingSave.current?.cancel();
     await tripDeviceStorage.removeItem(editorStorageKey);
+    if (!ownsEditor()) return;
     setDraft(null); setMessage('');
   }
   function back() {
@@ -259,11 +305,19 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     if (vehicleFormOpen) { setVehicleFormOpen(false); setVehicleEdit(null); return; }
     if (panel) { setPanel(null); return; }
     if (viewLogId) { setViewLogId(''); return; }
-    setSelected(''); setShareLink(''); router.setParams({ id: undefined });
+    setSelected('');
+    setShareLink('');
+    if (params.shared) {
+      // Leaving the invitation also ends its return target. A new guest
+      // editor belongs to My trips, independent of this expiring handle.
+      setInvitation('');
+      router.setParams({ id: undefined, shared: undefined });
+      void discardSharedTrip(params.shared);
+    } else router.setParams({ id: undefined });
   }
   usePreventRemove(Boolean(editing || log), ({ data }) => {
     if (busy) return;
-    run(async () => { await closeEditor(); navigation.dispatch(data.action); });
+    run(async () => { await closeEditor(); if (ownsEditor()) navigation.dispatch(data.action); });
   });
   useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -478,7 +532,48 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
       </View>
       <AppButton label="Sign in to sync trips" variant="secondary" icon="account-arrow-right-outline" onPress={() => run(signIn)} />
     </View> : null}
-    {invitation && params.id ? <SectionCard title={invitePreview?.title || 'Trip invitation'} subtitle={invitePreview ? 'Joining lets you view and edit the shared itinerary.' : undefined}><Text style={styles.body}>{invitePreview ? `${invitePreview.route.name} · ${invitePreview.date || 'Date to be decided'}` : inviteError || 'Checking this invitation…'}</Text>{invitePreview && state?.trips[selected] ? <Text style={styles.hint}>You already have access to this trip.</Text> : repo && invitePreview ? <AppButton disabled={busy} label="Join trip" onPress={() => run(async () => { await command({ type: 'join', token: invitation }); if (repo.getSnapshot().trips[selected]) setInvitation(''); })} /> : !repo && invitePreview ? <Text style={styles.hint}>Sign in to join this trip.</Text> : null}</SectionCard> : null}
+    {invitation && params.id && selected === params.id ? <SectionCard title={invitePreview?.title || 'Trip invitation'}
+      subtitle={invitePreview ? 'Joining lets you view and edit the shared itinerary.' : undefined}>
+      <Text accessibilityLiveRegion="polite" style={styles.body}>{invitePreview
+        ? `${invitePreview.route.name} · ${invitePreview.date || 'Date to be decided'}`
+        : inviteError === 'unavailable' ? 'This invitation is unavailable. Ask the organizer for a new link.'
+        : inviteError === 'offline' ? 'Could not load this invitation. Check your connection and try again.'
+        : 'Checking this invitation…'}</Text>
+      {inviteError === 'offline' ? <AppButton label="Retry invitation" onPress={() => setInviteAttempt(n => n + 1)} /> : null}
+      {invitePreview && isTripRoute(invitePreview.route) && invitePreview.route.slug ? <>
+        {invitePreview.route.putInId && invitePreview.route.putInName ? <Text style={styles.body}>Put-in: {invitePreview.route.putInName}</Text> : null}
+        {invitePreview.route.takeOutId && invitePreview.route.takeOutName ? <Text style={styles.body}>Take-out: {invitePreview.route.takeOutName}</Text> : null}
+        <AppButton variant="secondary" label="Check current conditions" onPress={() => router.push({
+          pathname: '/river/[slug]',
+          params: { slug: invitePreview.route.slug, putin: invitePreview.route.putInId, takeout: invitePreview.route.takeOutId },
+        })} />
+      </> : null}
+      {joinError && !state?.trips[selected] ? <Text accessibilityLiveRegion="polite" style={styles.body}>{joinError}</Text> : null}
+      {invitePreview && state?.trips[selected] ? <Text style={styles.hint}>You already have access to this trip.</Text>
+        : repo && invitePreview ? <AppButton disabled={busy} label="Join trip" onPress={() => run(async () => {
+          setJoinError('');
+          try { await repo.command(selected, { type: 'join', token: invitation }); }
+          catch (error) {
+            if (tripSession() !== repo) return;
+            const failure = tripJoinFailure(error);
+            if (failure.unavailable) {
+              setInvitePreview(null);
+              setInviteError('unavailable');
+              if (params.shared) void discardSharedTrip(params.shared);
+            } else setJoinError(failure.message);
+            return;
+          }
+          if (params.shared && !await readSharedTrip(params.shared)) return;
+          if (tripSession() !== repo || !navigation.isFocused()) return;
+          setInvitation('');
+          if (params.shared && !editing && !log && !vehicleEdit) {
+            router.setParams({ id: selected, shared: undefined });
+            void discardSharedTrip(params.shared);
+          }
+        })} />
+        : invitePreview ? <AppButton disabled={busy} label="Sign in to join" onPress={() => run(signIn)} /> : null}
+    </SectionCard> : null}
+    {repo && syncFailed && !state?.pending.length ? <AppButton disabled={busy} label="Retry sync" variant="secondary" onPress={() => run(sync)} /> : null}
     {state?.pending.length ? <SectionCard title={`${state.pending.length} saved change${state.pending.length === 1 ? '' : 's'} waiting to sync`}><AppButton disabled={busy} label="Sync now" variant="secondary" onPress={() => run(sync)} />{state.pending.filter(p => p.error).map(p => <AppButton disabled={busy} key={p.key} label={`Review ${tripSyncRecovery(p).title.toLowerCase()}`} onPress={() => { setRecover(p); scrollToTop(true); }} variant="secondary" />)}</SectionCard> : null}
     {recover ? <TripSyncRecoveryCard key={recover.key} work={state?.pending.find(p => p.key === recover.key) || recover} busy={busy}
       onRetry={() => run(async () => {
@@ -528,8 +623,27 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
         if (editing.expectedDate && (!editing.expected || !editing.date || editing.expectedDate < editing.date)) throw new Error('Choose a return time and a date on or after launch.');
         if ((editing.preparation?.note.length ?? 0) > 2000) throw new Error('Keep trip notes to 2,000 characters or fewer. Your existing details are kept until you save.');
         if (!isTripPlan(editing)) throw new Error('Check the dates, times, time zone, and optional group details before saving.');
-        if (!repo) { await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan: editing })); await clearEditorDraft(); await signIn(); return; }
-        const id = await repo.savePlan(editing, editId || undefined, editId ? editingBaseline.current : undefined); setSelected(id); setEditing(null); setViewLogId(''); setPanel(null); await clearEditorDraft(); await sync(); setMessage(repo.getSnapshot().pending.length ? 'Trip saved on this device. Changes are waiting to sync.' : 'Trip saved.');
+        const saved = await saveEditorPlan({ repo, plan: editing, editId, baseline: editingBaseline.current, signInTarget });
+        if (!ownsEditor()) return;
+        if ('canReturn' in saved) {
+          setEditing(null);
+          try { await clearEditorDraft(); }
+          catch {
+            if (!ownsEditor()) return;
+            setMessage('Trip saved on this device. An older editor copy may remain. Sign in to sync your saved trip.');
+            return;
+          }
+          if (!ownsEditor()) return;
+          if (saved.canReturn) router.push('/account');
+          else setMessage('Trip saved on this device. Sign in to sync trips, then open Trips to find your plan.');
+          return;
+        }
+        setSelected(saved.id); setEditing(null); setViewLogId(''); setPanel(null);
+        await clearEditorDraft();
+        if (!ownsEditor()) return;
+        await sync();
+        if (!ownsEditor()) return;
+        setMessage(repo?.getSnapshot().pending.length ? 'Trip saved on this device. Changes are waiting to sync.' : 'Trip saved.');
       })} /><AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
     </SectionCard> : log && logMode === 'record' && !tracking ? <SectionCard title="Choose your route" subtitle="Start a private GPS recording when you’re ready to launch.">
       {routeFields(log.route, route => setLog({ ...log, route }))}

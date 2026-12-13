@@ -1,6 +1,7 @@
+import { trackAppEvent } from '../lib/observability';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { RiverDetailApiResult, RiverRouteAccessPoint, RiverAccessPoint } from '@paddletoday/api-contract';
 import { encodeSharedTripPlan, routeSelectionFacts } from '@paddletoday/api-contract';
@@ -12,10 +13,9 @@ import { localTripTime as localInput, parseTripTime as parseLocal } from '../lib
 import { TripTimeField, type TripTimeFieldHandle } from './trip-time-field';
 import { TripDraftNotice } from './trip-draft-notice';
 import { router } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Crypto from 'expo-crypto';
+import { saveGuestTripForSignIn } from '../lib/guest-trip-plans';
 import { newTripPlan, tripGpxPath } from '@paddletoday/api-contract';
-import { tripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
+import { tripSession } from '../lib/trip-session';
 import { PrepareOfflineTrip } from './offline-trip-actions';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -64,6 +64,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   const [editingDetails, setEditingDetails] = useState(false);
   const downloadOnly = offlineFirst && !editingDetails;
   const [offlineBusy, setOfflineBusy] = useState(false);
+  const saveInProgress = useRef(false);
   const [savingPlan, setSavingPlan] = useState(false);
   const [saveError, setSaveError] = useState('');
   const sharePending = sharing || savingPlan;
@@ -231,12 +232,18 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
     try {
       onAction?.('float_plan');
       const result = await Share.share({ title: `Float plan - ${detail.river.name}`, message });
-      if (shareRequest.current === request) setStatus(result?.action === Share.dismissedAction ? 'Sharing cancelled.' : 'Float plan ready to share.');
+      if (shareRequest.current === request) {
+        const cancelled = result?.action === Share.dismissedAction;
+        trackAppEvent(cancelled ? 'trip_share_cancelled' : 'trip_share_handoff');
+        setStatus(cancelled ? 'Sharing cancelled.' : 'Float plan ready to share.');
+      }
     } catch (error) {
       if (shareRequest.current !== request) return;
       if (error instanceof Error && error.name === 'AbortError') {
+        trackAppEvent('trip_share_cancelled');
         setStatus('Sharing cancelled.');
       } else {
+        trackAppEvent('trip_share_unavailable');
         setStatus('Sharing is unavailable. You can copy the float plan below.');
         setShareFallbackType('float-plan');
         setShareFallback(message);
@@ -284,10 +291,16 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
       message = `Trip plan: ${detail.river.name}\n${putIn.name} to ${takeOut.name}\nLaunch: ${launchLocal} (${timeZone})\n\nOpen the read-only plan: ${url}`;
       onAction?.('trip_share_link');
       const result = await Share.share({ title: `Trip plan - ${detail.river.name}`, message });
-      if (shareRequest.current === request) setStatus(result?.action === Share.dismissedAction ? 'Sharing cancelled.' : 'Trip link ready to share.');
+      if (shareRequest.current === request) {
+        const cancelled = result?.action === Share.dismissedAction;
+        trackAppEvent(cancelled ? 'trip_share_cancelled' : 'trip_share_handoff');
+        setStatus(cancelled ? 'Sharing cancelled.' : 'Trip link ready to share.');
+      }
     } catch (error) {
       if (shareRequest.current !== request) return;
-      if (error instanceof Error && error.name === 'AbortError') setStatus('Sharing cancelled.');
+      const cancelled = error instanceof Error && error.name === 'AbortError';
+      trackAppEvent(cancelled ? 'trip_share_cancelled' : message ? 'trip_share_unavailable' : 'trip_share_failed');
+      if (cancelled) setStatus('Sharing cancelled.');
       else if (!message) setStatus('This trip link could not be prepared. Review the route and access points, then try again.');
       else {
         setStatus('Sharing is unavailable. Copy the trip link below.');
@@ -304,10 +317,13 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
 
   async function saveTrip() {
     setSaveError('');
-    if (offlineBusy || sharePending || closing || !validateForExport()) return;
+    if (saveInProgress.current || offlineBusy || sharePending || closing || !validateForExport()) return;
+    saveInProgress.current = true;
+    let persisted = false;
     setSavingPlan(true);
     try {
       if (!await draftSession.save()) {
+        trackAppEvent('trip_prepare_failed');
         setSaveError('Save the draft on this device before continuing.');
         return;
       }
@@ -338,14 +354,24 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
       }
       const repo = tripSession();
       if (repo) {
-        const id = await repo.savePlan(plan); onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
+        const id = await repo.savePlan(plan);
+        persisted = true;
+        trackAppEvent('trip_prepared');
+        if (plan.date) trackAppEvent('decision_dated');
+        onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
       } else {
-        await AsyncStorage.setItem('paddletoday:trip-guest-draft', JSON.stringify({ id: Crypto.randomUUID(), plan }));
-        await AsyncStorage.setItem(TRIP_RETURN_KEY, '/trips?'); onClose(); router.push('/account');
+        const canReturn = await saveGuestTripForSignIn(plan, '/trips?');
+        persisted = true;
+        trackAppEvent('trip_guest_draft_saved');
+        onClose();
+        if (canReturn) router.push('/account');
+        else Alert.alert('Trip saved on this device', 'Open Account to sign in, then open Trips to find your plan.');
       }
     } catch (error) {
+      if (!persisted) trackAppEvent('trip_prepare_failed');
       setSaveError(error instanceof Error ? error.message : 'Could not save this trip.');
     } finally {
+      saveInProgress.current = false;
       setSavingPlan(false);
     }
   }

@@ -947,7 +947,7 @@ const routeStructuredData = {
             {isLittleMiamiKelleyMilford ? <p class="muted">Kelley Nature Preserve, 297 Center Street, Loveland. <a href="https://www.clermontparks.org/kelley-nature-preserve/" target="_blank" rel="noreferrer">Launch information</a></p> : null}
             <strong data-field="active-putin-name">{putIn?.name ?? 'Launch location not confirmed'}</strong>
             <div class="river-access-card__actions">
-              {accessDirectionsHref(putIn) && <a class="river-link river-link--inline river-link--primary" href={accessDirectionsHref(putIn)} target="_blank" rel="noreferrer" data-access-putin-directions aria-label="Directions to put-in">Directions</a>}
+              {accessDirectionsHref(putIn) && <a class="river-link river-link--inline river-link--primary" href={accessDirectionsHref(putIn)} target="_blank" rel="noreferrer" data-access-putin-directions data-analytics-event="Open route directions" aria-label="Directions to put-in">Directions</a>}
               {putInMapsUrl ? (
                 <a
                   class="river-link river-link--inline river-access-card__map-link"
@@ -982,7 +982,7 @@ const routeStructuredData = {
             <h3 class="river-logistics__title">Take-out</h3>
             <strong data-field="active-takeout-name">{takeOut?.name ?? 'Take-out location not confirmed'}</strong>
             <div class="river-access-card__actions">
-              {accessDirectionsHref(takeOut) && <a class="river-link river-link--inline river-link--primary" href={accessDirectionsHref(takeOut)} target="_blank" rel="noreferrer" data-access-takeout-directions aria-label="Directions to take-out">Directions</a>}
+              {accessDirectionsHref(takeOut) && <a class="river-link river-link--inline river-link--primary" href={accessDirectionsHref(takeOut)} target="_blank" rel="noreferrer" data-access-takeout-directions data-analytics-event="Open route directions" aria-label="Directions to take-out">Directions</a>}
               {takeOutMapsUrl ? (
                 <a
                   class="river-link river-link--inline river-access-card__map-link"

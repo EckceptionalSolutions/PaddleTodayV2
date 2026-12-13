@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  getItem: vi.fn(), setItem: vi.fn(),
   analyticsEnabled: vi.fn(), crashEnabled: vi.fn(), attributes: vi.fn(), logEvent: vi.fn(), recordError: vi.fn(), recordFeedbackUsageEvent: vi.fn(),
 }));
-vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: mocks.getItem, setItem: mocks.setItem } }));
 vi.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'cache/' }));
 vi.mock('expo-constants', () => ({
   default: { executionEnvironment: 'standalone', expoConfig: { version: 'qa' } },
@@ -29,6 +30,73 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('optional diagnostics failure isolation', () => {
+  it.each(['attributes', 'crashEnabled'] as const)('counts decisions when %s rejects during startup', async key => {
+    mocks[key].mockRejectedValueOnce(new Error('Crash diagnostics unavailable'));
+    const { initObservability, recordDecisionView, trackAppEvent } = await import('./observability');
+    initObservability();
+    await recordDecisionView(20000 * 86400000);
+    trackAppEvent('route_save_added', { slug: 'secret' });
+    trackAppEvent('route_save_removed');
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(3));
+    expect(mocks.logEvent.mock.calls.map(([, name, args]) => [name, args])).toEqual([
+      ['decision_viewed', {}], ['route_save_added', {}], ['route_save_removed', {}],
+    ]);
+    expect(mocks.analyticsEnabled).toHaveBeenCalledExactlyOnceWith({}, true);
+    expect(mocks.setItem).toHaveBeenCalledExactlyOnceWith('paddletoday:decision-day:v1', '20000');
+  });
+
+  it('keeps crash reporting available when analytics initialization fails and retries on the next decision', async () => {
+    mocks.analyticsEnabled.mockRejectedValueOnce(new Error('No analytics'));
+    const { recordDecisionView, captureAppException } = await import('./observability');
+    await recordDecisionView(20000 * 86400000);
+    expect(mocks.setItem).not.toHaveBeenCalled();
+    expect(mocks.logEvent).not.toHaveBeenCalled();
+    captureAppException(new Error('private'), { name: 'query_error' });
+    await vi.waitFor(() => expect(mocks.recordError).toHaveBeenCalledOnce());
+    await recordDecisionView(20001 * 86400000);
+    expect(mocks.logEvent).toHaveBeenCalledExactlyOnceWith({}, 'decision_viewed', {});
+    expect(mocks.setItem).toHaveBeenCalledExactlyOnceWith('paddletoday:decision-day:v1', '20001');
+  });
+
+  it('does not create a return from a view rejected by the SDK', async () => {
+    let day: string | null = null;
+    mocks.getItem.mockImplementation(async () => day);
+    mocks.setItem.mockImplementation(async (_, value) => { day = value; });
+    mocks.logEvent.mockRejectedValueOnce(new Error('View unavailable'));
+    const { recordDecisionView } = await import('./observability');
+    await recordDecisionView(20000 * 86400000);
+    expect(day).toBeNull();
+    await recordDecisionView(20001 * 86400000);
+    expect(day).toBe('20001');
+    expect(mocks.logEvent.mock.calls.map(([, event]) => event)).toEqual(['decision_viewed', 'decision_viewed']);
+  });
+
+  it('serializes simultaneous views, counting one return only after persisting the day', async () => {
+    let day = '20000';
+    mocks.getItem.mockImplementation(async () => day);
+    mocks.setItem.mockImplementation(async (_, value) => { day = value; });
+    const { recordDecisionView } = await import('./observability');
+    const now = 20028 * 86400000;
+    await Promise.all([recordDecisionView(now), recordDecisionView(now)]);
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(3));
+    expect(mocks.setItem).toHaveBeenCalledExactlyOnceWith('paddletoday:decision-day:v1', '20028');
+    expect(mocks.logEvent.mock.calls.filter(([, name]) => name === 'decision_return_28d')).toEqual([[{}, 'decision_return_28d', {}]]);
+    mocks.setItem.mockRejectedValueOnce(new Error('storage unavailable'));
+    await recordDecisionView(now + 86400000);
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(4));
+    expect(mocks.logEvent.mock.calls.filter(([, name]) => name === 'decision_return_28d')).toHaveLength(1);
+  });
+
+  it('skips decision storage and counters when diagnostics are off', async () => {
+    vi.stubEnv('EXPO_PUBLIC_DISABLE_DIAGNOSTICS', '1');
+    const { recordDecisionView } = await import('./observability');
+    await recordDecisionView();
+    expect(mocks.getItem).not.toHaveBeenCalled();
+    expect(mocks.setItem).not.toHaveBeenCalled();
+    expect(mocks.logEvent).not.toHaveBeenCalled();
+    expect(mocks.recordFeedbackUsageEvent).not.toHaveBeenCalled();
+  });
+
   it('overrides previously enabled native collection when the release switch is off', async () => {
     vi.stubEnv('EXPO_PUBLIC_DISABLE_DIAGNOSTICS', '1');
     const { initObservability, trackAppEvent } = await import('./observability');
@@ -65,6 +133,18 @@ describe('optional diagnostics failure isolation', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mocks.recordFeedbackUsageEvent).toHaveBeenCalledOnce();
     expect(mocks.logEvent).not.toHaveBeenCalled();
+  });
+  it('never sends properties for outcome counters, including otherwise valid fields', async () => {
+    const { trackAppEvent } = await import('./observability');
+    const { outcomeEvents } = await import('./diagnostic-fields');
+    for (const name of outcomeEvents) {
+      trackAppEvent(name, { saved: true, href: 'private', duration_ms: 314, date: '2030-01-01', slug: 'secret' });
+    }
+    await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(outcomeEvents.size));
+    for (const name of outcomeEvents) {
+      expect(mocks.logEvent).toHaveBeenCalledWith({}, name, {});
+      expect(mocks.recordFeedbackUsageEvent).toHaveBeenCalledWith(name, {});
+    }
   });
   it('reports bounded failures with no message, key, stack, path or custom data', async () => {
     const { captureAppException, trackAppEvent } = await import('./observability');

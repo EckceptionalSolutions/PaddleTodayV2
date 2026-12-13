@@ -1,3 +1,4 @@
+import { canShowNativeMap } from '../lib/native-map-availability';
 import { ProjectedRouteSpan } from './projected-route-span';
 import { RouteMapFooter } from './route-map-footer';
 import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.types';
@@ -463,8 +464,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
       <View style={[styles.mapCanvas, { height }]}>
         <View style={styles.gridLineHorizontal} />
         <View style={styles.gridLineVertical} />
-        <View style={styles.riverRibbonOne} />
-        <View style={styles.riverRibbonTwo} />
+        <Text pointerEvents="none" style={styles.diagramLabel}>Route diagram</Text>
 
         {userLocation && Number.isFinite(userLocation.latitude) && Number.isFinite(userLocation.longitude) ? (
           <View
@@ -618,7 +618,7 @@ const NativeScoreMarker = memo(function NativeScoreMarker({
 });
 
 function getNativeMaps(): typeof import('react-native-maps') | null {
-  if (Platform.OS === 'web') {
+  if (!canShowNativeMap()) {
     return null;
   }
 
@@ -808,26 +808,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     width: 1,
     backgroundColor: colors.mapGrid,
   },
-  riverRibbonOne: {
-    position: 'absolute',
-    left: '-10%',
-    right: '-8%',
-    top: '34%',
-    height: 40,
-    borderRadius: 999,
-    backgroundColor: 'rgba(77, 132, 159, 0.18)',
-    transform: [{ rotate: '-12deg' }],
-  },
-  riverRibbonTwo: {
-    position: 'absolute',
-    left: '-8%',
-    right: '-12%',
-    top: '58%',
-    height: 32,
-    borderRadius: 999,
-    backgroundColor: 'rgba(77, 132, 159, 0.14)',
-    transform: [{ rotate: '17deg' }],
-  },
+  diagramLabel: { position: 'absolute', top: spacing.sm, left: spacing.sm, color: colors.textMuted, fontSize: 12 },
   markerTarget: {
     position: 'absolute',
     width: 50,

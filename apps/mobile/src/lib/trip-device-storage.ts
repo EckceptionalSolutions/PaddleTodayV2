@@ -60,7 +60,14 @@ export const tripDeviceStorage = {
       if (oldFile) await Files.deleteAsync(oldFile, { idempotent: true });
     });
   },
-  async clearAccountFiles(storageKey: string) {
+  async clearAccount(storageKey: string) {
+    const belongs = (key: string) => key === storageKey || key.startsWith(storageKey + ':');
+    // An editor can be writing its first value and have no persisted key yet.
+    // Capture queued keys before listing storage. Per-key serialization puts
+    // removal after the last write, even when that write rejects.
+    const keys = new Set([...queues.keys()].filter(belongs));
+    for (const key of await AsyncStorage.getAllKeys()) if (belongs(key)) keys.add(key);
+    for (const key of keys) await tripDeviceStorage.removeItem(key);
     if (!Files.documentDirectory) return;
     const directory = Files.documentDirectory + 'paddletoday-trips/';
     if (!(await Files.getInfoAsync(directory)).exists) return;

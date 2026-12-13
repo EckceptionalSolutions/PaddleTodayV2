@@ -1,3 +1,5 @@
+import { mobileDecisionEvents } from '@paddletoday/api-contract';
+
 const queryFamilies = new Set([
   'river-explore-catalog', 'river-summary', 'weekend-summary', 'river-detail',
   'river-geometry', 'river-group', 'river-history', 'river-community', 'river-catalog',
@@ -27,7 +29,10 @@ const handlers = new Set([
   'store_review_page_failed',
 ]);
 
+export const outcomeEvents = new Set<string>(mobileDecisionEvents);
+
 export const appEvents = new Set([
+  ...outcomeEvents,
   'api_diagnostic_failed',
   'api_diagnostic_started',
   'api_diagnostic_succeeded',

@@ -1,8 +1,8 @@
 /// <reference types="astro/client" />
-import { routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
+import { isTripRoute, isTripToken, routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
 import { getWebAuth } from '../lib/web-account-session';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, type User } from 'firebase/auth';
-import { createTripsClient, createPaddleTodayApiClient, TripRepository, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
+import { createTripsClient, createPaddleTodayApiClient, TripApiError, TripRepository, tripJoinFailure, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
 import { tripNotes, withTripNotes, newTripPlan, isTripPlan, tripPlan, tripTimeIssue, historicalWaterSuggestion, type Trip, type TripPlan, type PaddleLog, type PaddleLogInput, type TripCommand, type RiverAccessPoint, type RiverCatalogItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
 import { planReviewFields, logReviewFields, reviewLabels, reviewText, mergeReviewed } from '../lib/trip-recovery';
 import { logsForTrip, pastOutings } from '../lib/trip-history';
@@ -22,15 +22,59 @@ let guestSignIn = false;
 let recoveryLatest: Trip | PaddleLog | null = null;
 let recoveryLoadError = '';
 let pausedEditor: string | null = null;
-let invitation: { title: string; date: string } | null = null, invitationError = '';
-async function loadInvitation() {
+let invitation: { title: string; date: string; route?: TripRoute } | null = null, invitationError = '';
+let invitationRequest = 0;
+let invitationSuspended = false;
+
+// Refresh just the preview. Rebuilding the whole page on return can reset
+// an unfinished guest editor, email entry or keyboard focus.
+function updateInvitationCard() {
+  const card = root.querySelector('[data-invitation-card]');
+  if (!card) return;
+  card.outerHTML = invitationMarkup();
+  const action = root.querySelector<HTMLButtonElement>('[data-invitation-card] button');
+  if (action) action.disabled = loading || busy;
+}
+
+function suspendInvitation() {
+  if (!invite || invitationSuspended) return;
+  ++invitationRequest;
+  invitationSuspended = true;
+  invitation = null;
   invitationError = '';
-  try { invitation = (await api.invitation(selected, invite)).invitation; if (!invitation?.title) throw new Error(); }
-  catch { invitation = null; invitationError = 'This invitation could not be opened. It may have expired or been revoked. Ask the organizer for a fresh link, or retry.'; }
-  render();
+  updateInvitationCard();
+}
+
+function resumeInvitation() {
+  if (invite && invitationSuspended && !document.hidden) void loadInvitation();
+}
+
+async function loadInvitation() {
+  if (document.hidden) { suspendInvitation(); return; }
+  invitationSuspended = false;
+  const request = ++invitationRequest;
+  const token = invite;
+  invitationError = '';
+  try {
+    const preview = (await api.invitation(invitationId, token)).invitation;
+    if (request !== invitationRequest || token !== invite) return;
+    if (!preview?.title) throw new Error();
+    invitation = preview;
+  } catch {
+    if (request !== invitationRequest || token !== invite) return;
+    invitation = null;
+    invitationError = 'This invitation could not be opened. It may have expired or been revoked. Ask the organizer for a fresh link, or retry.';
+  }
+  updateInvitationCard();
 }
 function invitationMarkup() {
-  return `<section class="trip-card"><p class="trip-eyebrow">Invitation</p><h2>${esc(invitation?.title || 'You’re invited to paddle')}</h2>${invitation ? `<p>${esc(readableDate(invitation.date))}</p><p>Join to see the plan, respond, and arrange a ride. Members can edit the shared itinerary. Your paddle notes and photos stay private.</p>${user && clientState()?.trips[selected] ? '<p>You already have access to this trip.</p>' : user ? button('join', 'Join trip', '', true) : '<p>Sign in below to join.</p>'}` : invitationError ? `<p>${esc(invitationError)}</p>${button('retry-invitation', 'Retry invitation')}` : '<p role="status">Checking invitation…</p>'}</section>`;
+  // Custom access names can contain private meeting details. Keep those for members.
+  const route = invitation?.route;
+  const access = isTripRoute(route) && route.slug
+    ? `${route.name === invitation?.title ? '' : `<p>${esc(route.name)}</p>`}${accessMarkup({
+      ...route, putInName: route.putInId && route.putInName, takeOutName: route.takeOutId && route.takeOutName,
+    })}` : '';
+  return `<section class="trip-card" data-invitation-card><p class="trip-eyebrow">Invitation</p><h2>${esc(invitation?.title || 'You’re invited to paddle')}</h2>${invitation ? `<p>${esc(readableDate(invitation.date))}</p>${access}<p>Join to see the plan, respond, and arrange a ride. Members can edit the shared itinerary. Your paddle notes and photos stay private.</p>${user && clientState()?.trips[invitationId] ? '<p>You already have access to this trip.</p>' : user ? button('join', 'Join trip', '', true) : '<p>Sign in below to join.</p>'}` : invitationError ? `<p>${esc(invitationError)}</p>${button('retry-invitation', 'Retry invitation')}` : '<p role="status">Checking invitation…</p>'}</section>`;
 }
 const configuredAuth = getWebAuth();
 const uuid = () => crypto.randomUUID();
@@ -56,9 +100,26 @@ function timeZoneField(value: string) {
 
 const params = new URLSearchParams(location.search), fragment = new URLSearchParams(location.hash.slice(1));
 let selected = params.get('id') || '', invite = fragment.get('invite') || '', view = fragment.get('view') || '';
-if (invite) setLocal('trip-pending-invite', JSON.stringify({ id: selected, token: invite }));
-if (!invite && selected && location.pathname === '/account/web/') {
-  try { const pending = JSON.parse(getLocal('trip-pending-invite') || 'null'); if (pending?.id === selected) invite = pending.token; } catch { /* An original invite can be reopened. */ }
+const invitationId = selected;
+// Only the matching email callback may use a stored fallback. A newer
+// invitation to the same trip can arrive while the first email is in transit.
+const inviteRequest = params.get('inviteRequest');
+function pendingInvite() {
+  try {
+    const pending = JSON.parse(getLocal('trip-pending-invite') || 'null');
+    if (invitationId && pending?.id === invitationId && isTripToken(pending.token)) {
+      return { token: pending.token as string, request: pending.request ?? null };
+    }
+  } catch { /* An original invite can be reopened. */ }
+  return null;
+}
+if (!invite && authPage && configuredAuth && isSignInWithEmailLink(configuredAuth, location.href)) {
+  const pending = pendingInvite();
+  if (pending && pending.request === inviteRequest) invite = pending.token;
+}
+function clearMatchingInvite() {
+  const pending = pendingInvite();
+  if (pending && (inviteRequest ? pending.request === inviteRequest : pending.token === invite)) removeLocal('trip-pending-invite');
 }
 let user: User | null = null, repo: TripRepository | null = null, unsubscribe: (() => void) | null = null;
 let authStateInitialized = false;
@@ -335,6 +396,18 @@ async function sync() {
   catch (e) { notice = e instanceof Error ? e.message : 'Changes are saved on this device.'; error = true; loadFailed = true; }
   if (!editing && !logEdit && !recovery && !vehicleEdit && !root.querySelector('details[data-vehicle-editor][open]') && !root.contains(document.activeElement)) render();
 }
+// replaceState does not emit hashchange. Leaving an invitation must also
+// invalidate an outstanding preview, without consuming a separate email link.
+function showTripPage(id: string) {
+  ++invitationRequest;
+  invite = '';
+  invitation = null;
+  invitationSuspended = false;
+  invitationError = '';
+  selected = id;
+  history.replaceState(null, '', id ? '/trips/?id=' + encodeURIComponent(id) : '/trips/');
+}
+
 async function run(action: string, id: string) {
   const t = clientState()?.trips[selected];
   if (action === 'resume-guest' && guestPlan) { access = []; editing = structuredClone(guestPlan); editingId = ''; return; }
@@ -358,15 +431,25 @@ async function run(action: string, id: string) {
     const last = Number(getSession('trip-email-sent') || 0);
     if (Date.now() - last < 60000) throw new Error('Please wait a minute before requesting another link.');
     const destinationUrl = new URL('/account/web/', location.origin);
-    if (selected) destinationUrl.searchParams.set('id', selected);
+    if (invite || selected) destinationUrl.searchParams.set('id', invite ? invitationId : selected);
     // Keep invite credentials in the fragment so the API/CDN never receives
     // them in request paths or query strings during email-link sign-in.
-    if (invite) destinationUrl.hash = `invite=${encodeURIComponent(invite)}`;
+    const request = invite ? uuid() : null;
+    if (request) {
+      destinationUrl.searchParams.set('inviteRequest', request);
+      destinationUrl.hash = `invite=${encodeURIComponent(invite)}`;
+    }
     if (settingsPage) destinationUrl.searchParams.set('next', 'settings');
     else if (params.get('next') === 'saved') destinationUrl.searchParams.set('next', 'saved');
     const destination = destinationUrl.toString();
 
+    const requestedInvite = invite;
     await sendSignInLinkToEmail(auth, email, { url: destination, handleCodeInApp: true });
+    // Only an explicit email handoff needs a fallback if the callback loses
+    // its fragment. Previewing or retrying a link must not persist the token.
+    if (requestedInvite && invite === requestedInvite) {
+      setLocal('trip-pending-invite', JSON.stringify({ id: invitationId, token: requestedInvite, request }));
+    }
     pendingEmail = email;
     const remembered = setLocal('trip-email', email) && setLocal('trip-email-mode', linkEmail && user ? 'link' : 'sign-in') && (!user || setLocal('trip-email-uid', user.uid));
     setSession('trip-email-sent', String(Date.now()));
@@ -392,7 +475,7 @@ async function run(action: string, id: string) {
     const savedEditor = user ? await storage.getItem('trip-editor:' + user.uid) : null;
     if ((editing || logEdit || savedEditor || repo?.getSnapshot().pending.length) && !confirm('You have unfinished trip changes on this device. Discard them and sign out?')) return;
 
-    if (editorTimer) clearTimeout(editorTimer);
+    cancelPendingEditor();
     const uid = repo?.uid, previous = repo;
     await previous?.settle();
     await signOut(auth!);
@@ -402,11 +485,11 @@ async function run(action: string, id: string) {
   }
   if (action === 'guest-back') { guestSignIn = false; return; }
   if (action === 'resume-editor' && pausedEditor) { restoreEditor(JSON.parse(pausedEditor)); pausedEditor = null; return; }
-  if (action === 'new') { history.replaceState(null, '', '/trips/'); selected = ''; logEdit = null; editingBaseline = undefined; editingId = ''; editing = newTripPlan(); access = []; return; }
-  if (action === 'home') { vehicleEdit = null; selected = ''; history.replaceState(null, '', '/trips/'); return; }
+  if (action === 'new') { showTripPage(''); logEdit = null; editingBaseline = undefined; editingId = ''; editing = newTripPlan(); access = []; return; }
+  if (action === 'home') { vehicleEdit = null; showTripPage(''); return; }
   if (action === 'upcoming' || action === 'past') { tab = action; return; }
   if (action === 'clear-search') { search = ''; return; }
-  if (action === 'open') { selected = id; history.replaceState(null, '', `/trips/?id=${id}`); await repo?.markViewed(id); return; }
+  if (action === 'open') { showTripPage(id); await repo?.markViewed(id); return; }
   if (action === 'edit') { editingId = id; editing = tripPlan(clientState()!.trips[id]!); editingBaseline = structuredClone(editing); access = []; return; }
   if (action === 'cancel-edit' || action === 'cancel-log') { await persistEditor(); pausedEditor = editorData(); editing = null; logEdit = null; return; }
   if (action === 'add-stop') { capturePlan(); editing!.itinerary.push({ id: uuid(), time: '', location: '', note: '' }); return; }
@@ -419,16 +502,34 @@ async function run(action: string, id: string) {
   }
   if (action === 'save-plan') {
     capturePlan();
-    if (editorTimer) clearTimeout(editorTimer);
+    cancelPendingEditor();
 
     if ((editing?.preparation?.note.length ?? 0) > 2000) throw new Error('Keep trip notes to 2,000 characters or fewer. Your existing details are kept until you save.');
 
     if (!isTripPlan(editing)) throw new Error('Enter a title and location, and check your date, time, and time zone.');
     if (!repo) { guestPlan = editing; await storage.setItem('trip-guest-draft', JSON.stringify({ id: uuid(), plan: editing })); await storage.removeItem('trip-editor:guest'); editing = null; guestSignIn = !!configuredAuth; notice = configuredAuth ? 'Your draft is saved here. Sign in to keep it across devices.' : 'Your draft is saved on this device.'; return; }
-    pausedEditor = null; selected = await repo.savePlan(editing!, editingId || undefined, editingId ? editingBaseline : undefined); editing = null; history.replaceState(null, '', `/trips/?id=${selected}`); await storage.removeItem('trip-editor:' + repo.uid); await sync(); return;
+    pausedEditor = null; selected = await repo.savePlan(editing!, editingId || undefined, editingId ? editingBaseline : undefined); editing = null; showTripPage(selected); await storage.removeItem('trip-editor:' + repo.uid); await sync(); return;
   }
   if (action === 'retry-invitation') { await loadInvitation(); return; }
-  if (action === 'join') { await repo!.command(selected, { type: 'join', token: invite }); await sync(); if (clientState()?.trips[selected]) { invite = ''; removeLocal('trip-pending-invite'); notice = 'You joined the trip. Let your group know if you’re going.'; history.replaceState(null, '', `/trips/?id=${selected}`); } return; }
+  if (action === 'join') {
+    const current = repo, token = invite;
+    if (!current || !invitation || !token) return;
+    try {
+      await current.command(invitationId, { type: 'join', token });
+      if (repo !== current || token !== invite) return;
+      selected = invitationId;
+      notice = 'You joined the trip. Let your group know if you’re going.';
+    } catch (cause) {
+      if (repo !== current || token !== invite) return;
+      const failure = tripJoinFailure(cause);
+      notice = failure.message;
+      error = true;
+      if (!failure.unavailable) return;
+    }
+    clearMatchingInvite();
+    showTripPage(selected);
+    return;
+  }
   if (action === 'refresh') { if (repo) await sync(); else location.reload(); return; }
   if (action === 'phone') { if (!webFeatureFlags.tripAppHandoff) return; await repo!.sync(); if (clientState()!.pending.some(p => p.id === selected)) throw new Error('Finish syncing this trip before opening it on another device.'); linkKind = 'phone'; link = `${location.origin}/trips/?id=${selected}&openApp=1`; return; }
   if (action === 'close-link') { link = ''; return; }
@@ -454,10 +555,10 @@ async function run(action: string, id: string) {
   if (action === 'log-trip') { beginLog(clientState()!.trips[id]); return; }
   if (action === 'edit-log') { logId = id; logEdit = { ...clientState()!.logs[id]! }; logRevision = clientState()!.logs[id]!.revision; access = []; return; }
 
-  if (action === 'save-log') { pausedEditor = null; captureLog(); if (editorTimer) clearTimeout(editorTimer); logId = await repo!.saveLog(logEdit!, logId || undefined, logRevision); logRevision = repo!.getSnapshot().logs[logId]!.revision; await storage.removeItem('trip-editor:' + repo!.uid); await sync(); if (!clientState()?.pending.length) notice = 'Paddle saved. Add photos below whenever you like.'; return; }
+  if (action === 'save-log') { pausedEditor = null; captureLog(); cancelPendingEditor(); logId = await repo!.saveLog(logEdit!, logId || undefined, logRevision); logRevision = repo!.getSnapshot().logs[logId]!.revision; await storage.removeItem('trip-editor:' + repo!.uid); await sync(); if (!clientState()?.pending.length) notice = 'Paddle saved. Add photos below whenever you like.'; return; }
   if (action === 'delete-log') { if (confirm('Delete this personal log and its photos?')) { await repo!.deleteLog(logId); logEdit = null; await sync(); } return; }
   if (action === 'remove-photo') { await api.removePhoto(logId, id); await sync(); return; }
-  if (action === 'again' || action === 'again-log') { const route = action === 'again' ? clientState()!.trips[id]!.route : clientState()!.logs[id]!.route; if (editorTimer) clearTimeout(editorTimer); editing = newTripPlan(structuredClone(route)); editingId = ''; editingBaseline = undefined; logEdit = null; logId = ''; selected = ''; history.replaceState(null, '', '/trips/'); access = []; await persistEditor(); notice = 'A new outing on this route. Choose a new date; your past paddle stays unchanged.'; return; }
+  if (action === 'again' || action === 'again-log') { const route = action === 'again' ? clientState()!.trips[id]!.route : clientState()!.logs[id]!.route; cancelPendingEditor(); editing = newTripPlan(structuredClone(route)); editingId = ''; editingBaseline = undefined; logEdit = null; logId = ''; selected = ''; history.replaceState(null, '', '/trips/'); access = []; await persistEditor(); notice = 'A new outing on this route. Choose a new date; your past paddle stays unchanged.'; return; }
   if (action === 'recover') { recovery = clientState()!.pending.find(p => p.key === id)!; await loadRecovery(); return; }
   if (action === 'reload-recovery') { await loadRecovery(); return; }
   if (action === 'resolve-review' && recoveryLatest && recoveryValue()) {
@@ -522,10 +623,37 @@ root.addEventListener('keydown', event => {
   root.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
 });
 root.addEventListener('submit', e => e.preventDefault());
-let editorTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingEditor: { key: string; data: string; timer: ReturnType<typeof setTimeout> } | null = null;
+
+function cancelPendingEditor() {
+  if (pendingEditor) clearTimeout(pendingEditor.timer);
+  pendingEditor = null;
+}
+
+// Use the original storage key, including when a sign-in has just started.
+function flushPendingEditor() {
+  if (!pendingEditor) return;
+  const { key, data } = pendingEditor;
+  cancelPendingEditor();
+  const showStatus = (text: string, failed: boolean) => {
+    if (key !== 'trip-editor:' + (repo?.uid || 'guest') || editorData() !== data) return;
+    notice = text;
+    error = failed;
+    const current = root.querySelector<HTMLElement>('[data-trip-status]');
+    if (current) {
+      current.textContent = notice;
+      current.hidden = false;
+      current.classList.toggle('error', failed);
+    }
+  };
+  void storage.setItem(key, data)
+    .then(() => showStatus('Draft saved on this device. Save it to sync with your account.', false))
+    .catch(e => showStatus(e.message, true));
+}
+
 function editorData() { return JSON.stringify({ editing, editingId, editingBaseline, logEdit, logId, logRevision, selected }); }
 async function persistEditor() {
-  if (editorTimer) clearTimeout(editorTimer);
+  cancelPendingEditor();
   if (!editing && !logEdit) return;
   capturePlan(); captureLog();
   await storage.setItem('trip-editor:' + (repo?.uid || 'guest'), editorData());
@@ -555,12 +683,9 @@ root.addEventListener('input', event => {
   const status = root.querySelector<HTMLElement>('[data-trip-status]');
   if (status) { status.textContent = notice; status.hidden = false; status.classList.remove('error'); }
   capturePlan(); captureLog();
-  if (editorTimer) clearTimeout(editorTimer);
+  cancelPendingEditor();
   const key = 'trip-editor:' + (repo?.uid || 'guest'), data = editorData();
-  editorTimer = setTimeout(() => void storage.setItem(key, data).then(() => {
-    const current = root.querySelector<HTMLElement>('[data-trip-status]');
-    if (current && (editing || logEdit)) { notice = 'Draft saved on this device. Save it to sync with your account.'; current.textContent = notice; current.hidden = false; }
-  }).catch(e => { notice = e.message; error = true; const current = root.querySelector<HTMLElement>('[data-trip-status]'); if (current) { current.textContent = notice; current.hidden = false; current.classList.add('error'); } }), 400);
+  pendingEditor = { key, data, timer: setTimeout(flushPendingEditor, 400) };
 
 });
 root.addEventListener('change', event => {
@@ -602,6 +727,11 @@ function finishEmailSignIn() {
   emailShown = false;
   if (params.get('next') === 'saved') { location.replace('/favorites/'); return; }
   if (params.get('next') === 'settings') { location.replace('/account/settings/'); return; }
+  if (invite && invitationId) {
+    clearMatchingInvite();
+    history.replaceState(null, '', `/trips/?id=${encodeURIComponent(invitationId)}#invite=${encodeURIComponent(invite)}`);
+    return;
+  }
   history.replaceState(null, '', `/trips/${selected ? `?id=${encodeURIComponent(selected)}` : ''}`);
 }
 function cleanEmailCallback() {
@@ -639,11 +769,47 @@ async function finishEmailCallback() {
   linkEmail = false;
   cleanEmailCallback();
 }
-async function start() {
-  if (view) {
-    try { const { trip: t } = await api.view(selected, view); root.innerHTML = `<section class="trip-card"><p class="trip-eyebrow">Shared trip · ${esc(t.status)}</p><h1>${esc(t.title)}</h1><p>${esc(t.route.name)}</p><p>${esc(t.route.putInName)} → ${esc(t.route.takeOutName)}</p><p>${esc(t.date)} ${esc(t.launch)} ${esc(t.timeZone)}</p>${t.expected ? '<p>Expected return: ' + esc(t.expectedDate || t.date) + ' · ' + esc(t.expected) + '</p>' : ''}${t.itinerary.map(s => `<p><strong>${esc(s.time)} ${esc(s.location)}</strong><br>${esc(s.note)}</p>`).join('')}<p class="trip-muted">Updated ${esc(new Date(t.updatedAt).toLocaleString())}. Check current conditions before launching.</p>${t.route.slug ? `<a class="trip-button" href="${esc(tripRouteUrl(t.route))}">View route</a>` : ''}</section>`; }
-    catch (e) { root.textContent = e instanceof Error ? e.message : 'This link is unavailable.'; } root.setAttribute('aria-busy', 'false'); return;
+let viewRequest = 0;
+function clearSharedView() {
+  root.setAttribute('aria-busy', 'true');
+  root.innerHTML = '<p role="status">Checking shared trip…</p>';
+  return ++viewRequest;
+}
+async function loadSharedView() {
+  const request = clearSharedView();
+  const token = view;
+  const current = () => request === viewRequest && token === new URLSearchParams(location.hash.slice(1)).get('view');
+  try {
+    if (!isTripToken(token)) throw new TripApiError(400, 'invalid_link', 'Invalid trip link');
+    const { trip: t } = await api.view(selected, token);
+    if (!current()) return;
+    if (t?.id !== selected || !isTripRoute(t.route) || !Array.isArray(t.itinerary)) throw new Error('Invalid trip');
+    const planned = t.status === 'planned';
+    const warning = planned && routeWindowRestriction(t.route.slug, t.date, t.expectedDate || t.date);
+    root.innerHTML = `<section class="trip-card"><p class="trip-eyebrow">Shared trip · ${esc(t.status)}</p>
+      <h1>${esc(t.title)}</h1><p>${esc(t.route.name)}</p>
+      <p>${esc(t.route.putInName || 'Put-in to be decided')} → ${esc(t.route.takeOutName || 'Take-out to be decided')}</p>
+      <p>Launch: ${esc(t.date || 'Date to be decided')} · ${esc(t.launch || 'Time to be decided')} · ${esc(t.timeZone)}</p>
+      ${t.expected ? '<p>Expected return: ' + esc(t.expectedDate || t.date) + ' · ' + esc(t.expected) + '</p>' : ''}
+      ${t.itinerary.map(s => `<p><strong>${esc(s.time)} ${esc(s.location)}</strong><br>${esc(s.note)}</p>`).join('')}
+      <p class="trip-muted">Updated ${esc(new Date(t.updatedAt).toLocaleString())}.</p>
+      ${warning ? `<p role="alert" class="trip-safety-note">${esc(warning)}</p>` : ''}
+      ${planned && t.route.slug ? `<a class="trip-button" href="${esc(tripRouteUrl(t.route))}">Check current conditions</a>` : ''}
+    </section>`;
+  } catch (e) {
+    if (!current()) return;
+    if (e instanceof TripApiError && [400, 403, 404, 410].includes(e.status)) {
+      root.innerHTML = '<p role="alert">This link is unavailable or has expired. Ask the organizer for a new one.</p>';
+    } else {
+      root.innerHTML = '<p role="alert">Could not load the shared trip. Check your connection and try again.</p><button type="button" class="trip-button">Retry shared trip</button>';
+      root.querySelector('button')!.addEventListener('click', () => void loadSharedView());
+    }
+  } finally {
+    if (current()) root.setAttribute('aria-busy', 'false');
   }
+}
+async function start() {
+  if (view) return loadSharedView();
   if (invite) void loadInvitation();
   if (incomingPlan && !editing && !selected) editing = structuredClone(incomingPlan);
   if (!settingsPage && !authPage) await restoreGuestEditor();
@@ -663,6 +829,10 @@ async function start() {
     if (!next) {
       logEdit = null;
       if (wasSignedIn) {
+        removeLocal('trip-pending-invite');
+        invite = '';
+        invitation = null;
+        if (new URLSearchParams(location.hash.slice(1)).has('invite')) history.replaceState(null, '', location.pathname + location.search);
         editing = null;
         try { await restoreGuestEditor(); } catch { notice = 'Browser storage is unavailable. Guest drafts cannot be restored on this device.'; error = true; }
       } else if (!initialAuthState) {
@@ -687,7 +857,12 @@ async function start() {
       if (repo !== current) return;
       unsubscribe = current.subscribe(() => { if (!editing && !logEdit && !recovery && !busy && !vehicleEdit && !root.querySelector('details[data-vehicle-editor][open]') && !root.contains(document.activeElement)) render(); });
       const guest = await storage.getItem('trip-guest-draft');
-      if (guest && !settingsPage) { const draft = JSON.parse(guest); await current.savePlan(draft.plan, draft.id); await storage.removeItem('trip-guest-draft'); selected = draft.id; history.replaceState(null, '', `/trips/?id=${selected}`); }
+      if (guest && !settingsPage) {
+        const draft = JSON.parse(guest);
+        await current.savePlan(draft.plan, draft.id);
+        await storage.removeItem('trip-guest-draft');
+        if (!invite) { selected = draft.id; history.replaceState(null, '', `/trips/?id=${selected}`); }
+      }
       await sync();
       if (repo !== current) return;
       let editor = await storage.getItem('trip-editor:' + session);
@@ -719,8 +894,57 @@ async function start() {
   render();
 
 }
+// View links are read-only and skip account initialization. Reload only when
+// crossing that boundary, finishing any editor debounce before leaving it.
+window.addEventListener('hashchange', () => {
+  const next = new URLSearchParams(location.hash.slice(1));
+  const nextView = next.get('view') || '';
+  if (view && nextView) {
+    view = nextView;
+    void loadSharedView();
+    return;
+  }
+  if (view) { clearSharedView(); location.reload(); return; }
+  if (nextView) {
+    void persistEditor().then(() => location.reload()).catch(() => message('Save your draft before opening the shared trip.', true));
+    return;
+  }
+  const token = next.get('invite') || '';
+  if (token === invite || !invitationId || new URLSearchParams(location.search).get('id') !== invitationId) return;
+  capturePlan();
+  captureLog();
+  ++invitationRequest;
+  invite = token;
+  invitation = null;
+  invitationError = '';
+  notice = '';
+  error = false;
+  if (invite) void loadInvitation();
+  render();
+});
 window.addEventListener('online', () => void sync());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+// A trip can be revoked while the reader is elsewhere, including in the back-forward cache.
+window.addEventListener('pagehide', () => {
+  if (view) clearSharedView();
+  else { suspendInvitation(); flushPendingEditor(); }
+});
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  if (view) void loadSharedView();
+  else resumeInvitation();
+});
+document.addEventListener('visibilitychange', () => {
+  if (view) {
+    if (document.hidden) clearSharedView();
+    else void loadSharedView();
+  } else if (document.hidden) {
+    suspendInvitation();
+    flushPendingEditor();
+  } else {
+    resumeInvitation();
+    void sync();
+  }
+});
 void start().catch(e => { loading = false; loadFailed = true; message(e instanceof Error ? e.message : 'Could not open your trips.', true); });
 
 window.addEventListener('paddletoday:sign-out', event => {
@@ -736,7 +960,7 @@ document.querySelector('[data-account-sign-in]')?.addEventListener('click', even
   if (user || !editing) return;
   event.preventDefault();
   capturePlan();
-  if (editorTimer) clearTimeout(editorTimer);
+  cancelPendingEditor();
   const href = (event.currentTarget as HTMLAnchorElement).href;
   void storage.setItem('trip-editor:guest', JSON.stringify({ editing, editingId: '', logEdit: null }))
     .then(() => location.assign(href)).catch(e => message(authMessage(e), true));

@@ -39,10 +39,10 @@ async function fixture(batched = false) {
   const raw: LocalReader = { kind: 'local', readJson: name => reader.readJson(prefix + name) };
   const { manifest } = await readAlertPublication(raw, catalog, generated);
   const event: PublicationEvent = { slot, generated, published, manifest, recipients: 0 };
-  const inventory = { slot, closedAt: published, commitCount: 1, commits: [producerCommit(summary, published, 0)] };
+  const inventory = { slot, closedAt: slot + 30 * minute, commitCount: 1, commits: [producerCommit(summary, published, 0)] };
   files.set(producerKey(slot), inventory);
   const next = slot + 30 * minute;
-  files.set(producerKey(next), { slot: next, closedAt: next + 12 * minute, commitCount: 0, commits: [] });
+  files.set(producerKey(next), { slot: next, closedAt: next + 30 * minute, commitCount: 0, commits: [] });
   files.set('publications.json', [event]);
   files.set(history, { generated, recordedAt: published });
   const checkpoint: ShadowCheckpoint = {
@@ -51,10 +51,69 @@ async function fixture(batched = false) {
   };
   files.set(checkpointKey(generated), checkpoint);
   return { files, reader, raw, summary, event, checkpoint, routes, inventory,
-    audit: (now = start + 60 * minute) => collectAlertCoverage(reader, catalog, start, 1, now) };
+    audit: (now = start + 67 * minute) => collectAlertCoverage(reader, catalog, start, 1, now) };
 }
 
 describe('published generation at handoff', () => {
+  it.each([false, true])('rejects old and mixed scoring models even with a matched catalog and clock (batch=%s)', async batched => {
+    const { raw, summary, routes } = await fixture(batched);
+    const pinned = { ...catalog, models: new Map(catalog.slugs.map(slug =>
+      [slug, { zone: slug + '-new', series: new Map([['reviewed', 'cfs']]) }])) };
+    for (const row of [...routes, ...summary.rivers]) row.river.conditionZoneId = row.river.slug + '-new';
+    for (const row of routes) row.gauge = { sourceId: 'reviewed', unit: 'cfs' } as NonNullable<typeof row.gauge>;
+    const read = () => readAlertPublication(raw, pinned, generated);
+    await expect(read()).resolves.toHaveProperty('manifest');
+    await expect(readAlertPublication(raw, catalog, generated)).rejects.toThrow('Invalid alert detail');
+    summary.rivers[0].river.conditionZoneId = 'former';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].river.conditionZoneId = 'former';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].river.conditionZoneId = summary.rivers[0].river.conditionZoneId = 'a-new';
+    routes[0].gauge!.sourceId = 'previous';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].gauge!.sourceId = 'reviewed';
+    routes[0].gauge!.unit = 'ft';
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    routes[0].gauge = null;
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+    delete routes[0].river.conditionZoneId;
+    delete summary.rivers[0].river.conditionZoneId;
+    routes[0].gauge = { sourceId: 'reviewed', unit: 'cfs' } as NonNullable<typeof routes[number]['gauge']>;
+    await expect(read()).rejects.toThrow('Invalid alert detail');
+  });
+
+  it('retains unaffected routes but never joins a different zone to a current summary', async () => {
+    const { routes, summary } = await fixture();
+    const pinned = { ...catalog, models: new Map(catalog.slugs.map(slug =>
+      [slug, { zone: 'current', series: new Map([['reviewed', 'cfs']]) }])) };
+    summary.rivers[0].river.conditionZoneId = 'old';
+    summary.rivers[1].river.conditionZoneId = 'current';
+    const forecast = { generatedAt: stamp, riverCount: 2, withheldCount: 0, rivers: summary.rivers.map(row => ({
+      ...structuredClone(row), current: { rating: row.rating, score: row.score },
+    })) };
+    const storage = { async readJsonWithEtag<T>(name: string) {
+      return { value: structuredClone(name === 'today' ? summary : forecast) as T, etag: 'one' };
+    } };
+    const commit = await readAlertCommit(storage, 'today', pinned);
+    const gauge = { sourceId: 'reviewed', unit: 'cfs' } as NonNullable<typeof routes[number]['gauge']>;
+    for (const row of routes) { row.gauge = gauge; row.river.conditionZoneId = 'current'; }
+    const matches = (i: number) => commit.matches(routes[i].river.slug, { generatedAt: stamp, result: routes[i] });
+    expect(matches(0)).toBe(false);
+    expect(matches(1)).toBe(true);
+    routes[1].river.conditionZoneId = 'old';
+    expect(matches(1)).toBe(false);
+    routes[1].river.conditionZoneId = 'current';
+    gauge.sourceId = 'previous';
+    expect(matches(1)).toBe(false);
+    const read = () => readAreaAlertBoards(storage, 'today', 'weekend', pinned, true);
+    const boards = await read();
+    expect(boards.today.map(row => row.river.slug)).toEqual(['b']);
+    expect(boards.weekend?.map(row => row.river.slug)).toEqual(['b']);
+    forecast.rivers[0].river.conditionZoneId = 'current';
+    expect((await read()).weekend).toBeNull();
+    expect((await read()).today).toHaveLength(1);
+  });
+
   it('pins both area boards, isolates missing weekend data and rejects mixed generations', async () => {
     const { summary, routes } = await fixture();
     const row = { ...routes[0], current: { rating: routes[0].rating, score: routes[0].score } };
@@ -121,7 +180,7 @@ describe('independent alert coverage observer', () => {
   it('keeps a second commit in the same slot visible when its journal row disappears', async () => {
     const { files, audit, inventory } = await fixture();
     const other = generated + 1;
-    files.set(producerKey(slot), { slot, closedAt: published + 1, commitCount: 2, commits: [
+    files.set(producerKey(slot), { slot, closedAt: slot + 30 * minute, commitCount: 2, commits: [
       inventory.commits[0],
       { generated: other, published: published + 1, summaryHash: '2'.repeat(64) },
     ] });
@@ -155,7 +214,7 @@ describe('independent alert coverage observer', () => {
     expect(await audit()).toMatchObject({ published: null, totals: null, timelyPercent: null, historyHours: 0 });
     files.set('publications.json', []);
     for (const time of [slot, slot + 30 * minute]) {
-      files.set(producerKey(time), { slot: time, closedAt: time + 12 * minute, commitCount: 0, commits: [] });
+      files.set(producerKey(time), { slot: time, closedAt: time + 30 * minute, commitCount: 0, commits: [] });
     }
     const report = await audit();
     expect(report).toMatchObject({ published: 0, totals: null, timelyPercent: null, zeroRecipients: 0 });
@@ -191,7 +250,7 @@ describe('independent alert coverage observer', () => {
   it('does not accept truncated, duplicated, late or misattributed producer evidence', async () => {
     for (const patch of [
       { commitCount: 2 }, { slot: slot - 30 * minute }, { closedAt: published - 1 },
-      { closedAt: start + 61 * minute }, { commits: null }, { commits: [{}] },
+      { closedAt: slot + 30 * minute - 1 }, { closedAt: start + 67 * minute + 1 }, { commits: null }, { commits: [{}] },
     ]) {
       const { inventory, audit } = await fixture();
       Object.assign(inventory, patch);
@@ -247,10 +306,10 @@ describe('independent alert coverage observer', () => {
   it('counts a late producer and timely evaluation on separate clocks', async () => {
     const { audit, event, checkpoint, files, inventory } = await fixture();
     event.published = slot + 11 * minute;
-    inventory.closedAt = inventory.commits[0].published = event.published;
+    inventory.commits[0].published = event.published;
     checkpoint.checked = event.published + 10 * minute;
     files.delete(history);
-    const report = await audit(checkpoint.checked);
+    const report = await audit(inventory.closedAt);
     expect(report).toMatchObject({ timely: 1, historyHours: 0, issues: [{ reason: 'producer_stalled' }] });
     checkpoint.checked++;
     expect((await audit()).issues.map(i => i.reason)).toContain('consumer_stalled');

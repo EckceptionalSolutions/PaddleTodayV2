@@ -1,4 +1,4 @@
-import { DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS, requireAffirmativeAlert } from './alert-policy';
+import { requireAffirmativeAlert, thresholdPushExpiration } from './alert-policy';
 import type { RiverThresholdAlert } from './alerts';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import { expoAcceptanceId, AlertNotSent, riverAlertDeliveryKey } from './alert-delivery';
@@ -21,20 +21,13 @@ export async function sendRiverAlertPush(args: {
 }> {
   const now = args.now ?? new Date();
   requireAffirmativeAlert(args.snapshot, args.alert.threshold, now);
-  // Delayed pushes must not outlive the evidence that authorized the crossing.
-  const { generatedAt, result } = args.snapshot;
-  const maxAge = Math.min(args.maxSnapshotAgeMs ?? DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS, DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS);
-  const expiration = Math.floor(Math.min(
-    Date.parse(generatedAt) + maxAge,
-    Date.parse(result.generatedAt ?? generatedAt) + maxAge,
-    result.winterValidUntil == null ? Infinity : Date.parse(result.winterValidUntil),
-  ) / 1000);
+  const expiration = thresholdPushExpiration(args.snapshot, args.maxSnapshotAgeMs);
   if (!(expiration * 1000 > now.getTime())) throw new AlertNotSent('Alert expired before provider dispatch');
   if (!args.alert.expoPushToken) {
     throw new AlertNotSent('Missing Expo push token for push alert.');
   }
 
-  requirePush(generatedAt, now);
+  requirePush(args.snapshot.generatedAt, now);
   const subject = subjectForAlert(args.alert, args.snapshot);
   const deliveryKey = riverAlertDeliveryKey(args.alert, args.snapshot);
   const controller = new AbortController();

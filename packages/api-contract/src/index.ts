@@ -1,6 +1,8 @@
 export { usStateAbbreviations } from './us-state-abbreviations';
 export { normalizeApiText } from './normalize-api-text';
 import type { CampingClassification } from './camping';
+export { mobileDecisionEvents, webDecisionEvents } from './decision-events';
+export { createDecisionDisplay, currentDecision, decisionDayKey, decisionVisit } from './decision-activity';
 export { SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, snapshotFreshnessMetadata, staleSnapshotReadiness } from './snapshot-freshness';
 import { routeHazardLabels, type RouteHazard } from './route-hazards';
 export { routeHazardLabels, type RouteHazard } from './route-hazards';
@@ -558,6 +560,9 @@ export interface GaugeContext {
 
 export interface RiverSummaryApiItem {
   gaugeContext?: GaugeContext;
+  /** ISO source instants when available. Display-only readings keep their time on gaugeContext. */
+  gaugeObservedAt?: string;
+  weatherObservedAt?: string;
   winterValidUntil?: string;
   winter?: import('./winter-conditions').WinterAssessment;
   river: {

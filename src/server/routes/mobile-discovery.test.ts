@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleMobileDiscovery } from './mobile-discovery';
 import * as snapshots from '../../lib/river-snapshots';
 import * as rivers from '../../lib/rivers';
+import { assembleMobileRoutes } from '@paddletoday/api-contract';
+import { serializeSummaryResult } from '../../lib/api-contract';
 import { scoreRiverCondition } from '../../lib/scoring';
 
 afterEach(() => vi.restoreAllMocks());
@@ -13,6 +15,37 @@ async function request(path: string) {
 }
 
 describe('mobile discovery endpoints', () => {
+  it('returns source times for Saved through catalog assembly without growing broad mobile boards', async () => {
+    const river = rivers.listRivers().find(route => route.scoreEligibility !== 'planning')!;
+    const item = serializeSummaryResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+    const times = { gaugeObservedAt: '2026-10-06T10:45:00Z', weatherObservedAt: '2026-10-06T06:30:00-04:00' };
+    const snapshot = { generatedAt: '2026-10-06T12:00:00Z', snapshotStatus: 'stale' as const,
+      snapshotAgeSeconds: 3600, riverCount: 1 };
+    const stored = vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot')
+      .mockResolvedValue({ ...snapshot, rivers: [{ ...item, ...times }] });
+    const live = vi.spyOn(rivers, 'getAllRiverScores').mockRejectedValue(new Error('No live requests expected'));
+    const query = '?slugs=' + river.slug;
+    const { payload: catalog } = await request('/api/mobile/catalog.json' + query);
+    const { payload: saved } = await request('/api/mobile/summary.json' + query);
+    expect(assembleMobileRoutes(catalog, saved).rivers[0]).toMatchObject(times);
+    expect(saved.snapshotStatus).toBe('stale');
+    expect(saved.rivers[0]).not.toHaveProperty('river');
+    expect(saved.rivers[0]).not.toHaveProperty('gauge');
+    expect(saved.rivers[0]).not.toHaveProperty('weather');
+
+    for (const path of ['summary.json', 'explore.json' + query]) {
+      const { payload } = await request('/api/mobile/' + path);
+      const row = payload.rivers.find((entry: { slug: string }) => entry.slug === river.slug);
+      expect(row).not.toHaveProperty('gaugeObservedAt');
+      expect(row).not.toHaveProperty('weatherObservedAt');
+    }
+    stored.mockResolvedValue({ ...snapshot, rivers: [item] });
+    const { payload: legacy } = await request('/api/mobile/summary.json' + query);
+    expect(legacy.rivers[0]).not.toHaveProperty('gaugeObservedAt');
+    expect(legacy.rivers[0]).not.toHaveProperty('weatherObservedAt');
+    expect(live).not.toHaveBeenCalled();
+  });
+
   it('retains live evaluation failover without inventing calls when the snapshot store is unavailable', async () => {
     vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
     vi.spyOn(snapshots, 'getStoredWeekendSummarySnapshot').mockResolvedValue(null);

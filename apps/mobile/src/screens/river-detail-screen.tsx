@@ -1,4 +1,6 @@
 import { accessCoordinate, isGeoPoint } from '@paddletoday/geo';
+import { useIsFocused } from '@react-navigation/native';
+import { AppButton } from '../components/app-button';
 import { useQueryClient } from '@tanstack/react-query';
 import { compactPaddleTime } from '../lib/route-facts';
 import { refreshDeviceConnectivity, useOnlineStatus } from '../hooks/use-online-status';
@@ -21,6 +23,8 @@ import {
   buildScoreBreakdownViewModel,
   campingClassificationLabel,
   callStateForDecision,
+  createDecisionDisplay,
+  currentDecision,
   winterSuggestionAllowed,
   isRouteLanding,
   routeAccessPoints,
@@ -50,6 +54,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Image,
   Pressable,
   RefreshControl,
@@ -103,7 +108,7 @@ import { mapUrlForAccessPoint } from '../lib/maps';
 import { openExternalUrl } from '../lib/external-links';
 import { endpointSnappedRouteCoordinates } from '../lib/river-geometry';
 import { registerForRiverAlertPushNotifications } from '../lib/native-notifications';
-import { captureAppException, trackAppEvent } from '../lib/observability';
+import { captureAppException, recordDecisionView, trackAppEvent } from '../lib/observability';
 import {
   normalizeReportPhotoBatch,
   ROUTE_REPORT_MAX_PHOTOS,
@@ -157,17 +162,51 @@ export default function RiverDetailScreen() {
   const routeSource = firstParamValue(params.source);
   const detailQuery = useRiverDetailQuery(slug);
   const online = useOnlineStatus();
+  const focused = useIsFocused();
+  const decisionDisplay = useMemo(() => createDecisionDisplay(), [slug]);
+  const visibleCheck = useRef<((requested: boolean, data?: typeof detailQuery.data) => void) | null>(null);
+  const rechecking = useRef(false);
+  useEffect(() => {
+    const check = (requested: boolean, data = detailQuery.data) => {
+      if (!focused || AppState.currentState !== 'active') return;
+      const eligible = online && detailQuery.isSuccess && currentDecision(data, slug);
+      if (decisionDisplay(requested, eligible)) void recordDecisionView();
+    };
+    visibleCheck.current = check;
+    check(false);
+    return () => { visibleCheck.current = null; };
+  }, [decisionDisplay, focused, online, detailQuery.isSuccess, detailQuery.data, slug]);
+  useEffect(() => {
+    if (!focused) return;
+    const resume = () => visibleCheck.current?.(true);
+    resume();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') resume();
+    });
+    return () => subscription.remove();
+  }, [focused, slug]);
+
   async function refreshRouteConditions() {
+    if (rechecking.current) return;
+    rechecking.current = true;
+    let current = false;
     try {
-      if (await refreshDeviceConnectivity()) await detailQuery.refetch({ cancelRefetch: false });
+      if (await refreshDeviceConnectivity()) {
+        const result = await detailQuery.refetch({ cancelRefetch: false });
+        current = result.isSuccess && !result.isFetching && currentDecision(result.data, slug);
+        if (current) visibleCheck.current?.(true, result.data);
+      }
     } catch {
       // Keep the offline state visible if the device reachability check fails.
+    } finally {
+      rechecking.current = false;
+      trackAppEvent(current ? 'decision_recheck' : 'decision_recheck_failed');
     }
   }
   const createAlertMutation = useCreateRiverAlertMutation();
   const createContributionMutation = useCreateRouteContributionMutation();
   const { email: storedEmail, setEmail, recordRouteAlert } = useAlertPreferences();
-  const { isSaved, toggleSavedRiver } = useSavedRivers();
+  const { isSaved, toggleSavedRiver, saveForLater, isHydrated, isUpdatingSavedRiver } = useSavedRivers();
   const scrollRef = useRef<ScrollView | null>(null);
   const cameraViewportCheck = useRef<(() => void) | null>(null);
   const gaugeContextViewportCheck = useRef<(() => void) | null>(null);
@@ -370,8 +409,9 @@ export default function RiverDetailScreen() {
   if (!detail && (!online || detailQuery.fetchStatus === 'paused')) {
     return (
       <AppErrorState
-        title="This route is not saved on this device"
-        body="Connect to load this route and its conditions. This page will retry when your connection returns."
+        title="Route details unavailable offline"
+        body="We’ll retry when you reconnect. Downloaded trips are still available in Saved."
+        secondaryAction={{ label: 'View offline trips', onPress: () => router.push('/saved?tab=offline') }}
         actionLabel="Check connection"
         onRetry={() => void refreshRouteConditions()}
       />
@@ -884,6 +924,13 @@ export default function RiverDetailScreen() {
           >
             <RoutePhotoCard river={detail.river} height={routePhotoHeight(windowHeight)} showCaption={false} />
             {!isPlanningRoute ? <View>
+              {online && detailQuery.isSuccess && isHydrated && !isSaved(slug) && (decisionReadiness === 'skip' || decisionReadiness === 'verify')
+                && currentDecision(detailQuery.data, slug) ? (
+                <AppButton label="Save to recheck later" variant="secondary" disabled={isUpdatingSavedRiver(slug)}
+                  onPress={() => void saveForLater({
+                    slug, riverId: detail.river.riverId, name: detail.river.name, reach: detail.river.reach,
+                  })} />
+              ) : null}
               <SectionCard title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
                 <View style={styles.conditionList}>
                   <ConditionRow

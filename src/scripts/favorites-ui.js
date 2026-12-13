@@ -121,24 +121,22 @@ export function bindFavoriteButtons(root = document, { onToggle, onError } = {})
     try {
       saved = toggleFavorite(favorite);
     } catch (error) {
+      trackEvent('route_save_failed');
       if (typeof onError === 'function') onError({ button, error });
       showActionFeedback('Could not update Saved routes. ' + (error instanceof SyntaxError ? 'Stored routes could not be read. Your list was kept.' : error.message || 'Browser storage is unavailable.'));
       return;
     }
     showActionFeedback(saved ? `${favorite.name || 'Route'} ${savedRoutesSession().mode === 'account' ? 'saved on this device; account sync pending.' : 'saved on this device.'}` : `${favorite.name || 'Route'} removed from Saved routes.`, {
-      undo: !saved && original ? () => restoreFavorite(original) : undefined,
+      undo: !saved && original ? () => {
+        if (restoreFavorite(original)) trackEvent('route_save_restored');
+      } : undefined,
       returnFocus: () => button.isConnected ? button : Array.from(document.querySelectorAll(FAVORITE_BUTTON_SELECTOR))
         .find((candidate) => candidate.dataset.favoriteSlug === favorite.slug),
     });
     refreshFavoriteButtons(root);
     if (saved) flashInteraction(button, 'interaction-saved', 420);
-    trackEvent('Toggle favorite', {
-      route: favorite.slug,
-      river: favorite.name,
-      state: favorite.state,
-      region: favorite.region,
-      label: saved ? 'save' : 'unsave',
-    });
+    trackEvent('Toggle favorite', { label: saved ? 'save' : 'unsave' });
+    trackEvent(saved ? 'route_save_added' : 'route_save_removed');
     if (typeof onToggle === 'function') {
       onToggle({
         button,

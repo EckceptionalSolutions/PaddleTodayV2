@@ -12,6 +12,8 @@ const published = Date.parse('2026-12-12T10:07:00Z');
 const stamp = new Date(published).toISOString();
 const subscriber: ShadowSubscriber = {
   id: 'fixture', riverSlug: 'test', threshold: 'good', isActive: true,
+  attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+  updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
   lastState: 'below_threshold', belowSince: null, lastTriggeredAt: null,
 };
 function fixture(storage: JsonStorage, inner = stamp) {
@@ -34,6 +36,57 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
+});
+
+const ago = (ms: number) => new Date(published - ms).toISOString();
+const attempt = { state: 'rejected' as const, generatedAt: stamp, reservedAt: stamp, recordedAt: null };
+
+it.each([
+  ['same rejected generation', { attempt }],
+  ['same recorded generation', { attempt: { ...attempt, state: 'recorded' as const } }],
+  ['already sent', { generationSentAt: stamp }],
+  ['newer decision', { decisionGeneration: ago(-1) }],
+  ['unresolved older reservation', { attempt: { ...attempt, state: 'pending' as const, generatedAt: ago(minute) } }],
+  ['pending event recovered', { attempt: { ...attempt, state: 'pending' as const, recordedAt: stamp } }],
+  ['released just inside cooldown', { attempt: { ...attempt, generatedAt: ago(13 * 60 * minute),
+    reservedAt: ago(12 * 60 * minute - 1), state: 'released' as const } }],
+] as const)('prevents a new handoff for %s', async (_, patch) => {
+  const args = fixture(storage);
+  const result = await shadowGeneration({ ...args, now: published, subscribers: [{ ...subscriber, ...patch }] });
+  expect(args.outcome).not.toHaveBeenCalled();
+  expect(result).toMatchObject({ evaluated: 1, accepted: 0, receipts: 0, unresolved: 0 });
+});
+
+it.each([
+  ['fresh generation after rejection', { attempt: { ...attempt, generatedAt: ago(minute) } }],
+  ['same decision without attempt', { decisionGeneration: stamp }],
+  ['released exactly at cooldown', { attempt: { ...attempt, state: 'released' as const,
+    generatedAt: ago(13 * 60 * minute), reservedAt: ago(12 * 60 * minute) } }],
+] as const)('permits a %s', async (_, patch) => {
+  const args = fixture(storage);
+  await shadowGeneration({ ...args, now: published, subscribers: [{ ...subscriber, ...patch }] });
+  expect(args.outcome).toHaveBeenCalledTimes(1);
+});
+
+it('keeps recovered handoffs above threshold and respects newer reservations after a local state exists', async () => {
+  async function run(minutes: number, patch: Partial<ShadowSubscriber>, rating = 'Good') {
+    const at = published + minutes * minute;
+    const iso = new Date(at).toISOString();
+    const args = fixture(storage, iso);
+    const snapshot = args.snapshots.get('test')!;
+    snapshot.generatedAt = iso;
+    snapshot.result.rating = rating as typeof snapshot.result.rating;
+    return shadowGeneration({ ...args, published: at, now: at, subscribers: [{ ...subscriber, ...patch }] });
+  }
+  expect(await run(0, { generationSentAt: stamp })).toMatchObject({ priorRecovered: 1, accepted: 0 });
+  // Time alone is not a rearm. A sustained low observation is required.
+  expect((await run(721, {})).accepted).toBe(0);
+  await run(750, {}, 'Fair');
+  await run(870, {}, 'Fair');
+  const reservation = { ...attempt, generatedAt: ago(-870 * minute), reservedAt: ago(-870 * minute) };
+  expect(await run(900, { attempt: { ...reservation, state: 'pending' } })).toMatchObject({ priorPending: 1, accepted: 0 });
+  expect((await run(930, { attempt: { ...reservation, state: 'released' } })).accepted).toBe(0);
+  expect((await run(960, { registration: 'new' })).accepted).toBe(1);
 });
 
 it('does not reuse a claim with different active registrations', async () => {
@@ -103,6 +156,25 @@ describe('offline generation checks', () => {
     const args = fixture(storage);
     const result = await shadowGeneration({ ...args, outcome: () => 'dry-run' as const });
     expect(result).toMatchObject({ eligible: 1, wouldSend: 1, accepted: 0, failed: 0, receipts: 0 });
+  });
+
+  it.each([
+    ['push', -1, true],
+    ['push', 0, false],
+    ['push', 100, false],
+    ['email', 100, true],
+  ] as const)('rechecks %s at provider deadline %i ms after subscription lookup', async (deliveryMethod, offset, allowed) => {
+    const args = fixture(storage);
+    const deadline = args.now + 1000;
+    args.snapshots.get('test')!.result.winterValidUntil = new Date(deadline + 900).toISOString();
+    const outcome = vi.fn(() => 'dry-run' as const);
+    let time = args.now;
+    const record = await shadowGeneration({ ...args, subscribers: [{ ...subscriber, deliveryMethod }], outcome,
+      clock: () => time, stillActive: async () => { time = deadline + offset; return true; } });
+    expect(outcome).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(record.wouldSend ?? 0).toBe(allowed ? 1 : 0);
+    expect(record.suppressed).toBe(allowed ? 0 : 1);
+    expect(record.reasons).toEqual(allowed ? [] : ['eligibility_expired']);
   });
 
   it.each(['winter', 'advice'])('rechecks the %s expiry after a slow subscription lookup', async kind => {

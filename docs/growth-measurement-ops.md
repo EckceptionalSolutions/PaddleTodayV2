@@ -72,6 +72,17 @@ These are observed event counts, not unique paddlers, bookings, completed trips,
 
 Umami documents the [UTM view](https://docs.umami.is/docs/utm), [event properties](https://docs.umami.is/docs/event-data), and [property filters](https://docs.umami.is/docs/filters).
 
+### Count referred sessions separately from event totals
+
+Use [referralSessionCounts](../scripts/lib/referral-sessions.ts) only inside an approved measurement environment, or with controlled browser fixtures. Inputs are the exact partner and route pairs under review and a complete, nonoverlapping set of independently grouped sessions for one population. A public tag alone cannot verify external traffic. The weekly event totals do not contain these groups. Leave external sessions and conversions unknown if this coverage is unavailable.
+
+- Exclude staff, bots and tests from external counts. Supply each session once, with events in occurrence order and elapsed milliseconds from the session start. Preserve the original order for ties. If the source only provides arrival order at the server and it could differ, mark the batch incomplete.
+- Project only **Route card referral** and **Toggle favorite** with their campaign, partner, source route, entry, current route and label fields. Keep unmatched referrals in sequence to end prior attribution. Never transfer raw analytics, URLs, identifiers, absolute times or user records to a report.
+- Count one referred session when an approved pair arrives. Credit at most one successful save per session, only on the source route with matching tags before the 30-minute window ends. A new referral replaces the previous one. Reloads, removals, restores, anonymous outcomes, directions and saves on comparison pages cannot add conversions. A save followed by removal still records the initial action. This does not measure continued ownership.
+- Report the two population totals separately. A complete empty population yields zero. Missing coverage, unknown audience, mixed test and external sessions, or reversed time yields unknown. Exclude the whole referred session from organic controls. Do not infer a referred 28-day return from the global return event.
+
+For local verification run `node node_modules/vitest/vitest.mjs run scripts/lib/referral-sessions.test.ts`. After building, run `node node_modules/@playwright/test/cli.js test tests/visual/referral-validation.spec.ts` with a loopback PADDLETODAY_BASE_URL. The spec serves the local build and intercepts the tracker and validation calls. It checks browser dispatch order, which cannot guarantee network delivery order. To roll back, revert the event queue change and withhold session estimates until ordering and coverage are reverified.
+
 ### Cloudflare Traffic Summary
 
 Cloudflare is edge and operational traffic measurement, not product analytics. Use it to validate request volume, visits, transfer, regional spikes, bot pressure, and API/error changes.
@@ -142,7 +153,7 @@ Common safe properties:
 | `Open app download`       | App prompt download link click                           | `path`, `platform`, `label`, `href`                          | none                                                           | Any non-excluded mobile web page |
 | `Dismiss app download`    | App prompt dismiss button click                          | `path`, `platform`                                           | none                                                           | Any non-excluded mobile web page |
 | `Guide-to-route click`    | Guide route link click                                   | `path`, `guide`, `route`, `river`, `source_page`             | `state`, `region`, `href`                                      | Guide pages                      |
-| `Open route directions`   | Google or Apple directions link click                    | `path`, `route`, `river`, `state`, `region`, `label`, `href` | none                                                           | Route detail access plan         |
+| `Open route directions`   | Launch, landing or shuttle directions link clicked | `/rivers/` and validated embed referral tags when present | none | Route detail access plan |
 | `Open route planner`      | Discovery card opens a route with a selected access pair | `path`, `route`, `river`, `state`, `region`, `label`, `href` | none                                                           | Home or Explore                  |
 | `Route planner view`      | Access planner initializes on a route detail page        | `path`, `route`, `river`, `state`, `region`                  | `put_in_id`, `take_out_id`, `segment_distance_miles`, `source` | Route detail access plan         |
 | `Select route segment`    | Paddler changes the put-in or take-out                   | `path`, `route`, `river`, `state`, `region`                  | `put_in_id`, `take_out_id`, `segment_distance_miles`, `source` | Route detail access planner      |
@@ -169,6 +180,12 @@ The command emits Markdown by default. With an output directory it also writes a
 
 `.github/workflows/weekly-product-report.yml` runs Wednesday morning and publishes both files as a 90-day GitHub Actions artifact. The Markdown is also placed in the workflow run summary. Wednesday is intentional: it reports the latest completed Sunday-Saturday week after Search Console's normal processing delay.
 
+Read `sources.searchConsole.value.coverage` for current and previous totals, queries and pages independently. A failed request leaves other sections available. Missing or ambiguous totals are `null` in JSON and a dash in the table. Week-over-week change requires two observations and a positive baseline. An explicit zero against a positive baseline can show a 100% decline. A missing week cannot. Check downstream exports for null handling before comparing periods.
+
+For an exact-page check, supply a public https://paddletoday.com URL without credentials, query parameters or a fragment. Never paste a trip invitation into workflow inputs. Inputs can be retained before the report starts. The report omits private and parameterized page labels and keeps only referrer hostnames.
+
+Daily and weekly reports use fixed diagnostics for provider and storage failures, including a failed comparison week or 30-day traffic window. Missing or malformed traffic and cost totals are unavailable. A measured zero remains zero. The weekly JSON retains a valid current week when an optional window fails. Diagnose failures privately. Keep raw responses, credentials and command output out of issue reports and job summaries.
+
 Repository configuration:
 
 | Type     | Name                               | Purpose                                                                    |
@@ -193,7 +210,58 @@ Google authentication is keyless:
 
 The Analytics Data, Search Console, IAM Credentials, and Security Token Service APIs are enabled. The service account must remain a Viewer on GA4 property `538058487` and a user on the `sc-domain:paddletoday.com` Search Console property. No downloadable JSON key or GitHub secret is required.
 
-The report covers acquisition quality, Search Console queries/pages, GA4 first opens, active users, engagement, channel quality, river-hub conversion, week-1 cohort retention, conversion events, Cloudflare volume, Azure cost, alerts, and route requests.
+The report covers acquisition quality, Search Console queries/pages, GA4 first opens, active users, engagement, channel quality, independent river-hub audiences, week-1 cohort retention, decision events, Cloudflare volume, Azure cost, alerts, and route requests.
+
+Each GA4 request must report its property time zone in [ResponseMetaData.timeZone](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData). The report checks all six sections against `METRICS_TIME_ZONE` (default `America/Chicago`), including the previous week and retention cohort. Named aliases such as `US/Central` are accepted. A matching UTC offset alone cannot establish that two reporting weeks align.
+
+If a zone is missing, invalid or different, the affected section shows an error in Data readiness. Its counts remain unknown. Other verified sections and web results remain available. If every mobile section fails, mobile analytics are unavailable. Check the property reporting time zone and the configured reporting week before rerunning or reconciling counts. Leave the gap open until both agree. The report omits the provider's raw zone and error details.
+
+#### Comparing decision counts offline
+
+The weekly dashboard shows `n/a` for outcomes a client cannot emit, a dash for an unobserved supported event and zero only for an explicit zero. A browser map link records a click. Only the mobile client reports successful or failed handoff to the operating system. The event section is partial when supported events are missing or ambiguous, even when all returned rows contain numbers.
+
+A route left mounted can qualify again on a later UTC day when it is brought back to the foreground or explicitly refreshed and the displayed call is current. A scheduled refresh alone cannot start a new visit. The existing return marker still counts only one qualifying return per browser or app per UTC day within 28 days. No route or date field is added to the event.
+
+For independent review, record only aggregate counts in a local JSON file. Use the same Sunday through Saturday dates and timezone as the weekly report. For example, if Umami shows four directions clicks for that week, the file could contain the following.
+
+```json
+{
+  "mode": "dashboard",
+  "startDate": "2026-11-29",
+  "endDate": "2026-12-05",
+  "timezone": "America/Chicago",
+  "rows": [
+    {"platform": "web", "event": "Open route directions", "count": 4}
+  ]
+}
+```
+
+Use `mobile` for Firebase and `web` for Umami. Take counts from the independent dashboard or a test log. Never copy the report back into its own check. Omit unavailable counts. Exclude raw exports, identities, URLs, locations and event properties.
+
+```sh
+node --import tsx scripts/reconcile-decisions.ts weekly-product-report.json aggregate-counts.json
+```
+
+The command reads local files only. Add `--json` for machine-readable comparisons. Exit 0 means all listed comparisons matched. Exit 1 means at least one check needs review, including a manual count with no independent weekly value. Exit 2 means invalid input. Manual counts remain separate from the weekly analytics and never fill missing automated data.
+
+For an isolated test population use `controlled` mode. List the expected counts for each tested platform. This mode also flags unexpected positive outcomes on those platforms. Use dedicated fixtures or an approved test property. Production totals include unrelated events and cannot validate an isolated sequence. Do not infer visits, completion rates, partner attribution or retention from these counts.
+
+#### Decision reporting and missing data
+
+Weekly JSON version 3 preserves independent event counts. Read `sources.firebase.value.coverage` and `sources.umami.value.coverage` before using a section. A provider with some successful requests can report `ready` alongside section gaps. The Markdown readiness table identifies those gaps. The adoption importer reads each provider's `coverage.events` and still accepts earlier reports without coverage.
+
+| Section state | Interpretation |
+| --- | --- |
+| ready | The returned rows have usable counts. Omitted events remain unknown. |
+| missing | No usable count was returned for the section. |
+| partial | Some returned counts are missing, invalid or ambiguous. Use only the observed rows. |
+| error | That request failed. Check access or service health before retrying. |
+
+Only an explicit zero is a measured zero. A missing acquisition week or a zero denominator cannot establish a rate. A source without any successful requests stays unavailable. Web visitor summaries use the visitor count only. The browser query runs from Sunday local midnight up to the next Sunday in the configured reporting zone. Verify that the GA property uses that zone before comparing channels. The separate return event uses UTC days.
+
+`Open route directions` previously covered shuttle directions. The new web count adds launch and landing directions. Mark this change in any historical comparison. A click does not prove an app opened or a person arrived. Mobile reports system acceptance and failure separately. Keep the channels separate even when using the adoption report's legacy `directionsOpens` field. No row counts unique paddlers or establishes an ordered conversion rate.
+
+For a controlled check, run `node node_modules/vitest/vitest.mjs run scripts/lib/weekly-decision-report.test.ts scripts/lib/adoption-metrics.test.ts scripts/lib/decision-metrics.test.ts`. Use a local build with `PUBLIC_EMBED_PARTNERS=sample-club` and a saved tracker script for `node scripts/check-telemetry-privacy.cjs dist <tracker.js> <counts.json>`. The last argument is optional and saves five aggregate counts only. The check intercepts network requests locally. Keep synthetic counts separate from customer reports and never enable the sample partner in a release.
 
 ### Corridor pilot report
 

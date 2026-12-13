@@ -1,6 +1,38 @@
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+test('a mixed snapshot only hides calls for expired routes in the comparison', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const generatedAt = new Date().toISOString();
+  const routes = [1, 2, 3].map(n => ({
+    ...fixture.result, generatedAt, score: 95, rating: 'Strong',
+    winterValidUntil: n === 3 ? generatedAt : new Date(Date.now() + 600000).toISOString(),
+    readiness: { status: 'ready', label: 'Ready', reason: 'Current reason ' + n },
+    river: { ...fixture.result.river, slug: 'mixed-' + n, reach: 'Reach ' + n },
+  }));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route('**/api/river-groups/rice-creek.json', route => route.fulfill({ json: { generatedAt, result: {
+    group: { riverId: 'rice-creek', name: 'Rice Creek', routeCount: routes.length, stateSummary: 'Minnesota', regions: ['Twin Cities'] }, routes,
+  } } }));
+  await page.goto('/river-hub/rice-creek');
+  const choose = (n: number) => page.getByRole('button', { name: 'Add to comparison: Reach ' + n, exact: true }).click();
+  const compare = (n: number) => page.getByRole('button', { name: 'Compare ' + n + ' selected routes', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await choose(1);
+  await choose(2);
+  await compare(2);
+  await expect(sheet.getByText('Current reason 1', { exact: true })).toBeVisible();
+  await expect(sheet.getByText('Current reason 2', { exact: true })).toBeVisible();
+  await expect(sheet.getByText(/Update needed|Saved conditions need an update/)).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Close comparison' }).click();
+  await choose(3);
+  await compare(3);
+  await expect(sheet.getByText('Update needed', { exact: true })).toHaveCount(1);
+  await expect(sheet.getByText(/Refresh routes marked/)).toBeVisible();
+  await expect(sheet.getByText('Current reason 3', { exact: true })).toHaveCount(0);
+  await expect(sheet.getByText(/^Current reason [12]$/)).toHaveCount(2);
+});
+
 for (const stale of [false, true]) {
   test(`${stale ? 'stored' : 'current'} hub shortlist retains selections through filters and supports removal`, async ({ page }) => {
     await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
@@ -10,7 +42,10 @@ for (const stale of [false, true]) {
     }, stale);
     const generatedAt = stale ? '2020-01-01T00:00:00Z' : new Date().toISOString();
     const routes = [1, 2, 3, 4].map(number => ({ ...fixture.result, generatedAt, score: 95, rating: 'Strong',
-      readiness: { status: 'ready', label: 'Ready', reason: 'QA fixture' },
+      readiness: number === 2
+        ? { status: 'verify', label: 'Verify', reason: 'Wind is picking up near the landing.' }
+        : { status: 'ready', label: 'Ready', reason: 'The gauge is inside the target range.' },
+      gauge: { ...fixture.result.gauge, observedAt: generatedAt, unit: number === 2 ? 'cfs' : 'ft', current: number === 2 ? 340 : 6.31 },
       river: { ...fixture.result.river, slug: `comparison-${number}`, reach: `Reach ${number} with a descriptive access name`, distanceLabel: `${number * 3} mi`,
         putIn: { ...fixture.result.river.putIn, name: number === 1 ? 'Long public landing name with seasonal parking restrictions and a carry down the hillside to the water. '.repeat(5) : 'Short launch' } },
     }));
@@ -24,6 +59,22 @@ for (const stale of [false, true]) {
     await add(1).click();
     await expect(page.getByRole('button', { name: 'Compare 1 selected routes', exact: true })).toBeDisabled();
     await add(2).press('Enter');
+    if (!stale) {
+      // Reproduce Escape arriving before the new selection count has rendered.
+      await page.getByRole('button', { name: 'Compare 2 selected routes', exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      const remove = dialog.getByRole('button', { name: /Remove from comparison: Rice Creek: Reach 2/ });
+      await remove.focus();
+      await dialog.getByRole('button', { name: 'Close comparison' }).evaluate(button => {
+        button.addEventListener('focus', () => {
+          button.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+        }, { once: true });
+      });
+      await remove.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByTestId('hub-route-selection')).toBeFocused();
+      await add(2).press('Enter');
+    }
     await add(3).click();
     await expect(add(4)).toBeDisabled();
     await page.getByRole('button', { name: 'Under 5 mi', exact: true }).click();
@@ -32,15 +83,33 @@ for (const stale of [false, true]) {
     await expect(compare).toBeInViewport({ ratio: 1 });
     await compare.click();
     const sheet = page.getByRole('dialog');
+    await expect(sheet).toHaveAccessibleName('Your route comparison');
     await expect(sheet).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('heading', { name: 'Your route comparison', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Reach 2 with a descriptive access name', exact: true })).toBeAttached();
     const phone = page.viewportSize()!;
     if (phone.width < 720) {
       const cards = sheet.getByTestId('route-comparison-cards');
+      const first = cards.getByTestId('comparison-header-0');
+      await expect(first.getByText('Why this call?', { exact: true })).toBeInViewport();
+      await expect(first.getByText(/Mandatory takeout.*Strainers/)).toBeInViewport();
+      await expect(first.getByText(stale ? 'Update needed' : 'Paddle today', { exact: true })).toBeVisible();
+      if (stale) await expect(cards.getByText('Paddle today', { exact: true })).toHaveCount(0);
+      else await expect(cards.getByText('Watch closely', { exact: true })).toHaveCount(1);
+      await expect(cards.getByTestId('comparison-gauge-0')).toContainText('6.31 ft');
+      await expect(cards.getByTestId('comparison-gauge-1')).toContainText('340 cfs');
+      await expect(cards.getByTestId('comparison-offline-0')).toContainText('No saved trip');
       await expect(cards.getByText(stale ? 'Score: Current score unavailable' : 'Score: 95', { exact: true })).toHaveCount(3);
       await expect(cards.getByText(/^Put-in: Long public landing name/)).toBeVisible();
       expect((await cards.boundingBox())!.width).toBeLessThanOrEqual(phone.width);
+      if (!stale) {
+        await page.setViewportSize({ width: 320, height: 680 });
+        const scale = await page.addStyleTag({ content: '[role=dialog] [dir=auto] { font-size: 22px !important; line-height: 30px !important; }' });
+        expect(await first.getByText('Why this call?', { exact: true }).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(22);
+        expect(await cards.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await page.screenshot({ path: 'tmp/route-comparison-large-text-320.png' });
+        await scale.evaluate(el => el.remove());
+      }
       await page.setViewportSize({ width: 800, height: phone.height });
     }
     const table = await sheet.getByTestId('route-comparison-table').boundingBox();
@@ -70,19 +139,30 @@ for (const stale of [false, true]) {
     await page.screenshot({ path: `tmp/route-comparison-${stale ? 'stored' : 'current'}-${page.viewportSize()!.width}.png` });
     await page.getByRole('button', { name: 'Remove from comparison: Rice Creek: Reach 3 with a descriptive access name', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Reach 3 with a descriptive access name', exact: true })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
     if (stale) await page.keyboard.press('Escape');
     else await page.getByRole('button', { name: 'Close comparison', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeFocused();
     if (!stale) {
       await page.getByRole('button', { name: 'Compare 2 selected routes', exact: true }).click();
       await page.getByRole('button', { name: 'Open compared route: Rice Creek: Reach 1 with a descriptive access name', exact: true }).click();
       await expect(page).toHaveURL('/river/comparison-1?source=river-hub');
       await expect(page.getByRole('heading', { name: 'Why this call?', exact: true })).toBeVisible();
       await page.goBack();
+      // The previous sheet can still be animating out after a fast round trip.
+      await expect(sheet).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Compare 2 selected routes', exact: true })).toBeVisible();
       await expect(page.getByText('Showing 1 of 4 routes', { exact: false })).toBeVisible();
     }
-    await page.getByRole('button', { name: 'Clear comparison', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare 2 selected routes', exact: true }).press('Enter');
+    await sheet.getByRole('button', { name: /Remove from comparison: Rice Creek: Reach 2/ }).press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
+    if (stale) await sheet.getByRole('button', { name: /Remove from comparison: Rice Creek: Reach 1/ }).press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId('hub-route-selection')).toBeFocused();
+    if (!stale) await page.getByRole('button', { name: 'Clear comparison', exact: true }).click();
     await expect(page.getByRole('button', { name: /Compare \d selected routes/ })).toHaveCount(0);
   });
 }

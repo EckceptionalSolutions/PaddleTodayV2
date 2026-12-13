@@ -40,8 +40,14 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
     localStorage.setItem(key, JSON.stringify(record));
   });
   await page.evaluate(() => localStorage.removeItem('paddletoday-mobile-query-cache'));
-  await page.reload();
-  await page.getByRole('tab', { name: 'Offline', exact: true }).click();
+  // An app update can invalidate live queries without deleting trip downloads.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await page.route(`**/api/rivers/${slug}.json`, route => route.abort('internetdisconnected'));
+  await page.goto(`/river/${slug}`);
+  await expect(page.getByText('Route details unavailable offline', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check connection', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'View offline trips', exact: true }).click();
+  await expect(page.getByText('Offline trips', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Open offline trip for Rice Creek:/ })).toBeVisible();
   await expect(page.getByText('Offline copy differs from your saved draft: notes.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Update offline copy', exact: true }).click();

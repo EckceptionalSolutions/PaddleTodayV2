@@ -1,3 +1,4 @@
+import { costTotals, trafficTotals } from './lib/operation-totals';
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -72,7 +73,18 @@ async function capture<T>(label: string, loader: () => Promise<T>): Promise<Metr
   try {
     return { ok: true, value: await loader() };
   } catch (error) {
-    return { ok: false, error: `${label} failed: ${error instanceof Error ? error.message : String(error)}` };
+    // Provider messages, response fragments and CLI arguments can contain private data.
+    const message = error instanceof Error ? error.message : '';
+    if (label === 'Cloudflare traffic' && message === 'Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID.') {
+      return { ok: false, error: 'Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID.' };
+    }
+    if (label === 'Azure monthly cost' && /az login|AZURE_CREDENTIALS|ENOENT/.test(message)) {
+      return { ok: false, error: 'Check Azure CLI and az login or AZURE_CREDENTIALS.' };
+    }
+    if (label === 'PaddleToday storage metrics' && message.startsWith('Missing production storage settings')) {
+      return { ok: false, error: 'Missing production storage settings.' };
+    }
+    return { ok: false, error: `${label} unavailable.` };
   }
 }
 
@@ -226,24 +238,14 @@ async function queryCloudflare(start: Date, end: Date): Promise<CloudflareTotals
   const payload: unknown = await response.json();
 
   if (!response.ok || hasGraphqlErrors(payload)) {
-    throw new Error(readGraphqlErrorMessage(payload) ?? JSON.stringify(payload));
+    throw new Error('Cloudflare traffic unavailable.');
   }
 
-  const totalsGroup = readNested(payload, ['data', 'viewer', 'zones', 0, 'totals', 0]);
-  return {
-    requests: Number(readNested(totalsGroup, ['count']) ?? 0),
-    visits: Number(readNested(totalsGroup, ['sum', 'visits']) ?? 0),
-    bytes: Number(readNested(totalsGroup, ['sum', 'edgeResponseBytes']) ?? 0),
-  };
+  return trafficTotals(readNested(payload, ['data', 'viewer', 'zones', 0, 'totals']));
 }
 
 function hasGraphqlErrors(value: unknown) {
   return Array.isArray(readNested(value, ['errors'])) && (readNested(value, ['errors']) as unknown[]).length > 0;
-}
-
-function readGraphqlErrorMessage(value: unknown) {
-  const message = readNested(value, ['errors', 0, 'message']);
-  return typeof message === 'string' ? message : null;
 }
 
 async function loadAzureMonthToDateCost() {
@@ -279,9 +281,7 @@ async function loadAzureMonthToDateCost() {
       'json',
     ]);
     const parsed: unknown = JSON.parse(stdout);
-    const row = readNested(parsed, ['properties', 'rows', 0]);
-    const cost = Array.isArray(row) ? Number(row[0] ?? 0) : 0;
-    const currency = Array.isArray(row) ? String(row[1] ?? 'USD') : 'USD';
+    const { cost, currency } = costTotals(readNested(parsed, ['properties', 'rows']));
 
     return {
       resourceGroup: RESOURCE_GROUP,
@@ -328,7 +328,7 @@ function assertStorageEnv() {
   }
 }
 
-function countSince<T extends Record<string, unknown>>(items: T[], dateKey: keyof T, sinceMs: number) {
+function countSince<T>(items: readonly T[], dateKey: keyof T, sinceMs: number) {
   return items.filter((item) => {
     const value = item[dateKey];
     return typeof value === 'string' && Date.parse(value) >= sinceMs;
@@ -491,7 +491,7 @@ function formatBytes(value: number) {
   return `${amount.toFixed(amount >= 10 ? 1 : 2)} ${units[unitIndex]}`;
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.stack || error.message : error);
+main().catch(() => {
+  console.error('Daily metrics unavailable. Check provider configuration and report inputs.');
   process.exit(1);
 });

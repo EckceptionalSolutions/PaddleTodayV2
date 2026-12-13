@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RiverDetailApiResult, RiverSummaryApiItem } from '@paddletoday/api-contract';
 import fixture from '../../../../tests/mobile-web/fixtures/route-detail.json';
-import { routeComparisonFacts, toggleRouteComparison } from './route-comparison';
+import type { OfflineReview } from './offline-trip-review';
+import { comparisonDecision, comparisonDownloads, routeComparisonFacts, toggleRouteComparison } from './route-comparison';
 
 describe('route shortlist', () => {
   it('caps selection at three while allowing removal and replacing a vanished route', () => {
@@ -34,9 +35,69 @@ describe('route shortlist', () => {
     const planning = { ...route, river: { ...route.river, scoreEligibility: 'planning' as const } };
     expect(Object.fromEntries(routeComparisonFacts(planning, null, false).map(fact => [fact.label, fact.value])).Score).toBe('Current score unavailable');
   });
+  it('separates readings, observations, actual hazards and offline state from snapshot creation', () => {
+    const route = { ...fixture.result, generatedAt: '2026-12-12T08:00:00Z',
+      gaugeContext: { current: 890, unit: 'cfs', observedAt: '2026-12-12T06:00:00Z', reason: 'incompatible' },
+      liveData: { overall: 'offline' }, readiness: { status: 'ready', reason: 'Old recommendation' },
+    } as unknown as RiverDetailApiResult;
+    const facts = Object.fromEntries(routeComparisonFacts(route, null, false, '1 trip saved').map(f => [f.id, f.value]));
+    expect(facts).toMatchObject({ call: 'Update needed', score: 'Current score unavailable', offline: '1 trip saved',
+      gauge: 'Stored · 890 cfs (context only)', hazards: 'Mandatory takeout · Strainers' });
+    expect(facts.observed).not.toEqual(facts.captured);
+    expect(facts.reason).not.toContain('Old recommendation');
+  });
   it('does not fabricate missing access, capture time or invalid drive estimates', () => {
     const route = { ...fixture.result, generatedAt: 'invalid', river: { ...fixture.result.river, putIn: undefined, takeOut: undefined, latitude: NaN } } as unknown as RiverDetailApiResult;
     const facts = Object.fromEntries(routeComparisonFacts(route, { latitude: 45, longitude: -93, label: 'QA', source: 'search' }, false).map(fact => [fact.label, fact.value]));
     expect(facts).toMatchObject({ 'Put-in': 'Not listed', 'Take-out': 'Not listed', 'Conditions captured': 'Time unavailable', 'Approx. drive': 'No drive estimate' });
   });
+});
+
+it('honors the current access window independently of cached advice and hides expired warnings', () => {
+  const route = { ...fixture.result, river: { ...fixture.result.river, slug: 'salmon-river-sunbeam-torreys-hole' },
+    rating: 'Strong', score: 99, readiness: { status: 'ready', reason: 'Saved positive text' } } as unknown as RiverDetailApiResult;
+  const active = comparisonDecision(route, true, Date.parse('2026-09-11T12:00:00Z'));
+  expect(active).toMatchObject({ stored: true, call: 'skip', label: 'Skip today', score: null });
+  expect(active.reason).toContain('spawning');
+  route.readiness = { status: 'skip', label: 'Skip', reason: active.reason };
+  const expired = comparisonDecision(route, true, Date.parse('2026-09-23T12:00:00Z'));
+  expect(expired).toMatchObject({ call: 'unavailable', label: 'Update needed', score: null });
+  expect(expired.reason).not.toContain('spawning');
+});
+
+it('labels reviewed downloads separately from unrestricted downloads and unlisted routes', () => {
+  const record = (routeSlug: string, review?: OfflineReview) => ({ target: { routeSlug }, review });
+  const counts = comparisonDownloads([
+    record('a'), record('a', 'withdrawn'), record('a', 'pair'), record('a', 'distance'),
+    record('b', 'landing'), record('c', 'waypoint'), record('d', 'section'), record('e'), record('e'),
+  ]);
+  expect(counts.get('a')).toBe('1 trip saved · 1 needs review · 2 notes-only trips');
+  expect(counts.get('b')).toBe('1 notes-only trip');
+  expect(counts.get('c')).toBe('1 notes-only trip');
+  expect(counts.get('d')).toBe('1 needs review');
+  expect(counts.get('e')).toBe('2 trips saved');
+  expect(counts.has('z')).toBe(false);
+});
+
+it('shows actual summary observation times and keeps missing or incompatible readings distinct', () => {
+  const { gauge, weather, ...summary } = fixture.result;
+  const row = { ...summary, generatedAt: '2026-12-13T20:00:00Z', summary: { gaugeNow: '6.3 ft' },
+    gaugeObservedAt: '2026-12-13T17:00:00Z', weatherObservedAt: '2026-12-13T18:00:00Z' } as unknown as RiverSummaryApiItem;
+  const facts = () => Object.fromEntries(routeComparisonFacts(row, null, false).map(f => [f.id, f.value]));
+  const times = facts();
+  expect(times.observed).not.toBe('Time unavailable');
+  expect(times.weather).not.toBe('Time unavailable');
+  expect(new Set([times.observed, times.weather, times.captured]).size).toBe(3);
+  row.gaugeContext = { current: 200, unit: 'cfs', observedAt: '2026-12-13T15:00:00Z' } as RiverSummaryApiItem['gaugeContext'];
+  expect(facts().observed).not.toBe(times.observed);
+  delete row.gaugeContext;
+  delete row.gaugeObservedAt;
+  row.weatherObservedAt = 'invalid';
+  expect(facts()).toMatchObject({ observed: 'Time unavailable', weather: 'Time unavailable' });
+});
+
+it('does not present a forecast period as a weather observation', () => {
+  const route = { ...fixture.result, weather: { ...fixture.result.weather,
+    weatherSource: 'NWS forecast', observedAt: '2026-12-13T18:00:00Z' } } as unknown as RiverDetailApiResult;
+  expect(routeComparisonFacts(route, null, false).find(row => row.id === 'weather')?.value).toBe('Time unavailable');
 });

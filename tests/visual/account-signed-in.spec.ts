@@ -81,7 +81,7 @@ test('account callbacks retain invitation destinations and return settings links
   await page.goto(`/trips/?id=${trip.id}#invite=${invitation}`);
   await accountFixture(page);
   await page.getByRole('button', { name: 'Open account menu' }).click();
-  await expect(page.locator('[data-account-sign-in]')).toHaveAttribute('href', new RegExp(`/account/web/\\?id=${trip.id}$`));
+  await expect(page.locator('[data-account-sign-in]')).toHaveAttribute('href', new RegExp(`/account/web/\\?id=${trip.id}#invite=${invitation}$`));
   await page.locator('[data-account-sign-in]').click();
   await expect(page.getByRole('heading', { name: 'You’re invited to paddle' })).toBeVisible();
   await expect(page.getByText('You already have access to this trip.', { exact: true })).toBeVisible();

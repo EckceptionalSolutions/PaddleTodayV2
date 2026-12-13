@@ -61,8 +61,10 @@ module.exports = ({ config }) => {
   return {
     expo: {
       ...baseConfig,
+      extra: { ...baseConfig.extra, androidMapsConfigured: Boolean(androidGoogleMapsApiKey) },
       plugins: [
         ...(baseConfig.plugins ?? []),
+        './plugins/with-android-private-links',
         ...(appleSignInEnabled ? ['expo-apple-authentication'] : []),
         '@react-native-community/datetimepicker',
         ...(firebaseAuthEnabled

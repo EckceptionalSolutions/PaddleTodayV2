@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { TripRepository, type TripLocalStorage } from './trip-repository';
+import { TripRepository, tripJoinFailure, type TripLocalStorage } from './trip-repository';
 import { TripApiError, type TripsClient } from './trips';
 import { newTripPlan, type Trip } from '@paddletoday/api-contract';
 
@@ -20,6 +20,101 @@ function fixture() {
   const make = () => new TripRepository('alice', api, storage, () => `operation-id-${String(++counter).padStart(10, '0')}`);
   return { make, values, storage, api, remote };
 }
+describe('joining a shared trip', () => {
+  const id = 'shared-trip-1234567890';
+  const old = { type: 'join', token: 'a'.repeat(64) } as const;
+  const replacement = { type: 'join', token: 'b'.repeat(64) } as const;
+  const joined: Trip = {
+    ...newTripPlan({ name: 'River' }), id, ownerUid: 'bob', revision: 3, status: 'planned',
+    members: [{ uid: 'alice', name: 'Alice', role: 'participant', rsvp: 'maybe' }],
+    updatedAt: '', updatedBy: 'alice', shuttle: [], activity: [],
+  };
+  it('never saves or replays an offline join and accepts a fresh link after revocation', async () => {
+    const f = fixture(), first = f.make();
+    await first.load();
+    const save = vi.spyOn(f.storage, 'setItem');
+    const revoked = new TripApiError(404, 'link_unavailable', 'Revoked');
+    vi.mocked(f.api.mutate).mockRejectedValueOnce(new Error('Offline')).mockRejectedValueOnce(revoked).mockResolvedValueOnce({ trip: joined });
+    await expect(first.command(id, old)).rejects.toThrow('Offline');
+    expect(first.getSnapshot().pending).toEqual([]);
+    first.dispose();
+    const next = f.make();
+    await next.load();
+    await next.sync();
+    expect(f.api.mutate).toHaveBeenCalledTimes(1);
+    await expect(next.command(id, old)).rejects.toBe(revoked);
+    expect(next.getSnapshot().trips[id]).toBeUndefined();
+    await next.command(id, replacement);
+    expect(vi.mocked(f.api.mutate).mock.calls.map(([, input]) => input.command)).toEqual([old, old, replacement]);
+    expect(save.mock.calls.every(([, raw]) => !raw.includes(old.token) && !raw.includes(replacement.token))).toBe(true);
+    const restored = f.make();
+    await restored.load();
+    expect(restored.getSnapshot().trips[id]).toEqual(joined);
+    expect(restored.getSnapshot().pending).toEqual([]);
+    expect(tripJoinFailure(revoked).unavailable).toBe(true);
+    expect(tripJoinFailure(new Error('Offline')).message).toContain('Join trip again');
+    expect(tripJoinFailure(new TripApiError(409, 'trip_full', '')).message).toContain('full');
+  });
+
+  it('scrubs legacy retries and blocked joins before sync without changing notes, drafts, photos or another account', async () => {
+    const f = fixture(), first = f.make();
+    await first.load();
+    await first.importGuestPlan('draft-id-1234567890', newTripPlan({ name: 'My draft' }));
+    await first.saveLog({ sourceTripId: null, route: joined.route, date: '2026-10-10', time: '', timeZone: 'UTC', notes: 'Personal notes', paddleAgain: '', water: [] }, id);
+    await first.photo(id, 'photo-data');
+    const key = first.storageKey;
+    const original = JSON.parse(f.values.get(key)!);
+    original.pending[0].error = 'Keep this conflict';
+    const stale = { id, kind: 'trip', key: 'legacy', input: { operationId: 'legacy', command: old, baseRevision: 0 } };
+    const legacy = JSON.stringify({ ...original, pending: [{ ...stale, error: 'Revoked', errorStatus: 404 }, ...original.pending, { ...stale, key: 'blocked' }] });
+    f.values.set(key, legacy);
+    f.values.set('paddletoday:trips:v1:bob', 'other account');
+    const restored = f.make();
+    await restored.load();
+    expect(JSON.parse(f.values.get(key)!)).toEqual(original);
+    expect(restored.getSnapshot()).toEqual(original);
+    expect(f.values.get('paddletoday:trips:v1:bob')).toBe('other account');
+    expect([...f.values.values()]).toContain('photo-data');
+    vi.mocked(f.api.mutate).mockResolvedValueOnce({ trip: joined });
+    await restored.command(id, replacement);
+    expect(f.api.mutate).toHaveBeenCalledTimes(1);
+    expect(restored.getSnapshot().pending).toEqual(original.pending);
+    expect(restored.getSnapshot().logs).toEqual(original.logs);
+    expect(restored.getSnapshot().trips[id]).toEqual(joined);
+  });
+
+  it('protects same-trip local edits and rejects an unconfirmed or disposed session', async () => {
+    const f = fixture(), repo = f.make();
+    await repo.load();
+    await repo.savePlan(newTripPlan({ name: 'Unsent edits' }), id);
+    const before = repo.getSnapshot();
+    await expect(repo.command(id, replacement)).rejects.toMatchObject({ code: 'pending_edits' });
+    expect(f.api.mutate).not.toHaveBeenCalled();
+    expect(repo.getSnapshot()).toBe(before);
+    const clean = fixture(), current = clean.make();
+    await current.load();
+    vi.mocked(clean.api.mutate).mockResolvedValueOnce({ trip: { ...joined, members: [] } })
+      .mockImplementationOnce(async () => { current.dispose(); return { trip: joined }; });
+    await expect(current.command(id, replacement)).rejects.toThrow('Membership');
+    await expect(current.command(id, replacement)).rejects.toThrow('session');
+    expect(clean.values.size).toBe(0);
+  });
+
+  it('does not let a concurrent list refresh overwrite confirmed membership', async () => {
+    const f = fixture(), repo = f.make();
+    await repo.load();
+    let join: Promise<void> | undefined;
+    vi.mocked(f.api.mutate).mockResolvedValueOnce({ trip: joined });
+    vi.mocked(f.api.list).mockImplementationOnce(async () => {
+      join = repo.command(id, replacement);
+      return { trips: [], logs: [], nextCursor: null };
+    });
+    await repo.sync();
+    await join;
+    expect(repo.getSnapshot().trips[id]).toEqual(joined);
+  });
+});
+
 describe('trip offline persistence', () => {
   it('retains an overnight return across reload and retry when an older service drops its date', async () => {
     const f = fixture(), repo = f.make();

@@ -1,12 +1,13 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import sharp from 'sharp';
 import {
-  TRIP_MEMBER_LIMIT, TRIP_PHOTO_LIMIT, TRIP_PHOTO_MAX_BYTES, isTripId, isTripToken, isTripPlan, isLogInput, tripPlan, publicTripPlan,
+  TRIP_MEMBER_LIMIT, TRIP_PHOTO_LIMIT, TRIP_PHOTO_MAX_BYTES, isTripId, isTripToken, isTripPlan, isLogInput, tripPlan, publicTripPlan, routeLandings,
   type Trip, type TripPlan, type TripMutation, type LogMutation, type PaddleLog, type TripList, type PublicTrip,
   type SyncedTripDraft,
 } from '@paddletoday/api-contract';
 import { createJsonStorage, mutateJson, type JsonStorage } from './blob-storage';
 import { createBinaryStorage, type BinaryStorage } from './binary-storage';
+import { getRiverBySlug } from './rivers';
 
 interface TripDocument {
   kind: 'trip'; trip: Trip; deleted: boolean; receipts: Record<string, string>;
@@ -86,7 +87,18 @@ export class TripStorage {
     const doc = await this.storage.readJson<TripDocument>(tripKey(id));
     checkLink(doc, 'invite', token);
     await this.active(doc!.trip.ownerUid);
-    return { title: doc!.trip.title, date: doc!.trip.date, route: tripPlan(doc!.trip).route };
+    const { title, date, route } = doc!.trip;
+    // Saved landing text can be private even on a catalog route. Never
+    // substitute default access points for missing or retired selections.
+    const river = route.slug ? getRiverBySlug(route.slug) : undefined;
+    const landings = river ? routeLandings(river) : [];
+    const putIn = landings.find(point => point.id && point.id === route.putInId);
+    const takeOut = landings.find(point => point.id && point.id === route.takeOutId);
+    return { title, date, route: {
+      slug: route.slug, name: route.name,
+      putInId: putIn?.id ?? '', putInName: putIn?.name ?? '',
+      takeOutId: takeOut?.id ?? '', takeOutName: takeOut?.name ?? '',
+    } };
   }
   async list(uid: string, cursor = ''): Promise<TripList> {
     await this.active(uid);

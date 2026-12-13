@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createDecisionDisplay, currentDecision, decisionVisit } from './decision-activity';
 import type { RiverDetailApiResult } from './index';
 import {
   buildRiverReadinessViewModel,
@@ -125,6 +126,104 @@ function detailFixture(overrides: Partial<RiverDetailApiResult> = {}): RiverDeta
     ...overrides,
   };
 }
+
+describe('decision activity', () => {
+  it('requires a matching scored live decision with usable timestamps', () => {
+    const result = detailFixture();
+    const payload = { result, generatedAt: result.generatedAt, requestId: 'test' };
+    const slug = result.river.slug;
+    expect(currentDecision(payload, slug, now)).toBe(true);
+    expect(currentDecision(payload, 'other', now)).toBe(false);
+    expect(currentDecision({ ...payload, snapshotStatus: 'stale' }, slug, now)).toBe(false);
+    for (const status of ['verify', 'skip', 'withheld'] as const) {
+      expect(currentDecision({ ...payload, result: { ...result, readiness: { ...result.readiness, status } } }, slug, now)).toBe(status !== 'withheld');
+    }
+    for (const changes of [
+      { generatedAt: 'invalid' }, { generatedAt: new Date(now + 360000).toISOString() },
+      { generatedAt: new Date(now - 7200001).toISOString() },
+      { winterValidUntil: new Date(now).toISOString() }, { score: NaN }, { score: -1 },
+      { liveData: { ...result.liveData, overall: 'degraded' as const } },
+      { river: { ...result.river, scoreEligibility: 'planning' as const } },
+      { gauge: { ...result.gauge!, observedAt: new Date(now - 21600001).toISOString() } },
+    ]) expect(currentDecision({ ...payload, result: { ...result, ...changes } }, slug, now)).toBe(false);
+  });
+
+  it('allows a later visit on a mounted route without counting overnight background refreshes', () => {
+    const display = createDecisionDisplay();
+    const tomorrow = now + 86_400_000;
+    expect(display(true, false, now)).toBe(false);
+    expect(display(false, true, now)).toBe(true);
+    expect(display(true, true, now)).toBe(false);
+    expect(display(false, true, tomorrow)).toBe(false);
+    expect(display(true, false, tomorrow)).toBe(false);
+    expect(display(false, true, tomorrow)).toBe(true);
+    expect(display(true, true, tomorrow)).toBe(false);
+    expect(display(true, true, tomorrow + 86_400_000)).toBe(true);
+  });
+
+  it('keeps one display and one return when a pre-midnight callback arrives late', () => {
+    const display = createDecisionDisplay();
+    const midnight = Date.parse('2026-07-28T00:00:00Z');
+    let stored = decisionVisit(null, midnight - 60_000).day;
+    const times = [midnight + 60_000, midnight - 60_000, midnight + 120_000];
+    // Writes can complete out of display order across separate mounts or tabs.
+    const visits = times.map(time => {
+      const visit = decisionVisit(stored, time);
+      if (visit.changed) stored = visit.day;
+      return [visit.changed, visit.returning];
+    });
+    expect(visits).toEqual([[true, true], [false, false], [false, false]]);
+    expect(times.map(time => display(true, true, time))).toEqual([true, false, false]);
+    expect(createDecisionDisplay()(true, true, midnight + 180_000)).toBe(true);
+    expect(decisionVisit(stored, midnight + 180_000)).toEqual({ day: stored, changed: false, returning: false });
+  });
+
+  it('protects a pending eligible display from an older request', () => {
+    const display = createDecisionDisplay();
+    expect(display(true, false, now)).toBe(false);
+    expect(display(true, true, now - 86_400_000)).toBe(false);
+    expect(display(false, true, now)).toBe(true);
+    expect(display(false, true, now + 86_400_000)).toBe(false);
+  });
+
+  it('ignores invalid clocks without erasing the visit history or pending request', () => {
+    const display = createDecisionDisplay();
+    const { day } = decisionVisit(null, now);
+    expect(display(true, false, now)).toBe(false);
+    for (const invalid of [NaN, Infinity, -Infinity, -1, 0, Number.MAX_SAFE_INTEGER]) {
+      expect(display(true, true, invalid)).toBe(false);
+      expect(decisionVisit(day, invalid)).toEqual({ day, changed: false, returning: false });
+      expect(decisionVisit(null, invalid)).toMatchObject({ changed: false, returning: false });
+    }
+    expect(display(false, true, now)).toBe(true);
+  });
+
+  it('retains recent future days but repairs distant or corrupt markers without crediting a return', () => {
+    const { day } = decisionVisit(null, now);
+    const future = String(Number(day) + 28);
+    expect(decisionVisit(future, now)).toEqual({ day: future, changed: false, returning: false });
+    for (const corrupt of [String(Number(day) + 29), '99999999999999999999', 'Infinity', '-1']) {
+      const repaired = decisionVisit(corrupt, now);
+      expect(repaired).toEqual({ day, changed: true, returning: false });
+      expect(decisionVisit(repaired.day, now + 86_400_000).returning).toBe(true);
+    }
+    const display = createDecisionDisplay();
+    expect(display(true, true, now + 29 * 86_400_000)).toBe(true);
+    expect(display(false, true, now)).toBe(false);
+    expect(display(true, true, now)).toBe(true);
+  });
+
+  it('requires a prior UTC day within the inclusive window and never sends a date', () => {
+    const { day } = decisionVisit(null, now);
+    expect(decisionVisit(day, now)).toMatchObject({ changed: false, returning: false });
+    for (const delta of [-1, 0, 1, 28, 29]) {
+      expect(decisionVisit(day, now + delta * 86400000).returning).toBe(delta === 1 || delta === 28);
+    }
+    for (const invalid of [null, '', 'unknown', '1.5', '0' + String(Number(day) - 1)]) {
+      expect(decisionVisit(invalid, now)).toEqual({ changed: true, returning: false, day });
+    }
+  });
+});
 
 describe('river detail readiness view model', () => {
   it('builds one go-state model for live data, weather, and mapped access', () => {

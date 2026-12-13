@@ -42,21 +42,29 @@ export function producerCommit(
   return { generated, published, activeRecipients, summaryHash: createHash('sha256').update(JSON.stringify(summary)).digest('hex') };
 }
 
+// A single confirmed commit can be observed before a slot is closed. This
+// check deliberately makes no assertion about the completeness of its slot.
+export function validProducerCommit(row: ProducerCommit, slot: number, now: number) {
+  return !!row && validSlot(slot) && timestamp(row.generated) && row.generated >= slot &&
+    timestamp(row.published) && row.published >= row.generated && row.published <= now &&
+    (row.manualStartedAt === undefined || (timestamp(row.manualStartedAt) && row.manualStartedAt >= slot &&
+      row.manualStartedAt < slot + 1_800_000 && row.manualStartedAt <= row.generated)) &&
+    (row.writeStarted === undefined || (timestamp(row.writeStarted) && row.writeStarted >= row.generated &&
+      row.writeStarted <= row.published)) &&
+    (row.detailManifest === undefined || (typeof row.detailManifest === 'string' && /^[a-f0-9]{64}$/.test(row.detailManifest))) &&
+    typeof row.summaryHash === 'string' && /^[a-f0-9]{64}$/.test(row.summaryHash);
+}
+
+// An empty or scheduled-only export cannot rule out a later manual admission
+// until the entire UTC :07/:37 interval has elapsed. Open acknowledgements
+// remain observable immediately via validProducerCommit.
 export function validProducerSlot(value: ProducerSlot | null, slot: number, now: number): value is ProducerSlot {
   if (!value || typeof value !== 'object' || 'pending' in value || !validSlot(slot) || value.slot !== slot || !timestamp(value.closedAt) ||
-    value.closedAt < slot || value.closedAt > now || !Array.isArray(value.commits) ||
+    value.closedAt < slot + 1_800_000 || value.closedAt > now || !Array.isArray(value.commits) ||
     value.commitCount !== value.commits.length) return false;
   const unique = new Set<number>();
   for (const row of value.commits) {
-    if (!row || !timestamp(row.generated) || row.generated < slot || !timestamp(row.published) ||
-      row.published < row.generated || row.published > value.closedAt || unique.has(row.generated) ||
-      (row.manualStartedAt !== undefined && (!timestamp(row.manualStartedAt) || row.manualStartedAt < slot ||
-        row.manualStartedAt >= slot + 1_800_000 || row.manualStartedAt > row.generated ||
-        value.closedAt < slot + 1_800_000)) ||
-      (row.writeStarted !== undefined && (!timestamp(row.writeStarted) || row.writeStarted < row.generated ||
-        row.writeStarted > row.published)) ||
-      (row.detailManifest !== undefined && (typeof row.detailManifest !== 'string' || !/^[a-f0-9]{64}$/.test(row.detailManifest))) ||
-      typeof row.summaryHash !== 'string' || !/^[a-f0-9]{64}$/.test(row.summaryHash)) return false;
+    if (!validProducerCommit(row, slot, value.closedAt) || unique.has(row.generated)) return false;
     unique.add(row.generated);
   }
   return true;

@@ -1,17 +1,54 @@
 import { createHash } from 'node:crypto';
 import type { JsonStorage } from './blob-storage';
-import { assertScoredCatalogCoverage } from './catalog-coverage';
+import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
+import { isScoreEligible } from '../data/route-publication';
+import { conditionZoneIdForRiver } from './condition-zones';
+import { sharesThresholdSeries } from './gauge-compatibility';
+import type { River } from './types';
 import { DETAIL_BATCH_COUNT, DETAIL_BATCH_FORMAT, isRiverDetailBatch } from './snapshot-detail-batches';
 import type { RiverDetailSnapshot, RiverSummarySnapshot, WeekendSummarySnapshot } from './river-snapshots';
 
 export type LocalReader = Pick<JsonStorage, 'kind' | 'readJson'>;
-export type Catalog = { revision: string; slugs: string[] };
+type Model = { zone: string; series: ReadonlyMap<string, string> };
+export type Catalog = { revision: string; slugs: string[]; models?: ReadonlyMap<string, Model> };
+
+// The public catalog revision only covers membership. Pin scoring identities
+// separately from the writer's evidence without importing the route database.
+export function alertCatalog(routes: River[]): Catalog {
+  const models = new Map<string, Model>();
+  for (const route of routes.filter(isScoreEligible)) {
+    const primary = route.gaugeSource;
+    const sources = [primary, ...(route.fallbackGaugeSources ?? [])];
+    const series = new Map(sources.filter(candidate => sharesThresholdSeries(primary, candidate))
+      .map(source => [source.id, source.unit]));
+    models.set(route.slug, { zone: conditionZoneIdForRiver(route), series });
+  }
+  return { revision: catalogRevision(routes), slugs: [...models.keys()], models };
+}
+
+function currentZone(catalog: Catalog, river: { slug: string; conditionZoneId?: string }) {
+  // Minimal synthetic fixtures have neither model data nor a serialized zone.
+  if (!catalog.models) return river.conditionZoneId === undefined;
+  const expected = catalog.models.get(river.slug);
+  return !!expected && river.conditionZoneId === expected.zone;
+}
+
+function currentDetail(catalog: Catalog, result: RiverDetailSnapshot['result']) {
+  if (!currentZone(catalog, result.river)) return false;
+  if (!catalog.models) return true;
+  // A missing observation is valid for an unavailable score, never a live one.
+  const gauge = result.gauge;
+  if (!gauge) return result.liveData?.overall !== 'live';
+  const unit = catalog.models.get(result.river.slug)?.series.get(gauge.sourceId);
+  return unit !== undefined && unit === gauge.unit;
+}
+
 type Score = RiverSummarySnapshot['rivers'][number] | RiverDetailSnapshot['result'];
 
 // Compare the fields used by currentCallBlocker. Other detail fields are also
 // bound to the digest, but the summary and detail serializers differ there.
 function callFields(row: Score) {
-  return JSON.stringify([row.generatedAt, row.river.slug, row.river.scoreEligibility,
+  return JSON.stringify([row.generatedAt, row.river.slug, row.river.conditionZoneId, row.river.scoreEligibility,
     row.score, row.rating, row.readiness?.status, row.confidence?.label,
     row.liveData?.overall, !!row.gaugeContext, row.winter?.exclude, row.winterValidUntil]);
 }
@@ -50,7 +87,8 @@ export async function readAreaAlertBoards(
   const { summary, current } = await readSummaryCommit(storage, name, catalog);
   const { generatedAt, rivers: today } = summary;
   if (today.some(row => row.generatedAt !== generatedAt)) throw new Error('Mixed area alert generation');
-  const todayOnly = { generatedAt, today, weekend: null, current: (weekend: boolean) => weekend ? Promise.resolve(false) : current() };
+  const eligibleToday = today.filter(row => currentZone(catalog, row.river));
+  const todayOnly = { generatedAt, today: eligibleToday, weekend: null, current: (weekend: boolean) => weekend ? Promise.resolve(false) : current() };
   if (!includeWeekend) return todayOnly;
   try {
     const { value, etag } = await storage.readJsonWithEtag<WeekendSummarySnapshot>(weekendName);
@@ -59,14 +97,15 @@ export async function readAreaAlertBoards(
         value.riverCount + value.withheldCount !== today.length) return todayOnly;
     for (const row of value.rivers) {
       const source = routes.get(row.river.slug);
-      if (!source || row.generatedAt !== generatedAt || row.current.score !== source.score ||
+      if (!source || row.river.conditionZoneId !== source.river.conditionZoneId ||
+          row.generatedAt !== generatedAt || row.current.score !== source.score ||
           row.current.rating !== source.rating || row.liveData.overall !== source.liveData.overall ||
           row.river.latitude !== source.river.latitude || row.river.longitude !== source.river.longitude ||
           row.winterValidUntil !== source.winterValidUntil) return todayOnly;
       routes.delete(row.river.slug);
     }
     return {
-      generatedAt, today, weekend: value.rivers,
+      generatedAt, today: eligibleToday, weekend: value.rivers.filter(row => currentZone(catalog, row.river)),
       current: async (weekend: boolean) => (!weekend || await unchanged(storage, weekendName, etag)) && await current(),
     };
   } catch {
@@ -77,11 +116,13 @@ export async function readAreaAlertBoards(
 
 export async function readAlertCommit(storage: VersionedStorage, name: string, catalog: Catalog) {
   const { summary, current } = await readSummaryCommit(storage, name, catalog);
-  const rows = new Map(summary.rivers.map(row => [row.river.slug, callFields(row)]));
+  const rows = new Map(summary.rivers.filter(row => currentZone(catalog, row.river))
+    .map(row => [row.river.slug, callFields(row)]));
   return {
     publication: { generatedAt: summary.generatedAt, detailLayout: summary.detailLayout },
     matches(slug: string, snapshot: RiverDetailSnapshot) {
-      return snapshot.result.river.slug === slug && snapshot.generatedAt === summary.generatedAt &&
+      return snapshot.result.river.slug === slug && currentDetail(catalog, snapshot.result) &&
+        snapshot.generatedAt === summary.generatedAt &&
         snapshot.result.generatedAt === summary.generatedAt && rows.get(slug) === callFields(snapshot.result);
     },
     current,
@@ -109,7 +150,8 @@ export async function readAlertPublication(source: LocalReader, catalog: Catalog
     const result = snapshot.result;
     const slug = result?.river?.slug;
     const row = rows.get(slug);
-    if (!row || snapshots.has(slug) || snapshot.generatedAt !== stamp || result.generatedAt !== stamp ||
+    if (!row || snapshots.has(slug) || !currentDetail(catalog, result) ||
+      snapshot.generatedAt !== stamp || result.generatedAt !== stamp ||
       !Number.isFinite(result.score) || !result.rating || !result.readiness?.status ||
       !result.liveData?.overall || !result.confidence?.label || callFields(result) !== callFields(row)) {
       throw new Error('Invalid alert detail');

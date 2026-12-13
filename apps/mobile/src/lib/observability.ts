@@ -1,4 +1,5 @@
-import { appEvents, diagnosticFailure } from './diagnostic-fields';
+import { appEvents, outcomeEvents, diagnosticFailure } from './diagnostic-fields';
+import { decisionDayKey, decisionVisit } from '@paddletoday/api-contract';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Files from 'expo-file-system/legacy';
@@ -10,13 +11,7 @@ import { useThemedStyles } from '../theme/theme-provider';
 import { catalogCacheKey, HOME_CACHE_FILE_NAME, QUERY_CACHE_FILE_NAME, QUERY_CACHE_STORAGE_KEY } from './query-cache';
 
 type EventProperties = Record<string, boolean | number | string | null | undefined>;
-type FirebaseBridge = {
-  logEvent(name: string, properties: EventProperties): Promise<void>;
-  recordError(error: Error, context?: { name?: string; extra?: EventProperties }): Promise<void>;
-};
-
 let initialized = false;
-let firebaseBridgePromise: Promise<FirebaseBridge | null> | null = null;
 
 export function initObservability() {
   if (initialized) {
@@ -30,7 +25,10 @@ export function initObservability() {
     void import('@react-native-firebase/crashlytics').then(m => m.setCrashlyticsCollectionEnabled(m.getCrashlytics(), false)).catch(() => {});
     return;
   }
-  void firebaseBridge();
+  if (isFirebaseDiagnosticsEnabled()) {
+    void analyticsClient();
+    void crashClient();
+  }
 }
 
 export function withObservability<P extends Record<string, unknown>>(component: ComponentType<P>) {
@@ -130,18 +128,54 @@ export function captureAppException(error: unknown, context?: { name?: string; e
   }
 
   const safe = diagnosticFailure(error, context?.name, context?.extra?.family);
-  void firebaseBridge().then((bridge) => bridge?.recordError(safe.error, safe.context)).catch(() => {});
+  void crashClient().then(async client => {
+    if (!client) return;
+    const { sdk, instance } = client;
+    const attributes: Record<string, string> = Object.fromEntries(
+      Object.entries(safe.context.extra ?? {}).map(([key, value]) => [key, String(value)])
+    );
+    if (safe.context.name) attributes.handled_in = safe.context.name;
+    if (Object.keys(attributes).length) await sdk.setAttributes(instance, attributes);
+    sdk.recordError(instance, safe.error, safe.context.name);
+  }).catch(() => {});
 }
 
 export function trackAppEvent(name: string, properties?: EventProperties) {
-  void recordFeedbackUsageEvent(name, properties ?? {}).catch(() => {});
+  void logAppEvent(name, properties);
+}
 
-  if (!isFirebaseDiagnosticsEnabled()) {
-    return;
+async function logAppEvent(name: string, properties?: EventProperties): Promise<boolean> {
+  const fields = outcomeEvents.has(name) ? {} : properties ?? {};
+  void recordFeedbackUsageEvent(name, fields).catch(() => {});
+  if (!isFirebaseDiagnosticsEnabled() || !appEvents.has(name)) return false;
+
+  const client = await analyticsClient();
+  if (!client) return false;
+  const eventName = firebaseEventName(name);
+  try {
+    await client.sdk.logEvent(client.instance, eventName, firebaseProperties(fields));
+  } catch {
+    return false;
   }
+  // A failed crash breadcrumb must not erase a successful analytics handoff.
+  void crashClient().then(c => c?.sdk.log(c.instance, eventName)).catch(() => {});
+  return true;
+}
 
-  if (!appEvents.has(name)) return;
-  void firebaseBridge().then((bridge) => bridge?.logEvent(name, properties ?? {})).catch(() => {});
+let visitQueue = Promise.resolve();
+
+export function recordDecisionView(now = Date.now()) {
+  if (!isFirebaseDiagnosticsEnabled()) return Promise.resolve();
+  const logged = logAppEvent('decision_viewed');
+  visitQueue = visitQueue.then(async () => {
+    // Only an SDK-accepted view can anchor a later return.
+    if (!await logged) return;
+    const visit = decisionVisit(await AsyncStorage.getItem(decisionDayKey), now);
+    if (!visit.changed) return;
+    await AsyncStorage.setItem(decisionDayKey, visit.day);
+    if (visit.returning) trackAppEvent('decision_return_28d');
+  }).catch(() => { /* Without durable storage, return status is unknown. */ });
+  return visitQueue;
 }
 
 export function observabilityStatus() {
@@ -172,64 +206,33 @@ function isFirebaseDiagnosticsEnabled() {
   );
 }
 
-function firebaseBridge() {
-  if (!isFirebaseDiagnosticsEnabled()) {
-    return Promise.resolve(null);
-  }
-
-  firebaseBridgePromise ??= loadFirebaseBridge();
-  return firebaseBridgePromise;
-}
-
-async function loadFirebaseBridge(): Promise<FirebaseBridge | null> {
-  try {
-    const [analyticsModule, crashlyticsModule] = await Promise.all([
-      import('@react-native-firebase/analytics'),
-      import('@react-native-firebase/crashlytics'),
-    ]);
-
-    const analytics = analyticsModule.getAnalytics();
-    const crashlytics = crashlyticsModule.getCrashlytics();
-
-    await Promise.all([
-      analyticsModule.setAnalyticsCollectionEnabled(analytics, true),
-      crashlyticsModule.setCrashlyticsCollectionEnabled(crashlytics, true),
-      crashlyticsModule.setAttributes(crashlytics, {
-        app_environment: appEnvironment(),
-        app_release: appRelease(),
-      }),
-    ]);
-
-    return {
-      async logEvent(name, properties) {
-        const eventName = firebaseEventName(name);
-        const params = firebaseProperties(properties);
-
-        await analyticsModule.logEvent(analytics, eventName, params);
-        crashlyticsModule.log(crashlytics, eventName);
-      },
-      async recordError(error, context) {
-        const attributes: Record<string, string> = Object.fromEntries(
-          Object.entries(context?.extra ?? {}).map(([key, value]) => [key, String(value)])
-        );
-        if (context?.name) {
-          attributes.handled_in = context.name;
-        }
-
-        if (Object.keys(attributes).length > 0) {
-          await crashlyticsModule.setAttributes(crashlytics, attributes);
-        }
-
-        crashlyticsModule.recordError(crashlytics, error, context?.name);
-      },
-    };
-  } catch (error) {
-    if (__DEV__) {
-      console.warn('Firebase diagnostics unavailable.', error);
-    }
+// Share concurrent initialization per SDK. A failed attempt drops only its
+// own client and never replays an earlier event.
+function lazyClient<T>(load: () => Promise<T>) {
+  let pending: Promise<T | null> | undefined;
+  return () => pending ??= load().catch(() => {
+    pending = undefined;
     return null;
-  }
+  });
 }
+
+const analyticsClient = lazyClient(async () => {
+  const sdk = await import('@react-native-firebase/analytics');
+  const instance = sdk.getAnalytics();
+  await sdk.setAnalyticsCollectionEnabled(instance, true);
+  return { sdk, instance };
+});
+
+const crashClient = lazyClient(async () => {
+  const sdk = await import('@react-native-firebase/crashlytics');
+  const instance = sdk.getCrashlytics();
+  await sdk.setCrashlyticsCollectionEnabled(instance, true);
+  await sdk.setAttributes(instance, {
+    app_environment: appEnvironment(),
+    app_release: appRelease(),
+  });
+  return { sdk, instance };
+});
 
 function firebaseEventName(name: string) {
   const normalized = name.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40);

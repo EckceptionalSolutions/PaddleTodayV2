@@ -1,5 +1,5 @@
 import { producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
-import { checkpointKey, type ShadowCheckpoint } from './alert-shadow';
+import { checkpointKey, verifiedThresholdCheckpoint, type ShadowCheckpoint } from './alert-shadow';
 import { readAlertPublication, type Catalog, type LocalReader } from './alert-publication';
 import { audiencePath, readAudience } from './alert-audience';
 import { localHistoryVerifier } from './history';
@@ -19,10 +19,18 @@ function consistent(record: ShadowCheckpoint, event: PublicationEvent) {
   return record.published === event.generated && record.manifest === event.manifest &&
     [record.evaluated, record.eligible, record.accepted, record.receipts, record.unresolved,
       record.failed, record.suppressed].every(count) && record.evaluated === event.recipients &&
-    record.eligible <= record.evaluated && record.receipts + record.unresolved === record.accepted &&
+    [record.priorPending ?? 0, record.priorRecovered ?? 0, record.priorBlocked ?? 0].every(count) &&
+    record.eligible + (record.priorPending ?? 0) + (record.priorRecovered ?? 0) + (record.priorBlocked ?? 0) <= record.evaluated && record.receipts + record.unresolved === record.accepted &&
     (record.wouldSend === undefined || count(record.wouldSend)) &&
     record.accepted + record.suppressed + record.failed + (record.wouldSend ?? 0) === record.eligible &&
     Array.isArray(record.reasons) && !record.reasons.includes('missing_generation_detail');
+}
+
+// The open observer and the weekly no-send audit must credit the same decisions.
+export function validThresholdDecision(record: ShadowCheckpoint, recipients: number): record is ShadowCheckpoint & { checked: number } {
+  return record.state === 'checked' && record.checked !== undefined && record.reasons.length === 0 &&
+    record.evaluated === recipients && record.failed === 0 && record.accepted === 0 && record.unresolved === 0 && record.receipts === 0 &&
+    record.eligible === (record.wouldSend ?? 0) + record.suppressed;
 }
 
 type History = { generated: number; recordedAt: number; manifest?: string; routes?: number };
@@ -32,7 +40,11 @@ const known = new Set(['provider_configuration', 'rate_limited', 'receipt_pendin
 // Audit only local copies. The producer journal, subscriber totals, checkpoints
 // and history confirmations must be independent exports, never inferred from
 // one another. The observer has no storage mutation or provider capability.
-export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog, start: number, hours: number, now: number) {
+export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog, start: number, hours: number, now: number,
+  evidenceKey?: Uint8Array,
+  captureFor?: (slot: number, commit: ProducerCommit) => Promise<import('./notification-capture').CaptureBinding | null>) {
+  const key = evidenceKey && new Uint8Array(evidenceKey);
+  if (key && key.byteLength !== 32) throw new Error('Invalid evidence key');
   if (reader.kind !== 'local' || !count(start) || start % hour || !count(hours) || !hours || hours > 168 ||
     !count(now) || now < start) throw new Error('Invalid local audit window');
   const issues: Issue[] = [];
@@ -43,7 +55,9 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   let inventoryKnown = true;
   for (let i = 0; i < hours * 2; i++) {
     const slot = start + (7 + i * 30) * minute;
-    if (slot > now) break;
+    // The cut is exclusive for slot starts. At :37 the :07 interval can
+    // be audited independently of the slot that has just opened.
+    if (slot >= now) break;
     const source = await reader.readJson<ProducerSlot>(producerKey(slot)).catch(() => null);
     if (!validProducerSlot(source, slot, now)) {
       inventoryKnown = false;
@@ -93,6 +107,8 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
   }
 
   let wouldSend = 0, verified = 0, checked = 0, timely = 0, zeroRecipients = 0, historyHours = 0;
+  let hasOutcomes = false;
+  const priorAttempts = { pending: 0, recovered: 0, blocked: 0 };
   const totals = { evaluated: 0, eligible: 0, accepted: 0, receipts: 0, unresolved: 0, failed: 0, suppressed: 0 };
   const first = new Map<number, ProducerCommit>();
   const verifyHistory = localHistoryVerifier(reader);
@@ -111,6 +127,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       const row = { slot, generated, ...(manualStartedAt === undefined ? {} : { manualStartedAt }),
         producerMs: published - (manualStartedAt ?? slot), evaluationMs: null as number | null };
       rows.push(row);
+      const capture = await captureFor?.(slot, commit);
       if (row.producerMs > deadline) issue('producer_stalled');
       // Include time awaiting storage acknowledgment. A slow response cannot improve coverage.
       const earliestCommit = commit.writeStarted ?? published;
@@ -177,16 +194,36 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
           continue;
         }
       }
-      row.evaluationMs = finished - earliestCommit;
-      if (row.evaluationMs <= deadline) timely++;
-      else issue('consumer_stalled');
-      checked++;
+      if (capture === null || (key && !verifiedThresholdCheckpoint(record, { slot, commit, capture }, key))) {
+        issue('threshold_checkpoint_unverified');
+        if (overdue) issue('evaluation_unverified');
+        continue;
+      }
+      // A genuine checkpoint can document a suppression without proving a
+      // completed decision. Keep the outcomes even if no row earns credit.
+      hasOutcomes = true;
+      priorAttempts.pending += record.priorPending ?? 0;
+      priorAttempts.recovered += record.priorRecovered ?? 0;
+      priorAttempts.blocked += record.priorBlocked ?? 0;
+      if (record.priorPending) issue('prior_attempt_unknown');
       wouldSend += record.wouldSend ?? 0;
       if (event.recipients === 0) zeroRecipients++;
       for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += record[key];
       for (const reason of record.reasons) issue(known.has(reason) ? reason : 'unclassified_failure');
       if (record.failed && !record.reasons.length) issue('unclassified_failure');
       if (record.unresolved && !record.reasons.includes('receipt_pending')) issue('receipt_pending');
+
+      // Diagnostic provider simulations can include receipts and failures.
+      // Independent no-send captures must also pass the observer's checks.
+      if (record.reasons.includes('eligibility_expired') || record.reasons.includes('publication_changed')) continue;
+      if (capture && !validThresholdDecision(record, event.recipients)) {
+        if (!record.reasons.length && !record.failed && !record.unresolved) issue('threshold_checkpoint_unverified');
+        continue;
+      }
+      row.evaluationMs = finished - earliestCommit;
+      if (row.evaluationMs <= deadline) timely++;
+      else issue('consumer_stalled');
+      checked++;
     }
   }
 
@@ -203,7 +240,7 @@ export async function collectAlertCoverage(reader: LocalReader, catalog: Catalog
       if (history.recordedAt >= slot + hour) issues.push({ slot, reason: 'history_late' });
     } else if (history || now >= slot + hour) issues.push({ slot, reason: history ? 'history_mismatch' : 'history_missing' });
   }
-  return { expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
+  return { thresholdIntegrity: key ? 'authentication-required' : 'unchecked', expected: slots.size, published: inventoryKnown ? committed.size : null, captured: seen.size, duplicates, verified, checked, timely,
     timelyPercent: inventoryKnown && committed.size ? timely * 100 / committed.size : null,
-    zeroRecipients, historyHours, wouldSend: checked ? wouldSend : null, totals: checked ? totals : null, devicePresentations: null, issues, rows };
+    zeroRecipients, historyHours, prior: hasOutcomes ? priorAttempts : null, wouldSend: hasOutcomes ? wouldSend : null, totals: hasOutcomes ? totals : null, devicePresentations: null, issues, rows };
 }

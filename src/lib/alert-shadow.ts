@@ -1,8 +1,11 @@
 import { mutateJson, type JsonStorage } from './blob-storage';
 import { evaluateAlertSnapshot } from './alert-evaluator';
+import { thresholdPushExpiration } from './alert-policy';
 import { riverAlertDeliveryKey } from './alert-delivery';
-import { createHash } from 'node:crypto';
-import { audienceProof, snapshotAudience, type ShadowSubscriber } from './alert-audience';
+import type { CaptureBinding } from './notification-capture';
+import { createHash, createHmac } from 'node:crypto';
+import type { ProducerCommit } from './alert-producer-inventory';
+import { audienceProof, snapshotAudience, validThresholdRefreshProof, type ThresholdRefreshProof, type ShadowSubscriber } from './alert-audience';
 import type { RiverDetailSnapshot } from './river-snapshots';
 export type { ShadowSubscriber } from './alert-audience';
 
@@ -14,7 +17,10 @@ type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredA
   generation: number;
   uncertain?: string;
 };
+export type ThresholdRecheck = { proof: ThresholdRefreshProof; unchanged: () => Promise<boolean> };
 export interface ShadowCheckpoint {
+  refresh?: ThresholdRefreshProof;
+  seal?: string;
   audienceMac?: string;
   manifest?: string;
   published: number;
@@ -23,6 +29,9 @@ export interface ShadowCheckpoint {
   evaluated: number;
   eligible: number;
   wouldSend?: number;
+  priorPending?: number;
+  priorRecovered?: number;
+  priorBlocked?: number;
   accepted: number;
   receipts: number;
   unresolved: number;
@@ -30,12 +39,40 @@ export interface ShadowCheckpoint {
   suppressed: number;
   reasons: string[];
 }
+// Sign at the evaluation boundary, never when exporting or replaying evidence.
+// The producer can supply its independent recipient count later, at closure.
+// The observed count and exact membership are already bound here.
+type Publication = { slot: number; commit: ProducerCommit; capture?: CaptureBinding };
+function checkpointSeal(record: ShadowCheckpoint, { slot, commit, capture }: Publication, key: Uint8Array) {
+  return createHmac('sha256', key).update(JSON.stringify([
+    'threshold-checkpoint-v2', slot, commit.generated, commit.manualStartedAt, commit.writeStarted,
+    commit.published, commit.summaryHash, commit.detailManifest, record.published, record.manifest,
+    record.audienceMac, record.state, record.checked, record.evaluated, record.eligible,
+    record.wouldSend, record.suppressed, record.accepted, record.receipts, record.unresolved,
+    record.failed, record.reasons, record.priorPending, record.priorRecovered, record.priorBlocked,
+    ...(capture ? [capture.digest] : []),
+    ...(record.refresh ? [record.refresh.startedAt, record.refresh.observedAt, record.refresh.seal] : []),
+  ])).digest('hex');
+}
+
+export function verifiedThresholdCheckpoint(record: ShadowCheckpoint, publication: Publication, key: Uint8Array) {
+  return key.byteLength === 32 && record.state === 'checked' && record.published === publication.commit.generated &&
+    (!publication.capture || (record.audienceMac === publication.capture.audienceMac &&
+      record.checked !== undefined && record.checked >= publication.capture.ready &&
+      (record.evaluated === 0 || validThresholdRefreshProof(record.refresh, publication.capture.ready, record.checked)))) &&
+    typeof record.seal === 'string' && record.seal === checkpointSeal(record, publication, key);
+}
+
 export const checkpointKey = (generation: number) => 'shadow/generations/' + generation + '.json';
 const minute = 60000;
 const empty = (published: number): ShadowCheckpoint => ({
   published, state: 'claimed', evaluated: 0, eligible: 0, accepted: 0,
   receipts: 0, unresolved: 0, failed: 0, suppressed: 0, reasons: [],
 });
+
+function later(a: string | null, b: string | null) {
+  return !a || (b && Date.parse(b) > Date.parse(a)) ? b : a;
+}
 
 export function transition(previous: State, decision: Decision, generation: number): State {
   const state = { ...previous, generation, belowSince: null as string | null };
@@ -54,6 +91,8 @@ export async function shadowGeneration(args: {
   now: number;
   subscribers: ShadowSubscriber[];
   audienceKey: Uint8Array;
+  publication?: Publication;
+  recheck?: ThresholdRecheck;
   snapshots: Map<string, RiverDetailSnapshot>;
   manifest?: string;
   clock?: () => number;
@@ -73,15 +112,28 @@ export async function shadowGeneration(args: {
     record.reasons.push('invalid_publication_time');
     return record;
   }
+  const publication = args.publication && { ...args.publication, commit: { ...args.publication.commit } };
+  const audienceKey = new Uint8Array(args.audienceKey);
   const subscribers = snapshotAudience(args.subscribers);
-  record.audienceMac = audienceProof(published, subscribers, args.audienceKey).audienceMac;
+  record.audienceMac = audienceProof(published, subscribers, audienceKey).audienceMac;
   const sameInput = (current: ShadowCheckpoint) => current.published === published &&
-    current.manifest === record.manifest && current.audienceMac === record.audienceMac;
+    current.manifest === record.manifest && current.audienceMac === record.audienceMac &&
+    (current.state !== 'checked' || !publication || verifiedThresholdCheckpoint(current, publication, audienceKey));
   let last = now;
   function clock() {
     const current = args.clock?.() ?? now;
     if (!Number.isSafeInteger(current) || current < last) throw new Error('Invalid alert clock');
     return last = current;
+  }
+  // Validate before claiming to allow a new copy after an invalid or stale export.
+  const ready = publication?.capture?.ready;
+  const recheck = args.recheck;
+  const stable = async () => !!recheck && await recheck.unchanged().catch(() => false);
+  if (ready !== undefined && subscribers.some(row => row.isActive)) {
+    if (!recheck || !await stable() || !validThresholdRefreshProof(recheck.proof, ready, clock())) {
+      throw Error('Invalid threshold refresh');
+    }
+    record.refresh = { ...recheck.proof };
   }
   // Advancing the watermark does not claim work. If the process stops here,
   // exactly one retry must still be able to create the generation record.
@@ -118,9 +170,37 @@ export async function shadowGeneration(args: {
       const matching = snapshot?.generatedAt === new Date(published).toISOString()
         && snapshot.result?.generatedAt === snapshot.generatedAt
         && snapshot.result.river?.slug === alert.riverSlug;
-      const decision = evaluateAlertSnapshot({ ...alert, ...previous }, matching ? snapshot! : null, new Date(now));
       record.evaluated++;
       if (!matching) { record.failed++; record.reasons.push('missing_generation_detail'); }
+      const attempt = alert.attempt;
+      const handoff = alert.generationSentAt ?? (attempt?.state === 'pending' ? attempt.recordedAt : null);
+      if (handoff) {
+        // Recovery of an existing event is neither a new hypothetical send
+        // nor confirmation of successful device delivery.
+        record.priorRecovered = (record.priorRecovered ?? 0) + 1;
+        await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: state =>
+          state.generation >= published ? state : { ...state, generation: published, lastState: 'at_or_above_threshold' as const,
+            belowSince: null, lastTriggeredAt: later(state.lastTriggeredAt, handoff) } });
+        continue;
+      }
+      if (attempt?.state === 'pending') {
+        record.priorPending = (record.priorPending ?? 0) + 1;
+        continue;
+      }
+      if ((alert.decisionGeneration && Date.parse(alert.decisionGeneration) > published) ||
+          (attempt && Date.parse(attempt.generatedAt) >= published)) {
+        record.priorBlocked = (record.priorBlocked ?? 0) + 1;
+        continue;
+      }
+      // A later source decision supersedes simulated state, without
+      // discarding this observer's uncertainty or shortening a cooldown.
+      const newer = alert.decisionGeneration && Date.parse(alert.decisionGeneration) > previous.generation;
+      const trigger = later(previous.lastTriggeredAt, alert.lastTriggeredAt);
+      const effective = { ...alert, ...previous,
+        lastState: newer ? alert.lastState : previous.lastState,
+        belowSince: newer ? alert.belowSince : previous.belowSince,
+        lastTriggeredAt: attempt?.state === 'released' ? later(trigger, attempt.reservedAt) : trigger };
+      const decision = evaluateAlertSnapshot(effective, matching ? snapshot! : null, new Date(now));
       if (decision.status !== 'trigger') {
         if (decision.status === 'stay_below' || (decision.status === 'skip' || decision.status === 'stay_above') && !previous.belowSince) continue;
         await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: state =>
@@ -143,9 +223,14 @@ export async function shadowGeneration(args: {
       // The lookup can take us past winter expiry or the shorter advice window.
       const pinned = latest?.latest === published && (!args.current || await args.current().catch(() => false));
       if (!pinned) record.reasons.push('publication_changed');
+      const unchanged = !record.refresh || await stable();
       const attempted = clock();
+      if (!unchanged || (record.refresh && !validThresholdRefreshProof(record.refresh, ready!, attempted))) {
+        throw Error('Changed or expired threshold inputs');
+      }
       const current = attempted - published <= 30 * minute &&
-        evaluateAlertSnapshot({ ...alert, ...previous }, decision.snapshot, new Date(attempted)).status === 'trigger';
+        (alert.deliveryMethod !== 'push' || thresholdPushExpiration(decision.snapshot) * 1000 > attempted) &&
+        evaluateAlertSnapshot(effective, decision.snapshot, new Date(attempted)).status === 'trigger';
       if (!current) record.reasons.push('eligibility_expired');
       const outcome = active && current && pinned ? args.outcome(deliveryKey) : 'cancelled';
       if (outcome === 'crash-after-acceptance') throw new Error('simulated_interruption');
@@ -163,10 +248,17 @@ export async function shadowGeneration(args: {
           : accepted || outcome === 'dry-run' ? { ...current, uncertain: undefined, lastTriggeredAt: new Date(attempted).toISOString() }
             : { ...previous, generation: published } });
     }
-    record.state = 'checked';
+    // A changed copy after a reservation leaves the claim unconfirmed. Never
+    // give it weekly credit or retry a possibly consumed crossing.
+    if (record.refresh && !await stable()) throw Error('Changed threshold inputs');
     record.checked = clock();
+    if (record.refresh && !validThresholdRefreshProof(record.refresh, ready!, record.checked)) {
+      throw Error('Expired threshold inputs');
+    }
+    record.state = 'checked';
   }
   record.reasons = [...new Set(record.reasons)];
+  if (record.state === 'checked' && publication) record.seal = checkpointSeal(record, publication, audienceKey);
   // Serialize completion with competing claim readers. A direct local write
   // truncates the file first and can expose an empty checkpoint to a retry.
   const completed = await mutateJson<ShadowCheckpoint | null>({

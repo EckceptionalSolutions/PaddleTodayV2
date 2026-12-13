@@ -358,7 +358,7 @@ function eventsBlobName() {
   return `${cleanPathSegment(process.env.RIVER_ALERTS_BLOB_PREFIX || 'river-alerts')}/area-notifications/events.json`;
 }
 
-function isSubscriptionStore(value: unknown): value is SubscriptionStore {
+export function isSubscriptionStore(value: unknown): value is SubscriptionStore {
   return isRecord(value) && isArrayOf(value.subscriptions, isAreaNotificationSubscription);
 }
 

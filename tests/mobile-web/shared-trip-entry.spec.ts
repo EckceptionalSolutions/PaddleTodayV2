@@ -1,3 +1,4 @@
+import detail from './fixtures/route-detail.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 
 test.use({ trace: 'off' });
@@ -175,4 +176,135 @@ test('resume rechecks revocation and removes a previously visible plan', async (
   }
   await expect(page.getByText(/Ask the organizer for a new link/)).toBeVisible();
   await expect(page.getByText(trip.title, { exact: true })).toHaveCount(0);
+});
+
+const access = { ...trip.route, slug: detail.result.river.slug, putInId: 'peltier-lake', takeOutId: 'long-lake' };
+
+test('an invitation gives a guest a working sign-in handoff without persisting the credential in the return path', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/trips/invitation', route => route.fulfill({ json: { invitation: { title: trip.title, route: access, date: trip.date } } }));
+  await page.goto('/trips?id=' + id + '#invite=' + token);
+  await expect(page.getByText(trip.title, { exact: true })).toBeVisible();
+  const target = new URL(page.url()).search;
+  await page.getByRole('button', { name: 'Sign in to join', exact: true }).click({ timeout: 5000 });
+  await expect(page).toHaveURL(/\/account/);
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:trip-return'))).toBe('/trips' + target);
+  expect(await page.evaluate(() => JSON.stringify([location.href, history.state, localStorage]))).not.toContain(token);
+});
+
+test('a failed invitation retries offline and a revoked invitation clears the handoff', async ({ page }) => {
+  let attempts = 0;
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/trips/invitation', route => ++attempts === 1 ? route.abort('internetdisconnected') : route.fulfill({ status: 410, json: {} }));
+  await page.goto('/trips?id=' + id + '#invite=' + token);
+  await page.getByRole('button', { name: 'Explore PaddleToday' }).click();
+  await page.getByRole('button', { name: 'Retry invitation' }).click({ timeout: 5000 });
+  await expect(page.getByText(/Ask the organizer for a new link/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /join|retry/i })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(/Ask the organizer for a new link/)).toBeVisible();
+  expect(attempts).toBe(2);
+});
+
+for (const fresh of [true, false]) test(`shared itinerary opens ${fresh ? 'current' : 'stale'} conditions for its landing pair and validates access again on return`, async ({ page }) => {
+  await page.clock.setFixedTime(new Date(Date.parse(detail.generatedAt) + (fresh ? 0 : 86400_000)));
+  let calls = 0;
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/rivers/' + access.slug + '.json', route => route.fulfill({ json: detail }));
+  await page.route('**/api/trips/view', route => ++calls === 1 ? route.fulfill({ json: { trip: { ...trip, route: access, status: 'planned' } } }) : route.fulfill({ status: 404, json: {} }));
+  await page.goto('/trips?id=' + id + '#view=' + token);
+  await page.getByRole('button', { name: 'Check current conditions' }).click({ timeout: 5000 });
+  await expect(page).toHaveURL(/\/river\/rice-creek-peltier-to-long-lake/);
+  const url = new URL(page.url());
+  expect([...url.searchParams.keys()].sort()).toEqual(['putin', 'takeout']);
+  expect(url.searchParams.get('putin')).toBe(access.putInId);
+  expect(url.searchParams.get('takeout')).toBe(access.takeOutId);
+  if (fresh) await expect(page.getByText(/Why this call/i).first()).toBeVisible();
+  else {
+    await expect(page.getByText('Call unavailable', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refresh cached conditions' })).toBeVisible();
+  }
+  await page.goBack();
+  await expect(page.getByText(/Ask the organizer for a new link/)).toBeVisible();
+  await expect(page.getByText(trip.title, { exact: true })).toHaveCount(0);
+  expect(calls).toBe(2);
+});
+
+test('leaving an invitation detaches the shared destination and saves the last edit when hidden', async ({ page }) => {
+  let calls = 0;
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/trips/invitation', route => {
+    calls++;
+    return route.fulfill({ json: { invitation: { title: trip.title, route: access, date: trip.date } } });
+  });
+  await page.goto('/trips?id=' + id + '#invite=' + token);
+  await expect(page.getByText(trip.title, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'All trips', exact: true }).click();
+  await expect(page).toHaveURL(/\/trips\/?$/);
+  await page.getByRole('button', { name: 'Custom route', exact: true }).click();
+  const field = page.getByRole('textbox', { name: 'River or location', exact: true });
+  await field.fill('Last edit before background');
+  const stored = await page.evaluate(async () => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    // Allow pending storage promises to settle without waiting for the typing debounce.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return localStorage.getItem('paddletoday:trip-guest-editor');
+  });
+  expect(stored).toContain('Last edit before background');
+  expect(stored).not.toContain(token);
+  expect(stored).not.toContain(trip.title);
+  await page.reload();
+  await page.getByRole('button', { name: 'Resume draft', exact: true }).click();
+  await expect(field).toHaveValue('Last edit before background');
+  await expect(page.getByText(trip.title, { exact: true })).toHaveCount(0);
+  expect(calls).toBe(1);
+});
+
+test('invited guest sees the landing pair, checks conditions and revalidates the invitation on return', async ({ page }) => {
+  let calls = 0;
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/rivers/' + access.slug + '.json', route => route.fulfill({ json: detail }));
+  await page.route('**/api/trips/invitation', route => ++calls === 1
+    ? route.fulfill({ json: { invitation: { title: trip.title, route: access, date: trip.date } } })
+    : route.fulfill({ status: 410, json: {} }));
+  await page.goto('/trips?id=' + id + '#invite=' + token);
+  await expect(page.getByText('Put-in: Peltier', { exact: true })).toBeVisible();
+  await expect(page.getByText('Take-out: Long Lake', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Check current conditions' }).click();
+  await expect(page).toHaveURL(/\/river\/rice-creek-peltier-to-long-lake/);
+  const url = new URL(page.url());
+  expect(Object.fromEntries(url.searchParams)).toEqual({ putin: access.putInId, takeout: access.takeOutId });
+  expect(url.hash).toBe('');
+  await page.goBack();
+  await expect(page.getByText(/This invitation is unavailable/)).toBeVisible();
+  await expect(page.getByText(trip.title, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign in to join' })).toHaveCount(0);
+  expect(calls).toBe(2);
+});
+
+for (const slug of ['', access.slug]) test('invitation omits custom meeting names without matching landing IDs on ' + (slug ? 'a catalog trip' : 'a custom trip'), async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const route = { ...access, slug, putInId: '', takeOutId: '', putInName: 'Private meeting place', takeOutName: 'Private home' };
+  await page.route('**/api/trips/invitation', request =>
+    request.fulfill({ json: { invitation: { title: trip.title, route, date: trip.date } } }));
+  await page.goto('/trips?id=' + id + '#invite=' + token);
+  await expect(page.getByRole('button', { name: 'Sign in to join' })).toBeVisible();
+  await expect(page.getByText(/Private meeting place|Private home/)).toHaveCount(0);
+  if (!slug) await expect(page.getByRole('button', { name: 'Check current conditions' })).toHaveCount(0);
+});
+
+test('cancelled shared trips are labelled and do not prompt guests to check a launch', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/trips/view', route => route.fulfill({ json: { trip: { ...trip, route: access, status: 'cancelled' } } }));
+  await page.goto('/trips?id=' + id + '#view=' + token);
+  await expect(page.getByText('This trip was cancelled.')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole('button', { name: 'Check current conditions' })).toHaveCount(0);
 });

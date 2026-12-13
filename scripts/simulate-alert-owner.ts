@@ -28,7 +28,7 @@ async function simulate(dir: string) {
   for (let i = 0; i < 336; i++) {
     const slot = start + (7 + i * 30) * minute;
     if (i === 47 || i === 77) {
-      now = slot + 12 * minute;
+      now = slot + 30 * minute;
       await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 0, commits: [] });
     } else {
       const generated = slot + minute;
@@ -50,6 +50,8 @@ async function simulate(dir: string) {
       await latest.writeJson('summary.json', summary);
       const subscribers = i === 23 ? [] : ['a', 'b'].map(letter => ({
         id: letter.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
+        attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+        updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
         lastState: 'below_threshold' as const, lastTriggeredAt: null,
       }));
       await storage.writeJson(audiencePath(generated), audienceProof(generated, subscribers, audienceKey));
@@ -71,11 +73,13 @@ async function simulate(dir: string) {
       ]);
       assert.deepEqual(first, replay);
       if (i === 94) assert.equal(first.state, 'superseded');
+      now = slot + 30 * minute;
       await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [commit] });
     }
-    if (i % 2 === 1) {
+    // Retain the first publication at :37 while the second slot opens.
+    if (i % 2 === 0) {
       const bucket = Math.floor(slot / hour);
-      if (i === 13) {
+      if (i === 12) {
         const interrupted: typeof storage = { ...storage, writeJson: async (name, value, options) => {
           if (name === 'history/' + bucket + '.json') throw new Error('interrupted');
           return storage.writeJson(name, value, options);
@@ -87,7 +91,7 @@ async function simulate(dir: string) {
       await recordPublicationHour(open('evidence'), catalog, bucket, clock);
     }
   }
-  const { rows, ...report } = await collectAlertCoverage(storage, catalog, start, 168, start + 168 * hour);
+  const { rows, ...report } = await collectAlertCoverage(storage, catalog, start, 168, start + 168 * hour + 7 * minute, audienceKey);
   assert.equal(report.published, 334);
   assert.equal(report.checked, 333);
   assert.equal(report.timely, 332);
@@ -105,11 +109,13 @@ async function simulate(dir: string) {
   for (const { generated } of rows.slice(0, 2)) {
     const changed = ['a', 'c'].map(letter => ({
       id: letter.repeat(32), riverSlug: 'sample', threshold: 'good' as const, isActive: true,
+      attempt: null, decisionGeneration: null, generationSentAt: null, deliveryMethod: 'push' as const,
+      updatedAt: new Date(0).toISOString(), lastEvaluatedAt: null,
       lastState: 'below_threshold' as const, lastTriggeredAt: null,
     }));
     await storage.writeJson(audiencePath(generated), audienceProof(generated, changed, audienceKey));
   }
-  const drift = await collectAlertCoverage(storage, catalog, start, 168, start + 168 * hour);
+  const drift = await collectAlertCoverage(storage, catalog, start, 168, start + 168 * hour + 7 * minute, audienceKey);
   assert.equal(drift.published, report.published);
   assert.equal(drift.verified, report.verified);
   assert.equal(drift.historyHours, report.historyHours);

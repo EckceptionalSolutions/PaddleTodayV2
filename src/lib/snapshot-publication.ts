@@ -1,6 +1,7 @@
 import { frozenPublication, preservePublication, rawPublicationKey } from './frozen-publication';
 import { createJsonStorage, parseContainerSas, mutateJson, type JsonStorage } from './blob-storage';
-import { producerCommit, producerKey, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
+import { producerCommit, producerKey, validProducerCommit, validProducerSlot, type ProducerCommit, type ProducerSlot } from './alert-producer-inventory';
+import type { Catalog } from './alert-publication';
 import type { RiverSummarySnapshot } from './river-snapshots';
 
 type LocalObservation = {
@@ -83,10 +84,23 @@ function open(value: Ledger, slot: number): asserts value is OpenSlot {
   }
 }
 
+// Pending or ambiguous attempts never authorize observation. Other concurrent
+// attempts may still be in flight and must be reconciled at final closure.
+export function confirmedOpenCommit(ledger: unknown, slot: number, generated: number, now: number) {
+  if (!ledger || typeof ledger !== 'object') throw Error('Missing publication ledger');
+  const value = ledger as Ledger;
+  open(value, slot);
+  const row = value.commits.find(item => item.generated === generated);
+  if (!row || row.writeStarted === undefined || !validProducerCommit(row, slot, now)) {
+    throw Error('Unconfirmed publication');
+  }
+  return row;
+}
+
 // Validate the observer before the first public storage read. Reserve a slot
 // only after the existing summary admits this generation.
 export function planPublication(journal: PublicationJournal, summary: RiverSummarySnapshot,
-  snapshots: JsonStorage, prefix: string, routes: { name: string; payload: unknown }[]) {
+  snapshots: JsonStorage, prefix: string, routes: { name: string; payload: unknown }[], catalog: Catalog) {
   const { slot, activeRecipients, clock, storage, observe, manualStartedAt } = journal;
   const attemptAt = clock();
   const { generated, summaryHash } = producerCommit(summary, attemptAt, activeRecipients);
@@ -97,7 +111,7 @@ export function planPublication(journal: PublicationJournal, summary: RiverSumma
       storage === snapshots || (observe && (storage.kind !== 'local' || snapshots.kind !== 'local'))) {
     throw Error('Invalid publication journal configuration');
   }
-  return { journal, summary, snapshots, prefix, routes, attemptAt, generated, summaryHash };
+  return { journal, summary, snapshots, prefix, routes, attemptAt, generated, summaryHash, catalog };
 }
 
 // Use one CAS-protected document per slot. Until explicitly closed it cannot be
@@ -116,7 +130,7 @@ export async function beginPublication(plan: ReturnType<typeof planPublication>)
     return current;
   } }).catch(() => { throw Error('Unable to reserve publication attempt'); });
   const detailManifest = journal.archive
-    ? await preservePublication(storage, slot, generated, summary, prefix, routes)
+    ? await preservePublication(storage, slot, generated, summary, prefix, routes, plan.catalog)
         .catch(() => { throw Error('Unable to preserve publication archive'); })
     : undefined;
   return async (writeStarted: number) => {
