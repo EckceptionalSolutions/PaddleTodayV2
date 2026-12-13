@@ -53,10 +53,11 @@ apps/mobile/*.tsbuildinfo
 !/scripts/apply-react-native-maps-android-marker-fix.mjs
 !/scripts/apply-react-native-maps-android-accessibility-fix.mjs
 /src/*
-!/src/data/
+# EAS walks directories without a trailing slash. Keep both parents traversable.
+!/src/data
 /src/data/*
 !/src/data/route-distance-review.ts
-!/src/data/generated/
+!/src/data/generated
 /src/data/generated/*
 !/src/data/generated/withheld-route-slugs.ts
 /tests/
