@@ -3,6 +3,8 @@ import { ROOT_CONTEXT, SpanKind, SpanStatusCode, type Tracer } from '@openteleme
 import { BasicTracerProvider, BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import type { ServerResponse } from 'node:http';
 
+const httpMethods = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'CONNECT', 'TRACE']);
+
 const endpoints = [
   '/api/mobile/catalog.json', '/api/mobile/summary.json', '/api/mobile/weekend.json',
   '/api/mobile/search-index.json', '/api/rivers/summary.json', '/api/rivers/explore.json',
@@ -36,9 +38,14 @@ export function observeRequest(target: string | undefined, response: ServerRespo
   if (!tracer) return;
   try {
     const family = endpointFamily(target);
+    // Azure maps the response status only for spans with an HTTP method.
+    const method = response.req.method;
     const span = tracer.startSpan(family, {
       kind: SpanKind.SERVER,
-      attributes: { 'http.route': family },
+      attributes: {
+        'http.route': family,
+        'http.request.method': method && httpMethods.has(method) ? method : '_OTHER',
+      },
     }, ROOT_CONTEXT);
     const finish = () => {
       response.off('finish', finish);
