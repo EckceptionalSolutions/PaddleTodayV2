@@ -3,6 +3,7 @@ import type { ApiRequest } from '../http';
 import { clean, readJsonBody, sendRequestBodyErrorResponse, sendJson } from '../http';
 import { consumeRateLimit, getIp, sendRateLimitResponse } from '../rate-limit';
 import {
+  AreaSubscriptionConflict,
   createAreaNotificationManagementToken,
   createOrUpdateAreaNotificationSubscription,
   DEFAULT_AREA_NOTIFICATION_TRAVEL_MINUTES,
@@ -42,6 +43,10 @@ export async function handleAreaNotificationCreate(
       subscription: subscriptionResponse(result.subscription),
     }, includeBody, 'no-store');
   } catch (error) {
+    if (error instanceof AreaSubscriptionConflict) {
+      return sendJson(response, 409, { requestId, error: 'subscription_conflict',
+        message: 'Nearby alerts conflict with another registration. Check your device settings.' }, includeBody, 'no-store');
+    }
     const bodyErrorResponse = sendRequestBodyErrorResponse(error, response, requestId, includeBody);
     if (bodyErrorResponse) return bodyErrorResponse;
     console.error('[area-notifications] create failed', { requestId, error });
@@ -95,6 +100,10 @@ export async function handleAreaNotificationPatch(
       subscription: subscriptionResponse(updated),
     }, includeBody, 'no-store');
   } catch (error) {
+    if (error instanceof AreaSubscriptionConflict) {
+      return sendJson(response, 409, { requestId, error: 'subscription_conflict',
+        message: 'Nearby alerts conflict with another registration. Check your device settings.' }, includeBody, 'no-store');
+    }
     const bodyErrorResponse = sendRequestBodyErrorResponse(error, response, requestId, includeBody);
     if (bodyErrorResponse) return bodyErrorResponse;
     console.error('[area-notifications] patch failed', { requestId, subscriptionId, error });
@@ -114,59 +123,53 @@ function subscriptionResponse(subscription: Awaited<ReturnType<typeof createOrUp
   };
 }
 
-function parseCreateInput(body: Record<string, any> | null):
-  | { ok: true; value: Parameters<typeof createOrUpdateAreaNotificationSubscription>[0] }
-  | { ok: false; message: string } {
-  const expoPushToken = clean(body?.expoPushToken, 320);
-  const locationLabel = clean(body?.locationLabel, 120);
-  const timeZone = clean(body?.timeZone, 80);
-  const latitude = finiteNumber(body?.latitude);
-  const longitude = finiteNumber(body?.longitude);
-  const maxTravelMinutes = finiteNumber(body?.maxTravelMinutes ?? DEFAULT_AREA_NOTIFICATION_TRAVEL_MINUTES);
-  if (!expoPushToken || !locationLabel || !timeZone || latitude === null || longitude === null || maxTravelMinutes === null) {
-    return { ok: false, message: 'Push token, location, range, and timezone are required.' };
+type Settings = Parameters<typeof createOrUpdateAreaNotificationSubscription>[0];
+type Patch = Parameters<typeof updateAreaNotificationSubscription>[1];
+type Invalid = { ok: false; message: string };
+
+function parseCreateInput(body: Record<string, unknown> | null): { ok: true; value: Settings } | Invalid {
+  const parsed = parsePatchInput(body);
+  if (!parsed.ok) return parsed;
+  const { expoPushToken, locationLabel, timeZone, latitude, longitude,
+    maxTravelMinutes = DEFAULT_AREA_NOTIFICATION_TRAVEL_MINUTES,
+    todayEnabled = true, weekendEnabled = true, isActive } = parsed.value;
+  if (!expoPushToken || !locationLabel || !timeZone || latitude === undefined || longitude === undefined) {
+    return { ok: false, message: 'Push token, location, and timezone are required.' };
   }
-  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || maxTravelMinutes < 30 || maxTravelMinutes > 360) {
-    return { ok: false, message: 'Location or travel range is outside the supported range.' };
-  }
-  return {
-    ok: true,
-    value: {
-      expoPushToken,
-      latitude,
-      longitude,
-      locationLabel,
-      maxTravelMinutes,
-      timeZone,
-      todayEnabled: body?.todayEnabled !== false,
-      weekendEnabled: body?.weekendEnabled !== false,
-    },
-  };
+  if (isActive === false) return { ok: false, message: 'Use alert settings to disable nearby alerts.' };
+  return { ok: true, value: { expoPushToken, locationLabel, timeZone, latitude, longitude,
+    maxTravelMinutes, todayEnabled, weekendEnabled } };
 }
 
-function parsePatchInput(body: Record<string, any> | null):
-  | { ok: true; value: Parameters<typeof updateAreaNotificationSubscription>[1] }
-  | { ok: false; message: string } {
-  const value: Parameters<typeof updateAreaNotificationSubscription>[1] = {};
-  if (body?.expoPushToken !== undefined) value.expoPushToken = clean(body.expoPushToken, 320);
-  if (body?.locationLabel !== undefined) value.locationLabel = clean(body.locationLabel, 120);
-  if (body?.timeZone !== undefined) value.timeZone = clean(body.timeZone, 80);
-  if (body?.latitude !== undefined) value.latitude = finiteNumber(body.latitude) ?? undefined;
-  if (body?.longitude !== undefined) value.longitude = finiteNumber(body.longitude) ?? undefined;
-  if (body?.maxTravelMinutes !== undefined) value.maxTravelMinutes = finiteNumber(body.maxTravelMinutes) ?? undefined;
-  if (body?.todayEnabled !== undefined) value.todayEnabled = Boolean(body.todayEnabled);
-  if (body?.weekendEnabled !== undefined) value.weekendEnabled = Boolean(body.weekendEnabled);
-  if (body?.isActive !== undefined) value.isActive = Boolean(body.isActive);
-
-  if (value.expoPushToken === '') return { ok: false, message: 'Push token cannot be empty.' };
-  if (value.locationLabel === '') return { ok: false, message: 'Location label cannot be empty.' };
-  if (value.timeZone === '') return { ok: false, message: 'Timezone cannot be empty.' };
-  if (value.latitude !== undefined && (value.latitude < -90 || value.latitude > 90)) return { ok: false, message: 'Latitude is invalid.' };
-  if (value.longitude !== undefined && (value.longitude < -180 || value.longitude > 180)) return { ok: false, message: 'Longitude is invalid.' };
-  if (value.maxTravelMinutes !== undefined && (value.maxTravelMinutes < 30 || value.maxTravelMinutes > 360)) return { ok: false, message: 'Travel range is invalid.' };
+// Only omitted fields can use defaults. Never coerce opt-outs or overwrite a
+// required roster field with undefined when the caller supplied a bad value.
+function parsePatchInput(body: Record<string, unknown> | null): { ok: true; value: Patch } | Invalid {
+  const value: Patch = {};
+  for (const name of ['todayEnabled', 'weekendEnabled', 'isActive'] as const) {
+    const field = body?.[name];
+    if (field === undefined) continue;
+    if (typeof field !== 'boolean') return { ok: false, message: 'Alert switches must be true or false.' };
+    value[name] = field;
+  }
+  for (const [name, min, max] of [['latitude', -90, 90], ['longitude', -180, 180], ['maxTravelMinutes', 30, 360]] as const) {
+    const field = body?.[name];
+    if (field === undefined) continue;
+    if (typeof field !== 'number' || !Number.isFinite(field) || field < min || field > max) {
+      return { ok: false, message: 'Location or travel range is outside the supported range.' };
+    }
+    value[name] = field;
+  }
+  for (const [name, max] of [['expoPushToken', 320], ['locationLabel', 120], ['timeZone', 80]] as const) {
+    const field = body?.[name];
+    if (field === undefined) continue;
+    if (typeof field !== 'string' || !field.trim() || (name !== 'locationLabel' && field.trim().length > max)) {
+      return { ok: false, message: 'Check push token, location, and timezone.' };
+    }
+    value[name] = field.trim().slice(0, max);
+  }
+  if (value.timeZone !== undefined) {
+    try { new Intl.DateTimeFormat('en-US', { timeZone: value.timeZone }); }
+    catch { return { ok: false, message: 'Timezone is invalid.' }; }
+  }
   return { ok: true, value };
-}
-
-function finiteNumber(value: unknown) {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }

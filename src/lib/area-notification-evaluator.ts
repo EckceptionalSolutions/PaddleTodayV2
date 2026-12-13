@@ -6,7 +6,7 @@ import { areaWindow, blockedAttempt, eligibleTodayRoutes, eligibleWeekendRoutes,
   recentRouteCutoff } from './area-notification-rules';
 export { eligibleTodayRoutes, eligibleWeekendRoutes, hasTodayNotificationForWindow } from './area-notification-rules';
 import {
-  appendAreaNotificationEvent, finishAreaDeliveries, getAreaNotificationSubscription, isAreaNotificationsEnabled,
+  appendAreaNotificationEvent, duplicateAreaDestinations, finishAreaDeliveries, isAreaNotificationsEnabled,
   type RecordedAreaDelivery,
   listAreaNotificationEvents, listAreaNotificationSubscriptions, sameAreaDecision,
   updateAreaNotificationSubscription, type AreaAttempt, type AreaNotificationSubscription,
@@ -38,10 +38,15 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
   const clock = () => args.now ?? new Date();
   const subscriptions = await listAreaNotificationSubscriptions({ activeOnly: true });
   stats.evaluated = subscriptions.length;
+  const duplicates = duplicateAreaDestinations(subscriptions);
   const windows: DeliveryWindow[] = [];
   let events: ReturnType<typeof listAreaNotificationEvents> | undefined;
   const dry = areaDryRun();
   for (const subscription of subscriptions) {
+    if (duplicates.has(subscription.expoPushToken.trim())) {
+      stats.failures++;
+      continue;
+    }
     for (const weekend of [false, true]) {
       try {
         const windowKey = deliveryWindow(subscription, weekend, clock());
@@ -149,14 +154,18 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
     // verification. Check that history before the final subscription read.
     const history = weekend || !current ? null : await routeHistory();
     const owned = !claim || await claim.current().catch(() => false);
-    const latest = await getAreaNotificationSubscription(subscription.id);
+    const roster = await listAreaNotificationSubscriptions({ activeOnly: true });
+    const latest = roster.find(row => row.id === subscription.id);
+    const conflict = roster.some(row => row !== latest &&
+      row.expoPushToken.trim() === subscription.expoPushToken.trim());
+    if (conflict) stats.failures++;
     const at = clock();
     if (!owned || (claim && at.getTime() >= claim.dispatchBy)) {
       stats.pushDeferred++;
       await reject();
       return;
     }
-    if (!current || !fresh(generatedAt, at) || !latest || !sameAreaDecision(claimed, latest, weekend) ||
+    if (conflict || !current || !fresh(generatedAt, at) || !latest || !sameAreaDecision(claimed, latest, weekend) ||
         !isAreaNotificationsEnabled() || deliveryWindow(latest, weekend, at) !== windowKey ||
         today.some(row => currentCallBlocker(row, 'good', at)) ||
         outlook.some(row => row.winterValidUntil != null && !(Date.parse(row.winterValidUntil) > at.getTime())) ||

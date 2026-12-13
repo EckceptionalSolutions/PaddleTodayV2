@@ -200,13 +200,15 @@ describe('durable threshold crossing reservations', () => {
 
   it('defers a threshold crossing that races the final nearby subscription read without consuming it', async () => {
     const { run, areaRun, alert, post, dispose } = await overlapping();
-    const read = nearbyStore.getAreaNotificationSubscription;
+    const read = nearbyStore.listAreaNotificationSubscriptions;
     let competitor;
     try {
-      vi.spyOn(nearbyStore, 'getAreaNotificationSubscription').mockImplementationOnce(async id => {
-        competitor = await run();
-        return read(id);
-      });
+      vi.spyOn(nearbyStore, 'listAreaNotificationSubscriptions')
+        .mockImplementationOnce(read) // Initial roster
+        .mockImplementationOnce(async options => {
+          competitor = await run();
+          return read(options);
+        });
       const today = await areaRun();
       expect(post).toHaveBeenCalledTimes(1);
       expect(today.sent).toBe(1);
