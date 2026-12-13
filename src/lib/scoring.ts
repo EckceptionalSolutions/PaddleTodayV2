@@ -405,10 +405,11 @@ function assessGauge(river: River, gauge: GaugeReading): {
 
   // An upper safety limit can exist without a calibrated ideal range.
   const recommendedLimit = river.profile.recommendedMaxExclusive && typeof tooHigh === 'number' ? tooHigh : null;
-  if (recommendedLimit !== null && current >= recommendedLimit) {
-    const limit = formatGauge(recommendedLimit, gauge.unit);
+  const outsideRecommendation = recommendedLimit !== null && current >= recommendedLimit;
+  function overRecommendation(limitValue: number, points: number): ReturnType<typeof assessGauge> {
+    const limit = formatGauge(limitValue, gauge.unit);
     return {
-      points: 0,
+      points,
       impact: 'negative',
       detail: `At or above ${limit} ${gauge.unit}. The park recommends staying below this flow for unguided paddling.`,
       band: 'too-high',
@@ -417,6 +418,7 @@ function assessGauge(river: River, gauge: GaugeReading): {
   }
 
   if (thresholdModel === 'minimum-only') {
+    if (outsideRecommendation) return overRecommendation(recommendedLimit, 0);
     const minimum = typeof tooLow === 'number' ? tooLow : idealMin;
     if (typeof minimum !== 'number') {
       return {
@@ -524,7 +526,7 @@ function assessGauge(river: River, gauge: GaugeReading): {
   }
 
   const atOrAboveClosedHighThreshold = river.profile.tooHighInclusive === true && current >= tooHigh;
-  if (current <= tooHigh && !atOrAboveClosedHighThreshold) {
+  if (current <= tooHigh && !atOrAboveClosedHighThreshold && !outsideRecommendation) {
     const ratio = (current - idealMax) / Math.max(tooHigh - idealMax, 0.01);
     return {
       points: 72 - clamp(ratio, 0, 1) * 42,
@@ -542,6 +544,7 @@ function assessGauge(river: River, gauge: GaugeReading): {
     gauge.unit === 'ft' ? 0.1 : 10,
   );
   const points = clamp(highAnchor - ((current - tooHigh) / highScale) * highAnchor, 0, highAnchor);
+  if (outsideRecommendation && !atOrAboveClosedHighThreshold) return overRecommendation(tooHigh, points);
   return {
     points,
     impact: 'negative',

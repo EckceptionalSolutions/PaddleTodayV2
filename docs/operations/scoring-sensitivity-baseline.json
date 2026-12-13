@@ -95567,8 +95567,8 @@
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
-        "gaugeBand": "high-shoulder",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
         "tomorrowScore": 38,
         "weekendScore": 30
       },
@@ -95971,8 +95971,8 @@
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
-        "gaugeBand": "high-shoulder",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
         "tomorrowScore": 38,
         "weekendScore": 30
       },
@@ -96173,8 +96173,8 @@
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
-        "gaugeBand": "high-shoulder",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
         "tomorrowScore": 38,
         "weekendScore": 30
       },
@@ -96981,8 +96981,8 @@
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
-        "gaugeBand": "high-shoulder",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
         "tomorrowScore": 38,
         "weekendScore": 30
       },
@@ -98193,8 +98193,8 @@
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
-        "gaugeBand": "high-shoulder",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
         "tomorrowScore": 38,
         "weekendScore": 30
       },
@@ -107283,8 +107283,8 @@
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
-        "gaugeBand": "high-shoulder",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
         "tomorrowScore": 38,
         "weekendScore": 30
       },
