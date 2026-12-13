@@ -1,4 +1,5 @@
 // Offline only. There is no sender, subscription writer or provider configuration.
+import { currentCallBlocker } from './alert-policy';
 import { verifyCapture, type CaptureBinding, type CapturePins } from './notification-capture';
 import { createHash, createHmac } from 'node:crypto';
 import { readAreaAlertBoards, type Catalog, type LocalReader } from './alert-publication';
@@ -19,7 +20,7 @@ type Attempt = Omit<AreaAttempt, 'key'>;
 export type AreaMember = Pick<AreaNotificationSubscription, 'id' | 'registration' | 'timeZone' | 'latitude' |
   'longitude' | 'maxTravelMinutes' | 'isActive' | 'todayEnabled' | 'weekendEnabled' | 'lastTodaySentAt' |
   'lastWeekendKey'> & { hasDestination: boolean; todayAttempt?: Attempt; weekendAttempt?: Attempt;
-    routeHistory: { slug: string; at: number }[] };
+    bindings?: Record<Mode, string>; routeHistory: { slug: string; at: number }[] };
 
 export const areaProofKey = (generated: number) => 'area/source/' + generated + '.json';
 export const areaCheckpointKey = (generated: number, mode: Mode) => 'area/' + mode + '/' + generated + '.json';
@@ -51,6 +52,8 @@ function rosterMac(generated: number, roster: AreaMember[], key: Uint8Array) {
         (r.lastTodaySentAt !== null && (!text(r.lastTodaySentAt) || !Number.isFinite(Date.parse(r.lastTodaySentAt))))) {
       throw new Error('Invalid active area roster');
     }
+    if (r.bindings !== undefined && !modes.every(m => typeof r.bindings?.[m] === 'string' &&
+        /^[a-f0-9]{64}$/.test(r.bindings[m]))) throw Error('Invalid area bindings');
     seen.add(r.id);
     const history = r.routeHistory.map(h => {
       if (!h || !text(h.slug) || !count(h.at)) throw new Error('Invalid route history');
@@ -58,7 +61,8 @@ function rosterMac(generated: number, roster: AreaMember[], key: Uint8Array) {
     }).sort(([a, x], [b, y]) => a === b ? x - y : a < b ? -1 : 1);
     return [r.id, r.registration ?? null, r.hasDestination, r.todayEnabled, r.weekendEnabled, r.timeZone,
       r.latitude, r.longitude, r.maxTravelMinutes, r.lastTodaySentAt, r.lastWeekendKey, attempt(r.todayAttempt),
-      attempt(r.weekendAttempt), history] as const;
+      attempt(r.weekendAttempt), history,
+      ...(r.bindings ? [r.bindings.today, r.bindings.weekend] : [])] as const;
   }).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   return sign(key, 'members', [generated, members]);
 }
@@ -96,11 +100,45 @@ export async function verifiedAreaEnabled(reader: LocalReader, commit: ProducerC
   return proof.enabled;
 }
 
+type Refresh = { generated: number; startedAt: number; observedAt: number; enabled: boolean; members: AreaMember[] };
+type RefreshProof = Pick<Refresh, 'startedAt' | 'observedAt'> & { seal: string };
+const maxRefreshAge = 60_000;
+
+// Fresh private data may veto an existing decision only. It never determines
+// the original population, board, window or eligible route set.
+export function areaRefresh(data: Refresh, key: Uint8Array) {
+  const { generated, startedAt, observedAt, enabled, members } = data;
+  if (![generated, startedAt, observedAt].every(count) || startedAt < generated || observedAt < startedAt ||
+      observedAt - startedAt > maxRefreshAge || typeof enabled !== 'boolean' || !Array.isArray(members)) {
+    throw Error('Invalid area refresh');
+  }
+  const roster = rosterMac(generated, members, key);
+  if (members.some(m => !m.bindings || m.routeHistory.some(h => h.at > observedAt) ||
+      [m.todayAttempt?.generatedAt, m.weekendAttempt?.generatedAt, m.lastTodaySentAt].some(t => t && Date.parse(t) > observedAt))) {
+    throw Error('Invalid refreshed member');
+  }
+  const seal = sign(key, 'refresh', [generated, startedAt, observedAt, enabled, roster]);
+  return { generated, startedAt, observedAt, enabled, members, seal };
+}
+
+function matchesDecision(a: AreaMember, b: AreaMember, mode: Mode) {
+  const weekend = mode === 'weekend';
+  const left = weekend ? a.weekendAttempt : a.todayAttempt;
+  const right = weekend ? b.weekendAttempt : b.todayAttempt;
+  return a.registration === b.registration && a.bindings?.[mode] === b.bindings?.[mode] &&
+    a.hasDestination === b.hasDestination && a.timeZone === b.timeZone && a.latitude === b.latitude &&
+    a.longitude === b.longitude && a.maxTravelMinutes === b.maxTravelMinutes &&
+    left?.window === right?.window && left?.state === right?.state && left?.generatedAt === right?.generatedAt &&
+    (weekend ? a.weekendEnabled === b.weekendEnabled && a.lastWeekendKey === b.lastWeekendKey
+      : a.todayEnabled === b.todayEnabled && a.lastTodaySentAt === b.lastTodaySentAt);
+}
+
 type Totals = { evaluated: number; inWindow: number; suppressed: number; wouldSend: number };
-type Checkpoint = Totals & { checked: number; seal: string };
-function checkpointSeal(key: Uint8Array, proof: Proof, mode: Mode, data: Totals & { checked: number }, capture?: CaptureBinding) {
+type Checkpoint = Totals & { checked: number; seal: string; refresh?: RefreshProof };
+function checkpointSeal(key: Uint8Array, proof: Proof, mode: Mode, data: Omit<Checkpoint, 'seal'>, capture?: CaptureBinding) {
   return sign(key, 'checkpoint', [proof.seal, mode, data.checked, data.evaluated, data.inWindow,
-    data.suppressed, data.wouldSend, ...(capture ? [capture.digest] : [])]);
+    data.suppressed, data.wouldSend, ...(capture ? [capture.digest] : []),
+    ...(data.refresh ? [data.refresh.startedAt, data.refresh.observedAt, data.refresh.seal] : [])]);
 }
 
 function decision({ checked, evaluated, inWindow, suppressed, wouldSend }: Checkpoint) {
@@ -109,6 +147,8 @@ function decision({ checked, evaluated, inWindow, suppressed, wouldSend }: Check
 
 function evaluate(boards: Awaited<ReturnType<typeof readAreaAlertBoards>>, weekend: boolean, active: AreaMember[], at: Date) {
   const { generatedAt } = boards;
+  const candidates: { subscription: AreaMember; windowKey: string;
+    today: ReturnType<typeof eligibleTodayRoutes>; outlook: ReturnType<typeof eligibleWeekendRoutes> }[] = [];
   const stats = { evaluated: active.length, inWindow: 0, suppressed: 0, wouldSend: 0 };
   for (const subscription of active) {
     const windowKey = areaWindow(subscription, weekend, at, subscription.hasDestination);
@@ -116,16 +156,17 @@ function evaluate(boards: Awaited<ReturnType<typeof readAreaAlertBoards>>, weeke
     stats.inWindow++;
     const attempt = weekend ? subscription.weekendAttempt : subscription.todayAttempt;
     if (blockedAttempt(attempt, windowKey, generatedAt)) { stats.suppressed++; continue; }
-    const routes = weekend ? eligibleWeekendRoutes(boards.weekend ?? [], subscription, windowKey, at)
-      : eligibleTodayRoutes(boards.today, subscription, at);
+    const today = weekend ? [] : eligibleTodayRoutes(boards.today, subscription, at);
+    const outlook = weekend ? eligibleWeekendRoutes(boards.weekend ?? [], subscription, windowKey, at) : [];
+    const routes = weekend ? outlook : today;
     const recent = !weekend && subscription.routeHistory.some(h => h.at >= recentRouteCutoff(at) &&
       routes.some(row => row.river.slug === h.slug));
     if (!routes.length || recent ||
         !(providerExpiration({ subscription, weekend }, at, generatedAt, routes) * 1000 > at.getTime())) {
       stats.suppressed++;
-    } else stats.wouldSend++;
+    } else candidates.push({ subscription, windowKey, today, outlook });
   }
-  return stats;
+  return { stats, candidates };
 }
 
 interface Observation {
@@ -145,6 +186,7 @@ interface Observation {
 function validCheck(check: Checkpoint | null, proof: Proof, mode: Mode, key: Uint8Array, commit: ProducerCommit, now: number,
   capture?: CaptureBinding) {
   return !!check && (!capture || (check.checked >= capture.ready && proof.seal === capture.areaSeal)) && count(check.checked) && check.checked >= commit.published && check.checked <= now &&
+    (!check.wouldSend || !!check.refresh) &&
     check.evaluated === proof.recipients && check.seal === checkpointSeal(key, proof, mode, check, capture);
 }
 
@@ -196,13 +238,46 @@ export async function observeOpenArea(args: Observation) {
       else if (digest(previous) !== proof.weekendHash) throw new Error('Conflicting area archive');
     }
     const started = clock();
-    const totals = evaluate(boards, weekend, active, new Date(started));
-    // Count a decision only if the board stayed current through evaluation.
-    const current = await boards.current(weekend);
+    const { stats, candidates } = evaluate(boards, weekend, active, new Date(started));
+    if (!await boards.current(weekend)) throw new Error('Changed or expired area publication');
+    let refresh: RefreshProof | undefined;
+    const current = new Map<string, AreaMember>();
+    if (candidates.length) {
+      const { value, etag } = await latest.readJsonWithEtag<Refresh & { seal: string }>('area.json');
+      if (!value || !etag || value.generated !== generated || value.startedAt < (args.capture?.ready ?? commit.published) ||
+          areaRefresh(value, key).seal !== value.seal || candidates.some(c => !c.subscription.bindings)) {
+        throw Error('Unverified area refresh');
+      }
+      if (value.enabled) for (const member of value.members) current.set(member.id, member);
+      refresh = { startedAt: value.startedAt, observedAt: value.observedAt, seal: value.seal };
+      // Close the interval across the roster read and refuse mixed versions.
+      if (!await boards.current(weekend) || etag !== (latest.readEtag ? await latest.readEtag('area.json')
+        : (await latest.readJsonWithEtag('area.json')).etag)) throw Error('Changed area inputs');
+    }
+    const rechecking = clock();
+    const at = new Date(rechecking);
+    if (!count(started) || started < received || !count(rechecking) || rechecking < started ||
+        (refresh && refresh.observedAt > rechecking)) throw new Error('Changed or expired area publication');
+    const deadlines: number[] = [];
+    for (const { subscription, windowKey, today, outlook } of candidates) {
+      const latestMember = current.get(subscription.id);
+      const expires = providerExpiration({ subscription, weekend }, at, boards.generatedAt, weekend ? outlook : today) * 1000;
+      if (!latestMember || !matchesDecision(subscription, latestMember, mode) ||
+          areaWindow(latestMember, weekend, at, latestMember.hasDestination) !== windowKey ||
+          today.some(row => currentCallBlocker(row, 'good', at)) ||
+          !(expires > rechecking) ||
+          (!weekend && latestMember.routeHistory.some(h => h.at >= recentRouteCutoff(at) &&
+            today.some(row => row.river.slug === h.slug)))) stats.suppressed++;
+      else deadlines.push(expires);
+    }
+    // Account for processing time too. Do not credit a window or winter
+    // deadline that elapsed while the remaining recipients were checked.
     const checked = clock();
-    if (!current || !count(started) || started < received || !count(checked) || checked < started ||
-        !fresh(boards.generatedAt, new Date(checked))) throw new Error('Changed or expired area publication');
-    const data = { ...totals, checked };
+    if (!count(checked) || checked < rechecking || !fresh(boards.generatedAt, new Date(checked)) ||
+        (refresh && checked - refresh.startedAt > maxRefreshAge)) throw new Error('Changed or expired area publication');
+    stats.wouldSend = deadlines.filter(end => end > checked).length;
+    stats.suppressed += deadlines.length - stats.wouldSend;
+    const data = { ...stats, checked, refresh };
     const record = { ...data, seal: checkpointSeal(key, proof, mode, data, args.capture) };
     await storage.writeJson(path, record, { ifNoneMatch: '*' });
     return decision(record);

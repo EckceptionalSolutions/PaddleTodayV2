@@ -41,6 +41,20 @@ it('keeps active members even outside a window or without a destination and stri
   expect(rows[0].todayAttempt).not.toBe(attempt);
 });
 
+it('binds hidden destination, label and mode-specific attempt keys without disclosing them', () => {
+  const project = (change: Partial<AreaNotificationSubscription> = {}, generated = at) =>
+    exportAreaRoster([{ ...member, todayAttempt: attempt, ...change }], [], [], { generated, key: new Uint8Array(32) })[0].bindings!;
+  const base = project();
+  expect(JSON.stringify(base)).not.toMatch(/private-/);
+  for (const other of [project({ locationLabel: 'new' }), project({ expoPushToken: 'changed' }), project({}, at + 1)]) {
+    expect(other.today).not.toBe(base.today);
+    expect(other.weekend).not.toBe(base.weekend);
+  }
+  const retry = project({ todayAttempt: { ...attempt, key: 'different' } });
+  expect(retry.today).not.toBe(base.today);
+  expect(retry.weekend).toBe(base.weekend);
+});
+
 it('uses exact destination, active route and explicit push events, including legacy alert methods', () => {
   const legacy: Partial<RiverThresholdAlert> = { ...alert };
   delete legacy.deliveryMethod;
