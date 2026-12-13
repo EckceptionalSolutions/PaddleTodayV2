@@ -98,5 +98,10 @@ export const reviewedWaterStations: Readonly<Record<string, string>> = {
   'lower-salmon-lucile-hammer-creek': 'usgs-13317000',
 };
 
+// Still geographically reviewed, but USGS ended temperature reporting at
+// Waverly. Keep discharge and any valid historical water observations.
+// See docs/audits/water-observations-2026-12-12.md.
+export const discontinuedThermometers: ReadonlySet<string> = new Set(['usgs-05458300']);
+
 // Add only dated, sourced obstructions. Remove or end a closure when reopened.
 export const winterNotices: readonly WinterNotice[] = [];

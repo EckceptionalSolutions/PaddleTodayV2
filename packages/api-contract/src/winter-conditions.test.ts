@@ -77,8 +77,13 @@ it('rechecks selected trip hours and required landings from the recorded evidenc
   expect(tripWinterMessage(trip, detail, now)).toContain('Freezing air');
   const later = { ...trip, launch: '11:00' };
   expect(tripWinterMessage(later, detail, now)).toBeNull();
+  const outage = { ...detail, winterTrip: { ...detail.winterTrip!, water: null, waterUnavailable: true as const } };
+  expect(tripWinterMessage(later, outage, now)).toMatch(/water temperature/i);
+  expect(tripWinterMessage(later, outage, now + 3 * HOUR)).toContain('Refresh');
   detail.winterTrip!.notices = [{ routes: ['reach'], accessIds: ['end'], location: 'Oak Landing', sourceUrl: 'https://example.org/notice', effectiveAt: new Date(now).toISOString() }];
   expect(tripWinterMessage(later, detail, now)).toContain('Oak Landing');
+  expect(tripWinterMessage(later, { ...detail, winterTrip: { ...outage.winterTrip, notices: detail.winterTrip!.notices } }, now))
+    .toMatch(/No-go.*Oak Landing/);
   expect(tripWinterMessage({ ...later, route: { ...later.route, takeOutId: 'other' } }, detail, now)).toBeNull();
   expect(tripWinterMessage(later, detail, now + HOUR * 3)).toContain('Refresh');
 });

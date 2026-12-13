@@ -27,7 +27,7 @@ const generatedAt = now.toISOString();
 const river = listScoredRivers().find(r => r.slug === 'rice-creek-peltier-to-long-lake')!;
 const area = { ...river, maxTravelMinutes: 60 };
 const armed = { threshold: 'good', lastState: 'below_threshold', lastTriggeredAt: null } as RiverThresholdAlert;
-function fixture(change: Partial<WeatherSnapshot> = {}, route = river, waterTempF: number | null = null) {
+function fixture(change: Partial<WeatherSnapshot> = {}, route = river, waterTempF: number | null = 70) {
   const { unit, id, provider } = route.gaugeSource;
   const current = route.profile.thresholdModel === 'minimum-only'
     ? (route.profile.idealMin ?? route.profile.tooLow) * 1.1
@@ -77,6 +77,23 @@ describe('affirmative current alerts', () => {
     expect(snapshot.summary.winter).toMatchObject({ code: 'water', exclude: true });
     expect(snapshot.summary.winter?.allowColdWaterTrip).toBeUndefined();
     expect(evaluateAlertSnapshot(armed, snapshot, now).status).not.toBe('trigger');
+  });
+
+  it('does not turn an outage at a reporting thermometer into a favorable alert', () => {
+    const routes = listScoredRivers().filter(r => reviewedWaterStations[r.slug]);
+    for (const route of routes) {
+      const snapshot = fixture({}, route, null);
+      const { summary, result } = snapshot;
+      if (route.gaugeSource.siteId === '05458300') {
+        expect(result.winterTrip?.waterUnavailable).toBeUndefined();
+        continue;
+      }
+      expect(result.winterTrip?.waterUnavailable, route.slug).toBe(true);
+      expect(summary.winter?.exclude, route.slug).toBe(true);
+      expect(summary.winter?.allowColdWaterTrip, route.slug).toBeUndefined();
+      expect(summary.readiness.status, route.slug).not.toBe('ready');
+      expect(evaluateAlertSnapshot(armed, snapshot, now).status, route.slug).not.toBe('trigger');
+    }
   });
 
   it('keeps the cold-water boundaries consistent across reviewed routes on a warm day', () => {

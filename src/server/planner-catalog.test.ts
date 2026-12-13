@@ -28,6 +28,17 @@ it('distinguishes fresh, stale and unavailable route calls and reuses overnight 
   expect(fetch).toHaveBeenCalledTimes(3);
 });
 
+it.each([false, true])('keeps a missing thermometer out of AI suggestions with opt-in %s', async optIn => {
+  const reason = 'Current water temperature unavailable.';
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    generatedAt: new Date().toISOString(), snapshotStatus: 'fresh',
+    result: { river: { slug: chippewa }, rating: 'Fair', readiness: { status: 'withheld' },
+      winterValidUntil: new Date(Date.now() + 3600000).toISOString(),
+      winterTrip: { waterUnavailable: true }, winter: { code: 'coverage', exclude: true, reason } },
+  })));
+  expect(await plannerConditions(14322, optIn)(chippewa)).toMatchObject({ status: 'unavailable', winterBlock: reason });
+});
+
 it.each([false, true])('rechecks winter expiry on cached evidence with opt-in %s', async optIn => {
   const now = Date.parse('2026-12-12T17:00:00Z');
   const clock = vi.spyOn(Date, 'now').mockReturnValue(now);

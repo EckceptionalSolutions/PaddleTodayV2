@@ -5,6 +5,8 @@ const DAY = 24 * HOUR;
 
 export interface WinterTripEvidence {
   representative: boolean;
+  /** No usable current reading from the usual reviewed thermometer at generation time. */
+  waterUnavailable?: true;
   water: WinterWater | null;
   iceObservedAt?: string;
   notices: readonly WinterNotice[];
@@ -96,7 +98,7 @@ export function winterWaterStatus(gauge: WinterWater | null, representative: boo
 
 export function assessWinterConditions(input: {
   slug: string; accessIds: string[]; notices: readonly WinterNotice[];
-  water: WinterWater | null; representative: boolean; iceObservedAt?: string;
+  water: WinterWater | null; representative: boolean; waterUnavailable?: true; iceObservedAt?: string;
   weather: WeatherSnapshot | null; now: number; window: WinterWindow; forecastFresh: boolean;
 }): WinterAssessment | null {
   const { window, now, water } = input;
@@ -149,12 +151,15 @@ export function assessWinterConditions(input: {
     warnings.push('Last measured ' + formatTemperature(value, 65) + ' on ' + evidence.evidenceAt?.slice(0, 10) + '. Recheck water temperature before launch.');
   }
   if (airWarning) warnings.push(airWarning);
-  if ((airWarning || possibleIce) && !freshWater) warnings.push('Current water temperature unknown.');
+  if (input.waterUnavailable && !waterCode) {
+    warnings.push('Current water temperature unavailable at the usual station. Recheck before launch.');
+  } else if ((airWarning || possibleIce) && !freshWater) warnings.push('Current water temperature unknown.');
   if (!air.complete) warnings.push('Trip-window air forecast incomplete. Verify temperatures before launch.');
   if (possibleIce) return { ...possibleIce, reason: [possibleIce.reason, ...warnings].join(' ') };
-  const code = waterCode ?? (airWarning ? 'air' : !air.complete ? 'coverage' : null);
+  const incomplete = !air.complete || input.waterUnavailable;
+  const code = waterCode ?? (airWarning ? 'air' : incomplete ? 'coverage' : null);
   if (code) {
-    const unresolved = !air.complete || waterCode === 'stale-water' || Boolean(airWarning && !freshWater);
+    const unresolved = incomplete || waterCode === 'stale-water' || Boolean(airWarning && !freshWater);
     return { code, cap: 74, exclude: cold || unresolved, reason: warnings.join(' '),
       ...(cold && !severe && !unresolved && { allowColdWaterTrip: true }),
       ...(waterCode ? evidence : freezingObservation ? { evidenceAt: input.weather?.stationTemperature?.time } : {}) };
