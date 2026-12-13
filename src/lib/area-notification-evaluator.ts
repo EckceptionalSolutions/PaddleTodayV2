@@ -182,8 +182,10 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
   const reject = () => dry ? undefined : save(reserved, { ...attempt, state: 'rejected' });
   let handedOff = false;
   try {
-    const history = weekend ? null : await routeHistory();
     const current = await boards.current(weekend);
+    // A matching threshold push may be reserved or recorded during board
+    // verification. Check that history before the final subscription read.
+    const history = weekend || !current ? null : await routeHistory();
     const latest = await getAreaNotificationSubscription(subscription.id);
     const at = clock();
     if (!current || !fresh(generatedAt, at) || !latest || !sameAreaDecision(claimed, latest, weekend) ||

@@ -314,6 +314,26 @@ describe('nearby delivery windows', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it.each(['reservation', 'event'] as const)('rechecks a threshold %s created during final board verification', async kind => {
+    const alerts: individual.RiverThresholdAlert[] = [];
+    const events: individual.RiverAlertEvent[] = [];
+    const list = vi.spyOn(individual, 'listRiverAlerts').mockImplementation(async () => [...alerts]);
+    vi.spyOn(individual, 'listRiverAlertEvents').mockImplementation(async () => [...events]);
+    board.current.mockImplementation(async () => {
+      alerts.push({ id: 'individual', isActive: true, deliveryMethod: 'push', expoPushToken: destination.expoPushToken,
+        riverSlug: 'private-route', ...(kind === 'reservation' && { attempt: { state: 'pending', reservedAt: friday } }),
+      } as individual.RiverThresholdAlert);
+      if (kind === 'event') events.push({ alertId: 'individual', deliveryMethod: 'push', sentAt: friday } as individual.RiverAlertEvent);
+      return true;
+    });
+    const result = await run();
+    expect(board.current).toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ sent: 0, accepted: 0, failures: 0, skipped: 1 });
+    expect((await subscription())?.todayAttempt?.state).toBe('rejected');
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
   it('suppresses Today while a matching individual push is in flight', async () => {
     vi.spyOn(individual, 'listRiverAlerts').mockResolvedValue([{
       isActive: true, deliveryMethod: 'push', expoPushToken: destination.expoPushToken,
