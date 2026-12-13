@@ -187,6 +187,37 @@ it('recovers interrupted history separately, including an empty audience and a s
   });
 });
 
+it('requires closed earlier inventory before choosing the first publication of the next UTC hour', async () => {
+  const spill = await fixture(slot + 30 * minute, 0, start + 61 * minute);
+  now = start + 62 * minute;
+  await observeAlertCommit(spill);
+  const second = await fixture(slot + 60 * minute, 0);
+  now = start + 68 * minute;
+  await observeAlertCommit(second);
+  now = start + 97 * minute;
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 0, commits: [] });
+  await closeProducerSlot(storage, { slot: second.slot, closedAt: now, commitCount: 1, commits: [second.commit] });
+  const save = () => recordPublicationHour(storage, catalog, bucket + 1, clock, bucket);
+  await expect(save()).rejects.toThrow('Incomplete history inventory');
+  expect(await storage.readJson('history/' + (bucket + 1) + '.json')).toBeNull();
+  await closeProducerSlot(storage, { slot: spill.slot, closedAt: now, commitCount: 1, commits: [spill.commit] });
+  const saved = await save();
+  expect(saved).toMatchObject({ generated: spill.slot, recordedAt: now, routes: 1 });
+  now += 60 * minute;
+  expect(await save()).toEqual(saved);
+});
+
+it('does not let an operator discard earlier inventory by narrowing the window', async () => {
+  const event = await fixture(slot + 60 * minute);
+  now = start + 68 * minute;
+  await observeAlertCommit(event);
+  now = start + 97 * minute;
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 0, commits: [] });
+  await closeProducerSlot(storage, { slot: event.slot, closedAt: now, commitCount: 1, commits: [event.commit] });
+  await expect(recordPublicationHour(storage, catalog, bucket + 1, clock, bucket + 1)).rejects.toThrow('Outside history window');
+  expect(await storage.readJson('history/' + (bucket + 1) + '.json')).toBeNull();
+});
+
 it('uses publication time for the history hour but generation time for freshness', async () => {
   const event = await fixture(slot, 1, start + 61 * minute);
   now = start + 62 * minute;

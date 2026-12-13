@@ -63,6 +63,21 @@ Use `--include-area KEY_FILE PINS_FILE` for the combined gate. Use `--threshold-
 
 A matching code cannot prove that the trusted observer clock was accurate, the key stayed private or the producer exported every attempt. Reconcile independent exports before relying on the report.
 
+## Record the first publication of each UTC hour
+
+Use a separate EVIDENCE directory for one audit window of at most 168 hours. Keep AUDIT_START_UTC fixed throughout the run. Use exact UTC hour timestamps such as `2026-12-13T09:00:00Z`. The collector and witness still need to capture each publication when it happens. Keep observing new generations while reconciling older ones. Serialize writes to this directory.
+
+1. Close each producer slot using the independent scheduler tally after the full 30-minute interval and every admitted attempt have finished. Supply the slot start in epoch milliseconds. Close the previous hour's :37 slot before this hour's :07 slot.
+2. After the :07 slot closes at :37, run the history command immediately for this UTC hour, before the next hour starts. Do this even for an empty audience. The command requires all closed slots from the window start through that :07 slot. A late publication from a previous slot can be first. Missing archives must be recovered from the original generation. A later summary cannot replace them.
+3. Close the :37 slot at or after :07 of the next hour. Reconcile every remaining publication, including manual updates, before the final audit. Wait through :07 after the last hour. The threshold and area evaluations still have their own ten-minute deadlines.
+
+```sh
+node --import tsx scripts/close-snapshot-publication.ts SOURCE EVIDENCE SLOT_MS
+node --import tsx scripts/observe-alert-generation.ts --history EVIDENCE AUDIT_START_UTC HOUR_START_UTC
+```
+
+History uses only the local inventory, archived snapshots and system clock. It requires no key, network or provider. Exit 0 confirms the samples and original on-time record for that hour alone. Exit 1 preserves a late result. Exit 2 means invalid arguments, missing evidence or a conflict. Exit 3 means the observation lock is busy. Retry after the owner finishes or restore missing evidence before retrying. Never backdate a record. If only a :37 publication exists, close that slot before recovering history and keep the missed cadence and late record visible. A successful retry cannot repair a missed deadline.
+
 ## Results and recovery
 
 The command reports aggregate counts and elapsed milliseconds from the start of the summary write. Threshold and both enabled area modes must finish within ten minutes for exit 0. A signed disabled area setting exempts both area modes. A hypothetical handoff is not a send, receipt or device presentation.

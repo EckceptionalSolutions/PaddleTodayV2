@@ -134,7 +134,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
 // Drain independently of evaluation, even for zero subscribers. Never rescore
 // an hour or switch to a newer generation when its original archive is missing.
 export async function recordPublicationHour(
-  storage: JsonStorage, catalog: Catalog, utcHour: number, clock: () => number,
+  storage: JsonStorage, catalog: Catalog, utcHour: number, clock: () => number, auditStartHour?: number,
 ) {
   if (storage.kind !== 'local' || !Number.isSafeInteger(utcHour) || utcHour < 0) throw new Error('Invalid local history hour');
   return withJsonStorageLock('shadow:history-owner', async () => {
@@ -144,18 +144,28 @@ export async function recordPublicationHour(
     // Select from the producer inventory. A missed consumer event must never
     // promote the next archived sample to first place.
     const due = utcHour * hour;
+    if (auditStartHour !== undefined && (!Number.isSafeInteger(auditStartHour) || auditStartHour < 0 ||
+      utcHour < auditStartHour || utcHour - auditStartHour >= 168 || due > now)) throw new Error('Outside history window');
     const slots = new Set<number>();
     const candidates: (ProducerCommit & { slot: number })[] = [];
     for (const name of await storage.listJsonNames('producer/')) {
       const match = /^producer\/(\d+)\.json$/.exec(name);
       if (!match) throw new Error('Invalid producer path');
       const slot = Number(match[1]);
+      if (auditStartHour !== undefined && slot < auditStartHour * hour) throw new Error('Outside history window');
       if (slot >= due + hour || slot > now) continue;
       const source = await storage.readJson<ProducerSlot>(name);
       if (!validProducerSlot(source, slot, now)) throw new Error('Invalid history inventory');
       slots.add(slot);
       for (const commit of source.commits) {
         if (Math.floor(commit.published / hour) === utcHour) candidates.push({ ...commit, slot });
+      }
+    }
+    // A manual attempt in an earlier slot can publish after the hour changes.
+    // Never permanently select a later archive before those slots are closed.
+    if (auditStartHour !== undefined) {
+      for (let slot = auditStartHour * hour + 420_000; slot <= due + 420_000; slot += 1_800_000) {
+        if (!slots.has(slot)) throw new Error('Incomplete history inventory');
       }
     }
     const first = candidates.sort((a, b) => a.published - b.published || a.generated - b.generated)[0];

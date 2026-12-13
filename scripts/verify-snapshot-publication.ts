@@ -5,7 +5,7 @@ import { audiencePath, audienceProof } from '../src/lib/alert-audience';
 import { strict as assert } from 'node:assert';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { checkpointKey, type ShadowCheckpoint } from '../src/lib/alert-shadow';
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createJsonStorage } from '../src/lib/blob-storage';
@@ -166,6 +166,30 @@ async function main() {
     assert.equal(delayed.verified, 3);
     assert.equal(delayed.checked, 0);
     assert.equal(delayed.timely, 0);
+    // Replay the operator command on an independent import. The observer
+    // receives no clock argument. Only this synthetic child has a test clock.
+    const history = (extra: string[] = []) => {
+      const hour = new Date(start).toISOString();
+      const preload = 'data:text/javascript,' + encodeURIComponent('Date.now = () => ' + clock());
+      const run = spawnSync(process.execPath, [...process.execArgv, '--import', preload, 'scripts/observe-alert-generation.ts',
+        '--history', target, hour, hour, ...extra], { encoding: 'utf8', windowsHide: true });
+      assert.ok(!run.stderr.includes(target) && !run.stdout.includes('manifest'));
+      return { status: run.status, result: run.stdout && JSON.parse(run.stdout) };
+    };
+    const lock = join(target, '.observe-generation.lock');
+    await mkdir(lock);
+    assert.equal(history().status, 3);
+    await rmdir(lock);
+    assert.equal(history(['unexpected']).status, 2);
+    const late = history();
+    assert.equal(late.status, 1);
+    assert.equal(late.result.timely, false);
+    assert.equal(late.result.routes, rivers.length);
+    assert.deepEqual(history(), late);
+    const recovered = await collectAlertCoverage(imported, catalog, start, 1, clock(), audienceKey);
+    assert.equal(recovered.historyHours, 1);
+    assert.ok(recovered.issues.some(issue => issue.reason === 'history_late'));
+    assert.equal(recovered.checked, 0);
     console.log(JSON.stringify({ mode: 'synthetic', routes: rivers.length, generations,
       delayed: { verified: delayed.verified, checked: delayed.checked, timely: delayed.timely }, ...report }, null, 2));
     assert.equal(report.published, 3);
