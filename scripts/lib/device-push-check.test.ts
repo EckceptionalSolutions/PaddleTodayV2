@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { writeFile, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -101,5 +101,126 @@ it.each(['loss', 'conflict', 'configuration', 'rate_limit'])('makes no automatic
   expect(outcome.status).toBe(mode === 'configuration' ? 'configuration_failure' : mode === 'rate_limit' ? 'rate_limited' : 'unknown');
   expect(JSON.stringify(outcome)).not.toContain(token);
   await expect(run([send])).rejects.toThrow();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('blocks a receipt request under npm dry-run without touching the ticket', async () => {
+  const id = await preview();
+  post.mockResolvedValueOnce(Response.json({ data: { status: 'ok', id: 'private-ticket' } }));
+  await run(['--send-test=' + id]);
+  post.mockClear();
+  post.mockResolvedValueOnce(Response.json({ data: { 'private-ticket': { status: 'ok' } } }));
+  vi.stubEnv('npm_config_dry_run', 'true');
+  try {
+    await expect(run(['--receipt=' + id], 16, '')).rejects.toThrow(/dry.run/i);
+    expect(post).not.toHaveBeenCalled();
+    expect(await readdir(directory)).not.toContain(id + '.outcome');
+  } finally { vi.unstubAllEnvs(); }
+  expect((await run(['--receipt=' + id], 16, '')).status).toBe('provider_confirmed');
+});
+
+it('reports an interrupted claim as unknown without a ticket lookup or another send', async () => {
+  const id = await preview();
+  await writeFile(join(directory, id + '.claimed'), JSON.stringify({ timestamp: now.toISOString() }));
+  expect(await run(['--receipt=' + id], 16, '')).toMatchObject({ id, status: 'unknown', devicePresentation: null });
+  await expect(run(['--send-test=' + id])).rejects.toThrow();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it('distinguishes a lost response from a confirmed receipt and a device observation', async () => {
+  const id = await preview();
+  post.mockRejectedValueOnce(new Error(token));
+  await run(['--send-test=' + id]);
+  const status = await run(['--status=' + id], 18, '');
+  expect(status).toMatchObject({ id, status: 'unknown', ticketAccepted: null, providerReceipt: null, devicePresentation: null });
+  expect(JSON.stringify(status)).not.toContain(token);
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('recovers a recorded rejection after restart without exposing a provider message', async () => {
+  const id = await preview();
+  post.mockResolvedValueOnce(Response.json({ data: { status: 'error', message: 'Unable to retrieve the FCM server key ' + token } }));
+  await run(['--send-test=' + id]);
+  const status = await run(['--status=' + id], 16, '');
+  expect(status).toMatchObject({ id, status: 'configuration_failure', ticketAccepted: false, providerReceipt: null, devicePresentation: null });
+  for (const file of await readdir(directory)) expect(await readFile(join(directory, file), 'utf8')).not.toContain(token);
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a local status read offline before and after receipt reconciliation', async () => {
+  const id = await preview();
+  post.mockResolvedValueOnce(Response.json({ data: { status: 'ok', id: 'private-ticket' } }));
+  await run(['--send-test=' + id]);
+  const status = '--status=' + id;
+  expect(await run([status], 16, '')).toMatchObject({ id, status: 'ticket_accepted', ticketAccepted: true, providerReceipt: null, devicePresentation: null });
+  expect(post).toHaveBeenCalledTimes(1);
+  post.mockResolvedValueOnce(Response.json({ data: { 'private-ticket': { status: 'ok' } } }));
+  await run(['--receipt=' + id], 16, '');
+  const settled = await run([status], 17, '');
+  expect(settled).toMatchObject({ id, status: 'provider_confirmed', ticketAccepted: true, providerReceipt: 'provider_confirmed', devicePresentation: null });
+  expect(JSON.stringify(settled)).not.toMatch(/private-ticket|one-test-device/);
+  expect(post).toHaveBeenCalledTimes(2);
+});
+
+it.each(['claim', 'ticket', 'submission'])('does not contact Expo on a partial %s file', async file => {
+  const id = await preview();
+  const claim = JSON.stringify({ timestamp: now.toISOString() });
+  await writeFile(join(directory, id + '.claimed'), file === 'claim' ? '{' : claim);
+  if (file !== 'claim') await writeFile(join(directory, id + '.' + file), '{');
+  for (const action of ['status', 'receipt']) {
+    expect(await run(['--' + action + '=' + id], 16, '')).toMatchObject({
+      id, status: 'unknown', devicePresentation: null, ticketAccepted: null, providerReceipt: null,
+    });
+  }
+  await expect(run(['--send-test=' + id])).rejects.toThrow();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it('refuses a mismatched ticket and never trusts an outcome without its ticket', async () => {
+  const id = await preview();
+  await writeFile(join(directory, id + '.claimed'), JSON.stringify({ timestamp: now.toISOString() }));
+  await writeFile(join(directory, id + '.outcome'), JSON.stringify({ id, status: 'provider_confirmed' }));
+  expect(await run(['--status=' + id])).toMatchObject({ status: 'unknown', ticketAccepted: null });
+  await writeFile(join(directory, id + '.ticket'), JSON.stringify({
+    id, sentAt: new Date(+now - 5000).toISOString(), provider: 'expo', deliveryStatus: 'accepted', deliveryId: 'private-ticket',
+  }));
+  await expect(run(['--receipt=' + id], 17, '')).rejects.toThrow(/ticket/i);
+  expect(post).not.toHaveBeenCalled();
+});
+
+it('keeps a missing or expired receipt distinct from failed or confirmed delivery', async () => {
+  const id = await preview();
+  post.mockResolvedValueOnce(Response.json({ data: { status: 'ok', id: 'private-ticket' } }));
+  await run(['--send-test=' + id]);
+  post.mockResolvedValueOnce(Response.json({ data: {} }));
+  expect(await run(['--receipt=' + id], 16, '')).toMatchObject({ status: 'pending' });
+  expect(await run(['--receipt=' + id], 1441, '')).toMatchObject({ status: 'unresolved' });
+  expect(await run(['--status=' + id], 1442, '')).toMatchObject({
+    ticketAccepted: true, status: 'unresolved', providerReceipt: null, devicePresentation: null,
+  });
+  expect(post).toHaveBeenCalledTimes(2);
+});
+
+it('refuses contradictory ticket and rejection records', async () => {
+  const id = await preview();
+  post.mockResolvedValueOnce(Response.json({ data: { status: 'ok', id: 'private-ticket' } }));
+  await run(['--send-test=' + id]);
+  await writeFile(join(directory, id + '.submission'), JSON.stringify({ id, timestamp: now.toISOString(), status: 'rejected' }));
+  for (const action of ['status', 'receipt']) {
+    await expect(run(['--' + action + '=' + id], 16, '')).rejects.toThrow(/invalid/i);
+  }
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('retains acceptance without repeating a lookup on a torn outcome', async () => {
+  const id = await preview();
+  post.mockResolvedValueOnce(Response.json({ data: { status: 'ok', id: 'private-ticket' } }));
+  await run(['--send-test=' + id]);
+  await writeFile(join(directory, id + '.outcome'), '{');
+  for (const action of ['status', 'receipt']) {
+    expect(await run(['--' + action + '=' + id], 16, '')).toMatchObject({
+      status: 'unknown', ticketAccepted: true, providerReceipt: null, devicePresentation: null,
+    });
+  }
   expect(post).toHaveBeenCalledTimes(1);
 });

@@ -29,7 +29,7 @@ export async function runDeviceCheck(args: string[], options: Options) {
   const save = (name: string, data: unknown) => writeFile(join(directory, name), JSON.stringify(data),
     { flag: 'wx', mode: 0o600 });
   const read = async (name: string) => JSON.parse(await readFile(join(directory, name), 'utf8'));
-  const command = args.length === 1 && args[0].match(/^--(send-test|receipt)=(.+)$/);
+  const command = args.length === 1 && args[0].match(/^--(send-test|receipt|status)=(.+)$/);
   if (!command) {
     // Unknown arguments, including raw tokens, cannot select a real destination.
     if (args.some(arg => !/^(--dry-run(?:=true)?|--threshold=(?:good|strong)|--slug=[a-z0-9-]+)$/.test(arg))) {
@@ -48,20 +48,52 @@ export async function runDeviceCheck(args: string[], options: Options) {
 
   const [, action, id] = command;
   if (!probeId.test(id)) throw new Error('Invalid device check');
-  if (action === 'receipt') {
-    const prior = await read(id + '.outcome').catch(error => {
-      if (error.code === 'ENOENT') return null;
-      throw error;
-    });
-    if (prior) {
-      if (prior.id !== id || !['provider_confirmed', 'configuration_failure', 'provider_failed', 'unresolved'].includes(prior.status)) {
+  // npm consumes --dry-run before the separator. It applies to every
+  // network operation, even a receipt lookup with no device token.
+  if (process.env.npm_config_dry_run && action !== 'status') throw new Error('Device test blocked by npm dry-run');
+  if (action === 'receipt' || action === 'status') {
+    // Only a missing file means "absent". A torn record cannot be used
+    // to infer acceptance, rejection or permission to contact the provider.
+    const optional = async (suffix: string) => {
+      try {
+        return (await read(id + suffix)) ?? undefined;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        if (error instanceof SyntaxError) return undefined;
+        throw error;
+      }
+    };
+    const unknown = { id, status: 'unknown', ticketAccepted: null, providerReceipt: null, devicePresentation: null };
+    const claim = await optional('.claimed');
+    if (claim === null) throw new Error('Device check was not claimed');
+    if (typeof claim?.timestamp !== 'string' || !Number.isFinite(Date.parse(claim.timestamp))) return unknown;
+    const event: ReceiptEvent | null | undefined = await optional('.ticket');
+    const submission = await optional('.submission');
+    if (event === undefined || submission === undefined) return unknown;
+    if (submission !== null) {
+      if (event !== null || submission.id !== id || submission.timestamp !== claim.timestamp ||
+          !['configuration_failure', 'rate_limited', 'rejected'].includes(submission.status)) {
         throw new Error('Invalid device check result');
       }
-      return { id, status: String(prior.status), devicePresentation: null };
+      return { ...unknown, status: String(submission.status), ticketAccepted: false };
     }
-    const event: ReceiptEvent = await read(id + '.ticket');
-    if (event.id !== id || event.provider !== 'expo' || event.deliveryStatus !== 'accepted' ||
-        !event.deliveryId || !Number.isFinite(Date.parse(event.sentAt))) throw new Error('No verified ticket');
+    if (event === null) return unknown;
+    if (event.id !== id || event.provider !== 'expo' || event.deliveryStatus !== 'accepted'
+      || typeof event.deliveryId !== 'string' || !event.deliveryId.trim()
+      || event.sentAt !== claim.timestamp) throw new Error('No verified ticket');
+    const prior = await optional('.outcome');
+    if (prior === undefined) return { ...unknown, ticketAccepted: true };
+    if (prior !== null && (prior.id !== id || typeof prior.timestamp !== 'string' ||
+        !(Date.parse(prior.timestamp) >= Date.parse(claim.timestamp)) ||
+        !['provider_confirmed', 'configuration_failure', 'provider_failed', 'unresolved'].includes(prior.status))) {
+      throw new Error('Invalid device check result');
+    }
+    if (action === 'status') {
+      const status = prior ? String(prior.status) : 'ticket_accepted';
+      const providerReceipt = prior && status !== 'unresolved' ? status : null;
+      return { id, status, ticketAccepted: true, providerReceipt, devicePresentation: null };
+    }
+    if (prior) return { id, status: String(prior.status), devicePresentation: null };
     const stats = await reconcileExpoPushReceipts(async () => [event], { now, fetchImpl }, {
       settle: async changes => ({ applied: changes, conflicts: 0 }),
       invalidate: async () => 0,
@@ -73,9 +105,6 @@ export async function runDeviceCheck(args: string[], options: Options) {
     return { id, status, devicePresentation: null };
   }
 
-  // npm consumes --dry-run before the argument separator and forwards it
-  // through the environment instead. Fail before claiming the preview.
-  if (process.env.npm_config_dry_run) throw new Error('Device test blocked by npm dry-run');
   if (!token || !tokenPattern.test(token)) throw new Error('Missing device');
   const { slug, created, binding } = await read(id + '.preview');
   const age = now.getTime() - Date.parse(created);
@@ -85,6 +114,12 @@ export async function runDeviceCheck(args: string[], options: Options) {
   // Exclusive create before the only POST. A timeout or interrupted ticket
   // write must not let a retry send a second notification for this preview.
   await save(id + '.claimed', { timestamp });
+  async function submission(status: 'configuration_failure' | 'rate_limited' | 'rejected' | 'unknown') {
+    // Missing evidence after interruption always remains unknown. Keep
+    // provider text, device tokens and ticket IDs out of the summary.
+    if (status !== 'unknown') await save(id + '.submission', { id, status, timestamp });
+    return { id, status, devicePresentation: null };
+  }
   try {
     const response = await fetchImpl(url, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),
@@ -92,7 +127,7 @@ export async function runDeviceCheck(args: string[], options: Options) {
       body: JSON.stringify({ to: token, title, body, data: { url: '/river/' + slug },
         channelId: 'river-alerts', sound: 'default', expiration: Math.floor(now.getTime() / 1000) + 120 }),
     });
-    if (!response.ok) return { id, status: response.status === 429 ? 'rate_limited' : 'unknown' };
+    if (!response.ok) return submission(response.status === 429 ? 'rate_limited' : 'unknown');
     const deliveryId = expoAcceptanceId(await response.json());
     await save(id + '.ticket', { id, sentAt: timestamp, provider: 'expo', deliveryStatus: 'accepted', deliveryId });
     return { id, status: 'ticket_accepted', devicePresentation: null };
@@ -100,6 +135,6 @@ export async function runDeviceCheck(args: string[], options: Options) {
     const status = error instanceof AlertNotSent
       ? error.message === 'push_configuration' ? 'configuration_failure' : 'rejected'
       : 'unknown';
-    return { id, status };
+    return submission(status);
   }
 }
