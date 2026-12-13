@@ -30,7 +30,9 @@ import { todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotRea
 import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
+import { beginPublication, type PublicationJournal } from './snapshot-publication';
 import { assertSnapshotQuality } from './snapshot-quality';
+import { readAlertCommit, readAreaAlertBoards } from './alert-publication';
 import { assertScoredCatalogCoverage, catalogRevision } from './catalog-coverage';
 import { gaugeDisplayForSource } from './source-adapters';
 import { conditionZoneIdForRiver } from './condition-zones';
@@ -166,6 +168,7 @@ export async function captureRiverSnapshots(args: {
   results: RiverScoreResult[];
   generatedAt?: string;
   writeConcurrency?: number;
+  publication?: PublicationJournal;
   detailLayout?: 'legacy' | typeof DETAIL_BATCH_FORMAT;
 }): Promise<{
   generatedAt: string;
@@ -194,12 +197,20 @@ export async function captureRiverSnapshots(args: {
   // Keep upstream/storage fan-out bounded so a refresh cannot starve normal API
   // traffic. Group responses are derived from the summary instead of writing a
   // duplicate collection for every river family. Publish summaries last.
+  const confirmation = args.publication
+    ? await beginPublication(args.publication, summary, storage, snapshotPrefix(), routeBlobs)
+    : undefined;
   await mapWithConcurrency(routeBlobs, args.writeConcurrency ?? 12, ({ name, payload }) => storage.writeJson(name, payload));
   await storage.writeJson(weekendSummaryBlobName(), weekendSummary);
+  const writeStarted = args.publication?.clock();
   await storage.writeJson(summaryBlobName(), summary);
   // The worker may share a process with an API in local/dev deployments. Never
   // let a just-published generation remain hidden behind a read cache.
   forgetCache('snapshot:', { prefix: true });
+  if (confirmation) {
+    try { await confirmation(writeStarted!); }
+    catch { throw new Error('Summary committed but publication evidence is incomplete'); }
+  }
 
   return {
     generatedAt,
@@ -258,15 +269,18 @@ async function readLocalSummaryFallback(): Promise<RiverSummarySnapshot | null> 
 
 export async function getStoredRiverDetailSnapshot(
   slug: string,
-  options: StoredSnapshotReadOptions = {},
+  options: StoredSnapshotReadOptions & { publication?: Pick<RiverSummarySnapshot, 'generatedAt' | 'detailLayout'> } = {},
 ): Promise<StoredSnapshot<RiverDetailSnapshot> | null> {
   const route = getRiverBySlug(slug);
   if (!route || !isScoreEligible(route)) {
     return null;
   }
 
-  const snapshot = await readCachedSnapshot(`detail:${slug}`, async () => {
-    const summary = await readStoredOrLocalSummary();
+  // A worker has already read the authoritative summary. Reuse its layout,
+  // isolate the detail cache per commit and never synthesize a missing detail.
+  const key = options.publication ? `alert-detail:${options.publication.generatedAt}:${slug}` : `detail:${slug}`;
+  const snapshot = await readCachedSnapshot(key, async () => {
+    const summary = options.publication ?? await readStoredOrLocalSummary();
     if (summary?.detailLayout === DETAIL_BATCH_FORMAT) {
       const bucket = detailBucketForSlug(slug);
       const batch = await readCachedSnapshot<RiverDetailBatch>(`detail-bucket:${bucket}:${summary.generatedAt}`,
@@ -277,10 +291,10 @@ export async function getStoredRiverDetailSnapshot(
         && Date.parse(batch.generatedAt) >= Date.parse(summary.generatedAt)
         ? batch.results.find(item => item.river.slug === slug) : null;
       if (batch && result) return { generatedAt: batch.generatedAt, result };
-      return readSummaryDetailFallback(slug);
+      return options.publication ? null : readSummaryDetailFallback(slug);
     }
     return (await snapshotStorage().readJson<RiverDetailSnapshot>(detailBlobName(slug)))
-      ?? readSummaryDetailFallback(slug);
+      ?? (options.publication ? null : readSummaryDetailFallback(slug));
   });
   const metadata = snapshot ? storedSnapshotMetadata(snapshot) : null;
   if (!snapshot || !metadata || !isCurrentScoreSnapshot(snapshot.result.river) || (metadata.snapshotStatus === 'stale' && !options.allowStale)) {
@@ -649,6 +663,21 @@ function buildDetailSnapshots(results: RiverScoreResult[], generatedAt: string) 
       }),
     } satisfies RiverDetailSnapshot,
   }));
+}
+
+export function openAlertCommit() {
+  return readAlertCommit(snapshotStorage(), summaryBlobName(), {
+    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
+  });
+}
+
+export async function openAreaAlertBoards(includeWeekend: boolean) {
+  const boards = await readAreaAlertBoards(snapshotStorage(), summaryBlobName(), weekendSummaryBlobName(), {
+    revision: catalogRevision(listRivers()), slugs: listScoredRivers().map(route => route.slug),
+  }, includeWeekend);
+  const eligible = (item: RiverSummaryApiItem | WeekendSummaryApiItem) =>
+    isCurrentScoreSnapshot(item.river) && !winterExpired(item);
+  return { ...boards, today: boards.today.filter(eligible), weekend: boards.weekend?.filter(eligible) ?? null };
 }
 
 function summaryBlobName() {

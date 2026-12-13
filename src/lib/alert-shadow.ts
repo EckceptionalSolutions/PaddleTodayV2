@@ -6,7 +6,7 @@ import type { RiverDetailSnapshot } from './river-snapshots';
 
 // Offline proposal. No transport, credentials, or production storage factory.
 // The published generation and detail must be immutable and share a timestamp.
-export type ShadowOutcome = 'receipt' | 'pending' | 'configuration' | '429' | 'crash-after-acceptance';
+export type ShadowOutcome = 'dry-run' | 'receipt' | 'pending' | 'configuration' | '429' | 'crash-after-acceptance';
 export type ShadowSubscriber = Pick<RiverThresholdAlert, 'id' | 'riverSlug' | 'threshold' | 'isActive' | 'lastState' | 'belowSince' | 'lastTriggeredAt'>;
 type Decision = ReturnType<typeof evaluateAlertSnapshot>;
 type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredAt'> & {
@@ -14,11 +14,13 @@ type State = Pick<ShadowSubscriber, 'lastState' | 'belowSince' | 'lastTriggeredA
   uncertain?: string;
 };
 export interface ShadowCheckpoint {
+  manifest?: string;
   published: number;
   checked?: number;
   state: 'claimed' | 'checked' | 'expired' | 'superseded';
   evaluated: number;
   eligible: number;
+  wouldSend?: number;
   accepted: number;
   receipts: number;
   unresolved: number;
@@ -50,6 +52,10 @@ export async function shadowGeneration(args: {
   now: number;
   subscribers: ShadowSubscriber[];
   snapshots: Map<string, RiverDetailSnapshot>;
+  manifest?: string;
+  clock?: () => number;
+  current?: () => Promise<boolean>;
+  superseded?: boolean;
   outcome: (deliveryKey: string) => ShadowOutcome;
   stillActive: (id: string) => Promise<boolean>;
 }) {
@@ -57,26 +63,40 @@ export async function shadowGeneration(args: {
   if (storage.kind !== 'local') throw new Error('Shadow simulation requires local storage');
   const key = checkpointKey(published);
   const record = empty(published);
-  let claimed = false;
-  // The ETag retry must clear the local win flag if a competitor won.
-  await mutateJson<{ latest: number }>({
+  if (args.manifest !== undefined) record.manifest = args.manifest;
+  // An untrusted future timestamp must never advance the durable watermark.
+  if (!Number.isFinite(now) || !Number.isFinite(published) || now < published) {
+    record.state = 'expired';
+    record.reasons.push('invalid_publication_time');
+    return record;
+  }
+  let last = now;
+  function clock() {
+    const current = args.clock?.() ?? now;
+    if (!Number.isSafeInteger(current) || current < last) throw new Error('Invalid alert clock');
+    return last = current;
+  }
+  // Advancing the watermark does not claim work. If the process stops here,
+  // exactly one retry must still be able to create the generation record.
+  const watermark = await mutateJson<{ latest: number }>({
     storage, blobName: 'shadow/watermark.json', initial: { latest: -1 }, skipUnchanged: true,
-    mutate: current => {
-      claimed = published > current.latest;
-      return claimed ? { latest: published } : current;
-    },
+    mutate: current => published > current.latest ? { latest: published } : current,
   });
-  if (!claimed) {
-    const existing = await storage.readJson<ShadowCheckpoint>(key);
-    if (existing) return existing;
-    const watermark = await storage.readJson<{ latest: number }>('shadow/watermark.json');
-    if (watermark?.latest === published) return record;
+  if (args.superseded || watermark.latest > published) {
     record.state = 'superseded';
     record.reasons.push('superseded');
-    return mutateJson({ storage, blobName: key, initial: record, skipUnchanged: true, mutate: current => current });
   }
-  await storage.writeJson(key, record, { ifNoneMatch: '*' });
-  if (now < published || now - published > 30 * minute) {
+  let claimed = false;
+  const existing = await mutateJson<ShadowCheckpoint | null>({
+    storage, blobName: key, initial: null, skipUnchanged: true,
+    mutate(current) {
+      claimed = !current;
+      if (current && current.manifest !== args.manifest) throw new Error('Conflicting alert publication');
+      return current ?? record;
+    },
+  });
+  if (!claimed || record.state === 'superseded') return existing!;
+  if (now - published > 30 * minute) {
     record.state = 'expired';
     record.reasons.push('outside_window');
   } else {
@@ -87,7 +107,8 @@ export async function shadowGeneration(args: {
       const initial: State = { generation: -1, lastState: alert.lastState, belowSince: alert.belowSince, lastTriggeredAt: alert.lastTriggeredAt };
       const previous = await storage.readJson<State>(stateKey) ?? initial;
       const matching = snapshot?.generatedAt === new Date(published).toISOString()
-        && snapshot.result.river.slug === alert.riverSlug;
+        && snapshot.result?.generatedAt === snapshot.generatedAt
+        && snapshot.result.river?.slug === alert.riverSlug;
       const decision = evaluateAlertSnapshot({ ...alert, ...previous }, matching ? snapshot! : null, new Date(now));
       record.evaluated++;
       if (!matching) { record.failed++; record.reasons.push('missing_generation_detail'); }
@@ -110,10 +131,19 @@ export async function shadowGeneration(args: {
       if (!reserved) { record.suppressed++; continue; }
       const active = await args.stillActive(alert.id);
       const latest = await storage.readJson<{ latest: number }>('shadow/watermark.json');
-      const outcome = active && latest?.latest === published ? args.outcome(deliveryKey) : 'cancelled';
+      // The lookup can take us past winter expiry or the shorter advice window.
+      const pinned = latest?.latest === published && (!args.current || await args.current().catch(() => false));
+      if (!pinned) record.reasons.push('publication_changed');
+      const attempted = clock();
+      const current = attempted - published <= 30 * minute &&
+        evaluateAlertSnapshot({ ...alert, ...previous }, decision.snapshot, new Date(attempted)).status === 'trigger';
+      if (!current) record.reasons.push('eligibility_expired');
+      const outcome = active && current && pinned ? args.outcome(deliveryKey) : 'cancelled';
       if (outcome === 'crash-after-acceptance') throw new Error('simulated_interruption');
       const accepted = outcome === 'pending' || outcome === 'receipt';
-      if (accepted) {
+      if (outcome === 'dry-run') {
+        record.wouldSend = (record.wouldSend ?? 0) + 1;
+      } else if (accepted) {
         record.accepted++;
         if (outcome === 'receipt') record.receipts++;
         else { record.unresolved++; record.reasons.push('receipt_pending'); }
@@ -121,23 +151,33 @@ export async function shadowGeneration(args: {
       else { record.failed++; record.reasons.push(outcome === '429' ? 'rate_limited' : 'provider_configuration'); }
       await mutateJson({ storage, blobName: stateKey, initial, skipUnchanged: true, mutate: current =>
         current.generation !== published || current.uncertain !== deliveryKey ? current
-          : accepted ? { ...current, uncertain: undefined } : { ...previous, generation: published } });
+          : accepted || outcome === 'dry-run' ? { ...current, uncertain: undefined, lastTriggeredAt: new Date(attempted).toISOString() }
+            : { ...previous, generation: published } });
     }
     record.state = 'checked';
-    record.checked = now;
+    record.checked = clock();
   }
+  record.reasons = [...new Set(record.reasons)];
   await storage.writeJson(key, record);
   return record;
 }
 
 export function auditInterval(slot: number, now: number, published?: number, checkpoint?: ShadowCheckpoint) {
   if (published === undefined) return now - slot > 10 * minute ? ['producer_stalled'] : [];
-  const issues = [...new Set(checkpoint?.reasons ?? [])];
+  if (!Number.isFinite(published) || published > now) {
+    return ['invalid_publication_time', ...(now - slot > 10 * minute ? ['producer_stalled'] : [])];
+  }
+  const issues: string[] = published - slot > 10 * minute ? ['producer_stalled'] : [];
   if (checkpoint && checkpoint.published !== published) {
     issues.push('generation_mismatch');
     checkpoint = undefined;
   }
-  if (now - published > 10 * minute && (checkpoint?.checked === undefined || checkpoint.checked - published > 10 * minute)) {
+  issues.push(...(checkpoint?.reasons ?? []));
+  const checked = checkpoint?.checked;
+  const valid = checkpoint?.state === 'checked' && checked !== undefined
+    && Number.isFinite(checked) && checked >= published && checked <= now;
+  if (!valid && (checked !== undefined || checkpoint?.state === 'checked')) issues.push('invalid_checkpoint_time');
+  if (now - published > 10 * minute && (!valid || checked - published > 10 * minute)) {
     issues.push('consumer_stalled');
     if (checkpoint?.state === 'claimed') issues.push('outcome_unknown');
   }

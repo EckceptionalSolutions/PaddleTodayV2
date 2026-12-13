@@ -140,7 +140,7 @@ describe('Sawtooth order 0414-04-164', () => {
     try {
       await expect(sendAreaNotificationPush({
         subscription: { id: 'test' } as Parameters<typeof sendAreaNotificationPush>[0]['subscription'],
-        routeSlugs: [stanley], notificationType: 'weekend_outlook', title: '', body: '', windowKey: '2027-09',
+        routeSlugs: [stanley], notificationType: 'weekend_outlook', title: '', body: '', windowKey: '2027-09', expiration: 1_830_000_000,
       })).rejects.toThrow('seasonal_access');
       expect(fetch).not.toHaveBeenCalled();
     } finally { vi.unstubAllGlobals(); }

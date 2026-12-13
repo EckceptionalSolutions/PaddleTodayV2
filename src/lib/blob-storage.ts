@@ -28,6 +28,7 @@ export interface JsonStorage {
   listJsonNames(prefix?: string): Promise<string[]>;
   listJsonPage(prefix: string, cursor: string | null, pageSize: number): Promise<{ names: string[]; nextCursor: string | null }>;
   readJson<T>(blobName: string): Promise<T | null>;
+  readEtag?(blobName: string): Promise<string | null>;
   readJsonWithEtag<T>(blobName: string): Promise<{ value: T | null; etag: string | null }>;
   writeJson(blobName: string, value: unknown, options?: { ifMatch?: string; ifNoneMatch?: string }): Promise<void>;
 }
@@ -43,6 +44,8 @@ export class BlobPreconditionError extends Error {
 
 export interface CreateJsonStorageOptions {
   containerSasUrl?: string | null;
+  /** Disallow fallback to disk or treating an unknown 404 as a missing blob. */
+  requireBlobContainer?: boolean;
   localDirectory: string;
   validate: (value: unknown) => boolean;
   label: string;
@@ -249,6 +252,9 @@ async function delay(milliseconds: number) {
 
 export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorage {
   const container = parseContainerSas(options.containerSasUrl);
+  if (options.requireBlobContainer && (!container || !/^https?:\/\//i.test(container.base))) {
+    throw new Error(`Invalid ${options.label} storage configuration`);
+  }
   const fetchImplementation = options.fetchImplementation ?? fetch;
   const space = options.space ?? 2;
 
@@ -293,6 +299,12 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
         const nextCursor = decodeXml(/<NextMarker>([^<]*)<\/NextMarker>/.exec(xml)?.[1] ?? '') || null;
         return { names, nextCursor };
       },
+      async readEtag(blobName) {
+        const response = await fetchWithRetry(fetchImplementation, blobUrl(container, blobName), { method: 'HEAD' }, options);
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error('Failed to verify blob version');
+        return response.headers.get('etag');
+      },
       async readJsonWithEtag<T>(blobName: string) {
         const response = await fetchWithRetry(
           fetchImplementation,
@@ -303,7 +315,9 @@ export function createJsonStorage(options: CreateJsonStorageOptions): JsonStorag
           },
           options,
         );
-        if (response.status === 404) return { value: null, etag: null };
+        if (response.status === 404 && (!options.requireBlobContainer || response.headers.get('x-ms-error-code') === 'BlobNotFound')) {
+          return { value: null, etag: null };
+        }
         if (!response.ok) {
           throw new Error(`Failed to read ${options.label} blob ${blobName}: HTTP ${response.status}`);
         }

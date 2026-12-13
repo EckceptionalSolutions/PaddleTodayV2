@@ -77,4 +77,6 @@ If `SNAPSHOT_REFRESH_TOKEN` is not set, the endpoint falls back to:
 
 - `HISTORY_SNAPSHOT_TOKEN`
 
+Overlapping manual requests on one API process share a capture. A synchronous request waits for its result. Background requests report started or running. After an ambiguous failure, check storage before retrying. Recording manual publication evidence is disabled by default. See [manual publication evidence and rollback](engineering/2026-12-11/notification-followup.md#manual-api-publications).
+
 [Route score history](history-snapshots.md) captures a separate hourly record.
