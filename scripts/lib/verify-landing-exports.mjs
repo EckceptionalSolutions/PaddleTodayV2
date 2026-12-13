@@ -8,11 +8,13 @@ const routes = [
   {
     slug: 'bois-brule-river-stones-winneboujou', index: -1,
     putin: "Stone's Bridge Landing:46.43415:-91.67486", takeout: 'Winneboujou Landing:46.51654:-91.60344',
+    legacyTakeout: 'Winneboujou Landing:46.5133:-91.6022',
     waypoints: [[46.43415, -91.67486], landing],
   },
   {
     slug: 'bois-brule-river-winneboujou-bois-brule', index: 0,
     putin: 'winneboujou-landing-bois-brule:46.51654:-91.60344', takeout: 'bois-brule-landing-campground',
+    legacyPutin: 'winneboujou-landing-bois-brule',
     waypoints: [landing, [46.54042, -91.59408]],
   },
 ];
@@ -64,9 +66,16 @@ export async function verifyLandingExports(get) {
     const params = new URLSearchParams({ putin: route.putin, takeout: route.takeout });
     // Only probe the exact root-relative link published by this build.
     assert.equal(selected, path + '?' + params, 'Unexpected GPX link for ' + route.slug);
-    for (const url of [path, selected]) {
+    // A returning browser can hold both the unqualified URL and the exact
+    // selection from the previous route page. Both must be safe to refresh.
+    const previous = new URLSearchParams({
+      putin: route.legacyPutin ?? route.putin, takeout: route.legacyTakeout ?? route.takeout,
+    });
+    for (const url of [path, selected, path + '?' + previous]) {
       const response = await get(url, 200);
       assert.match(response.headers.get('content-type') || '', /^application\/gpx\+xml(?:;|$)/i, url);
+      const policy = (response.headers.get('cache-control') || '').toLowerCase().split(',').map(s => s.trim());
+      assert.ok(policy.includes('no-cache') && policy.includes('must-revalidate'), 'GPX must revalidate at ' + url);
       verifyGpx(await response.text(), route, url);
     }
   }

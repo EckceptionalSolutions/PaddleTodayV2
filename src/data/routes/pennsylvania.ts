@@ -525,6 +525,8 @@ export const pennsylvaniaRoutes: River[] = [
     "slug": "youghiogheny-river-lower-yough-ohiopyle-bruner-run",
     "name": "Youghiogheny River",
     "reach": "Lower Yough: Ohiopyle to Bruner Run",
+    "seoTitle": "Lower Yough | Ohiopyle to Bruner Run Take-Out, PA",
+    "seoDescription": "Find the Bruner Run take-out, shuttle details and hazards for 7 miles of whitewater below Ohiopyle Falls. Planning only. Verify water and access.",
     "aliases": [
       "Lower Yough",
       "Lower Youghiogheny River - Ohiopyle to Bruner Run",

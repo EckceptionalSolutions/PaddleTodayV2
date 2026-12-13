@@ -45,6 +45,7 @@ import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.j
 import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../lib/route-geometry-review-holds.js';
 import { getBrowserApiClient } from './browser-api-client.js';
 import { createSubmissionCooldown } from './submission-cooldown.js';
+import { refreshWinneboujouGpx } from './winneboujou-gpx';
 import { bindRouteTripPlan } from './route-trip-plan.js';
 import { buildRoutePlannerHref } from '../lib/route-segments.ts';
 import { accessDirectionsHref } from '../lib/trip-actions';
@@ -4465,6 +4466,7 @@ function cancelTripGpxCheck() {
 }
 
 function bindTripPackActions() {
+  void refreshWinneboujouGpx(slug);
   tripPlanController = bindRouteTripPlan(root, {
     getContext: () => ({ slug, name: riverContext.name, reach: riverContext.reach, putIn: activeAccessContext.putIn, takeOut: activeAccessContext.takeOut, distanceMiles: distanceMilesFromLabel(activeAccessContext.distanceLabel) }),
     copyText: copyTextToClipboard,
