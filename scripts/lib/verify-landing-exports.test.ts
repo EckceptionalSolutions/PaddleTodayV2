@@ -14,10 +14,13 @@ function fixture(slug: string, query: string, a: string, b: string) {
   const html = '<p><a data-trip-gpx href="' + selected.replace('&', '&amp;') + '">Download GPX</a></p>';
   const xml = '<gpx xmlns="http://www.topografix.com/GPX/1/1"><wpt ' + a + '/><wpt ' + b + '/>' +
     '<trk><trkseg><trkpt ' + a + '/><trkpt ' + b + '/></trkseg></trk></gpx>';
-  return { ['/rivers/' + slug + '/']: html, [path]: xml, [selected]: xml };
+  const legacy = slug === stones
+    ? selected.replace('46.51654%3A-91.60344', '46.5133%3A-91.6022')
+    : selected.replace('%3A46.51654%3A-91.60344', '');
+  return { ['/rivers/' + slug + '/']: html, [path]: xml, [selected]: xml, [legacy]: xml };
 }
 
-function setup() {
+function setup(cache = 'public, no-cache, must-revalidate') {
   const files = {
     ...fixture(stones, 'putin=Stone%27s+Bridge+Landing%3A46.43415%3A-91.67486&takeout=Winneboujou+Landing%3A46.51654%3A-91.60344', start, landing),
     ...fixture(connector, 'putin=winneboujou-landing-bois-brule%3A46.51654%3A-91.60344&takeout=bois-brule-landing-campground', landing, end),
@@ -27,12 +30,12 @@ function setup() {
     calls.push(path);
     expect(expected).toBe(200);
     if (!Object.hasOwn(files, path)) throw Error('Unexpected path');
-    return new Response(files[path], { headers: { 'content-type': path.endsWith('/') ? 'text/html' : 'application/gpx+xml; charset=utf-8' } });
+    return new Response(files[path], { headers: { 'cache-control': cache, 'content-type': path.endsWith('/') ? 'text/html' : 'application/gpx+xml; charset=utf-8' } });
   });
   return { files, calls, run };
 }
 
-it('checks the actual selected URL and default export for each side of the landing', async () => {
+it('checks the selected URL, default export and exact previous link for each side of the landing', async () => {
   const { files, calls, run } = setup();
   await run();
   expect(calls).toEqual(Object.keys(files));
@@ -51,7 +54,12 @@ it.each([
   expect(calls.at(-1)).toBe(page);
 });
 
-it.each([1, 2, 4, 5])('rejects a stale waypoint or track independently on export %i', async index => {
+it('halts when the old browser cache policy is still present', async () => {
+  const { run } = setup('public, max-age=86400, stale-while-revalidate=604800');
+  await expect(run()).rejects.toThrow(/must revalidate/);
+});
+
+it.each([1, 2, 3, 5, 6, 7])('rejects a stale waypoint or track independently on export %i', async index => {
   for (const tag of ['wpt', 'trkpt']) {
     const { files, calls, run } = setup();
     const path = Object.keys(files)[index];

@@ -83,10 +83,19 @@ function asRouteAccessPoint(
   };
 }
 
+const stones = 'bois-brule-river-stones-winneboujou';
+const previousTakeout = 'Winneboujou Landing:46.5133:-91.6022';
 const connector = 'bois-brule-river-winneboujou-bois-brule';
 const launch = 'winneboujou-landing-bois-brule';
 const landing = '46.51654:-91.60344';
 const exportLaunch = launch + ':' + landing;
+
+// These exact pairs appeared in downloads before the landing correction.
+export function previousWinneboujouPair(slug: string) {
+  if (slug === stones) return { putin: "Stone's Bridge Landing:46.43415:-91.67486", takeout: previousTakeout };
+  if (slug === connector) return { putin: launch, takeout: 'bois-brule-landing-campground' };
+  return null;
+}
 
 // An older API ignores extra query parameters and would cache the previous
 // landing under the new URL. It rejects an unknown put-in ID. Only resolve
@@ -97,13 +106,13 @@ export function gpxPutInId(slug: string, id: string | null, points: readonly Riv
   return point && point.latitude + ':' + point.longitude === landing ? launch : id;
 }
 
+export function gpxTakeOutId(slug: string, id: string) {
+  return slug === stones && id === previousTakeout ? 'Winneboujou Landing:' + landing : id;
+}
+
 export function tripGpxPath(slug: string, putin: string, takeout: string) {
-  const params = new URLSearchParams({ putin, takeout });
+  const params = new URLSearchParams({ putin, takeout: gpxTakeOutId(slug, takeout) });
   if (slug === connector && putin === launch) params.set('putin', exportLaunch);
-  // A saved detail can still carry the old coordinate-based takeout ID.
-  if (slug === 'bois-brule-river-stones-winneboujou' && takeout === 'Winneboujou Landing:46.5133:-91.6022') {
-    params.set('takeout', 'Winneboujou Landing:' + landing);
-  }
   return `/api/rivers/${encodeURIComponent(slug)}/trip.gpx?${params}`;
 }
 

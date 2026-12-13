@@ -25,6 +25,7 @@ import { isIndexableRoutePage, routePageHref } from '../../data/route-page-conso
 import { gaugeDisplayForSource } from '../../lib/source-adapters';
 import { evidenceNoteDetail, evidenceNoteLabel } from '../../lib/route-evidence';
 import {
+  previousWinneboujouPair,
   buildRiverDetailLogisticsViewModel,
   buildRouteSafetyViewModel,
   buildSourceStrengthViewModel,
@@ -896,6 +897,12 @@ const routeStructuredData = {
       <div class="river-launch-plan__hero">
         <div class="river-launch-plan__copy">
           <h2 class="river-subtitle">Access and shuttle</h2>
+          {previousWinneboujouPair(river.slug) && tripGpxHref && (
+            <p data-landing-correction>
+              <strong>Winneboujou Landing has a corrected map pin.</strong>
+              {' '}Older GPX files point to Station Rapids. <a href="#trip-plan">Download a new GPX</a> and replace any saved copies before your trip.
+            </p>
+          )}
           <p class="muted">
             {logistics?.summary ??
               'Use the links below to confirm launch, shuttle, and access rules.'}
