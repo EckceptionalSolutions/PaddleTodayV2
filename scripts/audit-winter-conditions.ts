@@ -63,6 +63,8 @@ for (const item of board.rivers) {
   count('configuredStation', station?.kind ?? 'no matched reading');
   count('waterReadingBeforeStationReview', rawWater);
   count('waterAfterStationReview', water);
+  // An unreviewed series may be stale. Preserve both dimensions for coverage.
+  count('waterByFreshnessAndReview', rawWater + '/' + water);
   count('hourlyAir', air?.complete ? 'complete' : Number.isFinite(air?.minimum) ? 'partial' : 'unavailable');
   count('iceFlag', gauge?.iceObservedAt ? 'flag present' : 'not recorded');
   const current = scoreRiverCondition({ river, gauge, weather, now: new Date(now), winterPolicy: false });

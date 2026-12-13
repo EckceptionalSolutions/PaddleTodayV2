@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { sawtoothPermitNote, sawtoothWindowRestriction, sawtoothRestrictionNow } from '@paddletoday/api-contract';
 import { projectOfflineOutline } from '../lib/offline-route-outline';
 import { type OfflineTrip } from '../lib/offline-trips';
 import { offlineTripDraftFreshnessLabel, type OfflineTripDraftFreshness } from '../lib/offline-trip-freshness';
@@ -17,12 +18,18 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
   const [shareText, setShareText] = useState('');
   const [showFullRoute, setShowFullRoute] = useState(!packet.segment?.geometry);
   const [showConditions, setShowConditions] = useState(false);
+  const slug = packet.target.routeSlug;
+  const permits = sawtoothPermitNote(slug);
+  const start = packet.draft.launch?.split(/[ T]/)[0];
+  const end = packet.draft.expected?.split(/[ T]/)[0] || start;
+  const access = start ? sawtoothWindowRestriction(slug, start, end) : sawtoothRestrictionNow(slug);
   const draftFields = [ ['Launch (local time)', packet.draft.launch], ['Expected take-out (local time)', packet.draft.expected],
     ['Check-in (local time)', packet.draft.checkIn], ['Group size', packet.draft.groupSize], ['Boat / gear', packet.draft.boat],
     ['Vehicle / shuttle notes', packet.draft.vehicle], ['Group note', packet.draft.note] ];
   async function share() {
     const text = [packet.name, `${packet.putIn.name} to ${packet.takeOut.name}`,
       ...[packet.putIn, packet.takeOut].map(p => `${p.name}: ${p.latitude}, ${p.longitude}`),
+      ...[access, permits].filter(Boolean),
       ...draftFields.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`),
       `Offline plan saved ${packet.savedAt}. Current conditions unavailable. PaddleToday does not monitor this trip.`].join('\n');
     try { await Share.share({ title: `Float plan - ${packet.name}`, message: text }); }
@@ -37,6 +44,8 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
       <Text style={styles.body}>Saved {new Date(packet.savedAt).toLocaleString()}</Text>
       {freshness ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
       <SectionCard title="Current conditions unavailable" subtitle="This offline plan does not update automatically. Any conditions below are a historical snapshot, not a current launch recommendation.">
+        {access ? <Text style={styles.label}>{access}</Text> : null}
+        {permits ? <Text style={styles.body}>{permits}</Text> : null}
         <Text style={styles.body}>Check current gauge, weather, closures and access before launching. PaddleToday does not monitor your trip or check-in.</Text>
         <Text style={styles.body}>Route reference: {packet.referenceGeneratedAt ? new Date(packet.referenceGeneratedAt).toLocaleString() : 'date unavailable'}. Access information may have changed.</Text>
       </SectionCard>
@@ -86,7 +95,7 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
         {shareText ? <Text selectable style={styles.body}>{shareText}</Text> : null}
       </SectionCard>
       <SectionCard title="Route and shuttle reference" subtitle={packet.reach}>
-        {packet.facts.map(fact => <View key={fact.label} style={styles.group}><Text style={styles.label}>{fact.label}</Text><Text style={styles.body}>{fact.text}</Text></View>)}
+        {packet.facts.filter(fact => !permits || fact.label !== 'Permits').map(fact => <View key={fact.label} style={styles.group}><Text style={styles.label}>{fact.label}</Text><Text style={styles.body}>{fact.text}</Text></View>)}
         <Text style={styles.body}>Full-route distance and time may differ from your selected access segment.</Text>
       </SectionCard>
     </ScrollView>

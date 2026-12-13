@@ -9,6 +9,10 @@ export function winterEnabled(slug: string) {
   return setting === '*' || Boolean(setting?.split(',').some(route => route.trim() === slug));
 }
 
+export function winterEvidenceExpired(slug: string, validUntil: string | undefined) {
+  return (validUntil !== undefined || winterEnabled(slug)) && !(Date.parse(validUntil ?? '') > Date.now());
+}
+
 export type WinterInputs = {
   river: River; gauge: GaugeReading | null; weather: WeatherSnapshot | null; now: number;
   representative?: boolean; accessIds?: string[]; evidence?: WinterTripEvidence;

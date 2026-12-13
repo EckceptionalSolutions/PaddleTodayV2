@@ -1,5 +1,6 @@
 import { currentCallBlocker } from './alert-policy';
 import {
+  sawtoothWindowRestriction,
   distanceMiles,
   estimateTravelMinutes,
   type RiverSummaryApiItem,
@@ -89,6 +90,7 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
           title: message.title,
           body: message.body,
           windowKey: weekendWindowKey,
+          forecasts: new Map(weekendEligible.map(route => [route.river.slug, route.weekend])),
         });
         await appendAreaNotificationEvent({
           subscriptionId: subscription.id,
@@ -163,6 +165,7 @@ export function eligibleTodayRoutes(rivers: RiverSummaryApiItem[], subscription:
 export function eligibleWeekendRoutes(rivers: WeekendSummaryApiItem[], subscription: Pick<AreaNotificationSubscription, 'latitude' | 'longitude' | 'maxTravelMinutes'>) {
   return rivers
     .filter((river) => river.river.scoreEligibility !== 'planning')
+    .filter(({ river, weekend }) => !sawtoothWindowRestriction(river.slug, weekend.forecastStartDate, weekend.forecastEndDate))
     .filter((river) => river.weekend.rating === 'Strong' || river.weekend.rating === 'Good')
     .filter((river) => river.weekend.confidence === 'High' || river.weekend.confidence === 'Medium')
     .filter((river) => river.liveData.overall === 'live')

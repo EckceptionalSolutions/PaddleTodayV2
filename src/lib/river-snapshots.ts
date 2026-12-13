@@ -1,4 +1,5 @@
-import { winterEnabled } from './winter-rating';
+import { applySawtoothDetail, applySawtoothSummary, applySawtoothWeekend, hasSawtoothAccessRules } from '@paddletoday/api-contract';
+import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -225,13 +226,16 @@ export async function getStoredRiverSummarySnapshot(
     .map(normalizeSummarySnapshotItem)
     .map((item) => metadata.snapshotStatus === 'stale' ? markSummarySnapshotItemStale(item) : item);
   normalizedSummaries.set(snapshot, versions);
+  // The river's calendar can change while this generation remains fresh.
+  const now = Date.now();
+  const current = rivers.map(item => applySawtoothSummary(winterExpired(item) ? markSummarySnapshotItemStale(item) : item, now));
   if (rivers.length === 0) return null;
 
   return {
     ...snapshot,
     ...metadata,
     riverCount: rivers.length,
-    rivers: rivers.some(winterExpired) ? rivers.map(item => winterExpired(item) ? markSummarySnapshotItemStale(item) : item) : rivers,
+    rivers: current.every((item, i) => item === rivers[i]) ? rivers : current,
   };
 }
 
@@ -310,7 +314,9 @@ export async function getStoredWeekendSummarySnapshot(
     .map(normalizeWeekendSnapshotItem)
     .map((item) => metadata.snapshotStatus === 'stale' ? markWeekendSnapshotItemStale(item) : item);
   normalizedWeekends.set(snapshot, versions);
-  const current = rivers.some(winterExpired) ? rivers.filter(item => !winterExpired(item)) : rivers;
+  const now = Date.now();
+  const eligible = rivers.map(item => winterExpired(item) ? null : applySawtoothWeekend(item, now));
+  const current = eligible.every((item, i) => item === rivers[i]) ? rivers : eligible.filter(item => item !== null);
   if (rivers.length === 0) return null;
 
   return {
@@ -466,7 +472,7 @@ export function storedSnapshotMetadata(snapshot: { generatedAt: string }): Store
 }
 
 function winterExpired(item: { winterValidUntil?: string; river: { slug: string } }) {
-  return (item.winterValidUntil !== undefined || winterEnabled(item.river.slug)) && !(Date.parse(item.winterValidUntil ?? '') > Date.now());
+  return winterEvidenceExpired(item.river.slug, item.winterValidUntil);
 }
 
 function markSummarySnapshotItemStale(item: RiverSummaryApiItem): RiverSummaryApiItem {
@@ -555,7 +561,7 @@ function normalizeWeekendSnapshotItem(item: WeekendSummaryApiItem): WeekendSumma
 
 function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetailApiResult {
   const river = getRiverBySlug(result.river.slug);
-  return {
+  return applySawtoothDetail({
     ...result,
     readiness: result.readiness ?? {
       status: result.liveData.gauge.state !== 'live' ? 'withheld' : result.rating === 'No-go' ? 'skip' : 'verify',
@@ -573,7 +579,7 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
       routeType: result.river.routeType || river?.routeType || 'recreational',
       safetyProfile: result.river.safetyProfile || river?.safetyProfile,
       accessPoints: result.river.accessPoints || river?.accessPoints,
-      logistics: result.river.logistics || river?.logistics,
+      logistics: hasSawtoothAccessRules(result.river.slug) && river?.logistics ? river.logistics : result.river.logistics || river?.logistics,
       gaugeSource:
         river && !result.river.gaugeSource.display
           ? {
@@ -582,7 +588,7 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
             }
           : result.river.gaugeSource,
     },
-  };
+  }, Date.now());
 }
 
 function buildSummarySnapshot(results: RiverScoreResult[], generatedAt: string): RiverSummarySnapshot {

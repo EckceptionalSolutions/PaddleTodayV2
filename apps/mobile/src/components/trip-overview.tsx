@@ -8,7 +8,7 @@ import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { TripRoutePreview } from './trip-route-preview';
 import { useRiverDetailQuery } from '../api/queries';
-import { tripNotes, tripWinterMessage } from '@paddletoday/api-contract';
+import { sawtoothWindowRestriction, tripNotes, tripWinterMessage } from '@paddletoday/api-contract';
 
 export type TripPanel = 'crew' | 'shuttle' | 'sharing' | 'activity' | 'manage';
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -48,6 +48,7 @@ export function TripOverview({ trip, uid, recap, disabled, onEdit, onRecap, onRe
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const detail = useRiverDetailQuery(trip.route.slug);
+  const accessWarning = sawtoothWindowRestriction(trip.route.slug, trip.date, trip.expectedDate || trip.date);
   const winter = detail.data?.snapshotStatus === 'stale' && detail.data.result.winterTrip
     ? 'Saved winter conditions. Reconnect and refresh before launch.' : tripWinterMessage(trip, detail.data?.result);
   const going = trip.members.filter(m => m.rsvp === 'going');
@@ -63,6 +64,7 @@ export function TripOverview({ trip, uid, recap, disabled, onEdit, onRecap, onRe
         <TripFact label="LAUNCH" value={trip.launch || 'To be decided'} />
         {trip.expected ? <TripFact label="RETURN" value={trip.expectedDate && trip.expectedDate !== trip.date ? `${readableTripDate(trip.expectedDate)} · ${trip.expected}` : trip.expected} /> : null}
       </View>
+      {accessWarning ? <Text accessibilityRole="alert" style={styles.supporting}>{accessWarning}</Text> : null}
       {winter ? <Text accessibilityRole="alert" style={styles.supporting}>{winter}</Text> : null}
       <Text style={styles.supporting}>Times in {trip.timeZone}</Text>
       <View style={styles.buttons}>

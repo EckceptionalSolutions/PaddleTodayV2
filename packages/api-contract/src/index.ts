@@ -677,6 +677,7 @@ export interface WeekendSummaryApiItem {
 }
 
 export * from './route-planning';
+export * from './sawtooth-access';
 export * from './day-trip-agent';
 
 export interface RiverDetailApiResult {

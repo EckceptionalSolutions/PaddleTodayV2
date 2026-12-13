@@ -88,6 +88,14 @@ export const reviewedWaterStations: Readonly<Record<string, string>> = {
   'green-river-flaming-gorge-dam-little-hole': 'usgs-09234500',
   'animas-river-cedar-hill-boyd-park': 'usgs-09364500',
   'russian-river-forestville-guerneville': 'usgs-11467000',
+
+  // Station-centered USGS mainstem review in docs/audits/temperature-network-2026-12-12.md.
+  'russell-creek-milltown-russell-creek-road': 'usgs-03307000',
+  'russell-creek-hatcher-todd-ford-russell-creek-road': 'usgs-03307000',
+  'skagit-river-goodell-howard-miller': 'usgs-12181000',
+  'eagle-river-lower-edwards-eagle': 'usgs-394220106431500',
+  'west-fork-trinity-river-river-legacy-trammell-crow': 'usgs-08049500',
+  'lower-salmon-lucile-hammer-creek': 'usgs-13317000',
 };
 
 // Add only dated, sourced obstructions. Remove or end a closure when reopened.

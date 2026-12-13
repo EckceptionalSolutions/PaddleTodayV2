@@ -1,5 +1,5 @@
 /// <reference types="astro/client" />
-import { tripWinterMessage } from '@paddletoday/api-contract';
+import { sawtoothWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
 import { getWebAuth } from '../lib/web-account-session';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, type User } from 'firebase/auth';
 import { createTripsClient, createPaddleTodayApiClient, TripRepository, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
@@ -225,6 +225,7 @@ function planMarkup() {
     <details data-disclosure="itinerary"><summary>${p.itinerary.length ? 'Stops · ' + p.itinerary.length : 'Add stops'}</summary><p class="trip-muted">These stops are visible to trip members and anyone with a view link.</p>${p.itinerary.map((s, i) => `<div class="trip-stop trip-fields">${field(`stop-time-${i}`, 'Time', s.time, 'time')}${field(`stop-location-${i}`, 'Meeting place', s.location)}${area(`stop-note-${i}`, 'Details', s.note)}${button('remove-stop', 'Remove stop', String(i))}</div>`).join('')}<div class="trip-actions">${button('add-stop', 'Add meeting stop')}</div></details><div class="trip-actions">${button('save-plan', user ? 'Save trip' : configuredAuth ? 'Save and sign in' : 'Save draft on this device', '', true)}${button('cancel-edit', 'Back')}</div></form></section>`;
 }
 function detailMarkup(t: Trip) {
+  const accessWarning = sawtoothWindowRestriction(t.route.slug, t.date, t.expectedDate || t.date);
   const winter = tripWinterMessage(t, details.get(t.route.slug));
   const owner = t.ownerUid === user?.uid, state = clientState()!;
   const assigned = new Set(t.shuttle.flatMap(v => [v.driverUid, ...v.passengers]));
@@ -233,6 +234,7 @@ function detailMarkup(t: Trip) {
   const rsvpChoices: Array<['going' | 'maybe' | 'not-going', string]> = [['going', 'Going'], ['maybe', 'Maybe'], ['not-going', 'Can’t make it']];
   const recentActivity = t.activity.slice(-5).reverse();
   return `<div class="trip-detail">
+    ${accessWarning ? `<p role="alert" class="trip-safety-note">${esc(accessWarning)}</p>` : ''}
     ${winter ? `<p role="status" class="trip-safety-note">${esc(winter)}</p>` : ''}<header class="trip-detail__hero"><div>${button('home', '← My trips')}<p class="trip-eyebrow">${esc(t.status === 'planned' ? 'Trip plan' : t.status + ' trip')}</p><h1>${esc(t.title)}</h1>${t.title !== t.route.name ? `<p class="trip-detail__route">${esc(t.route.name)}</p>` : ''}<dl class="trip-summary-facts"><div><dt>Date</dt><dd>${esc(readableDate(t.date))}</dd></div><div><dt>Launch</dt><dd>${esc(t.launch || 'To be decided')}</dd></div>${t.expected ? `<div><dt>Return</dt><dd>${t.expectedDate && t.expectedDate !== t.date ? esc(readableDate(t.expectedDate)) + ' · ' : ''}${esc(t.expected)}</dd></div>` : ''}</dl><p class="trip-muted">Times in ${esc(t.timeZone)}</p>${accessMarkup(t.route)}</div><div class="trip-actions trip-detail__primary-actions">${button('edit', 'Edit trip', t.id, true)}${webFeatureFlags.tripAppHandoff ? button('phone', 'Open on phone') : ''}${button('log-trip', logsForTrip(Object.values(state.logs), t.id).length ? 'Open paddle log' : 'Log this paddle', t.id)}${button('again', 'Plan again', t.id)}${t.route.slug ? `<a class="trip-button" href="${esc(tripRouteUrl(t.route))}">Route conditions</a>` : ''}</div></header>
     <section class="trip-detail-section"><header class="trip-detail-section__heading"><div><p class="trip-eyebrow">The plan</p><h2>Itinerary</h2></div></header>${t.itinerary.length ? `<ol class="trip-itinerary">${t.itinerary.map(s => `<li><time>${esc(s.time || 'Time TBD')}</time><div><strong>${esc(s.location || 'Meeting place to be decided')}</strong>${s.note ? `<p>${esc(s.note)}</p>` : ''}</div></li>`).join('')}</ol>` : '<p class="trip-muted">No meeting stops yet. Add a stop when you know where to meet.</p>'}</section>
     ${tripNotes(t.preparation) ? `<section class="trip-detail-section"><h2>Trip notes</h2><p class="trip-muted">Shared only with trip members</p><p class="trip-notes-copy">${esc(tripNotes(t.preparation))}</p></section>` : ''}
