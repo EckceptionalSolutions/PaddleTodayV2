@@ -15,7 +15,7 @@ import { TripDraftNotice } from './trip-draft-notice';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
-import { newTripPlan } from '@paddletoday/api-contract';
+import { newTripPlan, tripGpxPath } from '@paddletoday/api-contract';
 import { tripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { PrepareOfflineTrip } from './offline-trip-actions';
 import { radius, spacing, type AppColors } from '../theme/tokens';
@@ -57,7 +57,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   const calendarRequest = useRef<AbortController | null>(null);
   const [verifiedGpxUrl, setVerifiedGpxUrl] = useState<string | null>(null);
   const gpxUrl = putIn?.id && takeOut?.id && hasCoordinates(putIn) && hasCoordinates(takeOut)
-    ? resolveApiUrl(`/api/rivers/${detail.river.slug}/trip.gpx?${new URLSearchParams({ putin: putIn.id, takeout: takeOut.id })}`)
+    ? resolveApiUrl(tripGpxPath(detail.river.slug, putIn.id, takeOut.id))
     : null;
   const [gpxPending, setGpxPending] = useState(false);
   const [sharing, setSharePending] = useState(false);

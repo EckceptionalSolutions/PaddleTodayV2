@@ -1,5 +1,5 @@
 import type { River } from './types';
-import { routeAccessPoints } from '@paddletoday/api-contract';
+import { routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import { routePageHref } from '../data/route-page-consolidations';
 
 type Point = { latitude?: number; longitude?: number } | undefined;
@@ -46,7 +46,7 @@ export function tripActionLinks(route: River) {
   return {
     putInId: putIn?.id, takeOutId: takeOut?.id,
     details: riverTripDetailsHref(route), plan: `/trips/?${planParams}`,
-    gpx: validAccess ? `/api/rivers/${encodeURIComponent(route.slug)}/trip.gpx?${params}` : undefined,
+    gpx: validAccess && putIn && takeOut ? tripGpxPath(route.slug, putIn.id, takeOut.id) : undefined,
     calendar: validAccess ? `/api/rivers/${encodeURIComponent(route.slug)}/trip.ics?${params}` : undefined,
   };
 }

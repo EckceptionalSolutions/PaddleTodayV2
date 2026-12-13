@@ -1829,8 +1829,8 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "takeOut": {
       "name": "Winneboujou Landing",
-      "latitude": 46.5133,
-      "longitude": -91.6022
+      "latitude": 46.51654,
+      "longitude": -91.60344
     },
     "logistics": {
       "distanceLabel": "9.3 to 9.6 mi",
@@ -1842,7 +1842,7 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
       "accessCaveats": [
         "Wisconsin DNR requires launching and landing only at allowed designated canoe landings on the Brule.",
         "Stone’s Bridge is a developed landing with parking, pit toilets, water, and trailer turnaround according to Wisconsin Trail Guide.",
-        "Winneboujou is a hand-carry landing with parking, pit toilets, water, and trailer turnaround according to Wisconsin Trail Guide."
+        "Continue past Station Rapids to the designated Winneboujou carry-in near the County B bridge. Station Rapids is not the takeout."
       ],
       "watchFor": [
         "Bony rapids below about 200 cfs and paddling not recommended below 125 cfs.",
@@ -1854,8 +1854,8 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
   "bois-brule-river-winneboujou-bois-brule": {
     "putIn": {
       "name": "Winneboujou Landing",
-      "latitude": 46.5133,
-      "longitude": -91.6022
+      "latitude": 46.51654,
+      "longitude": -91.60344
     },
     "takeOut": {
       "name": "Bois Brule Landing / Bois Brule Campground canoe landing",
@@ -1865,7 +1865,7 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
     "logistics": {
       "distanceLabel": "About 2.6 to 2.8 mi",
       "estimatedPaddleTime": "About 45 min to 1.5 hr, depending on water level and stops",
-      "shuttle": "Use a short two-car state-forest shuttle between Winneboujou Landing near County Highway B and the Bois Brule campground landing on South Ranger Road. Do not assume informal exits are legal between the designated landings.",
+      "shuttle": "Start at Winneboujou Landing near County Highway B, downstream of Station Rapids. Stage the other vehicle at the Bois Brule campground landing on South Ranger Road. Do not assume informal exits are legal between the designated landings.",
       "permits": "No route-specific paddling permit is known, but Wisconsin DNR Brule River rules apply: launch and land only at allowed designated canoe landings, carry wearable PFDs, secure containers and trash, and follow posted state-forest rules.",
       "camping": "Bois Brule Campground is at the take-out, but camping is allowed only at state-designated campgrounds. Treat this short reach as a day trip unless you have a legal campground reservation or base-camp plan.",
       "campingClassification": "endpoint_campground",

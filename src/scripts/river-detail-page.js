@@ -38,6 +38,7 @@ import {
   isColdWeatherDrivenCall,
   ratingToneKey,
   signedPoints,
+  tripGpxPath,
   callLabelForDecision,
 } from '@paddletoday/api-contract';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
@@ -4442,15 +4443,14 @@ function syncTripPackLinks() {
   }
   if (!tripGpxLink || !tripGpxRow) return;
   const available = gpxSegments.some(([from, to]) => from === start?.id && to === end?.id);
-  const url = new URL(`/api/rivers/${encodeURIComponent(slug)}/trip.gpx`, location.origin);
-  if (available) url.search = new URLSearchParams({ putin: start.id, takeout: end.id });
-  if (tripGpxRequest && (!available || tripGpxRequest.url !== url.href)) {
+  const url = available ? new URL(tripGpxPath(slug, start.id, end.id), location.origin) : null;
+  if (tripGpxRequest && tripGpxRequest.url !== url?.href) {
     cancelTripGpxCheck();
     setElementText(tripStatus, 'Route selection changed. Check GPX availability again.');
   }
   tripGpxRow.hidden = !available;
   if (gpxUnavailable) gpxUnavailable.hidden = available;
-  if (available) tripGpxLink.href = url.href;
+  if (url) tripGpxLink.href = url.href;
   else tripGpxLink.removeAttribute('href');
 }
 
