@@ -19,11 +19,24 @@ function mergeTripPlan(baseline: TripPlan, saved: TripPlan, latest: TripPlan): T
   }
   return merged;
 }
+/** Joining uses an invitation credential, never a durable offline change. */
+export function tripJoinFailure(error: unknown) {
+  if (error instanceof TripApiError) {
+    if (error.code === 'account_deleted') return { unavailable: false, message: 'This account is being deleted. Sign in with an active account to join.' };
+    if ([400, 404, 410].includes(error.status)) return { unavailable: true, message: 'This invitation is unavailable. Ask the organizer for a new link.' };
+    if (error.code === 'trip_full') return { unavailable: false, message: 'This trip is full. Ask the organizer if there’s room for you.' };
+    if (error.code === 'pending_edits') return { unavailable: false, message: error.message };
+    if ([401, 403].includes(error.status)) return { unavailable: false, message: 'Check your signed-in account and choose Join trip again.' };
+  }
+  return { unavailable: false, message: 'Could not confirm that you joined. Check your connection and choose Join trip again. Joining won’t retry automatically.' };
+}
+
 /** One durable per-user transaction contains both optimistic state and queued operations. */
 export class TripRepository {
   private state: TripRepositoryState;
   private listeners = new Set<() => void>();
   private writes = Promise.resolve();
+  private remote = Promise.resolve();
   private syncing: Promise<void> | null = null;
   private disposed = false;
   private ready = false;
@@ -36,11 +49,24 @@ export class TripRepository {
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   dispose() { this.disposed = true; this.listeners.clear(); }
   async settle() { await this.writes; }
-  async load() {
+  load() {
+    const work = this.writes.then(() => this.loadState());
+    this.writes = work.catch(() => {});
+    return work;
+  }
+  private async loadState() {
     const raw = await this.storage.getItem(this.storageKey);
     if (raw) {
       const value = JSON.parse(raw) as TripRepositoryState;
       if (value.version !== 1 || value.uid !== this.uid || !value.trips || !value.logs || !Array.isArray(value.pending)) throw new Error('Saved trips could not be read. Nothing was overwritten.');
+      // Older clients queued join tokens (including failed ones). Never replay
+      // these on launch or let them block a replacement link for the same trip.
+      const pending = value.pending.filter(p => p.kind !== 'trip' || p.input.command.type !== 'join');
+      if (pending.length !== value.pending.length) {
+        value.pending = pending;
+        if (this.disposed) throw new Error('This account session has ended.');
+        await this.storage.setItem(this.storageKey, JSON.stringify(value));
+      }
       this.state = value;
     }
     this.ready = true; this.publish();
@@ -74,9 +100,32 @@ export class TripRepository {
     if (this.state.guestImports?.length) await this.change(v => { delete v.guestImports; });
   }
   async command(id: string, command: TripCommand, baseRevision?: number) {
+    if (command.type === 'join') return this.runRemote(() => this.joinNow(id, command));
     await this.enqueueTrip(id, command, baseRevision, false);
   }
-  private async enqueueTrip(id: string, command: TripCommand, baseRevision: number | undefined, guest: boolean) {
+  // Serialize list refreshes and joins so an older list cannot undo a new membership.
+  private runRemote(action: () => Promise<void>) {
+    const work = this.remote.then(action);
+    this.remote = work.catch(() => {});
+    return work;
+  }
+  private async joinNow(id: string, command: Extract<TripCommand, { type: 'join' }>) {
+    await this.writes;
+    if (!this.ready || this.disposed) throw new Error('This account session has ended.');
+    const checkEdits = (state: TripRepositoryState) => {
+      if (state.pending.some(p => p.kind === 'trip' && p.id === id)) {
+        throw new TripApiError(409, 'pending_edits', 'Review your saved changes to this trip before trying to join again.');
+      }
+    };
+    checkEdits(this.state);
+    const { trip } = await this.client.mutate(id, { operationId: this.uuid(), baseRevision: 0, command });
+    if (!trip || trip.id !== id || !trip.members.some(m => m.uid === this.uid)) throw new Error('Membership could not be confirmed.');
+    await this.change(v => {
+      checkEdits(v);
+      v.trips[id] = trip;
+    });
+  }
+  private async enqueueTrip(id: string, command: Exclude<TripCommand, { type: 'join' }>, baseRevision: number | undefined, guest: boolean) {
     await this.change(v => {
       if (guest) {
         // The receipt must survive sync and deletion while the original queue still exists.
@@ -247,7 +296,7 @@ export class TripRepository {
   sync() {
     if (this.disposed) return Promise.resolve();
     if (this.syncing) return this.syncing;
-    this.syncing = this.syncNow().finally(() => { this.syncing = null; }); return this.syncing;
+    this.syncing = this.runRemote(() => this.syncNow()).finally(() => { this.syncing = null; }); return this.syncing;
   }
   private async syncNow() {
     await this.writes;

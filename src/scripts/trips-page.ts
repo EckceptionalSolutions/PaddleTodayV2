@@ -2,7 +2,7 @@
 import { routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
 import { getWebAuth } from '../lib/web-account-session';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, type User } from 'firebase/auth';
-import { createTripsClient, createPaddleTodayApiClient, TripRepository, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
+import { createTripsClient, createPaddleTodayApiClient, TripRepository, tripJoinFailure, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
 import { tripNotes, withTripNotes, newTripPlan, isTripPlan, tripPlan, tripTimeIssue, historicalWaterSuggestion, type Trip, type TripPlan, type PaddleLog, type PaddleLogInput, type TripCommand, type RiverAccessPoint, type RiverCatalogItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
 import { planReviewFields, logReviewFields, reviewLabels, reviewText, mergeReviewed } from '../lib/trip-recovery';
 import { logsForTrip, pastOutings } from '../lib/trip-history';
@@ -24,13 +24,22 @@ let recoveryLoadError = '';
 let pausedEditor: string | null = null;
 let invitation: { title: string; date: string } | null = null, invitationError = '';
 async function loadInvitation() {
+  const token = invite;
   invitationError = '';
-  try { invitation = (await api.invitation(selected, invite)).invitation; if (!invitation?.title) throw new Error(); }
-  catch { invitation = null; invitationError = 'This invitation could not be opened. It may have expired or been revoked. Ask the organizer for a fresh link, or retry.'; }
+  try {
+    const preview = (await api.invitation(invitationId, token)).invitation;
+    if (token !== invite) return;
+    if (!preview?.title) throw new Error();
+    invitation = preview;
+  } catch {
+    if (token !== invite) return;
+    invitation = null;
+    invitationError = 'This invitation could not be opened. It may have expired or been revoked. Ask the organizer for a fresh link, or retry.';
+  }
   render();
 }
 function invitationMarkup() {
-  return `<section class="trip-card"><p class="trip-eyebrow">Invitation</p><h2>${esc(invitation?.title || 'You’re invited to paddle')}</h2>${invitation ? `<p>${esc(readableDate(invitation.date))}</p><p>Join to see the plan, respond, and arrange a ride. Members can edit the shared itinerary. Your paddle notes and photos stay private.</p>${user && clientState()?.trips[selected] ? '<p>You already have access to this trip.</p>' : user ? button('join', 'Join trip', '', true) : '<p>Sign in below to join.</p>'}` : invitationError ? `<p>${esc(invitationError)}</p>${button('retry-invitation', 'Retry invitation')}` : '<p role="status">Checking invitation…</p>'}</section>`;
+  return `<section class="trip-card"><p class="trip-eyebrow">Invitation</p><h2>${esc(invitation?.title || 'You’re invited to paddle')}</h2>${invitation ? `<p>${esc(readableDate(invitation.date))}</p><p>Join to see the plan, respond, and arrange a ride. Members can edit the shared itinerary. Your paddle notes and photos stay private.</p>${user && clientState()?.trips[invitationId] ? '<p>You already have access to this trip.</p>' : user ? button('join', 'Join trip', '', true) : '<p>Sign in below to join.</p>'}` : invitationError ? `<p>${esc(invitationError)}</p>${button('retry-invitation', 'Retry invitation')}` : '<p role="status">Checking invitation…</p>'}</section>`;
 }
 const configuredAuth = getWebAuth();
 const uuid = () => crypto.randomUUID();
@@ -56,7 +65,7 @@ function timeZoneField(value: string) {
 
 const params = new URLSearchParams(location.search), fragment = new URLSearchParams(location.hash.slice(1));
 let selected = params.get('id') || '', invite = fragment.get('invite') || '', view = fragment.get('view') || '';
-if (invite) setLocal('trip-pending-invite', JSON.stringify({ id: selected, token: invite }));
+const invitationId = selected;
 if (!invite && selected && location.pathname === '/account/web/') {
   try { const pending = JSON.parse(getLocal('trip-pending-invite') || 'null'); if (pending?.id === selected) invite = pending.token; } catch { /* An original invite can be reopened. */ }
 }
@@ -358,7 +367,7 @@ async function run(action: string, id: string) {
     const last = Number(getSession('trip-email-sent') || 0);
     if (Date.now() - last < 60000) throw new Error('Please wait a minute before requesting another link.');
     const destinationUrl = new URL('/account/web/', location.origin);
-    if (selected) destinationUrl.searchParams.set('id', selected);
+    if (invite || selected) destinationUrl.searchParams.set('id', invite ? invitationId : selected);
     // Keep invite credentials in the fragment so the API/CDN never receives
     // them in request paths or query strings during email-link sign-in.
     if (invite) destinationUrl.hash = `invite=${encodeURIComponent(invite)}`;
@@ -366,7 +375,13 @@ async function run(action: string, id: string) {
     else if (params.get('next') === 'saved') destinationUrl.searchParams.set('next', 'saved');
     const destination = destinationUrl.toString();
 
+    const requestedInvite = invite;
     await sendSignInLinkToEmail(auth, email, { url: destination, handleCodeInApp: true });
+    // Only an explicit email handoff needs a fallback if the callback loses
+    // its fragment. Previewing or retrying a link must not persist the token.
+    if (requestedInvite && invite === requestedInvite) {
+      setLocal('trip-pending-invite', JSON.stringify({ id: invitationId, token: requestedInvite }));
+    }
     pendingEmail = email;
     const remembered = setLocal('trip-email', email) && setLocal('trip-email-mode', linkEmail && user ? 'link' : 'sign-in') && (!user || setLocal('trip-email-uid', user.uid));
     setSession('trip-email-sent', String(Date.now()));
@@ -428,7 +443,27 @@ async function run(action: string, id: string) {
     pausedEditor = null; selected = await repo.savePlan(editing!, editingId || undefined, editingId ? editingBaseline : undefined); editing = null; history.replaceState(null, '', `/trips/?id=${selected}`); await storage.removeItem('trip-editor:' + repo.uid); await sync(); return;
   }
   if (action === 'retry-invitation') { await loadInvitation(); return; }
-  if (action === 'join') { await repo!.command(selected, { type: 'join', token: invite }); await sync(); if (clientState()?.trips[selected]) { invite = ''; removeLocal('trip-pending-invite'); notice = 'You joined the trip. Let your group know if you’re going.'; history.replaceState(null, '', `/trips/?id=${selected}`); } return; }
+  if (action === 'join') {
+    const current = repo, token = invite;
+    if (!current || !invitation || !token) return;
+    try {
+      await current.command(invitationId, { type: 'join', token });
+      if (repo !== current || token !== invite) return;
+      selected = invitationId;
+      notice = 'You joined the trip. Let your group know if you’re going.';
+    } catch (cause) {
+      if (repo !== current || token !== invite) return;
+      const failure = tripJoinFailure(cause);
+      notice = failure.message;
+      error = true;
+      if (!failure.unavailable) return;
+    }
+    // A different tab may already have staged a replacement invitation.
+    if (getLocal('trip-pending-invite') === JSON.stringify({ id: invitationId, token: invite })) removeLocal('trip-pending-invite');
+    invite = '';
+    history.replaceState(null, '', `/trips/?id=${encodeURIComponent(selected)}`);
+    return;
+  }
   if (action === 'refresh') { if (repo) await sync(); else location.reload(); return; }
   if (action === 'phone') { if (!webFeatureFlags.tripAppHandoff) return; await repo!.sync(); if (clientState()!.pending.some(p => p.id === selected)) throw new Error('Finish syncing this trip before opening it on another device.'); linkKind = 'phone'; link = `${location.origin}/trips/?id=${selected}&openApp=1`; return; }
   if (action === 'close-link') { link = ''; return; }
@@ -602,6 +637,11 @@ function finishEmailSignIn() {
   emailShown = false;
   if (params.get('next') === 'saved') { location.replace('/favorites/'); return; }
   if (params.get('next') === 'settings') { location.replace('/account/settings/'); return; }
+  if (invite && invitationId) {
+    if (getLocal('trip-pending-invite') === JSON.stringify({ id: invitationId, token: invite })) removeLocal('trip-pending-invite');
+    history.replaceState(null, '', `/trips/?id=${encodeURIComponent(invitationId)}#invite=${encodeURIComponent(invite)}`);
+    return;
+  }
   history.replaceState(null, '', `/trips/${selected ? `?id=${encodeURIComponent(selected)}` : ''}`);
 }
 function cleanEmailCallback() {
@@ -687,7 +727,12 @@ async function start() {
       if (repo !== current) return;
       unsubscribe = current.subscribe(() => { if (!editing && !logEdit && !recovery && !busy && !vehicleEdit && !root.querySelector('details[data-vehicle-editor][open]') && !root.contains(document.activeElement)) render(); });
       const guest = await storage.getItem('trip-guest-draft');
-      if (guest && !settingsPage) { const draft = JSON.parse(guest); await current.savePlan(draft.plan, draft.id); await storage.removeItem('trip-guest-draft'); selected = draft.id; history.replaceState(null, '', `/trips/?id=${selected}`); }
+      if (guest && !settingsPage) {
+        const draft = JSON.parse(guest);
+        await current.savePlan(draft.plan, draft.id);
+        await storage.removeItem('trip-guest-draft');
+        if (!invite) { selected = draft.id; history.replaceState(null, '', `/trips/?id=${selected}`); }
+      }
       await sync();
       if (repo !== current) return;
       let editor = await storage.getItem('trip-editor:' + session);
@@ -719,6 +764,19 @@ async function start() {
   render();
 
 }
+// Opening another invitation for this trip may change only the fragment.
+window.addEventListener('hashchange', () => {
+  const token = new URLSearchParams(location.hash.slice(1)).get('invite');
+  if (!token || token === invite || view || !invitationId || new URLSearchParams(location.search).get('id') !== invitationId) return;
+  capturePlan();
+  captureLog();
+  invite = token;
+  invitation = null;
+  notice = '';
+  error = false;
+  void loadInvitation();
+  render();
+});
 window.addEventListener('online', () => void sync());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
 void start().catch(e => { loading = false; loadFailed = true; message(e instanceof Error ? e.message : 'Could not open your trips.', true); });
