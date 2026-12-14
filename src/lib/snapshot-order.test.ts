@@ -163,3 +163,19 @@ it('rejects invalid timestamps in a candidate or an existing generation', async 
   await expect(capture(2)).rejects.toThrow(/generation/);
   expect(puts).toBe(count);
 });
+
+it('reports one acknowledged summary write and never credits a failed summary', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  try {
+    await capture(1);
+    beforeWrite = async name => {
+      if (name.endsWith('/summary.json')) throw new Error('Write not acknowledged');
+    };
+    await expect(capture(2)).rejects.toThrow();
+    const rows = log.mock.calls.filter(([tag]) => tag === '[snapshot-write]');
+    expect(rows).toHaveLength(1);
+    const row = JSON.parse(rows[0]![1]);
+    expect(row.generationMs).toBe(Date.parse(stamp(1)));
+    expect(row.acknowledgedMs).toBeGreaterThanOrEqual(row.startedMs);
+  } finally { log.mockRestore(); }
+});

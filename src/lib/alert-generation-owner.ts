@@ -67,7 +67,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
     const routes = new Set(catalog.slugs);
     const invalid = ids.size !== subscribers.length || roster.some(row => typeof row.isActive !== 'boolean') ||
       subscribers.some(row => !isThresholdEvidenceId(row.id) ||
-        !routes.has(row.riverSlug) || !['good', 'strong'].includes(row.threshold));
+        (!routes.has(row.riverSlug) && !catalog.knownUnscored?.has(row.riverSlug)) || !['good', 'strong'].includes(row.threshold));
     // The open writer does not see subscriptions. A missing tally can defer
     // to the independent audience proof below, including for an empty roster.
     // The audit separately requires the final, confirmed count for credit.
@@ -124,6 +124,7 @@ async function observe(args: Observation, beforeClosure: boolean) {
     if (!Number.isSafeInteger(now) || now < received) throw new Error('Invalid observation clock');
     return shadowGeneration({
       storage, published: generated, now, clock, subscribers, audienceKey, publication: { slot, commit, capture: args.capture }, ...publication,
+      knownUnscored: catalog.knownUnscored,
       stillActive: args.stillActive, superseded: !matches, recheck: args.recheck,
       current: async () => matches && version === (latest.readEtag ? await latest.readEtag('summary.json')
         : (await latest.readJsonWithEtag('summary.json')).etag),

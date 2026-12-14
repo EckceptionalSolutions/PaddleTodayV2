@@ -72,6 +72,34 @@ it.each([
   expect(event.stillActive).toHaveBeenCalledTimes(1);
 });
 
+it('binds catalog holds to the verified roster and rejects unrecognized routes', async () => {
+  const event = await fixture();
+  const subscribers = [{ ...event.subscribers[0], riverSlug: 'planning' }];
+  await storage.writeJson(audiencePath(slot), audienceProof(slot, subscribers, event.audienceKey));
+  await expect(observeAlertCommit({ ...event, subscribers })).rejects.toThrow('Invalid shadow roster');
+  const args = { ...event, subscribers, catalog: { ...catalog, knownUnscored: new Set(['planning']) } };
+  const record = await observeAlertCommit(args);
+  expect(record).toMatchObject({ state: 'checked', evaluated: 1, catalogHeld: 1, eligible: 0, failed: 0, reasons: [] });
+  expect(event.stillActive).not.toHaveBeenCalled();
+  await storage.writeJson(checkpointKey(slot), { ...record, catalogHeld: 0 });
+  await expect(observeAlertCommit(args)).rejects.toThrow('checkpoint evidence');
+});
+
+it('checks the full mixed audience and only proposes the scored crossing', async () => {
+  const event = await fixture(slot, 2);
+  const subscribers = [...event.subscribers, { ...event.subscribers[0], id: 'b'.repeat(32), riverSlug: 'retired' }];
+  const mixed = { ...catalog, knownUnscored: new Set(['retired']) };
+  await storage.writeJson(audiencePath(slot), audienceProof(slot, subscribers, event.audienceKey));
+  const record = await observeAlertCommit({ ...event, subscribers, catalog: mixed });
+  expect(record).toMatchObject({ evaluated: 2, catalogHeld: 1, eligible: 1, wouldSend: 1, accepted: 0, failed: 0 });
+  expect(event.stillActive).toHaveBeenCalledTimes(1);
+  now = slot + 30 * minute;
+  await closeProducerSlot(storage, { slot, closedAt: now, commitCount: 1, commits: [event.commit] });
+  expect(await collectAlertCoverage(storage, mixed, start, 1, now)).toMatchObject({
+    published: 1, checked: 1, timely: 1, catalogHeld: 1, wouldSend: 1, totals: { accepted: 0, failed: 0 },
+  });
+});
+
 it('freezes the evaluated roster on admission, before queued work gets the storage lock', async () => {
   const event = await fixture();
   const pending = observeAlertCommit(event);

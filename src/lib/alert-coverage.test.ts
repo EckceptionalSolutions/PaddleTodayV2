@@ -211,7 +211,7 @@ describe('independent alert coverage observer', () => {
   it('distinguishes a missing journal, a producer gap and a zero-recipient check', async () => {
     const { audit, files } = await fixture();
     files.clear();
-    expect(await audit()).toMatchObject({ published: null, totals: null, timelyPercent: null, historyHours: 0 });
+    expect(await audit()).toMatchObject({ published: null, totals: null, catalogHeld: null, timelyPercent: null, historyHours: 0 });
     files.set('publications.json', []);
     for (const time of [slot, slot + 30 * minute]) {
       files.set(producerKey(time), { slot: time, closedAt: time + 30 * minute, commitCount: 0, commits: [] });

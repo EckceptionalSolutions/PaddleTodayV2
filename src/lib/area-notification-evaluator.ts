@@ -32,7 +32,7 @@ function save({ subscription, weekend }: DeliveryWindow, attempt: AreaAttempt, s
 }
 
 export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
-  const stats = { enabled: isAreaNotificationsEnabled(), pushMode: pushPolicy().mode, pushHeld: 0, pushDeferred: 0, evaluated: 0, sent: 0, accepted: 0,
+  const stats = { generationMs: null as number | null, enabled: isAreaNotificationsEnabled(), pushMode: pushPolicy().mode, pushHeld: 0, pushDeferred: 0, evaluated: 0, sent: 0, accepted: 0,
     simulated: 0, recovered: 0, uncertain: 0, unavailable: 0, failures: 0, skipped: 0 };
   if (!stats.enabled) return stats;
   const clock = () => args.now ?? new Date();
@@ -74,6 +74,7 @@ export async function evaluateAreaNotifications(args: { now?: Date } = {}) {
   }
   if (!windows.length) return stats;
   const boards = await openAreaAlertBoards(windows.some(job => job.weekend));
+  stats.generationMs = Date.parse(boards.generatedAt);
   const isLatest = await observeAlertPublication(boards.generatedAt, clock(), dry).catch(() => null);
   if (!isLatest) {
     stats.unavailable += windows.length;

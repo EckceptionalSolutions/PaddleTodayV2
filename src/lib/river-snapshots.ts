@@ -1,4 +1,5 @@
 import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
+import { routeInventory } from '../data/rivers';
 import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -30,6 +31,7 @@ import { todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotRea
 import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
+import { logSnapshotWrite } from './alert-run-timing';
 import { beginPublication, planPublication, type PublicationJournal } from './snapshot-publication';
 import { assertSnapshotQuality } from './snapshot-quality';
 import { alertCatalog, readAlertCommit, readAreaAlertBoards } from './alert-publication';
@@ -204,7 +206,9 @@ export async function captureRiverSnapshots(args: {
   await publishDetails(routeBlobs, args.writeConcurrency ?? 12, write);
   await write(weekendSummaryBlobName(), weekendSummary);
   const writeStarted = args.publication?.clock();
+  const startedMs = Date.now();
   await write(summaryBlobName(), summary);
+  if (storage.kind === 'blob') logSnapshotWrite(generatedAt, startedMs);
   // The worker may share a process with an API in local/dev deployments. Never
   // let a just-published generation remain hidden behind a read cache.
   forgetCache('snapshot:', { prefix: true });
@@ -674,7 +678,7 @@ function buildDetailSnapshots(results: RiverScoreResult[], generatedAt: string) 
 }
 
 export function openAlertCommit() {
-  return readAlertCommit(snapshotStorage(), summaryBlobName(), alertCatalog(listRivers()));
+  return readAlertCommit(snapshotStorage(), summaryBlobName(), alertCatalog(listRivers(), routeInventory));
 }
 
 export async function openAreaAlertBoards(includeWeekend: boolean) {

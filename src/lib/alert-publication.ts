@@ -10,11 +10,11 @@ import type { RiverDetailSnapshot, RiverSummarySnapshot, WeekendSummarySnapshot 
 
 export type LocalReader = Pick<JsonStorage, 'kind' | 'readJson'>;
 type Model = { zone: string; series: ReadonlyMap<string, string> };
-export type Catalog = { revision: string; slugs: string[]; models?: ReadonlyMap<string, Model> };
+export type Catalog = { revision: string; slugs: string[]; knownUnscored?: ReadonlySet<string>; models?: ReadonlyMap<string, Model> };
 
 // The public catalog revision only covers membership. Pin scoring identities
 // separately from the writer's evidence without importing the route database.
-export function alertCatalog(routes: River[]): Catalog {
+export function alertCatalog(routes: River[], inventory: readonly Pick<River, 'slug'>[] = routes): Catalog {
   const models = new Map<string, Model>();
   for (const route of routes.filter(isScoreEligible)) {
     const primary = route.gaugeSource;
@@ -23,7 +23,10 @@ export function alertCatalog(routes: River[]): Catalog {
       .map(source => [source.id, source.unit]));
     models.set(route.slug, { zone: conditionZoneIdForRiver(route), series });
   }
-  return { revision: catalogRevision(routes), slugs: [...models.keys()], models };
+  // Only explicit inventory members can be held. Unknown slugs and missing
+  // details for scored routes remain failures, even with a valid summary.
+  const knownUnscored = new Set(inventory.map(route => route.slug).filter(slug => !models.has(slug)));
+  return { revision: catalogRevision(routes), slugs: [...models.keys()], models, knownUnscored };
 }
 
 function currentZone(catalog: Catalog, river: { slug: string; conditionZoneId?: string }) {
@@ -120,6 +123,7 @@ export async function readAlertCommit(storage: VersionedStorage, name: string, c
     .map(row => [row.river.slug, callFields(row)]));
   return {
     publication: { generatedAt: summary.generatedAt, detailLayout: summary.detailLayout },
+    ...(catalog.knownUnscored ? { knownUnscored: catalog.knownUnscored } : {}),
     matches(slug: string, snapshot: RiverDetailSnapshot) {
       return snapshot.result.river.slug === slug && currentDetail(catalog, snapshot.result) &&
         snapshot.generatedAt === summary.generatedAt &&
