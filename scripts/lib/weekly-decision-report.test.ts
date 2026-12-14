@@ -214,3 +214,13 @@ it('keeps the observed zero and labels a missing web observation without losing 
   expect(adoption.sources.web.status).toBe('pending');
   expect(adoption.actions.directionsOpens).toEqual({mobile:2,web:null});
 });
+
+it('rejects incomplete report weeks before loading providers and permits a historical rerun', () => {
+  vi.stubEnv('METRICS_TIME_ZONE', 'America/Chicago');
+  const saturday = new Date('2026-12-06T05:59:59.999Z');
+  expect(() => reportingWindows('2026-12-06', saturday)).toThrow();
+  expect(() => reportingWindows('2026-02-30', saturday)).toThrow();
+  expect(reportingWindows(undefined, saturday).current.endDate).toBe('2026-11-28');
+  expect(reportingWindows('2026-12-06', new Date('2026-12-06T06:00:00Z')).current.endDate).toBe('2026-12-05');
+  expect(reportingWindows('2026-11-29', saturday).current.endDate).toBe('2026-11-28');
+});

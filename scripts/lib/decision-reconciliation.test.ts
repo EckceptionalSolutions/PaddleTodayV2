@@ -46,3 +46,21 @@ it('rejects mixed periods and extra, private or ambiguous fields', () => {
     ...[-1, 1.5, null, '0', Number.MAX_SAFE_INTEGER + 1].map(count => ({ rows: [{ ...display, count }] })),
   ]) expect(() => reconcileDecisions(weekly, { ...control, ...invalid })).toThrow();
 });
+
+it.each([
+  ['America/Chicago', '2026-11-29', '2026-12-05', '2026-12-06T06:00:00Z'],
+  ['America/Chicago', '2026-03-08', '2026-03-14', '2026-03-15T05:00:00Z'],
+  ['America/Chicago', '2026-11-01', '2026-11-07', '2026-11-08T06:00:00Z'],
+  ['Asia/Kathmandu', '2026-11-29', '2026-12-05', '2026-12-05T18:15:00Z'],
+])('requires the last local day to finish in %s for the week of %s', (zone, startDate, endDate, close) => {
+  const period = { current: { startDate, endDate }, timezone: zone };
+  const input = { ...control, mode: 'dashboard', ...period.current, timezone: zone };
+  const early = new Date(Date.parse(close) - 1).toISOString();
+  expect(() => reconcileDecisions({ ...weekly, period, generatedAt: early }, input)).toThrow();
+  expect(reconcileDecisions({ ...weekly, period, generatedAt: close }, input).allMatched).toBe(true);
+});
+
+it('requires an unambiguous observation timestamp even when both counts agree', () => {
+  expect(() => reconcileDecisions({ ...weekly, generatedAt: '2026-12-06T08:00:00' }, control)).toThrow();
+  expect(reconcileDecisions({ ...weekly, generatedAt: '2026-12-06T00:00:00-06:00' }, control).allMatched).toBe(true);
+});

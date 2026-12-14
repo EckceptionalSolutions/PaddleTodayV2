@@ -1,5 +1,14 @@
 import { mobileDecisionEvents, webDecisionEvents } from '../../packages/api-contract/src/decision-events';
 
+// Compare calendar days in the reporting zone. A week can span a clock change.
+export function reportingDay(instant: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(instant);
+  const part = (type: string) => parts.find(value => value.type === type)!.value;
+  return [part('year'), part('month'), part('day')].join('-');
+}
+
 export const mobileEvents = [
   "app_opened",
   "river_hub_viewed",

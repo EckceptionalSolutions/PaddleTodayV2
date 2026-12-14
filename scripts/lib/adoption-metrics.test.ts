@@ -73,3 +73,9 @@ describe('aggregate adoption reporting', () => {
     expect(JSON.stringify(result)).not.toContain('private');
   });
 });
+
+it('never lets clock skew finish a reporting week before local midnight', () => {
+  const input = { ...fixture(), generatedAt: '2026-11-01T05:00:30Z' };
+  expect(() => adoptionFromWeekly(input, new Date('2026-11-01T04:59:59Z'))).toThrow();
+  expect(adoptionFromWeekly(input, new Date('2026-11-01T05:00:01Z')).eventCount).toBe(78);
+});

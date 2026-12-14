@@ -248,6 +248,8 @@ For an isolated test population use `controlled` mode. List the expected counts 
 
 #### Decision reporting and missing data
 
+A week closes at the start of Sunday in the reporting time zone. The weekly command rejects a selected week that is still open before requesting provider data. For imports, the report timestamp must include UTC or a numeric offset. Both the report timestamp and the review clock must be past Saturday in the reporting zone. If an export was generated early, collect it again after the week closes. Keep the original timestamp intact.
+
 Weekly JSON version 3 preserves independent event counts. Read `sources.firebase.value.coverage` and `sources.umami.value.coverage` before using a section. A provider with some successful requests can report `ready` alongside section gaps. The Markdown readiness table identifies those gaps. The adoption importer reads each provider's `coverage.events` and still accepts earlier reports without coverage.
 
 | Section state | Interpretation |

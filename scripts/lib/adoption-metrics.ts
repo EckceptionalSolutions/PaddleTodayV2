@@ -1,4 +1,4 @@
-import { mobileEvents, webEvents } from './decision-metrics';
+import { mobileEvents, reportingDay, webEvents } from './decision-metrics';
 
 type Row = Record<string, any>;
 const object = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
@@ -12,12 +12,18 @@ const day = 86_400_000;
 export function adoptionFromWeekly(input: unknown, now = new Date()) {
   const report = object(input);
   const period = object(object(report.period).current);
+  if (typeof report.generatedAt !== 'string' || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(report.generatedAt)) {
+    throw new Error('Analytics source timestamp requires an explicit time zone.');
+  }
   const generatedAt = Date.parse(report.generatedAt);
   if (!Number.isFinite(generatedAt) || generatedAt > now.getTime() + 300_000) throw new Error('Invalid analytics source timestamp.');
   for (const value of [period.startDate, period.endDate]) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(value).toISOString().slice(0, 10) !== value) throw new Error('Invalid analytics observation period.');
   }
-  if (period.startDate > period.endDate || Date.parse(period.endDate) > generatedAt) throw new Error('Invalid analytics observation period.');
+  const timezone = String(object(report.period).timezone ?? 'America/Chicago');
+  // A small tolerated skew in the report clock cannot close an unfinished week.
+  const observedDay = reportingDay(new Date(Math.min(generatedAt, now.getTime())), timezone);
+  if (period.startDate > period.endDate || period.endDate >= observedDay) throw new Error('Invalid analytics observation period.');
   const source = object(report.sources);
   // A provider can have healthy visitor totals despite a failed event request.
   // Pre-v3 artifacts did not report section-level coverage.
@@ -84,7 +90,7 @@ export function adoptionFromWeekly(input: unknown, now = new Date()) {
     generatedAt: now.toISOString(),
     source: mobile.status === 'ready' || web.status === 'ready' ? 'weekly-product-report' : 'no-export-available',
     sourceGeneratedAt: new Date(generatedAt).toISOString(),
-    period: { startDate: period.startDate as string, endDate: period.endDate as string, timezone: String(object(report.period).timezone ?? 'America/Chicago') },
+    period: { startDate: period.startDate as string, endDate: period.endDate as string, timezone },
     observationAgeDays,
     sources: { mobile: { status: status(mobile), eventCounts: mobileCounts }, web: { status: status(web), eventCounts: webCounts } },
     eventCount: Object.keys(eventCounts).length ? Object.values(eventCounts).reduce((sum, value) => sum + value, 0) : null,

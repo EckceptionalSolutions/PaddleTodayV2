@@ -1,5 +1,5 @@
 import { validCost } from "./lib/operation-totals";
-import { cohortRetention, mobileEvents as PRODUCT_EVENTS, webEvents as WEB_CONVERSIONS, decisionTable, observedCount, providerCount } from "./lib/decision-metrics";
+import { cohortRetention, mobileEvents as PRODUCT_EVENTS, webEvents as WEB_CONVERSIONS, decisionTable, observedCount, providerCount, reportingDay } from "./lib/decision-metrics";
 import { tripLocalEpoch } from "../packages/api-contract/src/trips";
 import { pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
@@ -41,7 +41,7 @@ type MetricItem = { name: string; value: number | null };
 
 async function main() {
   const generatedAt = new Date();
-  const windows = reportingWindows(readArg("--as-of"));
+  const windows = reportingWindows(readArg("--as-of"), generatedAt);
   const pageUrl = process.env.METRICS_PAGE_URL?.trim();
   const startDate = process.env.METRICS_PAGE_START?.trim();
   const endDate = process.env.METRICS_PAGE_END?.trim();
@@ -105,20 +105,15 @@ async function main() {
   }
 }
 
-export function reportingWindows(asOf?: string) {
-  const reportDate = asOf ?? new Intl.DateTimeFormat("en-CA", {
-    timeZone: reportingTimeZone(),
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+export function reportingWindows(asOf?: string, generatedAt = new Date()) {
+  const localDay = reportingDay(generatedAt, reportingTimeZone());
+  const reportDate = asOf ?? localDay;
+  if (!validDay(reportDate)) throw new Error("Invalid --as-of date.");
   const today = new Date(`${reportDate}T00:00:00.000Z`);
-  if (Number.isNaN(today.getTime())) {
-    throw new Error(`Invalid --as-of date: ${asOf}`);
-  }
 
   const daysSinceSaturday = today.getUTCDay() + 1;
   const currentEnd = new Date(today.getTime() - daysSinceSaturday * DAY_MS);
+  if (isoDate(currentEnd) >= localDay) throw new Error("The selected reporting week has not ended.");
   const currentStart = new Date(currentEnd.getTime() - 6 * DAY_MS);
   const previousEnd = new Date(currentStart.getTime() - DAY_MS);
   const previousStart = new Date(previousEnd.getTime() - 6 * DAY_MS);
