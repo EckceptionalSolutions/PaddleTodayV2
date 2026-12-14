@@ -136,6 +136,21 @@ Use a full UTC hour such as `2026-12-07T00:00:00Z` and an integer from 1 through
 
 Do not rely on a running process, cached results or a clean scan for the weekly rate. The [combined audit](../../../scripts/audit-alert-publications.ts) still requires independent closure, history and signed evidence. A real deployment needs authorized capture, explicit producer slots, an independent watchdog and monitored recovery. These commands do not enable production scheduling, make network requests or reconcile device receipts.
 
+## Independently check for stalled work
+
+Use a separate read-only process with access to the open producer ledgers, public pins, audience proofs, area settings, acquisition receipts and decision checkpoints. No raw boards, rosters, signing keys or shared audit secret are needed. For example, inspect the same seven-day UTC window as the follower.
+
+```sh
+node --import tsx scripts/watch-alert-progress.ts SOURCE EVIDENCE 2026-12-06T00:00:00Z 168 PINS_FILE
+```
+
+This command runs once. It takes no observer lock, writes no evidence and makes no network requests. It rereads every due slot, including those the follower already finished. Run from a trusted local copy with separate directories and no links. Do not point it at the closed inventory.
+
+- A scheduled publication has ten minutes from its assigned :07 or :37 slot to acknowledge. Manual writes do not satisfy this check. A pending reservation also has a separate timer from generation. Investigate unresolved writes before restarting a producer.
+- A confirmed write starts the capture and evaluation clocks at writeStarted. A late acknowledgement never extends the deadline. The probe verifies both public signatures against the publication and flags missing or late threshold checks, plus Today and Weekend when the provided area setting is enabled. A claimed checkpoint is unfinished. Review the collector or witness output first if capture is missing.
+- Exit 0 means there were due slots and no detected timing problems. Work inside its deadline can still be waiting. Exit 1 indicates no due slots or a detected problem. Exit 2 indicates invalid setup. Problems include only the stage, reason and timestamps. One slot can have multiple problems. Do not treat problem counts as missed generations.
+- The probe cannot independently verify the keyed area setting, checkpoint seals, successful outcomes, inventory completeness or whether its own host is running. Keep the combined signed audit and independent scheduler reconciliation. Monitor the probe's own last completed timestamp from outside its process. A previous clean report cannot establish current progress. No monitor or schedule is enabled by this command.
+
 ## Results and recovery
 
 The command reports aggregate counts and elapsed milliseconds from the start of the summary write. Threshold and both enabled area modes must finish within ten minutes for exit 0. A signed disabled area setting exempts both area modes. A hypothetical handoff is not a send, receipt or device presentation.
