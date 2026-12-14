@@ -6,7 +6,13 @@ const status = root.querySelector('[data-guest-trip-status]')!;
 const params = new URLSearchParams(location.search), slug = params.get('route');
 if (slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 180) {
   const context = new URLSearchParams();
-  for (const key of ['putin', 'takeout', 'date', 'launch', 'expected', 'start', 'end', 'timeZone']) {
+  // Preserve invalid access as an explicit mismatch instead of dropping it
+  // and attaching this schedule to the route's default pair.
+  for (const key of ['putin', 'takeout']) {
+    const values = params.getAll(key);
+    if (values.length) context.set(key, values.length === 1 && values[0].length <= 200 ? values[0] : '');
+  }
+  for (const key of ['date', 'launch', 'expected', 'start', 'end', 'timeZone']) {
     const value = params.get(key); if (value && value.length <= 200) context.set(key, value);
   }
   location.replace(tripPlanHref(slug, context));

@@ -182,6 +182,8 @@ function render() {
 
   root.innerHTML = `<div data-trip-status role="status" class="trip-notice ${error ? 'error' : ''}" ${notice ? '' : 'hidden'}>${esc(notice)}</div>
     ${link ? `<section class="trip-card" data-link-panel tabindex="-1"><h2>${linkKind === 'phone' ? 'Take this trip with you' : linkKind === 'invite' ? 'Invite your paddling partners' : 'Share a view-only plan'}</h2><input class="trip-link" aria-label="Trip link" readonly value="${esc(link)}"><p>${linkKind === 'phone' ? 'Scan with your phone and sign in with the same account. This link gives nobody else access. Continue in the browser if the app is unavailable.' : linkKind === 'invite' ? 'Anyone with this link can join and edit. Expires after seven days.' : 'Anyone with this link can see the itinerary, but cannot edit or see shuttle details and private notes. Expires after 30 days.'}</p>${button('copy', 'Copy link')} ${button('close-link', 'Close')}<div data-qr></div></section>` : ''}
+    ${!incomingPlan && !selected && !invite && params.has('route') && (params.has('putin') || params.has('takeout'))
+      ? '<p role="alert" class="trip-notice">This link has invalid access points. Ask for a corrected link or start a new plan.</p>' : ''}
     ${invite ? invitationMarkup() : ''}
     ${emailShown && !settingsPage ? emailLinkMarkup() : ''}
     ${state?.pending.length ? `<p class="trip-notice">${state.pending.length} change(s) waiting to sync.${state.pending.filter(p => p.error).map(p => `<br>${esc(p.error)} ${button('recover', 'Review saved change', p.key)}`).join('')}</p>` : ''}

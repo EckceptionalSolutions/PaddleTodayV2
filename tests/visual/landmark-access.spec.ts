@@ -29,6 +29,8 @@ test('a landmark link warns and keeps valid landings selectable on either side',
   await page.goto(`/rivers/${slug}/?putin=${slug}-put-in&takeout=${slug}-lock-c6#access-plan`);
   await expect(page.locator('[data-invalid-landing]')).toBeVisible();
   await expect(page.locator('select option[value$="-lock-c6"]')).toHaveCount(0);
+  await expect(page.locator('[data-access-directions-google]')).toBeHidden();
+  await page.locator('[data-invalid-landing] a').click();
   await page.locator('.river-access-planner-disclosure > summary').click();
   await page.locator('[data-access-takeout]').selectOption(slug + '-route-4');
   await expect(page.locator('[data-invalid-landing]')).toBeHidden();
@@ -44,4 +46,57 @@ test('an unknown section keeps the qualified full-route time separate', async ({
   for (const field of ['access-time', 'overview-time']) {
     await expect(page.locator('[data-' + field + ']')).toHaveText(/Section time unknown.*Full route:.*longer for scouting and release changes/);
   }
+});
+
+const rice = 'rice-creek-peltier-to-long-lake';
+const saco = 'saco-river-fryeburg-brownfield';
+for (const [slug, query] of [
+  [rice, 'putin=retired&takeout=baldwin-lake'],
+  [rice, 'putin=baldwin-lake&takeout=aqua-lane'],
+  [rice, 'putin=aqua-lane&putin=retired&takeout=baldwin-lake'],
+  [saco, 'putin=&takeout='],
+  [saco, 'takeout=' + saco + '-take-out'],
+]) test('unmatched access never substitutes the default shuttle or trip plan for ' + query, async ({ page }) => {
+  const requested = '/rivers/' + slug + '/?' + query + '&start=2030-06-14T10:00&end=2030-06-14T12:00#trip-plan';
+  await page.goto(requested);
+  const notice = page.locator('[data-invalid-landing]');
+  await expect(notice).toBeVisible();
+  await expect(page.locator('[data-access-directions-google]')).toBeHidden();
+  await expect(page.locator('[data-access-putin-link]')).toBeHidden();
+  await expect(page.locator('[data-detail-hero-map-shell]')).toBeHidden();
+  await expect(page.locator('[data-trip-pack]')).toBeHidden();
+  await expect(page.locator('[data-trip-gpx]')).not.toHaveAttribute('href', /./);
+  await expect(page.locator('[data-favorite-button]')).toBeHidden();
+  await expect(page.locator('.route-action-menu--share')).toBeHidden();
+  expect(page.url()).toContain(requested);
+  await page.reload();
+  await expect(notice).toBeVisible();
+  await notice.getByRole('link', { name: 'Review published access' }).click();
+  await expect(page.locator('[data-access-directions-google]')).toBeVisible();
+  await expect(notice).toBeHidden();
+  await expect(page.locator('[data-trip-launch]')).toHaveValue('');
+  await page.goBack();
+  await expect(notice).toBeVisible();
+  expect(page.url()).toContain(requested);
+});
+
+test('a matching two-landing link keeps its schedule and GPX available', async ({ page }) => {
+  await page.goto('/rivers/' + saco + '/?putin=' + saco + '-put-in&takeout=' + saco + '-take-out&start=2030-06-14T10:00#trip-plan');
+  await expect(page.locator('[data-trip-launch]')).toHaveValue('2030-06-14T10:00');
+  await expect(page.locator('[data-invalid-landing]')).toBeHidden();
+  await expect(page.locator('[data-trip-gpx]')).toBeVisible();
+});
+
+test('a guest trip redirect cannot turn conflicting landing IDs into a valid schedule', async ({ page }) => {
+  await page.goto('/trips/browser/?route=' + rice + '&putin=aqua-lane&putin=retired&takeout=baldwin-lake&date=2030-06-14');
+  await expect(page).toHaveURL(/rice-creek-peltier-to-long-lake.*#trip-plan$/);
+  await expect(page.locator('[data-invalid-landing]')).toBeVisible();
+  await expect(page.locator('[data-trip-pack]')).toBeHidden();
+});
+
+test('the trips page asks for review in both account and browser-only builds', async ({ page }) => {
+  await page.goto('/trips/?route=' + rice + '&putin=aqua-lane&putin=retired&takeout=baldwin-lake');
+  await expect(page.getByText('This link has invalid access points.', { exact: false })
+    .or(page.locator('[data-invalid-landing]'))).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View route', exact: true })).toHaveCount(0);
 });
