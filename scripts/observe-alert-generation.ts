@@ -116,7 +116,7 @@ main().catch(() => {
   console.error(['--drain', '--follow'].includes(process.argv[2])
     ? 'Cannot verify local publications. Supply SOURCE EVIDENCE START_UTC HOURS KEY_FILE PINS_FILE.'
     : process.argv[2] === '--history'
-    ? 'Cannot confirm local history. Check EVIDENCE AUDIT_START_UTC HOUR_UTC, closed slots and the first archive.'
-    : 'Cannot verify local generation. Supply SOURCE EVIDENCE SLOT_MS GENERATED_MS KEY_FILE [PINS_FILE].');
+      ? 'Cannot confirm local history. Check EVIDENCE AUDIT_START_UTC HOUR_UTC, closed slots and the first archive.'
+      : 'Cannot verify local generation. Supply SOURCE EVIDENCE SLOT_MS GENERATED_MS KEY_FILE [PINS_FILE].');
   process.exitCode = 2;
 });

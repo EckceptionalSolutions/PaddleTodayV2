@@ -83,6 +83,27 @@ describe('ordered publication scans', () => {
     expect(observe).toHaveBeenCalledTimes(1);
   });
 
+  it('never authorizes a commit also pending under another slot', async () => {
+    const { reader, put } = source();
+    const observe = vi.fn().mockResolvedValue('timely');
+    const scan = publicationConsumer(reader, start, 1, observe);
+    put(first, [], [row(second)]);
+    put(second, [row(second)]);
+    expect(await scan(second + 10)).toMatchObject({ attempted: 0, invalid: 1, pending: 1 });
+    expect(observe).not.toHaveBeenCalled();
+  });
+
+  it('backs off old failures while still checking a fresh publication immediately', async () => {
+    const { reader, put } = source();
+    const observe = vi.fn().mockResolvedValueOnce('unverified').mockResolvedValue('timely');
+    const scan = publicationConsumer(reader, start, 1, observe);
+    put(first, [row(first)]);
+    expect(await scan(second)).toMatchObject({ overdue: 1, unresolved: 1 });
+    put(second, [row(second)]);
+    expect(await scan(second + 50)).toMatchObject({ timely: 1, attempted: 1, overdue: 1 });
+    expect(await scan(second + 300_001)).toMatchObject({ timely: 2, attempted: 1, overdue: 0 });
+  });
+
   it('bounds the window and refuses remote sources', () => {
     const { reader } = source();
     for (const hours of [0, 169, 1.5, NaN]) expect(() => publicationConsumer(reader, start, hours, vi.fn())).toThrow();

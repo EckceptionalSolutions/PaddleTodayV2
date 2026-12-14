@@ -115,6 +115,25 @@ node --import tsx scripts/observe-alert-generation.ts --history EVIDENCE AUDIT_S
 
 History uses only the local inventory, archived snapshots and system clock. It requires no key, network or provider. Exit 0 confirms the samples and original on-time record for that hour alone. Exit 1 preserves a late result. Exit 2 means invalid arguments, missing evidence or a conflict. Exit 3 means the observation lock is busy. Retry after the owner finishes or restore missing evidence before retrying. Never backdate a record. If only a :37 publication exists, close that slot before recovering history and keep the missed cadence and late record visible. A successful retry cannot repair a missed deadline.
 
+## Follow an observation window locally
+
+With signed exports, use one local owner to discover confirmed publications in order. Both commands below require independent public key pins. They use the same private inputs as the single-generation command and never contact a sender. Use a dedicated evidence directory for the entire window. Keep all open producer ledgers in SOURCE, including those already reconciled into separate closed exports.
+
+```sh
+node --import tsx scripts/observe-alert-generation.ts --drain SOURCE EVIDENCE START_UTC HOURS KEY_FILE PINS_FILE
+node --import tsx scripts/observe-alert-generation.ts --follow SOURCE EVIDENCE START_UTC HOURS KEY_FILE PINS_FILE
+```
+
+Use a full UTC hour such as `2026-12-07T00:00:00Z` and an integer from 1 through 168 for HOURS. The window covers the :07 and :37 producer slots in each hour. Start the follower before the first write. It stops ten minutes after the last half-hour interval closes. An expired window gets one recovery scan. For an interrupted run, preserve the same source, evidence, key, pins and catalog revision, inspect any outstanding lock and restart with the original arguments.
+
+- `--drain` scans once. `--follow` scans at startup and on changes in SOURCE/producer. A 15-second idle timer rescans even if a file event is lost. Replace mutable inputs atomically. If proof or roster exports arrive later, the next scan can recover them.
+- Each scan takes the same evidence lock as the single-generation and history commands, then releases it before waiting. One scan processes confirmed generations sequentially in timestamp order, including manual updates. A delayed publication can still be discovered in an earlier slot. A pending attempt never authorizes a decision.
+- Only the first verified completion counts. Completed generations are cached for the process lifetime. A restart rechecks the original signed checkpoints. Unverified work can retry without preventing later work. After ten minutes overdue checks retry at five-minute intervals. Use a fresh drain after restoring evidence if the follower has stopped.
+- A changed report prints aggregate counts. `attempted` covers this scan. `timely` and `late` count complete observations. `overdue` is the unresolved subset past the ten-minute deadline. `pending` counts open attempts. `missing` counts elapsed slots without an attempt or commit. `invalid` flags malformed, conflicting or disappearing records. Investigate these against the independent scheduler inventory.
+- Exit 0 means at least one timely observation with no reported gaps on the last scan. Exit 1 includes an empty scan, interruption, late or unresolved work and inventory problems. Exit 2 indicates an input or setup error. A busy owner yields 3 for a single scan. The follower retries on its next wake-up.
+
+Do not rely on a running process, cached results or a clean scan for the weekly rate. The [combined audit](../../../scripts/audit-alert-publications.ts) still requires independent closure, history and signed evidence. A real deployment needs authorized capture, explicit producer slots, an independent watchdog and monitored recovery. These commands do not enable production scheduling, make network requests or reconcile device receipts.
+
 ## Results and recovery
 
 The command reports aggregate counts and elapsed milliseconds from the start of the summary write. Threshold and both enabled area modes must finish within ten minutes for exit 0. A signed disabled area setting exempts both area modes. A hypothetical handoff is not a send, receipt or device presentation.
