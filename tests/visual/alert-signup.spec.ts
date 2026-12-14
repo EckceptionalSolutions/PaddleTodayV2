@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('invalid email is announced and keyboard focus returns after closing', async ({ page }) => {
+  await expect(page.locator('[data-alert-dialog]')).toContainText('Check the route directly for updates.');
   const email = page.locator('[data-alert-email]');
   await page.locator('[data-alert-submit="good"]').click();
   await expect(email).toBeFocused();
@@ -31,7 +32,7 @@ test('an unsaved response retains the email and supports retry', async ({ page }
   await expect(email).toBeEditable();
   await page.route('**/api/alerts', (route) => route.fulfill({ json: { ok: true, duplicate: true, alert: { id: 'test-alert' } } }));
   await page.locator('[data-alert-submit="good"]').click();
-  await expect(page.locator('[data-alert-status]')).toContainText("You're already set");
+  await expect(page.locator('[data-alert-status]')).toContainText('Good email alert already saved. Delivery is unconfirmed.');
 });
 
 test('pending signup locks its email and ignores duplicate submit events', async ({ page }) => {
@@ -52,7 +53,7 @@ test('pending signup locks its email and ignores duplicate submit events', async
     form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: form.querySelector('[data-alert-submit="strong"]') }));
   });
   release();
-  await expect(page.locator('[data-alert-status]')).toContainText("We'll email you");
+  await expect(page.locator('[data-alert-status]')).toContainText('Strong email alert saved. Delivery is unconfirmed.');
   await expect(email).toBeEditable();
   expect(requests).toBe(1);
 });

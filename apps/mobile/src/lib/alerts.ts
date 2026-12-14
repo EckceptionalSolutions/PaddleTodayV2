@@ -16,18 +16,7 @@ export function alertMutationMessage(
   deliveryMethod: 'email' | 'push' = 'email'
 ) {
   const thresholdLabel = alertThresholdLabel(threshold);
-  const alertLabel = deliveryMethod === 'push' ? 'phone alert' : 'alert';
-  if (response.duplicate) {
-    return `Already watching this route for ${thresholdLabel} with this ${alertLabel}.`;
-  }
-
-  if (response.reactivated) {
-    return `${thresholdLabel} ${alertLabel} turned back on.`;
-  }
-
-  if (deliveryMethod === 'push') {
-    return `${thresholdLabel} phone alert is on. You will get notified when this route reaches ${thresholdLabel}.`;
-  }
-
-  return `Alert saved. You will get emailed on the next ${thresholdLabel} crossing, with an unsubscribe link in the email.`;
+  const channel = deliveryMethod === 'push' ? 'phone' : 'email';
+  const status = response.duplicate ? 'already saved' : response.reactivated ? 'saved again' : 'saved';
+  return `${thresholdLabel} ${channel} alert ${status}. Delivery is unconfirmed.`;
 }

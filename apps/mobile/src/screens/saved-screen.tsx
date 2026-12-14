@@ -107,7 +107,7 @@ export default function SavedScreen() {
     { slugs: requestedSlugs ?? savedSlugs },
     activeTab === 'routes' && conditionSlugs.length > savedSlugs.length ? conditionSlugs : undefined,
   );
-  const [alertStatus, setAlertStatus] = useState('You will get a phone notification when a route reaches your selected call.');
+  const [alertStatus, setAlertStatus] = useState('');
   const [pendingAlertKey, setPendingAlertKey] = useState<string | null>(null);
   const alertSubmissionInFlight = useRef(false);
   const [notesRiver, setNotesRiver] = useState<SavedRiverRecord | null>(null);
@@ -333,7 +333,7 @@ export default function SavedScreen() {
       {activeTab === 'alerts' && alertSummaries.length > 0 ? (
         <SectionCard
           title="Condition alerts"
-          subtitle="Alert choices recorded on this device. Good and Strong are separate phone alerts; you can enable either or both."
+          subtitle="Choices saved on this device. Delivery is unconfirmed. Check the route directly for updates."
         >
           <View style={styles.alertRouteList}>
             {alertSummaries.map((river) => (
@@ -348,7 +348,7 @@ export default function SavedScreen() {
               />
             ))}
           </View>
-          <Text accessibilityLiveRegion="polite" style={styles.alertStatus}>{alertStatus}</Text>
+          {alertStatus ? <Text accessibilityLiveRegion="polite" style={styles.alertStatus}>{alertStatus}</Text> : null}
         </SectionCard>
       ) : null}
 
@@ -491,7 +491,7 @@ function SavedAlertRow({
         <Text style={styles.savedAlertName}>{river.river.name}</Text>
         <Text style={styles.savedAlertReach}>{river.river.reach}</Text>
         <Text style={styles.savedAlertState}>
-          {summary || (preferencesReady ? 'No alert set' : 'Saved alert choice unavailable')}
+          {summary || (preferencesReady ? 'No alert saved' : 'Saved alert choice unavailable')}
         </Text>
       </Pressable>
       <View style={styles.savedAlertActions}>
@@ -511,7 +511,7 @@ function SavedAlertRow({
               onPress={() => onSubmitAlert(threshold)}
             >
               <Text style={[styles.alertMiniButtonText, selected ? styles.alertMiniButtonTextSelected : null]}>
-                {pending ? '...' : `${alertThresholdLabel(threshold)}${selected ? ' · On' : ''}`}
+                {pending ? '...' : `${alertThresholdLabel(threshold)}${selected ? ' · Saved' : ''}`}
               </Text>
             </Pressable>
           );
