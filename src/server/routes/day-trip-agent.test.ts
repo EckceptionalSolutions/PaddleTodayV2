@@ -142,15 +142,20 @@ it('removes a dated recommendation during a spawning closure despite favorable r
 
 it.each([
   ['expired', true], ['withheld', true], ['withheld', false], ['stale', true], ['stale', false],
+  ['outage', false], ['outage', true], ['wrong-route', false], ['wrong-route', true],
+  ['stale-clear', false], ['stale-clear', true], ['withheld-clear', false], ['withheld-clear', true],
 ] as const)('removes a winter-blocked recommendation and its prose (%s, opt-in %s)', async (mode, optIn) => {
+  vi.stubEnv('WINTER_CONDITIONS_ROUTES', chippewa);
   const upstream = provider([]);
   upstream.mockImplementation(async (url, init) => {
     if (String(url).includes('/api/rivers/')) {
-      return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: mode === 'stale' ? 'stale' : 'fresh',
-        result: { river: { slug: chippewa }, rating: mode === 'expired' ? 'Good' : 'Fair',
-          readiness: { status: mode === 'stale' ? 'verify' : 'withheld' },
+      if (mode === 'outage') return new Response(null, { status: 503 });
+      const hazard = mode === 'stale' || mode === 'withheld';
+      return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: mode.startsWith('stale') ? 'stale' : 'fresh',
+        result: { river: { slug: mode === 'wrong-route' ? 'black-river-cormican-irving' : chippewa }, rating: hazard ? 'Fair' : 'Good',
+          readiness: { status: mode.startsWith('withheld') ? 'withheld' : hazard ? 'verify' : 'ready' },
           winterValidUntil: new Date(Date.now() + (mode === 'expired' ? -1 : 60_000)).toISOString(),
-          winter: mode === 'expired' ? undefined : { code: 'possible-ice', exclude: true, reason: 'Possible ice. Check both access points.' } } });
+          winter: hazard ? { code: 'possible-ice', exclude: true, reason: 'Possible ice. Check both access points.' } : undefined } });
     }
     const input = JSON.parse(JSON.parse(String(init.body)).input);
     if (!input.observations.length) return Response.json({ status: 'completed', output: [call('read_routes', {
@@ -167,6 +172,37 @@ it.each([
   expect(response.body.exploration.answer).not.toContain('Go today');
   expect(response.body.exploration.answer).toMatch(mode === 'withheld' ? /possible ice/i : /recheck/i);
   expect(response.body.exploration.routes).toEqual([]);
+});
+
+it.each([false, true])('keeps only eligible alternatives during a partial winter outage with opt-in %s', async optIn => {
+  vi.stubEnv('WINTER_CONDITIONS_ROUTES', '*');
+  const other = 'black-river-cormican-irving';
+  const upstream = provider([]);
+  upstream.mockImplementation(async (url, init) => {
+    if (String(url).includes('/api/rivers/')) {
+      if (String(url).includes(chippewa)) throw new Error('timeout');
+      return Response.json({ generatedAt: new Date().toISOString(), snapshotStatus: 'live',
+        result: { river: { slug: other }, rating: 'Fair', readiness: { status: 'verify' },
+          winterValidUntil: new Date(Date.now() + 60_000).toISOString(),
+          winter: { code: 'cold-water', exclude: true, allowColdWaterTrip: true, reason: 'Cold water' } } });
+    }
+    const input = JSON.parse(JSON.parse(String(init.body)).input);
+    if (!input.observations.length) return Response.json({ status: 'completed', output: [call('read_routes', {
+      reads: [chippewa, other].map(slug => ({ slug, dataset: 'catalog', field: 'logistics', offset: 0, days: 7 })),
+    })] });
+    return Response.json({ status: 'completed', output: [call('present_exploration', {
+      answer: 'Go today on [[' + chippewa + ']] or [[' + other + ']].', requestedDateText: null,
+    })] });
+  });
+  const response = await post({ ...travel, message: 'Where can I paddle today?',
+    settings: { ...travel.settings, includeColdWaterTrips: optIn } }, undefined, 14322);
+  expect(response.status).toBe(200);
+  const { answer, routes } = response.body.exploration;
+  expect(answer).not.toContain('Go today');
+  expect(answer).toContain('Recheck winter conditions');
+  expect(answer).toContain('Cold water');
+  expect(routes.map((route: { slug: string }) => route.slug)).toEqual(optIn ? [other] : []);
+  expect(upstream.mock.calls.filter(([url]) => String(url).includes('/api/rivers/'))).toHaveLength(2);
 });
 
 it('searches complete states, compares route evidence and returns only catalog-backed draft targets', async () => {

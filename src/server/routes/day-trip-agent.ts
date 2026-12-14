@@ -181,7 +181,7 @@ export async function planMeteredTurn(turn: DayTripTurn, key: string, tier: 'acc
       if (blocked.length) {
         answer.routes = answer.routes.filter(route => !blocked.some(block => block.slug === route.slug));
         const intro = blocked.some(block => block.access) ? 'Check access before planning these outings. '
-          : 'Winter conditions rule out or require a recheck on these outings. ';
+          : 'These outings are off the suggested list for now. ';
         answer.answer = intro + blocked.map(block => block.reason).join(' ');
         if (answer.routes.length) answer.answer += ' Other routes to review: ' + answer.routes.map(route => route.name).join(', ') + '.';
       }
