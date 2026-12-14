@@ -380,6 +380,15 @@ describe('durable threshold crossing reservations', () => {
     } finally { await dispose(); }
   });
 
+  it('reports no generation when opening the board fails', async () => {
+    const { run, post, dispose } = await subscription();
+    try {
+      vi.mocked(openAlertCommit).mockRejectedValueOnce(new Error('Unavailable'));
+      expect(await run()).toMatchObject({ generationMs: null, snapshotFailures: 1, triggered: 0 });
+      expect(post).not.toHaveBeenCalled();
+    } finally { await dispose(); }
+  });
+
   it('holds only known inventory outside the scored catalog', () => {
     const { knownUnscored, slugs } = alertCatalog(listRivers(), routeInventory);
     const scored = new Set(slugs);
@@ -393,7 +402,7 @@ describe('durable threshold crossing reservations', () => {
     const { run, post, dispose } = await subscription();
     try {
       vi.mocked(getStoredRiverDetailSnapshot).mockResolvedValueOnce(null);
-      expect(await run()).toMatchObject({ catalogHeld: 0, snapshotFailures: 1, evaluated: 0, triggered: 0 });
+      expect(await run()).toMatchObject({ generationMs: Date.parse(generatedAt), catalogHeld: 0, snapshotFailures: 1, evaluated: 0, triggered: 0 });
       expect(post).not.toHaveBeenCalled();
     } finally { await dispose(); }
   });
@@ -407,7 +416,7 @@ describe('durable threshold crossing reservations', () => {
         publication: { generatedAt, detailLayout: undefined },
         knownUnscored: new Set([river.slug]), matches: () => true, current: async () => true,
       });
-      expect(await run()).toMatchObject({ listed: 1, evaluated: 0, catalogHeld: 1, skipped: 1, snapshotFailures: 0, triggered: 0 });
+      expect(await run()).toMatchObject({ generationMs: Date.parse(generatedAt), listed: 1, evaluated: 0, catalogHeld: 1, skipped: 1, snapshotFailures: 0, triggered: 0 });
       expect(getStoredRiverDetailSnapshot).not.toHaveBeenCalled();
       expect(post).not.toHaveBeenCalled();
       expect(sendAzureEmail).not.toHaveBeenCalled();

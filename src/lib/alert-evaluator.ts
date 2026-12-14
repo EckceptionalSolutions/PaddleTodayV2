@@ -284,7 +284,7 @@ async function evaluateOnce(args: EvaluationOptions) {
     }
   }
 
-  return stats;
+  return { ...stats, generationMs: commit ? Date.parse(commit.publication.generatedAt) : null };
 }
 
 export function evaluateAlertSnapshot(

@@ -256,6 +256,16 @@ describe('nearby delivery windows', () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
+  it('only reports a generation when the area evaluator opened a board', async () => {
+    vi.stubEnv('AREA_NOTIFICATIONS_ENABLED', 'false');
+    expect(await run()).toMatchObject({ enabled: false, generationMs: null });
+    vi.stubEnv('AREA_NOTIFICATIONS_ENABLED', 'true');
+    vi.stubEnv('AREA_NOTIFICATIONS_DRY_RUN', 'true');
+    await enableWeekend();
+    expect(await run()).toMatchObject({ simulated: 2, generationMs: Date.parse(board.generatedAt) });
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('simulates both windows without identifying a subscriber or consuming a real send', async () => {
     await enableWeekend();
     const before = await subscription();

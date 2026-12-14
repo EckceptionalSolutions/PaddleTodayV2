@@ -24,6 +24,16 @@ Keep every active subscription in the signed audience. A route in the pinned rou
 
 An unknown route, invalid publication or missing detail for a scored route still fails verification. Do not remove a subscription, redirect it to another route or change delivery settings to clear the failure.
 
+## Match deployed runs to snapshot writes
+
+For a timing investigation, compare the worker or manual API writer's `[snapshot-write]` line with the two `[alert-run]` lines from the alert workflow. Use the numeric `generationMs` from the actual board, in UTC epoch milliseconds. Never join by nearest scheduled time. Retain repeated attempts and flag conflicting records.
+
+- A write record covers the final summary PUT, from `startedMs` to `acknowledgedMs`. It appears only after Blob Storage acknowledges the write. Readback and independent publication evidence are separate.
+- A run record spans `startedMs` to `finishedMs` for `threshold` or `area`. A null generation means the command cannot identify a board. This includes disabled area processing, no applicable work and an exception. A thrown evaluator has outcome `threw`. A returned evaluator can still report failures, missing details, holds or an unavailable Weekend board. Check its aggregate counts and exit status.
+- Use the matched times to investigate delays. A negative interval, a missing line, or an ambiguous identity requires reconciliation. Never infer an empty audience or a successful check from missing data.
+
+The records contain timing, mode and outcome only. They cannot prove complete publication inventory, recipient eligibility, individual Today and Weekend decisions, provider acceptance or device delivery. Use the signed evidence below for the seven-day coverage calculation. These diagnostics do not start observation or change sending settings.
+
 ## Signed source captures
 
 Run each role separately on its own trusted host and immutable private copy. Provision one Ed25519 private PEM per role under separate custody. Share a 32-byte binary audit key for comparing the projections. Pin both public keys in an independently distributed JSON file with exactly two properties, `collector` and `witness`, each a PEM public key string. Keep all keys and pins outside the inputs, staging and evidence. Never derive pins from evidence. Use restricted, existing directories without links. Use separate staging directories on the two hosts.
