@@ -1,3 +1,4 @@
+import { routeOutlineNotice } from '../lib/route-outline';
 import { accessCoordinate } from '@paddletoday/geo';
 import { refreshDeviceConnectivity, useOnlineStatus } from '../hooks/use-online-status';
 import { AppButton } from '../components/app-button';
@@ -836,6 +837,7 @@ function mapMarkerCoordinate(route: RiverDetailApiResult, spanCoordinates: MapCo
 }
 
 function routeSpanCoordinates(route: RiverDetailApiResult): MapCoordinate[] | null {
+  if (routeOutlineNotice(route.river.slug)) return null;
   const accessPoints = route.river.accessPoints
     ?.map((point) => ({ point, coordinate: accessCoordinate(point) }))
     .filter(hasMappedAccessCoordinate)

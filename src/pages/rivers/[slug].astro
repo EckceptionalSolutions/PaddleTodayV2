@@ -6,7 +6,7 @@ import RiverOutfitters from '../../components/RiverOutfitters.astro';
 import RouteTripPlan from '../../components/RouteTripPlan.astro';
 import PaddlePlanningGuide from '../../components/PaddlePlanningGuide.astro';
 import { priorityRouteGuides } from '../../data/priority-paddle-guides';
-import { routeGeometryReviewHolds } from '../../lib/route-geometry-review-holds.js';
+import { routeGeometryReviewHolds, thiensvilleSlug } from '../../lib/route-geometry-review-holds.js';
 import RouteAppHandoff from '../../components/RouteAppHandoff.astro';
 import { webFeatureFlags } from '../../lib/web-feature-flags';
 import { accessMapHref, accessDirectionsHref, shuttleDirections, tripActionLinks } from '../../lib/trip-actions';
@@ -897,6 +897,12 @@ const routeStructuredData = {
       <div class="river-launch-plan__hero">
         <div class="river-launch-plan__copy">
           <h2 class="river-subtitle">Access and shuttle</h2>
+          {river.slug === thiensvilleSlug && geometryReviewReason && (
+            <p data-gpx-hold>
+              <strong>Discard earlier GPX files for this trip.</strong>
+              {' '}The old track starts too close to Thiensville Dam.
+            </p>
+          )}
           {previousWinneboujouPair(river.slug) && tripGpxHref && (
             <p data-landing-correction>
               <strong>Winneboujou Landing has a corrected map pin.</strong>

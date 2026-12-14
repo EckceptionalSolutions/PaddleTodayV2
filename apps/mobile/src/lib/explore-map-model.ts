@@ -1,3 +1,4 @@
+import { routeOutlineNotice } from './route-outline';
 import { accessCoordinate } from '@paddletoday/geo';
 import { isRouteLanding, type RiverSummaryApiItem, type RouteSegment } from '@paddletoday/api-contract';
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
@@ -165,6 +166,7 @@ function routeMapShape(route: RiverSummaryApiItem): RouteShape {
 }
 
 function buildRouteSpan(river: RiverSummaryApiItem, selectedSegment: RouteSegment | null): MapCoordinate[] | null {
+  if (routeOutlineNotice(river.river.slug)) return null;
   if (selectedSegment) {
     const segmentStart = Math.min(selectedSegment.putIn.mileFromStart, selectedSegment.takeOut.mileFromStart);
     const segmentEnd = Math.max(selectedSegment.putIn.mileFromStart, selectedSegment.takeOut.mileFromStart);

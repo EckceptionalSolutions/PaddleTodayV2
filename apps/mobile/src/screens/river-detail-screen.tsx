@@ -1,3 +1,4 @@
+import { routeOutlineNotice } from '../lib/route-outline';
 import { accessCoordinate, isGeoPoint } from '@paddletoday/geo';
 import { useIsFocused } from '@react-navigation/native';
 import { AppButton } from '../components/app-button';
@@ -2377,7 +2378,7 @@ function buildDetailRoutePoints(
   takeOut: RiverAccessPoint | undefined = detail.river.takeOut
 ): RoutePlotPoint[] {
   const points: RoutePlotPoint[] = [];
-  const selectedSpan = selectedSegmentSpanCoordinates(putIn, takeOut);
+  const selectedSpan = routeOutlineNotice(detail.river.slug) ? null : selectedSegmentSpanCoordinates(putIn, takeOut);
 
   if (isGeoPoint(putIn)) {
     points.push({
@@ -2420,6 +2421,7 @@ function buildDetailRoutePoints(
 }
 
 function fullRouteSpanCoordinates(detail: RiverDetailApiResult): RouteSpanCoordinate[] | null {
+  if (routeOutlineNotice(detail.river.slug)) return null;
   const accessCoordinates = routeAccessPoints(detail.river)
     .map(accessCoordinate)
     .filter(isRouteSpanCoordinate);

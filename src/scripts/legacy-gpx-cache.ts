@@ -2,6 +2,7 @@
 // links. Only probe automatically where cache-only reads have been verified.
 const options = { mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' } as const;
 type Credentials = 'omit' | 'same-origin';
+type Status = 'corrected' | 'withdrawn' | 'held';
 
 async function hasOldFile(path: string, credentials: Credentials) {
   try {
@@ -17,21 +18,22 @@ async function hasOldFile(path: string, credentials: Credentials) {
   }
 }
 
-async function withdrawn(response: Response) {
-  return response.status === 404 && response.headers.get('content-type')?.includes('application/json')
-    && (await response.json()).error === 'not_found';
+async function confirmedRefusal(response: Response, status: 'withdrawn' | 'held') {
+  const held = status === 'held';
+  return response.status === (held ? 409 : 404) && response.headers.get('content-type')?.includes('application/json')
+    && (await response.json()).error === (held ? 'geometry_not_found' : 'not_found');
 }
 
-async function replace(path: string, credentials: Credentials, retired: boolean) {
+async function replace(path: string, credentials: Credentials, status: Status) {
   try {
     const signal = AbortSignal.timeout(15000);
-    if (retired) {
+    if (status !== 'corrected') {
       // Avoid renewing the disputed file during a staggered deployment.
       const check = await fetch(path, { ...options, credentials: 'omit', cache: 'no-store', signal });
-      if (!await withdrawn(check)) return false;
+      if (!await confirmedRefusal(check, status)) return false;
     }
     const fresh = await fetch(path, { ...options, credentials, cache: 'reload', signal });
-    if (retired) return Boolean(await withdrawn(fresh));
+    if (status !== 'corrected') return Boolean(await confirmedRefusal(fresh, status));
     if (!fresh.ok || !fresh.headers.get('content-type')?.startsWith('application/gpx+xml')
       || fresh.headers.get('cache-control')?.includes('max-age=86400')) return false;
     await fresh.arrayBuffer();
@@ -41,13 +43,12 @@ async function replace(path: string, credentials: Credentials, retired: boolean)
   }
 }
 
-export async function refreshLegacyGpx(paths: string[], notice: Element, status: 'corrected' | 'withdrawn') {
-  const retired = status === 'withdrawn';
+export async function refreshLegacyGpx(paths: string[], notice: Element, status: Status) {
   // WebKit can report "only-if-cached" yet issue a credentialed request on
   // a miss. Keep Safari, iOS browser variants and unknown clients opt-in.
   const canProbe = /\b(?:(?:Headless)?Chrome|Firefox)\/\d+/.test(navigator.userAgent);
   const pending = canProbe ? await Promise.all(paths.map(async path => {
-    if (await hasOldFile(path, 'omit')) await replace(path, 'omit', retired);
+    if (await hasOldFile(path, 'omit')) await replace(path, 'omit', status);
     return await hasOldFile(path, 'same-origin') ? path : null;
   })) : paths;
   const remaining = pending.filter((path): path is string => path !== null);
@@ -67,9 +68,9 @@ export async function refreshLegacyGpx(paths: string[], notice: Element, status:
     button.disabled = true;
     note.textContent = ' Checking saved links… ';
     const checks = await Promise.all(remaining.map(async path =>
-      await replace(path, 'same-origin', retired) && (!canProbe || !await hasOldFile(path, 'same-origin'))));
+      await replace(path, 'same-origin', status) && (!canProbe || !await hasOldFile(path, 'same-origin'))));
     if (checks.every(Boolean)) {
-      note.textContent = retired ? ' Old links checked. Discard any saved copies.' : ' Links checked. Replace files saved on your device.';
+      note.textContent = status === 'corrected' ? ' Links checked. Replace files saved on your device.' : ' Old links checked. Discard any saved copies.';
       button.remove();
     } else {
       note.textContent = ' Could not verify all links. Avoid old bookmarks. ';

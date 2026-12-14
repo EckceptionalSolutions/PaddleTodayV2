@@ -3,7 +3,7 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import type { RiverDetailResponse } from '@paddletoday/api-contract';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from './client';
-import { exploreCatalogQueryOptions, riverDetailQueryOptions, riverQueryKeys } from './queries';
+import { exploreCatalogQueryOptions, riverDetailQueryOptions, riverGeometryQueryOptions, riverQueryKeys } from './queries';
 
 vi.mock('./client', () => ({ apiClient: { getRiverDetail: vi.fn(), getExplore: vi.fn(), getSummary: vi.fn(), getMobileCatalog: vi.fn(), getMobileExplore: vi.fn() } }));
 vi.mock('../hooks/use-online-status', () => ({ useOnlineStatus: () => true }));
@@ -113,4 +113,18 @@ describe('Explore-to-detail request lifecycle', () => {
     await queryClient.fetchQuery(riverDetailQueryOptions('a'));
     expect(apiClient.getRiverDetail).toHaveBeenCalledTimes(1);
   });
+});
+
+it('hides persisted Thiensville geometry and leaves other cached outlines available', () => {
+  const cache = client();
+  for (const slug of ['milwaukee-river-thiensville-badger-meter', 'milwaukee-river-newburg-fredonia']) {
+    const stale = { routeId: slug, geometry: { type: 'LineString', coordinates: [[-87.97892, 43.23073], [-87.982837, 43.229974]] } };
+    cache.setQueryData(riverQueryKeys.geometry(slug), stale);
+    const options = riverGeometryQueryOptions(slug);
+    const observer = new QueryObserver(cache, options);
+    const held = slug === 'milwaukee-river-thiensville-badger-meter';
+    expect(options.enabled).toBe(!held);
+    expect(observer.getCurrentResult().data).toEqual(held ? undefined : stale);
+    observer.destroy();
+  }
 });

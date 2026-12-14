@@ -2,11 +2,13 @@ import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
 import { routeAccessPoints } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
+import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 import { availableGpxSegments } from './gpx-segments';
 import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['milwaukee-river-thiensville-badger-meter', false],
   ['st-john-river-fort-kent-van-buren', false],
   ['kennebec-river-gardiner-bath', false],
   ['saint-croix-river-calais-robbinston', false],
@@ -39,6 +41,19 @@ it.each([
       expect(Math.hypot(dx, dy) * 69.1 * 5280).toBeLessThanOrEqual(500);
     }
   }
+});
+
+it('rejects a cached Thiensville line even when its endpoints are within the usual tolerance', () => {
+  const slug = 'milwaukee-river-thiensville-badger-meter';
+  const route = getRiverBySlug(slug)!;
+  const stale = {
+    type: 'Feature' as const, properties: { routeId: slug },
+    geometry: { type: 'LineString' as const, coordinates: [
+      [-87.97892, 43.23073], [-87.982837, 43.229974], [-87.956146, 43.177592], [-87.957112, 43.177165],
+    ] },
+  };
+  expect(canonicalRiverRouteLineFromFeature(stale, route.accessPoints)).toBeNull();
+  expect(availableGpxSegments(route, stale)).toEqual([]);
 });
 
 it('offers no segment for the withdrawn West Fork even from an archived route record', async () => {

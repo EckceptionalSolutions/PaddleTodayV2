@@ -27,7 +27,8 @@ for (const [slug, putin, takeout] of [
           'cache-control': corrected ? 'public, no-cache, must-revalidate' : 'public, max-age=86400, stale-while-revalidate=604800',
         }).end(corrected ? 'corrected' : 'old');
       }
-      const file = resolve(root, '.' + new URL(url, 'http://localhost').pathname + (url.endsWith('/') ? 'index.html' : ''));
+      const { pathname } = new URL(url, 'http://localhost');
+      const file = resolve(root, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
       if (url.startsWith('/api/') || !file.startsWith(root + sep) || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
         return res.writeHead(404, { 'content-type': 'application/json' }).end('{}');
       }
@@ -57,7 +58,8 @@ for (const [slug, putin, takeout] of [
       expect(await read()).toEqual(['old', 'old']);
       expect(hits).toEqual([]);
 
-      await page.goto(route);
+      // Keep the repair independent of a saved pair the planner can no longer resolve.
+      await page.goto(route + (testInfo.project.name === 'desktop-chromium' ? '?putin=retired&takeout=old' : ''));
       // The iPhone project uses a Safari user agent. Even an empty cache
       // can trigger a network request on that engine, so require a click.
       const manual = testInfo.project.name === 'mobile-iphone-chromium';
