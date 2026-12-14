@@ -7,7 +7,7 @@ Use this guide to configure native authentication and private account storage. F
 Configure these on the Node API service, separately for development, preview, and production:
 
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: server-only JSON credentials from the Firebase project used by the mobile app. Restrict the service account to Firebase Authentication administration. Store it in the hosting provider's secret store.
-- `ACCOUNT_DATA_CONTAINER_SAS_URL`: a dedicated private Azure Blob container SAS that can read, create, update, and delete blobs. Use HTTPS and store it only in the backend secret store; never put it in mobile app configuration or logs.
+- `ACCOUNT_DATA_CONTAINER_SAS_URL`: a dedicated private Azure Blob container SAS that can read, create, update, delete and list blobs (`rcwdl`). Use HTTPS and store it only in the backend secret store; never put it in mobile app configuration or logs.
 
 The September 24, 2026 deployment record identified App Service `paddletodayapi` and the private `account-data` container in Central US. Its account-data SAS was scoped to `rcwd` and issued with an expiry of **December 22, 2026 at 11:29:59 UTC**. Check the current expiry in the App Service settings and rotate before it expires. The rotation used storage account Key 2 for six container SAS settings and regenerated Key 1. The five non-account replacements had July 22, 2027 expiries.
 
@@ -55,7 +55,8 @@ Email links use Firebase Hosting's `/__/auth/links` path to open the mobile app 
 
 - Confirm Firebase Auth and API use the same project and provider identities.
 - Verify the backend denies missing, malformed, expired, revoked, and wrong-project tokens.
-- Verify that account container access is private and the production SAS permits deletion.
+- Verify that the account container is private. Confirm that the API credential can list the `account-deletions/` prefix without displaying blob names or credentials. A successful account read alone does not verify this permission.
+- When trip maintenance is enabled, check for an `[account-deletion] checkpoint` at startup and on the next five-minute scan. A separate trip maintenance completion does not confirm this scan. If the scan reports `missing-list-permission`, arrange an authorized rotation of the private account container SAS with list permission. Restoring access can resume previously requested deletions. Investigate any remaining retry or failure counts.
 - Test account deletion after recent authentication and confirm both the Firebase user and cloud document are removed.
 - Confirm provider callbacks open the app from both a cold start and an already-running app.
 - Confirm passwordless email links expire safely, are single-use, and do not expose action codes or email addresses in logs.
