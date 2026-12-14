@@ -7,7 +7,20 @@ test-results/
 playwright-report/
 tmp/
 .env
-.env.local
+.env.*
+.env*.local
+# Nested Git ignores do not protect local signing and service credentials here.
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.key
+*.pem
+credentials.json
+service-account.json
+*firebase-adminsdk*.json
+*.ipa
 *.log
 *.err.log
 tmp-*.png
@@ -28,6 +41,13 @@ Thumbs.db
 .local
 /.ccache/
 
+# Keep workspace photos, local Expo state and review artifacts out of build uploads.
+/.codex-remote-attachments
+/.expo
+/.tmp-*.html
+/weekend-*-check*.png
+/upload-cert.RSA
+
 # Generated/local files inside the Expo workspace. Nested .gitignore files are
 # not consulted once a root .easignore exists.
 apps/mobile/.expo/
@@ -36,7 +56,7 @@ apps/mobile/android/
 apps/mobile/ios/
 apps/mobile/dist/
 apps/mobile/web-build/
-apps/mobile/.env*.local
+apps/mobile/expo-env.d.ts
 apps/mobile/*.tsbuildinfo
 
 # The app also uses two small route review lists for disconnected devices.
@@ -53,10 +73,11 @@ apps/mobile/*.tsbuildinfo
 !/scripts/apply-react-native-maps-android-marker-fix.mjs
 !/scripts/apply-react-native-maps-android-accessibility-fix.mjs
 /src/*
-!/src/data/
+# EAS walks directories without a trailing slash. Keep both parents traversable.
+!/src/data
 /src/data/*
 !/src/data/route-distance-review.ts
-!/src/data/generated/
+!/src/data/generated
 /src/data/generated/*
 !/src/data/generated/withheld-route-slugs.ts
 /tests/
