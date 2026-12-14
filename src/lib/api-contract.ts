@@ -293,7 +293,7 @@ function serializeLogistics(logistics: RiverScoreResult['river']['logistics']): 
 
 export function serializeRiverGroupResult(args: {
   riverId: string;
-  routes: RiverScoreResult[];
+  routes: Array<RiverScoreResult | { river: River; storedDetail: RiverDetailApiResult }>;
   planningRoutes?: River[];
 }): RiverGroupApiResult {
   const allRoutes = [...args.routes.map((result) => result.river), ...(args.planningRoutes ?? [])];
@@ -318,7 +318,7 @@ export function serializeRiverGroupResult(args: {
     },
     routes: [
       ...args.routes.map((result) => {
-        const detail = serializeDetailResult(result);
+        const detail = 'storedDetail' in result ? result.storedDetail : serializeDetailResult(result);
         return {
           ...detail,
           river: {
