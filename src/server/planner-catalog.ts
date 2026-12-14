@@ -1,6 +1,6 @@
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
 import { routeRestrictionNow, routeWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
-import { winterEvidenceExpired } from '../lib/winter-rating';
+import { winterEnabled, winterEvidenceExpired } from '../lib/winter-rating';
 import { listRivers, getRiverBySlug } from '../lib/rivers';
 import type { River } from '../lib/types';
 import { minnesotaPaddleGuideEntries } from '../data/minnesota-paddle-guide';
@@ -15,6 +15,7 @@ export type Dataset = typeof datasets[number];
 export type PlannerCard = PlannerExploration['routes'][number];
 // The public API allows twelve seconds for live scoring when a snapshot is missing.
 const routeApiTimeoutMs = 14_000;
+const recheckWinter = 'Recheck winter conditions. A current assessment is unavailable.';
 
 type PlannerReading = {
   status: 'current' | 'stale' | 'unavailable';
@@ -33,40 +34,50 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
   return async (slug: string): Promise<PlannerReading> => {
     const initial = routeRestrictionNow(slug);
     if (initial) return { status: 'unavailable', accessBlock: initial };
+    // A failed lookup has no payload to tell us whether winter checks were required.
+    // Use the requested route, leaving catalog-only planning available.
+    const missing = (): PlannerReading => ({
+      status: 'unavailable',
+      accessBlock: routeRestrictionNow(slug) ?? undefined,
+      winterBlock: winterEnabled(slug) && getRiverBySlug(slug)?.scoreEligibility === 'scored' ? recheckWinter : undefined,
+    });
     try {
       const request = cache.get(slug) ?? client.getRiverDetail(slug);
       cache.set(slug, request);
       const { result, generatedAt, snapshotStatus } = await request;
       const accessBlock = routeRestrictionNow(slug);
       if (accessBlock) return { status: 'unavailable', accessBlock };
-      if (result.river.slug !== slug || result.river.scoreEligibility === 'planning') return { status: 'unavailable' };
-      if (winterEvidenceExpired(slug, result.winterValidUntil) || (result.winter && !result.winterValidUntil)) {
+      if (result.river.slug !== slug || result.river.scoreEligibility === 'planning') return missing();
+      const assessed = result.winterValidUntil !== undefined;
+      if (winterEvidenceExpired(slug, result.winterValidUntil) || (result.winter && !assessed)
+        || (assessed && snapshotStatus === 'stale')) {
         return { status: 'stale', winterBlock: 'Recheck winter conditions. The previous assessment is no longer current.' };
       }
-      const unavailable = result.readiness?.status === 'withheld' || !Number.isFinite(Date.parse(generatedAt)) || !snapshotStatus;
+      const current = snapshotStatus === 'fresh' || snapshotStatus === 'live';
+      const call = callStateForDecision(result.rating, result.readiness?.status);
+      const unavailable = result.readiness?.status === 'withheld' || !Number.isFinite(Date.parse(generatedAt)) || !snapshotStatus
+        || (assessed && (!current || call === 'unavailable'));
       // A missing flow reading must not erase a separate winter exclusion.
       // Opt-in applies only while the rest of the assessment is usable.
-      if (result.winter?.exclude) {
-        if (snapshotStatus === 'stale') {
-          return { status: 'stale', winterBlock: 'Recheck winter conditions. The previous assessment is no longer current.' };
-        }
-        if (unavailable || result.winterTrip?.waterUnavailable) {
-          return { status: 'unavailable', winterBlock: result.winter.reason };
-        }
-      }
-      if (unavailable) {
-        return { status: 'unavailable' };
+      if (unavailable || result.winterTrip?.waterUnavailable) {
+        const winterBlock = result.winter?.exclude ? result.winter.reason : assessed ? recheckWinter : undefined;
+        return { status: 'unavailable', winterBlock };
       }
       const noGo = result.rating === 'No-go' || result.readiness?.status === 'skip';
+      let winterBlock: string | undefined;
+      if (assessed && noGo) {
+        winterBlock = result.rating === 'No-go' ? 'Currently rated No-go.' : 'Current call is Skip.';
+        if (result.winter) winterBlock += ' ' + result.winter.reason;
+      } else if (result.winter && !winterSuggestionAllowed(result.winter, includeColdWaterTrips)) {
+        winterBlock = result.winter.reason;
+      }
       return {
         status: snapshotStatus === 'stale' ? 'stale' : 'current',
         weekendBlock: routeWindowRestriction(slug, result.weather?.weekend?.startDate, result.weather?.weekend?.endDate) ?? undefined,
-        winterBlock: snapshotStatus !== 'stale' && result.winter && (!winterSuggestionAllowed(result.winter, includeColdWaterTrips)
-          || noGo) ? result.winter.reason : undefined,
-        winterWarning: result.winter?.reason, noGo, date: generatedAt.slice(0, 10),
+        winterBlock, winterWarning: result.winter?.reason, noGo, date: generatedAt.slice(0, 10),
       };
     } catch {
-      return { status: 'unavailable', accessBlock: routeRestrictionNow(slug) ?? undefined };
+      return missing();
     }
   };
 }

@@ -52,6 +52,28 @@ it.each(['today', 'weekend'])('filters restricted calls from an older %s board',
   expect(result.routes).toEqual([]);
 });
 
+it('requires a successful lookup only for scored routes in the winter rollout', async () => {
+  const planning = 'namekagon-river-big-bend-trego';
+  expect(getRiverBySlug(planning)?.scoreEligibility).toBe('planning');
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout'); }));
+  vi.stubEnv('WINTER_CONDITIONS_ROUTES', chippewa);
+  const conditions = plannerConditions(14322, true);
+  expect((await conditions(chippewa)).winterBlock).toMatch(/recheck/i);
+  expect((await conditions('black-river-cormican-irving')).winterBlock).toBeUndefined();
+  vi.stubEnv('WINTER_CONDITIONS_ROUTES', '*');
+  expect((await conditions(planning)).winterBlock).toBeUndefined();
+  expect((await conditions('black-river-cormican-irving')).winterBlock).toMatch(/recheck/i);
+});
+
+it.each([false, true])('keeps independent No-go calls out of winter recommendations with opt-in %s', async optIn => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    generatedAt: new Date().toISOString(), snapshotStatus: 'fresh',
+    result: { river: { slug: chippewa }, rating: 'No-go', readiness: { status: 'skip' },
+      winterValidUntil: new Date(Date.now() + 60_000).toISOString() },
+  })));
+  expect((await plannerConditions(14322, optIn)(chippewa)).winterBlock).toMatch(/No-go/);
+});
+
 it.each([false, true])('keeps a missing thermometer out of AI suggestions with opt-in %s', async optIn => {
   const reason = 'Current water temperature unavailable.';
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({
