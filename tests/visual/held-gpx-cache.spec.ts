@@ -25,7 +25,8 @@ test('visiting Thiensville retires both old tracks only after the API confirms t
         'cache-control': 'public, max-age=86400, stale-while-revalidate=604800',
       }).end('old track');
     }
-    const file = resolve(root, '.' + new URL(url, 'http://localhost').pathname + (url.endsWith('/') ? 'index.html' : ''));
+    const { pathname } = new URL(url, 'http://localhost');
+    const file = resolve(root, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
     if (url.startsWith('/api/') || !file.startsWith(root + sep) || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
       return res.writeHead(404, { 'content-type': 'application/json' }).end('{}');
     }
@@ -44,6 +45,9 @@ test('visiting Thiensville retires both old tracks only after the API confirms t
     const read = () => page.evaluate(urls => Promise.all(urls.map(async url => (await fetch(url)).text())), paths);
     const action = page.getByRole('button', { name: 'Refresh old GPX links' });
     const manual = testInfo.project.name === 'mobile-iphone-chromium';
+    // A stale guest link may withhold the trip planner. It must still retire
+    // the original download URLs, never reconstruct them from the query.
+    const guest = testInfo.project.name === 'desktop-chromium' ? '?putin=retired&takeout=old' : '';
     await page.goto(route);
     await expect(page.locator('[data-trip-gpx]')).toHaveCount(0);
     expect(hits).toEqual([]);
@@ -53,8 +57,8 @@ test('visiting Thiensville retires both old tracks only after the API confirms t
     refusal = 'geometry_not_found';
     expect(await read()).toEqual(['old track', 'old track']);
     expect(hits).toEqual([]);
-    await page.goto(route);
-    await expect(page.locator('[data-geometry-review-notice]')).toContainText('Do not follow it');
+    await page.goto(route + guest);
+    await expect(page.locator('[data-gpx-hold]')).toContainText('Discard earlier GPX files');
     if (manual) {
       await expect(action).toBeVisible();
       expect(hits).toEqual([]);

@@ -69,6 +69,15 @@ if (!slug) {
   throw new Error('Missing river slug.');
 }
 
+// A guest link can disable the planner without invalidating the cache warning.
+void refreshWinneboujouGpx(slug);
+const gpxHold = root.querySelector('[data-gpx-hold]');
+if (gpxHold && slug === thiensvilleSlug && isRouteGeometryHeld(slug)) {
+  // Retire only the two historical URLs, regardless of the current selection.
+  const path = '/api/rivers/' + slug + '/trip.gpx';
+  void refreshLegacyGpx([path, path + '?putin=thiensville-village-park-launch&takeout=badger-meter-river-park-launch'], gpxHold, 'held');
+}
+
 const detailMap = root.querySelector('[data-detail-map]');
 const detailMapStatus = root.querySelector('[data-detail-map-status]');
 const detailMapLineKey = root.querySelector('[data-detail-map-line-key]');
@@ -4441,13 +4450,6 @@ function cancelTripGpxCheck() {
 }
 
 function bindTripPackActions() {
-  void refreshWinneboujouGpx(slug);
-  const hold = root.querySelector('[data-gpx-hold]');
-  if (hold && slug === thiensvilleSlug && isRouteGeometryHeld(slug)) {
-    // Retire only the two historical URLs, regardless of the current selection.
-    const path = '/api/rivers/' + slug + '/trip.gpx';
-    void refreshLegacyGpx([path, path + '?putin=thiensville-village-park-launch&takeout=badger-meter-river-park-launch'], hold, 'held');
-  }
   tripPlanController = bindRouteTripPlan(root, {
     getContext: () => ({ slug, name: riverContext.name, reach: riverContext.reach, putIn: activeAccessContext.putIn, takeOut: activeAccessContext.takeOut, distanceMiles: activeAccessContext.distanceMiles }),
     copyText: copyTextToClipboard,
