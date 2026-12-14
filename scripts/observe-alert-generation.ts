@@ -1,5 +1,5 @@
 import { followPublications } from './lib/follow-publications';
-import { grace, publicationConsumer } from './lib/notification-consumer';
+import { grace, publicationConsumer, replayHint } from './lib/notification-consumer';
 import { contains, readPins } from './lib/notification-files';
 import { mkdir, readFile, realpath, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -88,16 +88,23 @@ async function main() {
     if (result.timely) return 'timely';
     return [result.threshold, result.today, result.weekend].some(r => r.status === 'unverified')
       ? 'unverified' : 'late';
-  });
+  }, replayHint(options.storage, options.key));
+  const until = start + hours * 3_600_000 + 420_000 + grace;
   let previous = '';
   async function scan() {
-    const report = await withOwner(evidence, () => drain(Date.now()));
+    // Release the evidence lock between batches and discover new commits
+    // before reading more archives. The final pass drains the whole queue.
+    const report = await withOwner(evidence, () => {
+      const now = Date.now();
+      return drain(now, mode === '--follow' && now < until ? 8 : Infinity);
+    });
     if (!report) return; // Another owner is active. Follow mode will retry.
     const line = JSON.stringify(report);
     if (line !== previous) console.log(line);
     previous = line;
     process.exitCode = report.timely && !report.late && !report.unresolved && !report.missing &&
-      !report.invalid && !report.pending ? 0 : 1;
+      !report.invalid && !report.pending && !report.remaining ? 0 : 1;
+    return report.remaining > 0;
   }
   if (mode === '--drain') return scan();
   const controller = new AbortController();
@@ -105,7 +112,7 @@ async function main() {
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   try {
-    await followPublications(input, start + hours * 3_600_000 + 420_000 + grace, controller.signal, scan);
+    await followPublications(input, until, controller.signal, scan);
     if (controller.signal.aborted) process.exitCode = 1;
   } finally {
     process.off('SIGINT', stop);

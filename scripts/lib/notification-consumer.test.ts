@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { producerKey } from '../../src/lib/alert-producer-inventory';
 import type { LocalReader } from '../../src/lib/alert-publication';
-import { publicationConsumer } from './notification-consumer';
+import { areaCheckpointKey, areaProof, areaProofKey } from '../../src/lib/area-shadow';
+import { checkpointKey } from '../../src/lib/alert-shadow';
+import { publicationConsumer, replayHint } from './notification-consumer';
 
 const start = Date.UTC(2026, 11, 13, 13);
 const first = start + 420_000, second = first + 1_800_000;
@@ -102,6 +104,60 @@ describe('ordered publication scans', () => {
     put(second, [row(second)]);
     expect(await scan(second + 50)).toMatchObject({ timely: 1, attempted: 1, overdue: 1 });
     expect(await scan(second + 300_001)).toMatchObject({ timely: 2, attempted: 1, overdue: 0 });
+  });
+
+  it('checks unfinished generations first and never grants credit from a replay hint', async () => {
+    const { reader, put } = source();
+    const order: number[] = [];
+    const scan = publicationConsumer(reader, start, 1, async (_, generated) => {
+      order.push(generated);
+      return generated === first ? 'unverified' : 'timely';
+    }, async commit => commit.generated < second);
+    put(first, [row(first), row(first + 30), row(first + 60)]);
+    put(second, [row(second)]);
+    const report = await scan(second + 50, 1);
+    expect(order).toEqual([second, first]);
+    expect(report).toMatchObject({ attempted: 2, timely: 1, unresolved: 1, remaining: 2 });
+    // Another manual acknowledgement arrived while the first archive was being verified.
+    put(second, [row(second), { ...row(second + 75), manualStartedAt: second }]);
+    expect(await scan(second + 100, 1)).toMatchObject({ timely: 3, overdue: 1, remaining: 1 });
+    expect(order).toEqual([second, first, second + 75, first + 30]);
+    expect(await scan(second + 125)).toMatchObject({ timely: 4, overdue: 1, remaining: 0 });
+    expect(order.at(-1)).toBe(first + 60);
+  });
+
+  it('preserves generation order for unconfirmed, unreadable and missing hints', async () => {
+    const { reader, put } = source();
+    put(first, [row(first), row(first + 30)]);
+    put(second, [row(second)]);
+    const observe = vi.fn().mockResolvedValue('timely');
+    const scan = publicationConsumer(reader, start, 1, observe, async commit => {
+      if (commit.generated === first) throw new Error('missing evidence');
+      return false;
+    });
+    expect(await scan(second + 50, 1)).toMatchObject({ attempted: 3, timely: 3, remaining: 0 });
+    expect(observe.mock.calls.map(call => call[1])).toEqual([first, first + 30, second]);
+  });
+
+  it('requires a checked threshold and every configured area mode before deferring a replay', async () => {
+    const { reader, files } = source();
+    const key = new Uint8Array(32).fill(6);
+    const hint = replayHint(reader, key);
+    const commit = row(first);
+    files.set(areaProofKey(first), areaProof(commit, false, [], null, key));
+    expect(await hint(commit)).toBe(false);
+    files.set(checkpointKey(first), { published: first, state: 'claimed' });
+    expect(await hint(commit)).toBe(false);
+    files.set(checkpointKey(first), { published: first, state: 'checked' });
+    expect(await hint(commit)).toBe(true);
+    files.set(areaProofKey(first), areaProof(commit, true, [], null, key));
+    expect(await hint(commit)).toBe(false);
+    files.set(areaCheckpointKey(first, 'today'), { checked: first + 50 });
+    expect(await hint(commit)).toBe(false);
+    files.set(areaCheckpointKey(first, 'weekend'), { checked: first + 60 });
+    expect(await hint(commit)).toBe(true);
+    files.delete(areaProofKey(first));
+    await expect(hint(commit)).rejects.toThrow();
   });
 
   it('bounds the window and refuses remote sources', () => {

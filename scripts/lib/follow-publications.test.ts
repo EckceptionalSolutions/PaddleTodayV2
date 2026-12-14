@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it, onTestFinished } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { followPublications } from './follow-publications';
 
 async function directory() {
@@ -47,4 +47,31 @@ it('runs one final recovery pass when restarted beyond the window', async () => 
   let calls = 0;
   await followPublications(dir, Date.now() - 1, new AbortController().signal, async () => { calls++; });
   expect(calls).toBe(1);
+});
+
+it('rescans a recovery backlog immediately even without a file event', async () => {
+  const dir = await directory();
+  const controller = new AbortController();
+  let scans = 0;
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    await followPublications(dir, Date.now() + 60_000, controller.signal, async () => {
+      if (++scans === 2) controller.abort();
+      return true;
+    });
+    expect(scans).toBe(2);
+  } finally { clearTimeout(timer); }
+});
+
+it('finishes the queue when an active batch crosses the end of the window', async () => {
+  const dir = await directory();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(999);
+  let scans = 0;
+  try {
+    await followPublications(dir, 1000, new AbortController().signal, async () => {
+      clock.mockReturnValue(1001);
+      return ++scans === 1;
+    });
+    expect(scans).toBe(2);
+  } finally { clock.mockRestore(); }
 });
