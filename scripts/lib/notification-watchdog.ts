@@ -55,14 +55,19 @@ export async function watchAlertProgress(source: LocalReader, evidence: LocalRea
       continue;
     }
 
-    // A manual refresh cannot stand in for a scheduled publication.
+    // Use the weekly audit's producer clock for every attempt. A prompt
+    // first write must not hide a delayed retry or manual refresh.
     const scheduled = ledger?.commits.filter(c => c.manualStartedAt === undefined);
-    progress(slot, 'scheduled', slot, scheduled?.length ? Math.min(...scheduled.map(c => c.published)) : undefined);
+    if (!scheduled?.length) progress(slot, 'scheduled', slot);
+    else for (const row of scheduled) {
+      progress(slot, 'scheduled', slot, row.published, scheduled.length > 1 ? row.generated : undefined);
+    }
     if (!ledger) continue;
-    for (const row of ledger.pending) progress(slot, 'confirmation', row.generated, undefined, row.generated);
+    for (const row of ledger.pending) progress(slot, 'confirmation', row.manualStartedAt ?? slot, undefined, row.generated);
     for (const commit of ledger.commits) {
       confirmed++;
       const { generated, published } = commit;
+      if (commit.manualStartedAt !== undefined) progress(slot, 'confirmation', commit.manualStartedAt, published, generated);
       const from = commit.writeStarted!;
       let stage: Stage = 'capture';
       try {

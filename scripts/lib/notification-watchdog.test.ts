@@ -22,6 +22,7 @@ function fixture() {
   } });
   const scan = (now = slot + 720_000) => watchAlertProgress(reader(), reader(), start, 1, now, pins);
   function sign(row: typeof commit = commit, enabled = false) {
+    const { generated } = row;
     records.set(producerKey(slot), { slot, pending: [], commits: [row] });
     const key = randomBytes(32);
     const proof = areaProof(row, enabled, [], null, key);
@@ -60,6 +61,43 @@ describe('independent local notification timing', () => {
     sign({ ...commit, published, writeStarted: published - 50 });
     checked(published + 2);
     expect((await scan()).problems).toEqual([{ slot, stage: 'scheduled', reason: 'late' }]);
+  });
+  it('keeps the original slot for a retry even after another slot opens and the first write was prompt', async () => {
+    const { sign, records, scan } = fixture();
+    const retry = { ...commit, generated: slot + 1_800_001, writeStarted: slot + 1_800_100, published: slot + 1_800_200 };
+    sign(retry);
+    records.set(checkpointKey(retry.generated), { state: 'checked', published: retry.generated, checked: retry.published + 2 });
+    for (const commits of [[commit, retry], [retry, commit]]) {
+      records.set(producerKey(slot), { slot, pending: [], commits });
+      expect(await scan(retry.published + 5)).toMatchObject({
+        confirmed: 2, waiting: 1, problems: [{ slot, generated: retry.generated, stage: 'scheduled', reason: 'late' }],
+      });
+    }
+  });
+  it('measures each manual acknowledgement from admission, independently of a timely scheduled write', async () => {
+    const { sign, records, scan } = fixture();
+    const manualStartedAt = slot + 60_000;
+    for (const delay of [ten, ten + 1]) {
+      const published = manualStartedAt + delay;
+      const manual = { ...commit, manualStartedAt, generated: published - 200, writeStarted: published - 100, published };
+      sign(manual);
+      records.set(checkpointKey(manual.generated), { state: 'checked', published: manual.generated, checked: published + 2 });
+      records.set(producerKey(slot), { slot, pending: [], commits: [commit, manual] });
+      expect((await scan()).problems).toEqual(delay === ten ? [] : [
+        { slot, generated: manual.generated, stage: 'confirmation', reason: 'late' },
+      ]);
+    }
+  });
+  it('does not restart a pending attempt clock at generation time', async () => {
+    const { records, scan } = fixture();
+    const manualStartedAt = slot + 60_000;
+    const pending = { generated: manualStartedAt + ten - 1, summaryHash: commit.summaryHash, activeRecipients: null };
+    records.set(producerKey(slot), { slot, pending: [{ ...pending, manualStartedAt }], commits: [commit] });
+    expect(await scan(manualStartedAt + ten)).toMatchObject({ waiting: 1, problems: [] });
+    const missing = [{ slot, generated: pending.generated, stage: 'confirmation', reason: 'missing' }];
+    expect((await scan(manualStartedAt + ten + 1)).problems).toEqual(missing);
+    records.set(producerKey(slot), { slot, pending: [pending], commits: [commit] });
+    expect((await scan(manualStartedAt + ten)).problems).toEqual(missing);
   });
   it('counts from the start of the write and rereads a disappeared checkpoint', async () => {
     const { records, scan, checked } = fixture();
