@@ -13,6 +13,8 @@ for (const resume of [false, true]) {
     }));
     await page.goto('/river/rice-creek-peltier-to-long-lake?putin=peltier-lake&takeout=george-watch-lake' + (resume ? '&prepare=resume' : ''));
     await expect(page.getByText(resume ? /This draft.s access points/ : /This link uses a navigation landmark/)).toBeVisible();
+    await expect(page.getByText('Shuttle directions', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Review published access' }).click();
     await expect(page.getByText(/George Watch Lake .*Navigation only/)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     for (const label of ['Put-in', 'Take-out']) {
