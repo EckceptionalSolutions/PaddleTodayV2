@@ -505,3 +505,27 @@ it('retains the previous guest draft and reports a failed write during sign-in',
     expect(fail).toHaveBeenCalledTimes(1);
   } finally { set.mockRestore(); }
 });
+
+it.each(['guest', 'account'])('keeps a failed %s editor read protected until retry', async kind => {
+  const owner = kind === 'guest' ? null : await (await app()).activateTripSession(user('one'));
+  const { editorDraftKey, restoreEditorDraft } = await import('./trip-editor-autosave');
+  const key = editorDraftKey(owner);
+  const saved = JSON.stringify({ editing: first });
+  storage.values.set(key, saved);
+  storage.getItem.mockRejectedValueOnce(new Error('Storage unavailable'));
+  expect(await restoreEditorDraft(owner)).toEqual({ owner, status: 'unreadable', draft: null });
+  expect(storage.values.get(key)).toBe(saved);
+  const retry = await restoreEditorDraft(owner);
+  expect(retry.status).toBe('ready');
+  expect(retry.draft?.editing).toEqual(first);
+  expect(storage.values.get(key)).toBe(saved);
+});
+
+it.each(['', '{', '{}', '{"editing":{"route":{}}}'])('distinguishes a damaged draft %j from an empty slot', async raw => {
+  const { editorDraftKey, restoreEditorDraft } = await import('./trip-editor-autosave');
+  const key = editorDraftKey(null);
+  expect(await restoreEditorDraft(null)).toEqual({ owner: null, status: 'ready', draft: null });
+  storage.values.set(key, raw);
+  expect(await restoreEditorDraft(null)).toEqual({ owner: null, status: 'unreadable', draft: null });
+  expect(storage.values.get(key)).toBe(raw);
+});

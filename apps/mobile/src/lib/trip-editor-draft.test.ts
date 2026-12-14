@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { newTripPlan } from '@paddletoday/api-contract';
-import { parseEditorDraft } from './trip-editor-draft';
+import { isRecordingDraft, parseEditorDraft } from './trip-editor-draft';
 
 const route = newTripPlan().route;
 const recap = { sourceTripId: null, route, date: '', time: '9:', timeZone: 'America/', notes: '', paddleAgain: '', water: [] };
 describe('trip editor draft recovery', () => {
+  it('only lets a recording claim its own recap, even if a plan has a leftover log ID', () => {
+    const draft = parseEditorDraft(JSON.stringify({ log: recap, logId: 'recording' }))!;
+    const plan = parseEditorDraft(JSON.stringify({ editing: newTripPlan(), logId: 'recording' }))!;
+    expect(isRecordingDraft(draft, 'recording')).toBe(true);
+    expect(isRecordingDraft(draft, 'other')).toBe(false);
+    expect(isRecordingDraft(plan, 'recording')).toBe(false);
+  });
   it('keeps incomplete dates, itinerary times, group details, and long text unchanged', () => {
     const editing = { ...newTripPlan(), title: '', date: '2026-10-', launch: '9:', timeZone: 'America/',
       route: { ...route, putInName: 'Launch '.repeat(60) },

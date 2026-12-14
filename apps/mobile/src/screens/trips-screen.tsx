@@ -39,8 +39,8 @@ import { TripOverview, TripScreenHeader, TripFact, rsvpLabel, readableTripDate, 
 import { NextPaddleCard } from '../components/next-paddle-card';
 import { historyRows, upcomingTripRows, tripLibraryKey, type TripLibraryRow } from '../lib/trip-library-rows';
 import { indexPaddleLogs, nextDatedTrip, paddleLogSchedule } from '../lib/trip-dashboard';
-import { editorDraftKey, scheduleEditorDraft } from '../lib/trip-editor-autosave';
-import { parseEditorDraft, type EditorDraft, type LogMode } from '../lib/trip-editor-draft';
+import { editorDraftKey, restoreEditorDraft, scheduleEditorDraft, type EditorRestore } from '../lib/trip-editor-autosave';
+import { isRecordingDraft, type EditorDraft, type LogMode } from '../lib/trip-editor-draft';
 import { tripTitleForRoute, titleFollowsRoute } from '../lib/trip-title';
 import { tripSyncRecovery } from '../lib/trip-sync-recovery';
 import { tripNotes, withTripNotes } from '@paddletoday/api-contract';
@@ -121,7 +121,12 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   const [routePickerCustom, setRoutePickerCustom] = useState(false);
   const [panel, setPanel] = useState<TripPanel | null>(null);
   const [viewLogId, setViewLogId] = useState('');
-  const [draft, setDraft] = useState<EditorDraft | null>(null);
+  const [editor, setEditor] = useState<EditorRestore | null>(null);
+  const editorStatus = editor?.owner === repo ? editor.status : 'loading';
+  const draft = editor?.owner === repo ? editor.draft : null;
+  function setDraft(value: EditorDraft | null) {
+    setEditor({ owner: repo, status: 'ready', draft: value });
+  }
   const scrollRef = useRef<ScrollView>(null);
   const listRef = useRef<FlatList<TripLibraryRow>>(null);
   function scrollToTop(animated: boolean) {
@@ -140,7 +145,6 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   const [inviteError, setInviteError] = useState<'offline' | 'unavailable' | null>(null);
   const [joinError, setJoinError] = useState('');
   const [inviteAttempt, setInviteAttempt] = useState(0);
-  const [editorReadyUid, setEditorReadyUid] = useState<string | null>(null);
   const editorStorageKey = editorDraftKey(repo);
   const ownsEditor = captureTripSession(repo);
   const pendingSave = useRef<{ flush: () => void; cancel: () => void } | null>(null);
@@ -180,21 +184,17 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     void readPaddleTrackingSession().then(session => {
       if (session && session.ownerUid !== nextRepo?.uid && session.status === 'recording') void pausePaddleTracking();
     });
-    setEditing(null); setLog(null); setDraft(null); setViewLogId(''); setPanel(null); setRecover(null); setVehicleEdit(null); setVehicleFormOpen(false); setShareLink(''); setRepo(nextRepo);
+    setEditing(null); setLog(null); setEditor(null); setViewLogId(''); setPanel(null); setRecover(null); setVehicleEdit(null); setVehicleFormOpen(false); setShareLink(''); setRepo(nextRepo);
   }), []);
   useEffect(() => repo?.subscribe(() => refresh(n => n + 1)), [repo]);
   useEffect(() => {
-    let active = true; setEditorReadyUid(null);
-    setDraft(null);
-    void tripDeviceStorage.getItem(editorStorageKey).then(raw => {
-      if (!active) return;
-      if (raw) {
-        setDraft(parseEditorDraft(raw));
-      }
-      setEditorReadyUid(repo?.uid || 'guest');
-    }).catch(() => { if (active) { setEditorReadyUid(repo?.uid || 'guest'); setMessage('An unfinished editor could not be restored. Your saved trips are unchanged.'); } });
+    if (editorStatus !== 'loading') return;
+    let active = true;
+    void restoreEditorDraft(repo).then(result => {
+      if (active) setEditor(result);
+    });
     return () => { active = false; };
-  }, [repo, editorStorageKey]);
+  }, [repo, editorStatus]);
   // Save the last committed edit before a background transition, link
   // replacement or unmount can interrupt the normal typing debounce.
   useLayoutEffect(() => {
@@ -206,12 +206,12 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   useLayoutEffect(() => {
     pendingSave.current?.cancel();
     pendingSave.current = null;
-    if (editorReadyUid !== (repo?.uid || 'guest') || (!editing && !log)) return;
+    if (editorStatus !== 'ready' || (!editing && !log)) return;
     const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
     pendingSave.current = scheduleEditorDraft(repo, value, () =>
       setMessage('Could not save this editor on the device. Keep the screen open and try Save again.'));
     if (AppState.currentState === 'background' || AppState.currentState === 'inactive') pendingSave.current.flush();
-  }, [repo, editorStorageKey, editorReadyUid, editing, editId, log, logId, logMode, planStep]);
+  }, [repo, editorStorageKey, editorStatus, editing, editId, log, logId, logMode, planStep]);
   useEffect(() => { if (params.id) setSelected(params.id); if (params.invite) setInvitation(params.invite); }, [params.id, params.invite]);
   useEffect(() => {
     setInvitePreview(null);
@@ -267,7 +267,7 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     router.push('/account');
   }
   function resumeDraft() {
-    if (!draft) return;
+    if (!draft || !ownsEditor()) return;
     setMessage('');
     setEditing(draft.editing); setEditId(draft.editId || ''); editingBaseline.current = draft.baseline;
     setLog(draft.editing ? null : draft.log); setLogId(draft.logId || ''); logRevision.current = draft.logRevision ?? 0;
@@ -275,12 +275,19 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     setPlanSection(null); setWaterDetailsOpen(false); setDraft(null); setPanel(null); setRoutePickerCustom(false); setRoutePickerKey(n => n + 1);
     if (draft.editId) setSelected(draft.editId);
   }
+  function canOpenEditor() {
+    if (!ownsEditor()) return false;
+    if (editorStatus === 'ready') return true;
+    if (editorStatus === 'loading') setMessage('Loading your saved draft. Try again in a moment.');
+    scrollToTop(true);
+    return false;
+  }
   function withDraftGuard(action: () => void) {
-    if (editorReadyUid !== (repo?.uid || 'guest')) { setMessage('Loading your saved draft. Try again in a moment.'); return; }
+    if (!canOpenEditor()) return;
     if (!draft) { setMessage(''); action(); return; }
     Alert.alert('You have an unfinished draft', 'Resume it, or replace it with this new edit. Your saved trips won’t change.', [
       { text: 'Keep draft', style: 'cancel' }, { text: 'Resume draft', onPress: resumeDraft },
-      { text: 'Replace draft', style: 'destructive', onPress: () => { setDraft(null); setMessage(''); action(); } },
+      { text: 'Replace draft', style: 'destructive', onPress: () => { if (ownsEditor()) { setDraft(null); setMessage(''); action(); } } },
     ]);
   }
   async function closeEditor() {
@@ -405,18 +412,31 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
     setMessage('Unsaved GPS track discarded. Your existing paddle recaps are unchanged.');
   }
   async function finishRecording() {
+    if (!ownsEditor()) return;
     const finished = await finishPaddleTracking();
     if (!finished?.track) throw new Error('The saved recording could not be recovered. Keep the screen open and try again.');
     if (!repo || repo.uid !== finished.ownerUid) throw new Error('Sign in to the account that started this private GPS track to save the recap.');
+    if (!ownsEditor()) return;
+    setTracking(finished);
+    // Stop GPS immediately. The finished track is durable, so saving the recap
+    // can wait until its notes have been recovered.
+    if (editorStatus !== 'ready') {
+      setMessage('Recording stopped. Your track is on this device. Check your draft, then tap Save paddle.');
+      return;
+    }
+    const matchingDraft = draft && isRecordingDraft(draft, finished.logId) ? draft : null;
+    const separateDraft = !!draft && !matchingDraft;
     const started = new Date(finished.startedAt);
     const existing = repo.getSnapshot().logs[finished.logId];
-    const base = (logId === finished.logId ? log : null) || (draft?.logId === finished.logId ? draft.log : null) || existing || { sourceTripId: finished.sourceTripId, route: finished.route, date: formatLocalDate(started), time: formatLocalTime(started), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, notes: '', paddleAgain: '' as const, water: [] };
+    const activeLog = logId === finished.logId ? log : null;
+    const base = activeLog || matchingDraft?.log || existing || { sourceTripId: finished.sourceTripId, route: finished.route, date: formatLocalDate(started), time: formatLocalTime(started), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, notes: '', paddleAgain: '' as const, water: [] };
     const value = { ...base, sourceTripId: finished.sourceTripId, route: finished.route, date: formatLocalDate(started), time: formatLocalTime(started), track: finished.track };
-    setTracking(finished); setLog(value); setLogId(finished.logId);
-    const id = await repo.saveLog(value, finished.logId, logId === finished.logId ? logRevision.current : draft?.logId === finished.logId ? draft.logRevision : existing?.revision ?? 0);
+    if (!separateDraft) { setLog(value); setLogId(finished.logId); }
+    const id = await repo.saveLog(value, finished.logId, activeLog ? logRevision.current : matchingDraft?.logRevision ?? existing?.revision ?? 0);
     logRevision.current = repo.getSnapshot().logs[id]?.revision ?? logRevision.current;
     await clearPaddleTrackingSession(); setTracking(null);
-    setLog(null); setEditing(null); setViewLogId(id); await clearEditorDraft();
+    setLog(null); setEditing(null); setViewLogId(id);
+    if (!separateDraft) await clearEditorDraft();
     await sync(); setMessage(repo.getSnapshot().pending.some(p => p.id === finished.logId)
       ? 'Track saved on this device. It has not synced yet; review the saved change below.'
       : 'Track saved privately. Add notes or photos to finish your recap.');
@@ -424,8 +444,13 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
   function openTrackingRecap(session = tracking) {
     if (!session) return;
     if (!repo || session.ownerUid !== repo.uid) { setMessage('Sign in to the account that started this private GPS track.'); return; }
+    if (!canOpenEditor()) return;
+    if (draft && !isRecordingDraft(draft, session.logId)) {
+      setMessage('Finish and save the recording first. Your other draft will stay on this device.');
+      return;
+    }
     const existing = state?.logs[session.logId];
-    const unfinished = logId === session.logId ? log : draft?.logId === session.logId ? draft.log : null;
+    const unfinished = (logId === session.logId ? log : null) ?? draft?.log;
     logRevision.current = unfinished ? (draft?.logId === session.logId ? draft.logRevision : logRevision.current) : existing?.revision ?? 0;
     setLogId(session.logId);
     const value = unfinished || existing;
@@ -505,7 +530,15 @@ function TripWorkspace({ params }: { params: { id?: string; invite?: string; sha
       onBack={back} disabled={busy}
     />}
     {tracking && !log && !editing ? recordingCard(() => openTrackingRecap()) : null}
-    {overview && draft && draft.logId !== tracking?.logId ? <View style={styles.draftNotice}>
+    {editorStatus === 'unreadable' ? <View style={styles.startCard}>
+      <Text accessibilityLiveRegion="polite" style={styles.body}>Couldn’t open your draft. Retry before editing so you don’t lose your changes.</Text>
+      <AppButton label="Retry draft" disabled={busy} onPress={() => { setMessage(''); setEditor(null); }} />
+      <AppButton label="Discard unreadable draft" variant="secondary" disabled={busy}
+        onPress={() => confirm('Permanently discard this draft? Unsaved edits will be lost.', clearEditorDraft)} />
+    </View> : null}
+    {overview && tracking && draft && !isRecordingDraft(draft, tracking.logId) ?
+      <Text style={styles.hint}>Your other draft will be available after you finish recording.</Text> : null}
+    {overview && draft && !tracking ? <View style={styles.draftNotice}>
       <Pressable accessibilityRole="button" accessibilityLabel="Resume draft" disabled={busy} onPress={resumeDraft} style={({ pressed }) => [styles.draftResume, pressed && { opacity: 0.7 }]}>
         <MaterialCommunityIcons name="file-document-edit-outline" size={22} color={colors.accentDeep} /><View style={styles.draftCopy}><Text style={styles.draftTitle}>Resume unfinished draft</Text><Text numberOfLines={2} style={styles.logPreviewMuted}>{draft.editing?.route.name || draft.log?.route.name || 'Continue where you left off.'}</Text></View><MaterialCommunityIcons name="chevron-right" size={20} color={colors.accentDeep} />
       </Pressable>
