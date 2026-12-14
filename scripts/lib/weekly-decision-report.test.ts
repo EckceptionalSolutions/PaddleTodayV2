@@ -44,7 +44,7 @@ async function dashboard(options: { rowCounts?: Record<string, number>; failed?:
   const firebase = await loadFirebaseAnalytics({ status: 'ready', value: 'fixture' }, windows);
   const umami = await loadUmami(windows);
   const pending = { status: 'pending' as const, reason: 'offline' };
-  const report = {generatedAt:'2026-12-09T16:00:00Z', period:{...windows,timezone:process.env.METRICS_TIME_ZONE!,note:'Fixture'}, sources:{firebase,umami,operations:pending,searchConsole:pending}};
+  const report = {schemaVersion:3, generatedAt:'2026-12-09T16:00:00Z', period:{...windows,timezone:process.env.METRICS_TIME_ZONE!,note:'Fixture'}, sources:{firebase,umami,operations:pending,searchConsole:pending}};
   const markdown = renderMarkdown(report);
   return { markdown, report, urls, adoption: adoptionFromWeekly(report, new Date(report.generatedAt)) };
 }
@@ -84,6 +84,36 @@ it('preserves explicit observations including zero with threshold eligibility an
   expect(reconcileDecisions(report, controlledMobile)).toMatchObject({matched:3, allMatched:true});
   expect(adoption.sources.mobile.eventCounts.directions_failed).toBe(0);
   expect(adoption.sources.mobile.eventCounts.route_save_added).toBeUndefined();
+});
+
+it.each([undefined, {current:'ready'}, {events:null}, {events:'private-marker'}])('withholds unverifiable v3 mobile counts even when rows remain (%j)', async coverage => {
+  const {report} = await dashboard();
+  const {firebase} = report.sources;
+  if (firebase.status !== 'ready' || !firebase.value) throw new Error('Missing fixture');
+  Object.assign(firebase.value, {coverage, corridorReach:{hubUsers:901}});
+  const review = reconcileDecisions(report, controlledMobile);
+  expect(review.comparisons.map(row => row.result)).toEqual(['unknown', 'unknown', 'unknown']);
+  expect(adoptionFromWeekly(report).actions.directionsOpens).toEqual({mobile:null,web:4});
+  const text = renderMarkdown(report);
+  expect(text).toContain('Current route decision displayed | — | 3');
+  expect(text).toContain('directions_failed | — | —');
+  expect(text).toContain('4 active users');
+  expect(text).toContain('events invalid');
+  expect(text).not.toMatch(/private-marker|901 hub viewers/);
+});
+
+it('keeps a mobile zero when a web section loses its coverage', async () => {
+  const {report} = await dashboard();
+  const {umami} = report.sources;
+  if (umami.status !== 'ready' || !umami.value) throw new Error('Missing fixture');
+  Object.assign(umami.value, {coverage:{current:'ready'}, corridorReach:{hubViews:902}});
+  const web = {platform:'web',event:'Open route directions',count:4};
+  const result = reconcileDecisions(report, {...controlledMobile,rows:[...controlledMobile.rows,web]});
+  expect(result.comparisons.map(row => row.result)).toEqual(['matched','matched','matched','unknown']);
+  const text = renderMarkdown(report);
+  expect(text).toContain('Current route decision displayed | 8 | —');
+  expect(text).toContain('directions_failed | 0 | 0');
+  expect(text).not.toContain('902 hub views');
 });
 
 it('withholds only events from a property in another zone, even at the same current offset', async () => {
@@ -164,6 +194,7 @@ it('ignores a clipboard count on mobile and claims of accepted handoff or privat
 
 it('rejects ambiguous legacy web counts in adoption without dropping independent evidence', async () => {
   const { report } = await dashboard();
+  report.schemaVersion = 1;
   const source = report.sources.umami as any;
   delete source.value.coverage;
   source.value.conversions.push({ name: 'Open route directions', events: 17 }, { name: 'directions_opened', events: 19 });

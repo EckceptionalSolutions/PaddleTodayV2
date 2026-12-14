@@ -222,6 +222,8 @@ The mobile event query requests all tracked event names in one page. If GA4 [rep
 
 The weekly dashboard shows `n/a` for outcomes a client cannot emit, a dash for an unobserved supported event and zero only for an explicit zero. A browser map link records a click. Only the mobile client reports successful or failed handoff to the operating system. The event section is partial when supported events are missing or ambiguous, even when all returned rows contain numbers.
 
+For schema 3 reports, check `value.coverage.events` separately for Firebase and Umami. Only `ready` and `partial` allow the dashboard and reconciliation to use returned rows. If Data readiness shows `events invalid`, retrieve the original report and verify the affected section before relying on those counts. Visitor totals and the other platform remain available. Legacy reports without section metadata remain readable.
+
 A route left mounted can qualify again on a later UTC day when it is brought back to the foreground or explicitly refreshed and the displayed call is current. A scheduled refresh alone cannot start a new visit. The existing return marker still counts only one qualifying return per browser or app per UTC day within 28 days. No route or date field is added to the event.
 
 For independent review, record only aggregate counts in a local JSON file. Use the same Sunday through Saturday dates and timezone as the weekly report. For example, if Umami shows four directions clicks for that week, the file could contain the following.

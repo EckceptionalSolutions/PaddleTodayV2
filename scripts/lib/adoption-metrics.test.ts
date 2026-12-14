@@ -14,6 +14,9 @@ function fixture() {
 }
 
 describe('aggregate adoption reporting', () => {
+  it.each([1, 2])('reads legacy schema %i with no section metadata', schemaVersion => {
+    expect(adoptionFromWeekly({ ...fixture(), schemaVersion }, now).routeViews).toBe(15);
+  });
   it('counts explicitly observed zero while retaining missing events as unknown', () => {
     const input = fixture();
     Object.assign(input.sources.firebase.value.productEvents, { directions_opened: { events: 0 } });

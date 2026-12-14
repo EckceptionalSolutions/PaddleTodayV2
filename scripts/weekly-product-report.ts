@@ -1,5 +1,5 @@
 import { validCost } from "./lib/operation-totals";
-import { cohortRetention, mobileEvents as PRODUCT_EVENTS, webEvents as WEB_CONVERSIONS, decisionTable, observedCount, providerCount, reportingDay } from "./lib/decision-metrics";
+import { cohortRetention, mobileEvents as PRODUCT_EVENTS, webEvents as WEB_CONVERSIONS, decisionTable, eventCoverage, observedCount, providerCount, reportingDay } from "./lib/decision-metrics";
 import { tripLocalEpoch } from "../packages/api-contract/src/trips";
 import { pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
@@ -753,6 +753,7 @@ async function loadOperations(): Promise<SourceResult<unknown>> {
 }
 
 export function renderMarkdown(report: {
+  schemaVersion?: number;
   generatedAt: string;
   period: {
     current: { startDate: string; endDate: string };
@@ -762,6 +763,12 @@ export function renderMarkdown(report: {
   sources: Record<string, SourceResult<any>>;
 }) {
   const { firebase, searchConsole, umami, operations } = report.sources;
+  function eventData(source: SourceResult<any>) {
+    return source.status === "ready" && eventCoverage(report.schemaVersion, source.value.coverage).usable
+      ? source.value : undefined;
+  }
+  const mobile = eventData(firebase);
+  const web = eventData(umami);
   const lines = [
     "# PaddleToday weekly product report",
     "",
@@ -781,7 +788,7 @@ export function renderMarkdown(report: {
         : `week-1 retention ${sourceMessage(value.retention)}`;
     lines.push(
       `- Mobile: ${integer(value.summary.current.activeUsers)} active users (${signedPercent(value.summary.activeUsersChangePercent)} WoW), ${integer(value.installs.total)} first opens, ${percent(value.summary.engagementRate)} engagement rate, ${retentionSummary}.`,
-      `- Independent mobile audiences include ${integer(value.corridorReach.hubUsers)} hub viewers, ${integer(value.corridorReach.tripSelectionUsers)} trip selectors and ${integer(value.corridorReach.routeOpenUsers)} route-detail viewers.`,
+      `- Independent mobile audiences include ${integer(mobile?.corridorReach.hubUsers)} hub viewers, ${integer(mobile?.corridorReach.tripSelectionUsers)} trip selectors and ${integer(mobile?.corridorReach.routeOpenUsers)} route-detail viewers.`,
     );
   } else {
     lines.push(
@@ -799,7 +806,7 @@ export function renderMarkdown(report: {
   if (umami.status === "ready") {
     const value = umami.value;
     lines.push(
-      `- Web recorded ${integer(value.summary.current.visitors)} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW), ${integer(value.corridorReach.hubViews)} hub views and ${integer(value.corridorReach.tripSelections)} trip selections.`,
+      `- Web recorded ${integer(value.summary.current.visitors)} visitors (${signedPercent(value.summary.visitorsChangePercent)} WoW), ${integer(web?.corridorReach.hubViews)} hub views and ${integer(web?.corridorReach.tripSelections)} trip selections.`,
     );
   } else {
     lines.push(`- Web product analytics: ${sourceMessage(umami)}`);
@@ -851,7 +858,7 @@ export function renderMarkdown(report: {
       "| --- | ---: | ---: |",
     );
     for (const name of PRODUCT_EVENTS) {
-      const metric = value.productEvents[name];
+      const metric = mobile?.productEvents[name];
       lines.push(
         `| ${name} | ${integer(metric?.events)} | ${integer(metric?.users)} |`,
       );
@@ -861,10 +868,7 @@ export function renderMarkdown(report: {
     lines.push(`${sourceMessage(firebase)}`, "");
   }
 
-  lines.push(...decisionTable(
-    firebase.status === "ready" ? firebase.value.productEvents : undefined,
-    umami.status === "ready" ? umami.value.conversions : undefined,
-  ));
+  lines.push(...decisionTable(mobile?.productEvents, web?.conversions));
   lines.push("## Operations and cost", "");
   if (operations.status === "ready") {
     const value = operations.value;
@@ -907,10 +911,19 @@ export function renderMarkdown(report: {
     "| --- | --- |",
   );
   for (const [name, source] of Object.entries(report.sources)) {
-    const gaps = source.status === "ready"
-      ? Object.entries(source.value.coverage ?? {}).filter(([, state]) => state !== "ready")
-          .map(([section, state]) => [section, state, source.value.coverageReasons?.[section]].filter(Boolean).join(" "))
-      : [];
+    const gaps: string[] = [];
+    if (source.status === "ready") {
+      const { coverage, coverageReasons } = source.value;
+      const sections = coverage && typeof coverage === "object" && !Array.isArray(coverage) ? { ...coverage } : {};
+      if (name === "firebase" || name === "umami") {
+        sections.events = eventCoverage(report.schemaVersion, coverage).state;
+      }
+      for (const [section, state] of Object.entries(sections)) {
+        if (state === "ready") continue;
+        const reason = state === "error" ? coverageReasons?.[section] : undefined;
+        gaps.push([section, state, reason].filter(Boolean).join(" "));
+      }
+    }
     const status =
       name === "operations"
         ? operationsReadiness(source)

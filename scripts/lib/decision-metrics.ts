@@ -9,6 +9,18 @@ export function reportingDay(instant: Date, timeZone: string) {
   return [part('year'), part('month'), part('day')].join('-');
 }
 
+// Before schema 3, reports had no section metadata. Partial sections still
+// certify the individual rows that were returned, including explicit zeroes.
+export function eventCoverage(schemaVersion: unknown, coverage: unknown) {
+  if (coverage === undefined && (schemaVersion === undefined || schemaVersion === 1 || schemaVersion === 2)) {
+    return { state: 'ready', usable: true };
+  }
+  const state = coverage && typeof coverage === 'object' && 'events' in coverage ? coverage.events : undefined;
+  if (state === 'ready' || state === 'partial') return { state, usable: true };
+  if (state === 'missing' || state === 'error') return { state, usable: false };
+  return { state: 'invalid', usable: false };
+}
+
 export const mobileEvents = [
   "app_opened",
   "river_hub_viewed",

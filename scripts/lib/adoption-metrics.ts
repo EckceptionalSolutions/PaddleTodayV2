@@ -1,4 +1,4 @@
-import { mobileEvents, reportingDay, webEvents } from './decision-metrics';
+import { eventCoverage, mobileEvents, reportingDay, webEvents } from './decision-metrics';
 
 type Row = Record<string, any>;
 const object = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
@@ -26,13 +26,10 @@ export function adoptionFromWeekly(input: unknown, now = new Date()) {
   if (period.startDate > period.endDate || period.endDate >= observedDay) throw new Error('Invalid analytics observation period.');
   const source = object(report.sources);
   // A provider can have healthy visitor totals despite a failed event request.
-  // Pre-v3 artifacts did not report section-level coverage.
   function eventSource(provider: Row): Row {
     if (provider.status !== 'ready') return provider;
-    const section = object(object(provider.value).coverage).events;
-    if (section === 'error') return { status: 'error' };
-    if (section === 'missing') return { status: 'pending' };
-    return provider;
+    const section = eventCoverage(report.schemaVersion, object(provider.value).coverage);
+    return section.usable ? provider : { status: section.state === 'missing' ? 'pending' : 'error' };
   }
   const mobile = eventSource(object(source.firebase));
   const web = eventSource(object(source.umami));
