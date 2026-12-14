@@ -3,6 +3,7 @@ import { routeInventory } from '../data/rivers';
 import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   cleanBlobPath as cleanPathSegment,
   createJsonStorage,
@@ -155,6 +156,7 @@ export interface StoredSnapshotReadOptions {
 
 type StoredSnapshot<T> = T & StoredSnapshotMetadata;
 const normalizedSummaries = new WeakMap<RiverSummarySnapshot, Partial<Record<StoredSnapshotStatus, RiverSummaryApiItem[]>>>();
+const projectedSummaries = new WeakMap<RiverSummaryApiItem[], RiverSummaryApiItem[]>();
 const normalizedWeekends = new WeakMap<WeekendSummarySnapshot, Partial<Record<StoredSnapshotStatus, WeekendSummaryApiItem[]>>>();
 
 export async function scoreRoutesForSnapshot(concurrency: number) {
@@ -247,11 +249,18 @@ export async function getStoredRiverSummarySnapshot(
   const current = rivers.map(item => applyRouteAccessSummary(winterExpired(item) ? markSummarySnapshotItemStale(item) : item, now));
   if (rivers.length === 0) return null;
 
+  // Expiry and access checks can create equivalent rows on every read. Reuse the
+  // last array only after rechecking all rows so the JSON cache can hit safely.
+  const previous = projectedSummaries.get(rivers) ?? rivers;
+  const result = current.every((item, i) => item === previous[i] || isDeepStrictEqual(item, previous[i]))
+    ? previous : current;
+  projectedSummaries.set(rivers, result);
+
   return {
     ...snapshot,
     ...metadata,
     riverCount: rivers.length,
-    rivers: current.every((item, i) => item === rivers[i]) ? rivers : current,
+    rivers: result,
   };
 }
 
@@ -325,6 +334,14 @@ export async function getStoredWeekendSummarySnapshot(
   const metadata = snapshot ? storedSnapshotMetadata(snapshot) : null;
   if (!snapshot || !metadata || (metadata.snapshotStatus === 'stale' && !options.allowStale)) {
     return null;
+  }
+
+  // An explicitly withheld board is a completed forecast. Falling through to
+  // live scoring here can time out while recomputing the entire catalog.
+  if (Array.isArray(snapshot.rivers) && snapshot.rivers.length === 0) {
+    if (snapshot.riverCount !== 0 || !Number.isSafeInteger(snapshot.withheldCount)
+        || snapshot.withheldCount <= 0 || snapshot.label !== 'Weekend') return null;
+    return { ...snapshot, ...metadata };
   }
 
   const versions = normalizedWeekends.get(snapshot) ?? {};

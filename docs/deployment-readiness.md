@@ -11,7 +11,8 @@
 - The Node server reads:
   - `PORT` or `CANOE_API_PORT`
   - `CANOE_API_HOST`
-- The API initializes the Azure Monitor OpenTelemetry distro when `APPLICATIONINSIGHTS_CONNECTION_STRING` is present. Production also sets `OTEL_SERVICE_NAME=paddletoday-api` so request, dependency, exception, trace, and metric telemetry is grouped under the API role in Application Insights. The Linux App Service keeps codeless coverage active between deployments with `ApplicationInsightsAgent_EXTENSION_VERSION=~3` and `XDT_MicrosoftApplicationInsights_Mode=recommended`; the managed agent backs off when it detects the deployed SDK.
+- The API uses a dedicated OpenTelemetry request tracer when `APPLICATIONINSIGHTS_CONNECTION_STRING` is present. Keep `ApplicationInsightsAgent_EXTENSION_VERSION` and `XDT_MicrosoftApplicationInsights_Mode` unset on the Linux API. The managed agent duplicated requests and captured raw URLs. The application tracer exports bounded route families, methods and status codes. Automatic dependency and exception reporting is outside this tracer.
+- After configuration changes, wait for a new `startedAt` at `/api/health` and check the deployed revision and readiness. Send a health request with a synthetic query marker. After ingestion, group Application Insights requests since the restart by `sdkVersion` and `resultCode`. Confirm the application tracer has the expected status codes, no request URLs or marker values, and no parallel managed-agent stream. Use aggregate counts and exclude pre-restart traffic.
 - Umami Cloud web analytics loads with PaddleToday's public website ID by default. `PUBLIC_UMAMI_WEBSITE_ID` can override the ID and `PUBLIC_UMAMI_SCRIPT_SRC` can select a custom or self-hosted script. The public website ID is not a credential.
 
 ## Health endpoints
