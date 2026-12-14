@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { serializePlanningRoute } from '../../src/lib/api-contract';
+import { getRiverBySlug } from '../../src/lib/rivers';
 import routeFixture from '../mobile-web/fixtures/route-detail.json' with { type: 'json' };
 test.use({ timezoneId: 'America/Chicago' });
 async function chooseTripTimes(page: import('@playwright/test').Page) {
-  await page.locator('[data-trip-launch]').fill('2026-11-05T09:00');
+  const launch = page.locator('[data-trip-launch]');
+  if (!await launch.isVisible()) await page.locator('#trip-plan > summary').click();
+  await launch.fill('2026-11-05T09:00');
   await page.locator('[data-trip-end]').fill('2026-11-05T13:00');
   await page.locator('[data-trip-zone]').selectOption('America/Chicago');
 }
@@ -72,12 +76,16 @@ test('a failed route score stops checking and recovers through retry', async ({ 
   release();
   await expect(page.locator('[data-detail-fetch-banner]')).toBeHidden();
   await expect(orb).toHaveAccessibleName(/Live score 88 out of 100/);
+  const shareLink = page.locator('[data-share-x]');
+  await expect(shareLink).toHaveAttribute('href', /Score%2088/);
   await expect(page.locator('[data-chart-line]')).toHaveAttribute('visibility', 'visible');
   await expect(page.locator('[data-chart-window="72"]')).toBeEnabled();
   await expect(breakdown).toBeVisible();
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: routeFixture }));
   await page.reload();
   await expect(orb).toHaveAccessibleName('Live score unavailable: not enough data');
+  await expect(shareLink).toHaveAttribute('href', /Score%20unavailable/);
+  await expect(shareLink).not.toHaveAttribute('href', /Score%2088/);
   await expect(breakdown).toBeHidden();
 });
 
@@ -185,6 +193,27 @@ test('legacy clipboard success keeps focus on the float-plan action', async ({ p
   await expect(page.locator('[data-trip-manual-copy]')).toBeHidden();
 });
 
+test('planning routes share the guide without turning the placeholder zero into a score', async ({ page }) => {
+  const slug = 'youghiogheny-river-lower-yough-ohiopyle-bruner-run';
+  const result = serializePlanningRoute(getRiverBySlug(slug)!);
+  await page.route(`**/api/rivers/${slug}.json*`, route => route.fulfill({
+    json: { generatedAt: new Date().toISOString(), result },
+  }));
+  await page.goto(`/rivers/${slug}/`);
+  await expect(page.locator('[data-field="planning-weather-summary"]')).toContainText('Check the local forecast');
+  await page.getByLabel('Share route guide', { exact: true }).click();
+  await page.getByRole('button', { name: 'Copy guide' }).click();
+  const field = page.getByRole('textbox', { name: 'Route guide to copy' });
+  await expect(field).toBeFocused();
+  const text = await field.inputValue();
+  expect(text).toContain('Bruner Run');
+  expect(text).toContain('Planning only');
+  expect(text).not.toMatch(/score|paddle call|live gauge/i);
+  expect(text).toContain(`/rivers/${slug}/?utm_source=share_card&utm_medium=user_share`);
+  const intent = new URL(await page.locator('[data-share-x]').evaluate((link: HTMLAnchorElement) => link.href));
+  expect(intent.searchParams.get('text')).toBe(text);
+});
+
 test('successful condition copying returns focus to the closed share menu', async ({ page }) => {
   await page.goto('/rivers/rice-creek-peltier-to-long-lake/');
   await page.evaluate(() => {
@@ -235,7 +264,7 @@ test('route planning action uses the selected access points without an account',
   await page.locator('.river-access-planner-disclosure > summary').click();
   await page.locator('[data-access-putin]').selectOption('baldwin-lake');
   await page.locator('[data-access-takeout]').selectOption('old-highway-8');
-  await expect(page.locator('[data-plan-account]')).toHaveAttribute('href', '#trip-plan');
+  await expect(page.locator('#trip-plan > summary')).toHaveText('Plan this paddle');
   await chooseTripTimes(page);
   await page.locator('[data-trip-save-plan]').click();
   await expect(page.locator('[data-trip-status]')).toContainText('Plan saved in this browser');
