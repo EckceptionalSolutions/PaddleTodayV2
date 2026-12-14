@@ -1,6 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const vault = vi.hoisted(() => new Map<string, string>());
+const preferences = vi.hoisted(() => new Map<string, string>());
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
+  getItem: vi.fn(async (key: string) => preferences.get(key) ?? null),
+  setItem: vi.fn(async (key: string, value: string) => { preferences.set(key, value); }),
+} }));
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 vi.mock('expo-crypto', async () => ({ randomUUID: (await import('node:crypto')).randomUUID }));
 vi.mock('expo-secure-store', () => ({
@@ -15,7 +20,7 @@ const token = 'A'.repeat(64);
 const url = 'https://paddletoday.com/trips/?id=' + id + '#view=' + token;
 const first = '/trips?id=' + id + '&view=' + token;
 const second = '/trips?id=' + id + '2&invite=' + 'B'.repeat(64);
-beforeEach(() => { vault.clear(); vi.resetModules(); });
+beforeEach(() => { vault.clear(); preferences.clear(); vi.resetModules(); });
 
 it('recovers only the opaque native destination across restarts and removes expired data', async () => {
   const { redirectSystemPath } = await import('../../app/+native-intent');
@@ -74,6 +79,9 @@ it.each(['malformed', 'discard'])('never restores a cleared link after failed de
   else await discardSharedTrip(handle);
   expect(vault.size).toBe(1);
   expect(await readSharedTrip(handle)).toBeNull();
+  vi.resetModules();
+  const restarted = await import('./shared-trip-entry');
+  expect(await restarted.readSharedTrip(handle)).toBeNull();
 });
 
 it('ignores stale cleanup after relaunch, even before the replacement is opened', async () => {
@@ -97,7 +105,7 @@ it('retries a locked vault but rejects a delayed read after a newer link arrives
   const { readSharedTrip, stageSharedTrip } = await import('./shared-trip-entry');
   const read = vi.mocked((await import('expo-secure-store')).getItemAsync);
   read.mockRejectedValueOnce(Error('locked'));
-  expect(await readSharedTrip(old)).toBeNull();
+  expect(await readSharedTrip(old)).toBeUndefined();
   let release!: () => void;
   let started!: () => void;
   const reading = new Promise<void>(resolve => { started = resolve; });
@@ -112,4 +120,106 @@ it('retries a locked vault but rejects a delayed read after a newer link arrives
   release();
   expect(await pending).toBeNull();
   expect(await readSharedTrip(next)).toMatchObject({ id: id + '2' });
+});
+
+it('blocks the previous link after a restart when both secure replacement and cleanup fail', async () => {
+  const { stageSharedTrip, readSharedTrip } = await import('./shared-trip-entry');
+  const old = (await stageSharedTrip(first)).split('=')[1];
+  const store = await import('expo-secure-store');
+  vi.mocked(store.setItemAsync).mockRejectedValueOnce(Error('locked'));
+  vi.mocked(store.deleteItemAsync).mockRejectedValueOnce(Error('locked'));
+  const next = (await stageSharedTrip(second)).split('=')[1];
+  expect(await readSharedTrip(next)).toMatchObject({ mode: 'invite' });
+  expect(vault.size).toBe(1);
+  vi.resetModules();
+  const restarted = await import('./shared-trip-entry');
+  expect(await restarted.readSharedTrip(old)).toBeNull();
+  expect(await restarted.readSharedTrip(next)).toBeNull();
+  expect([...preferences.values()]).toEqual([next]);
+});
+
+it('distinguishes a locked store from an expired link and retries the same handle', async () => {
+  const { stageSharedTrip } = await import('./shared-trip-entry');
+  const handle = (await stageSharedTrip(second)).split('=')[1];
+  vi.resetModules();
+  const restarted = await import('./shared-trip-entry');
+  vi.mocked((await import('expo-secure-store')).getItemAsync).mockRejectedValueOnce(Error('locked'));
+  expect(await restarted.readSharedTrip(handle)).toBeUndefined();
+  expect(await restarted.readSharedTrip(handle)).toMatchObject({ mode: 'invite', id: id + '2' });
+});
+
+it('does not expose a paired entry when reading preferences fails or the marker disappears', async () => {
+  const { stageSharedTrip } = await import('./shared-trip-entry');
+  const handle = (await stageSharedTrip(first)).split('=')[1];
+  expect([...preferences.values()]).toEqual([handle]);
+  vi.resetModules();
+  const restarted = await import('./shared-trip-entry');
+  const storage = (await import('@react-native-async-storage/async-storage')).default;
+  vi.mocked(storage.getItem).mockRejectedValueOnce(Error('busy'));
+  expect(await restarted.readSharedTrip(handle)).toBeUndefined();
+  expect(await restarted.readSharedTrip(handle)).toMatchObject({ id });
+  preferences.clear();
+  vi.resetModules();
+  expect(await (await import('./shared-trip-entry')).readSharedTrip(handle)).toBeNull();
+});
+
+it('keeps pre-update links usable until replaced and ignores a corrupt vault', async () => {
+  const handle = '11b14859-a740-49fc-997c-680ae621c3f8';
+  const key = 'paddletoday.pending-share.v1';
+  vault.set(key, JSON.stringify({ handle, id, mode: 'view', token, expires: Date.now() + 30_000 }));
+  const { readSharedTrip, stageSharedTrip } = await import('./shared-trip-entry');
+  expect(await readSharedTrip(handle)).toMatchObject({ id, mode: 'view' });
+  const next = (await stageSharedTrip(second)).split('=')[1];
+  vault.set(key, '{');
+  vi.resetModules();
+  expect(await (await import('./shared-trip-entry')).readSharedTrip(next)).toBeNull();
+});
+
+it('attempts secure deletion even when writing the cleared marker fails', async () => {
+  const { stageSharedTrip, discardSharedTrip } = await import('./shared-trip-entry');
+  const handle = (await stageSharedTrip(first)).split('=')[1];
+  const storage = (await import('@react-native-async-storage/async-storage')).default;
+  vi.mocked(storage.setItem).mockRejectedValueOnce(Error('busy'));
+  await discardSharedTrip(handle);
+  expect(vault.size).toBe(0);
+  vi.resetModules();
+  expect(await (await import('./shared-trip-entry')).readSharedTrip(handle)).toBeNull();
+});
+
+it('retains only the current session when a replacement cannot save its new handle', async () => {
+  const { stageSharedTrip, readSharedTrip } = await import('./shared-trip-entry');
+  const old = (await stageSharedTrip(first)).split('=')[1];
+  const storage = (await import('@react-native-async-storage/async-storage')).default;
+  vi.mocked(storage.setItem).mockRejectedValueOnce(Error('busy'));
+  const next = (await stageSharedTrip(second)).split('=')[1];
+  expect(await readSharedTrip(next)).toMatchObject({ mode: 'invite' });
+  vi.resetModules();
+  const restarted = await import('./shared-trip-entry');
+  expect(await restarted.readSharedTrip(old)).toBeNull();
+  expect(await restarted.readSharedTrip(next)).toBeNull();
+});
+
+it('leaves web handoffs in tab storage only', async () => {
+  const tab = new Map<string, string>();
+  const { Platform } = await import('react-native');
+  const previous = Platform.OS;
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => tab.get(key) ?? null,
+    setItem: (key: string, value: string) => tab.set(key, value),
+    removeItem: (key: string) => tab.delete(key),
+  });
+  try {
+    Object.assign(Platform, { OS: 'web' });
+    const { stageSharedTrip } = await import('./shared-trip-entry');
+    const handle = (await stageSharedTrip(second)).split('=')[1];
+    vi.resetModules();
+    const restarted = await import('./shared-trip-entry');
+    expect(await restarted.readSharedTrip(handle)).toMatchObject({ mode: 'invite' });
+    expect(tab.size).toBe(1);
+    await restarted.discardSharedTrip(handle);
+    expect(tab.size + vault.size + preferences.size).toBe(0);
+  } finally {
+    Object.assign(Platform, { OS: previous });
+    vi.unstubAllGlobals();
+  }
 });

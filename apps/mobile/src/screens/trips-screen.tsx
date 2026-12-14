@@ -57,7 +57,8 @@ export default function TripsScreen() {
 function SharedTripEntry({ handle }: { handle: string }) {
   const { colors } = useAppTheme();
   const focused = useIsFocused();
-  const [entry, setEntry] = useState<SharedEntry | null>();
+  const [entry, setEntry] = useState<SharedEntry | null | 'retry'>();
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     // A different link can replace the handle while this screen is behind
     // route detail or Account. Resolve it again before any new lookup.
@@ -70,7 +71,7 @@ function SharedTripEntry({ handle }: { handle: string }) {
       const current = version;
       void readSharedTrip(handle).then(value => {
         if (current !== version) return;
-        setEntry(value);
+        setEntry(value === undefined ? 'retry' : value);
         if (value) timeout = setTimeout(load, Math.max(0, value.expires - Date.now()));
       });
     };
@@ -80,8 +81,12 @@ function SharedTripEntry({ handle }: { handle: string }) {
       else { reset(); setEntry(undefined); }
     });
     return () => { reset(); subscription.remove(); };
-  }, [handle, focused]);
+  }, [handle, focused, attempt]);
   if (!focused) return null;
+  if (entry === 'retry') return <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}>
+    <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>Couldn’t read the saved trip link. Try again or reopen the original link.</Text>
+    <AppButton label="Retry trip link" onPress={() => { setEntry(undefined); setAttempt(n => n + 1); }} />
+  </ScrollView>;
   if (entry?.mode === 'invite') return <TripWorkspace params={{ id: entry.id, invite: entry.token, shared: handle }} />;
   return <ScrollView contentContainerStyle={{ padding: spacing.md }}>
     {entry ? <SharedTripPlan id={entry.id} token={entry.token} handle={handle} /> :
