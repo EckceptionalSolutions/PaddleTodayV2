@@ -1,3 +1,4 @@
+import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
 import { boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
 import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
 import { distanceReview } from '../../../../src/data/route-distance-review';
@@ -13,15 +14,13 @@ export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'sec
 // The previous 11-mile itineraries used the same IDs AND coordinates.
 // Check the revised access names and measurements as well as the pins.
 const corrected = new Map<string, {
-  start: string; end: string; pins: number[]; miles: number; distanceLabel?: string; outlineNotice?: string;
+  start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
   ['penobscot-river-lincoln-howland', { start: 'South Lincoln Boat Launch', end: 'Howland Boat Launch at Tannery Park',
     pins: [45.34172, -68.56991, 45.236493, -68.653777], miles: 9.6,
-    distanceLabel: '9.6 river-mile span including a mandatory portage',
-    outlineNotice: 'Route outline withdrawn. Verify the mandatory West Enfield Dam portage and re-entry before launching.' }],
+    distanceLabel: '9.6 river-mile span including a mandatory portage' }],
   ['cahaba-river-old-overton-highway-280', { start: 'Old Overton Road canoe launch', end: 'US Highway 280 Blueway access reference above the dam',
-    pins: [33.485112, -86.701893, 33.43202, -86.713973], miles: 6.5,
-    outlineNotice: 'Route outline withdrawn. Verify the Highway 280 landing upstream of the dam before launching.' }],
+    pins: [33.485112, -86.701893, 33.43202, -86.713973], miles: 6.5 }],
   ['penobscot-river-winn-lincoln', { start: 'Winn Boat Launch', end: 'South Lincoln Boat Launch',
     pins: [45.46761, -68.39326, 45.34172, -68.56991], miles: 13 }],
   ['penobscot-river-eddington-orrington', { start: 'Eddington Boat Launch', end: 'South Orrington Boat Launch',
@@ -35,7 +34,7 @@ const winneboujou = new Map<string, 'putIn' | 'takeOut'>([
   ['bois-brule-river-winneboujou-bois-brule', 'putIn'],
 ]);
 
-export const offlineOutlineNotice = (slug: string) => corrected.get(slug)?.outlineNotice;
+export { offlineOutlineNotice };
 
 // Keep the stored missing marker readable by older app versions. An intentional
 // hold is not a failed download and cannot be resolved by retrying.
@@ -64,7 +63,7 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
       packet.putIn.latitude !== pins[0] || packet.putIn.longitude !== pins[1] ||
       packet.takeOut.latitude !== pins[2] || packet.takeOut.longitude !== pins[3]) return 'landing';
     const saved = packet.facts?.find(f => f.label === 'Full route distance');
-    if (current.outlineNotice && packet.facts && !saved) return 'landing';
+    if (offlineOutlineNotice(routeSlug) && packet.facts && !saved) return 'landing';
     if ((saved && (current.distanceLabel ? saved.text !== current.distanceLabel : publishedMiles(saved.text) !== miles)) ||
       (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
   }

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { installMapLibreHarness } from './maplibre-harness';
 
-for (const slug of ['cahaba-river-old-overton-highway-280', 'saco-river-route-160-brownfield']) {
+for (const slug of ['cahaba-river-old-overton-highway-280', 'saco-river-route-160-brownfield', 'milwaukee-river-thiensville-badger-meter']) {
   test(`${slug}: held traces are explained before export and keep facility maps`, async ({ page }) => {
     await installMapLibreHarness(page);
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));

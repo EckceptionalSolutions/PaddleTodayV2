@@ -5,7 +5,28 @@ import { routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 import { offlineOutlineNotice, offlineReview, reviewOfflineTrip } from '../../apps/mobile/src/lib/offline-trip-review';
 import { allowsUnverifiedTrace } from './gpx-segments';
 import { distanceReview } from './route-estimate-review';
-import { listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
+import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
+
+it('hides both retained Thiensville outlines while keeping the trip and other missing details', () => {
+  const routeSlug = 'milwaukee-river-thiensville-badger-meter';
+  const route = getRiverBySlug(routeSlug)!;
+  const [putIn, takeOut] = routeAccessPoints(route);
+  const geometry = { type: 'LineString', coordinates: [[-87.97892, 43.23073], [-87.982837, 43.229974]] };
+  const packet = {
+    target: { routeSlug, putInId: putIn.id, takeOutId: takeOut.id },
+    putIn, takeOut, geometry, facts: [], missing: ['Route geometry', 'Weather'],
+    segment: { geometry, distanceMiles: 4.7, missing: ['Selected segment geometry'] },
+  } as unknown as OfflineTrip;
+  expect(offlineOutlineNotice(routeSlug)).toContain('below the dam');
+  const restored = reviewOfflineTrip(packet);
+  expect(restored.review).toBeUndefined();
+  expect(restored.geometry).toBeNull();
+  expect(restored.segment?.geometry).toBeNull();
+  expect(restored.segment?.distanceMiles).toBe(4.7);
+  expect(restored.missing).toEqual(['Weather']);
+  expect(restored.segment?.missing).toEqual([]);
+  expect(packet.geometry).toBe(geometry);
+});
 
 it('applies the catalog holds and verified access pairs to offline copies without blocking corrected landings', () => {
   for (const routeSlug of WITHHELD_ROUTE_SLUGS) {

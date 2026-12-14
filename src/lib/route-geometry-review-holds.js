@@ -15,6 +15,7 @@ export const routeGeometryReviewHolds = new Map([
   ['penobscot-river-lincoln-passadumkeag', 'The route omits the West Enfield Dam carry. Do not follow the old line.'],
   ['penobscot-river-lincoln-howland', 'The old line ends near Merrill Brook, short of Howland. Verify the required carry around West Enfield Dam before continuing. The line and GPX are unavailable.'],
   ['grass-river-pyrites-canton', 'This itinerary is withdrawn. The DEC launch is downstream of impassable falls in Canton. Do not use the old route line or take-out directions.'],
+  ['milwaukee-river-thiensville-badger-meter', 'The route line and GPX download are unavailable. The old track starts too close to Thiensville Dam. Do not follow it. Use the park markers for planning and confirm the launch below the dam before entering the water.'],
   ['cahaba-river-old-overton-highway-280', 'The route line and GPX download are unavailable while we correct the map. The old line went past the Highway 280 take-out toward the dam. The take-out marker shows the manager’s access location; identify the landing upstream of the dam before launch.'],
 ]);
 

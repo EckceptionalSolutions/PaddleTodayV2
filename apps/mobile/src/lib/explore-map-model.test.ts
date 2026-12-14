@@ -14,6 +14,16 @@ function route(slug: string, riverId: string, zone: string, score = 80): Explore
 }
 
 describe('Explore map grouping', () => {
+  it('keeps the Thiensville marker without drawing a substitute line near the dam', () => {
+    const river = route('milwaukee-river-thiensville-badger-meter', 'milwaukee', 'zone');
+    expect(routeSpanCoordinatesForRiver(river)).toBeNull();
+    for (const individual of [true, false]) {
+      const points = buildExploreMapPoints([river], buildRouteGroupMeta([river]), [river], individual);
+      expect(points).toHaveLength(1);
+      expect(points[0]?.spanSegments).toEqual([]);
+    }
+  });
+
   it('keeps different calls separate even when their zone and raw score match', () => {
     const current = route('current', 'river', 'zone', 95);
     const withheld: ExploreRiver = { ...route('withheld', 'river', 'zone', 95), readiness: { status: 'withheld', label: 'Withheld', reason: 'Missing evidence' } };

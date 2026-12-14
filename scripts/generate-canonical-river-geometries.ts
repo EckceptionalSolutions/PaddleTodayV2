@@ -625,7 +625,7 @@ async function main() {
   // Overwrite the stable asset with a tombstone so old cached geometry URLs do
   // not keep serving a known incomplete line. Exclude it from mapped coverage.
   for (const route of outputRoutes.filter(route => isRouteGeometryHeld(route.id))) {
-    await writeFile(path.join(routeOutputDir, `${route.id}.json`), `${JSON.stringify({ type: 'Feature', properties: { routeId: route.id, riverId: route.riverId, state: route.state, source: 'Maine DACF named facility review', geometryReviewStatus: 'withheld', geometryReviewReason: routeGeometryReviewHolds.get(route.id) }, geometry: null })}\n`, 'utf8');
+    await writeFile(path.join(routeOutputDir, `${route.id}.json`), `${JSON.stringify({ type: 'Feature', properties: { routeId: route.id, riverId: route.riverId, state: route.state, source: 'PaddleToday route geometry review', geometryReviewStatus: 'withheld', geometryReviewReason: routeGeometryReviewHolds.get(route.id) }, geometry: null })}\n`, 'utf8');
   }
   const stateGroups = new Map<string, CanonicalFeature[]>();
   for (const feature of features) {

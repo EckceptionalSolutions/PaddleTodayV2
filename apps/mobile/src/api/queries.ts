@@ -1,3 +1,4 @@
+import { routeOutlineNotice } from '../lib/route-outline';
 import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { distanceMiles } from '@paddletoday/api-contract';
@@ -221,16 +222,23 @@ export function useUpdateAreaNotificationSubscriptionMutation() {
   });
 }
 
-export function useRiverGeometryQuery(slug: string, enabled = true) {
-  const ready = useRouteCatalogReady(enabled && Boolean(slug));
-  return useQuery({
+export function riverGeometryQueryOptions(slug: string, enabled = true) {
+  const held = Boolean(routeOutlineNotice(slug));
+  return queryOptions({
     queryKey: riverQueryKeys.geometry(slug),
-    enabled: ready && enabled && Boolean(slug),
+    enabled: enabled && Boolean(slug) && !held,
     queryFn: ({ signal }) => apiClient.getRiverGeometry(slug, { signal }),
+    // A disabled query can still return its persisted data.
+    select: data => held ? undefined : data,
     staleTime: 24 * 60 * 60 * 1000,
     gcTime: 7 * 24 * 60 * 60 * 1000,
     retry: false,
   });
+}
+
+export function useRiverGeometryQuery(slug: string, enabled = true) {
+  const ready = useRouteCatalogReady(enabled && Boolean(slug));
+  return useQuery(riverGeometryQueryOptions(slug, ready && enabled));
 }
 
 export function useCreateAppFeedbackMutation() {
