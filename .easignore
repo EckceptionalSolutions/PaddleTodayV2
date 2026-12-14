@@ -28,6 +28,13 @@ Thumbs.db
 .local
 /.ccache/
 
+# Keep workspace photos, local Expo state and review artifacts out of build uploads.
+/.codex-remote-attachments
+/.expo
+/.tmp-*.html
+/weekend-*-check*.png
+/upload-cert.RSA
+
 # Generated/local files inside the Expo workspace. Nested .gitignore files are
 # not consulted once a root .easignore exists.
 apps/mobile/.expo/

@@ -77,16 +77,22 @@ check('EAS archive includes React Native native fix installers', () =>
     '!/scripts/apply-react-native-maps-android-accessibility-fix.mjs',
   ])
 );
-check('EAS archive includes the offline route review lists and their parent directories', () => {
-  // EAS tests each directory without a trailing slash before descending into it.
-  // A file can pass the ignore rules even when the copier skips its parent.
-  const requireFromEas = createRequire(requireFromScript.resolve('eas-cli/package.json'));
-  const rules = requireFromEas('ignore')().add(readFileSync(join(root, '.easignore'), 'utf8'));
-  return ['src/data/route-distance-review.ts', 'src/data/generated/withheld-route-slugs.ts'].every(file => {
-    const parts = file.split('/');
-    return existsSync(join(root, file)) && parts.every((_, i) => !rules.ignores(parts.slice(0, i + 1).join('/')));
-  });
-});
+const requireFromEas = createRequire(requireFromScript.resolve('eas-cli/package.json'));
+const archiveRules = requireFromEas('ignore')().add(readFileSync(join(root, '.easignore'), 'utf8'));
+function includedInArchive(file) {
+  // EAS checks each parent without a trailing slash before descending into it.
+  const parts = file.split('/');
+  return parts.every((_, i) => !archiveRules.ignores(parts.slice(0, i + 1).join('/')));
+}
+check('EAS archive includes the offline route review lists and their parent directories', () =>
+  ['src/data/route-distance-review.ts', 'src/data/generated/withheld-route-slugs.ts']
+    .every(file => existsSync(join(root, file)) && includedInArchive(file))
+);
+check('EAS archive excludes workspace attachments, Expo state and QA files', () =>
+  ['.codex-remote-attachments/session/photo.jpg', '.expo/devices.json', '.expo/settings.json',
+    '.tmp-m6.html', 'weekend-header-check.png', 'weekend-layout-check-populated.png', 'upload-cert.RSA']
+    .every(file => !includedInArchive(file))
+);
 checkFile('Android marker snapshot fix installer', join(root, 'scripts/apply-react-native-maps-android-marker-fix.mjs'));
 check('Android marker snapshot fix runs during install', () => readJson(join(root, 'package.json')).scripts?.postinstall?.includes('node scripts/apply-react-native-maps-android-marker-fix.mjs'));
 check('Android marker snapshot fix is installed', () => {
