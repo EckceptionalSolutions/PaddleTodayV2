@@ -65,7 +65,10 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
     const decision = comparisonDecision(route, stored[index]);
     const tone = decision.call === 'unavailable' ? styles.neutral
       : decision.call === 'paddle' ? styles.good : decision.call === 'skip' ? styles.skip : styles.watch;
-    return <View key={route.river.slug} testID={`comparison-header-${index}`} style={mobileCards ? styles.mobileRouteHeader : styles.routeHeader}>
+    return <View key={route.river.slug} testID={`comparison-header-${index}`}
+      role={mobileCards ? undefined : 'columnheader'}
+      accessibilityLabel={mobileCards ? undefined : `${route.river.name}: ${route.river.reach}`}
+      style={mobileCards ? styles.mobileRouteHeader : styles.routeHeader}>
       <View style={styles.routeIdentity}>
         <Text style={styles.riverName}>{route.river.name}</Text>
         <Text style={[styles.call, tone]}>{decision.label}</Text>
@@ -110,21 +113,25 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
             })}
           </View>)}
         </View> : routes.length > 0 ? <ScrollView horizontal contentContainerStyle={styles.tableScroll} showsHorizontalScrollIndicator accessibilityLabel="Horizontally scrollable route comparison">
-          <View testID="route-comparison-table" style={[styles.table, { width: routes.length * 190 + 114 }]}>
-            <View style={styles.routeHeaders}>
-              <View style={styles.labelColumn} />
+          <View role="table" accessibilityLabel="Route comparison" testID="route-comparison-table" style={[styles.table, { width: routes.length * 190 + 114 }]}>
+            <View role="row" style={styles.routeHeaders}>
+              <View role="columnheader" style={styles.labelColumn}><Text style={styles.label}>Detail</Text></View>
               {routes.map(routeHeader)}
             </View>
             {(['Conditions', 'Trip effort', 'Access'] as ComparisonFactGroup[]).map(group => {
               const facts = groupFacts(group);
-              return <View key={group} style={styles.group}>
-                <Text accessibilityRole="header" style={styles.groupTitle}>{group}</Text>
+              return <View role="rowgroup" key={group} style={styles.group}>
+                <View role="row">
+                  <View role="cell" aria-colspan={routes.length + 1}>
+                    <Text accessibilityRole="header" style={styles.groupTitle}>{group}</Text>
+                  </View>
+                </View>
                 {facts.map(fact => {
                   const values = routeFacts.map(routeFact => routeFact.find(item => item.id === fact.id)?.value ?? 'Not listed');
                   const differs = different(fact.id);
-                  return <View key={fact.id} style={[styles.factRow, differs ? styles.factRowDifferent : null]}>
-                    <View style={styles.labelColumn}><Text style={styles.label}>{fact.label}</Text>{differs ? <Text style={styles.differs}>Differs</Text> : null}</View>
-                    {values.map((value, index) => <View key={`${routes[index].river.slug}-${fact.id}`} testID={`comparison-${fact.id}-${index}`} style={styles.valueCell}><Text style={styles.value}>{value}</Text></View>)}
+                  return <View role="row" key={fact.id} style={[styles.factRow, differs ? styles.factRowDifferent : null]}>
+                    <View role="rowheader" style={styles.labelColumn}><Text style={styles.label}>{fact.label}</Text>{differs ? <Text style={styles.differs}>Differs</Text> : null}</View>
+                    {values.map((value, index) => <View role="cell" key={`${routes[index].river.slug}-${fact.id}`} testID={`comparison-${fact.id}-${index}`} style={styles.valueCell}><Text style={styles.value}>{value}</Text></View>)}
                   </View>;
                 })}
               </View>;

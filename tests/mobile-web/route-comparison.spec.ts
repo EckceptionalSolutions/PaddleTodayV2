@@ -112,6 +112,24 @@ for (const stale of [false, true]) {
       }
       await page.setViewportSize({ width: 800, height: phone.height });
     }
+    const comparison = sheet.getByRole('table', { name: 'Route comparison', exact: true });
+    const headers = comparison.getByRole('columnheader');
+    const gaugeRow = comparison.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Gauge Differs', exact: true }) });
+    const assertColumns = async (count: number) => {
+      await expect(headers).toHaveCount(count + 1);
+      await expect(headers.first()).toHaveText('Detail');
+      await expect(gaugeRow.getByRole('cell')).toHaveCount(count);
+      for (let i = 1; i <= count; i++) {
+        await expect(headers.nth(i)).toHaveAccessibleName(`Rice Creek: Reach ${i} with a descriptive access name`);
+        const gauge = i === 2 ? '340 cfs' : '6.31 ft';
+        await expect(gaugeRow.getByRole('cell').nth(i - 1)).toHaveAccessibleName(stale ? 'Stored · ' + gauge : gauge);
+      }
+      for (const name of ['Conditions', 'Trip effort', 'Access']) {
+        const group = comparison.getByRole('cell', { name, exact: true });
+        await expect(group).toHaveAttribute('aria-colspan', String(count + 1));
+      }
+    };
+    await assertColumns(3);
     const table = await sheet.getByTestId('route-comparison-table').boundingBox();
     expect(table!.width).toBeLessThanOrEqual(685);
     const cells = await Promise.all([0, 1, 2].map(index => sheet.getByTestId(`comparison-put-in-${index}`).boundingBox()));
@@ -139,6 +157,8 @@ for (const stale of [false, true]) {
     await page.screenshot({ path: `tmp/route-comparison-${stale ? 'stored' : 'current'}-${page.viewportSize()!.width}.png` });
     await page.getByRole('button', { name: 'Remove from comparison: Rice Creek: Reach 3 with a descriptive access name', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Reach 3 with a descriptive access name', exact: true })).toHaveCount(0);
+    if (phone.width >= 720) await assertColumns(2);
+    else await expect(sheet.getByRole('table')).toHaveCount(0);
     await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
     if (stale) await page.keyboard.press('Escape');
     else await page.getByRole('button', { name: 'Close comparison', exact: true }).click();
