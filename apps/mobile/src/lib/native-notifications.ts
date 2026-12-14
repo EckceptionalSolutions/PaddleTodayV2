@@ -75,7 +75,7 @@ async function registerForPushNotifications(channelId: string, channelName: stri
     return {
       ok: true,
       expoPushToken: token.data,
-      message: 'Phone alert enabled.',
+      message: 'Phone registered for notifications.',
     };
   } catch (error) {
     captureAppException(error, { name: 'notification_registration_failed' });

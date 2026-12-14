@@ -15,6 +15,7 @@ test(`route alerts keep actions and feedback reachable with ${longName ? 'long' 
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Set route alert', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/Delivery is unconfirmed/)).toBeVisible();
   const strong = dialog.getByRole('button', { name: 'Phone alert at Strong', exact: true });
   await strong.scrollIntoViewIfNeeded();
   await expect(strong).toBeInViewport({ ratio: 0.99 });

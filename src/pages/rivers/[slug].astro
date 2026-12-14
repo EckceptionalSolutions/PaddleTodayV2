@@ -571,8 +571,8 @@ const routeStructuredData = {
           <aside class="route-conversion-card route-overview-alert" aria-label="Route alerts">
             <div class="route-conversion-card__copy">
               <p class="route-conversion-card__kicker">Route alert</p>
-              <h2 data-alert-cta-title>Stay ahead of changes</h2>
-              <p data-alert-cta-copy>Get an email alert when this route newly crosses your chosen threshold.</p>
+              <h2 data-alert-cta-title>Choose an email alert</h2>
+              <p data-alert-cta-copy>Save a rating for when email alerts are available.</p>
             </div>
             <button
               class="route-action-button route-action-button--primary route-conversion-card__button"
@@ -811,9 +811,9 @@ const routeStructuredData = {
 
         <div class="route-alert-dialog__body">
           <p class="eyebrow">Route alerts</p>
-          <h2 class="river-alerts__title">Email me when this route improves</h2>
+          <h2 class="river-alerts__title">Save an email alert</h2>
           <p class="muted river-alerts__copy">
-            We'll email you when this route climbs into Good or Strong. Every email includes an unsubscribe link.
+            Delivery is unconfirmed. Check the route directly for updates. Each alert email includes an unsubscribe link.
           </p>
 
           <form class="river-alerts__form" data-alert-form novalidate>
@@ -831,15 +831,15 @@ const routeStructuredData = {
             </label>
             <div class="river-alerts__actions">
               <button class="filter-chip filter-chip--primary" type="submit" data-alert-submit="good">
-                Notify at Good
+                Save Good alert
               </button>
               <button class="filter-chip" type="submit" data-alert-submit="strong">
-                Notify at Strong
+                Save Strong alert
               </button>
             </div>
             <input type="text" name="company" tabindex="-1" autocomplete="off" hidden data-alert-company />
             <p id="river-alert-status" class="river-alerts__status muted" data-alert-status aria-live="polite">
-              We only email on a new threshold crossing.
+              Choose Good or higher, or Strong only.
             </p>
           </form>
         </div>

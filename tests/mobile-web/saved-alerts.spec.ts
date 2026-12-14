@@ -22,10 +22,11 @@ test('saved alerts show both independent phone thresholds and distinguish email 
   await page.goto('/saved?tab=alerts');
   const summary = page.getByText('Phone alerts: Good, Strong · Email alerts: Strong', { exact: true });
   await expect(summary).toBeVisible();
+  await expect(page.getByText(/Delivery is unconfirmed/)).toBeVisible();
   for (const threshold of ['Good', 'Strong']) {
     const button = page.getByRole('button', { name: `${threshold} phone alert for Rice Creek: ${fixture.result.river.reach}`, exact: true });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(button).toContainText(`${threshold} · On`);
+    await expect(button).toContainText(`${threshold} · Saved`);
     await button.scrollIntoViewIfNeeded();
     await expect(button).toBeInViewport({ ratio: 1 });
   }

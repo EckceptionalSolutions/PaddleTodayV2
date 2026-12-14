@@ -1079,7 +1079,7 @@ export default function RiverDetailScreen() {
           >
             {!isPlanningRoute ? <SectionCard
               title="Route alerts"
-              subtitle="Choose which rating changes should notify you."
+              subtitle="Save a rating for when phone alerts are available."
             >
               <Pressable
                 style={styles.alertCta}

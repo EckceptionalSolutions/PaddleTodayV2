@@ -138,8 +138,6 @@ const alertEmailInput = root.querySelector('[data-alert-email]');
 const alertCompanyInput = root.querySelector('[data-alert-company]');
 const alertStatus = root.querySelector('[data-alert-status]');
 const alertSubmitButtons = Array.from(root.querySelectorAll('[data-alert-submit]'));
-const alertCtaTitle = root.querySelector('[data-alert-cta-title]');
-const alertCtaCopy = root.querySelector('[data-alert-cta-copy]');
 const shareCopyButton = root.querySelector('[data-share-copy]');
 const shareNativeButton = root.querySelector('[data-share-native]');
 const shareXLink = root.querySelector('[data-share-x]');
@@ -312,22 +310,6 @@ function setText(field, value) {
     element.textContent = value;
   }
   return elements[0] ?? null;
-}
-
-function updateAlertCtaCopy(result) {
-  const rating = result?.rating;
-  const isCurrentlyGood = currentCallReadiness(result) !== 'withheld' && !hasHardSkip(result) && (rating === 'Strong' || rating === 'Good');
-  const title = isCurrentlyGood ? 'Stay ahead of changes' : 'Know when it improves';
-  const copy = isCurrentlyGood
-    ? 'Get emailed when this route newly crosses your alert threshold.'
-    : 'Get emailed when this route newly reaches the threshold you choose.';
-
-  if (alertCtaTitle instanceof HTMLElement) {
-    alertCtaTitle.textContent = title;
-  }
-  if (alertCtaCopy instanceof HTMLElement) {
-    alertCtaCopy.textContent = copy;
-  }
 }
 
 function setDetailLoadingState(isLoading) {
@@ -4523,7 +4505,6 @@ function renderDetailResult(result) {
   renderDecisionSummary(result);
   setText('decision-line', routeCallExplanation(result, { unavailable: callWithheld, fallback: decisionStatement(result) }));
   updateShareActions(result);
-  updateAlertCtaCopy(result);
   renderScoreConditions(result);
   const orb = root.querySelector('.score-orb');
   if (orb instanceof HTMLElement) {
@@ -5001,18 +4982,11 @@ function bindAlertForm() {
         throw new Error('Your alert was not saved. Please try again.');
       }
 
-      setAlertStatus(
-        payload?.duplicate
-          ? `You're already set for ${threshold === 'good' ? 'Good' : 'Strong'} alerts on this route.`
-          : `We'll email you when this route reaches ${threshold === 'good' ? 'Good' : 'Strong'}. Every alert email includes an unsubscribe link.`,
-        'success'
-      );
-      setRouteActionStatus(
-        payload?.duplicate
-          ? `You already have a ${threshold === 'good' ? 'Good' : 'Strong'} alert on this route.`
-          : `Saved a ${threshold === 'good' ? 'Good' : 'Strong'} alert for this route.`,
-        'success'
-      );
+      const label = threshold === 'good' ? 'Good' : 'Strong';
+      const status = payload.duplicate ? 'already saved' : payload.reactivated ? 'saved again' : 'saved';
+      const message = `${label} email alert ${status}. Delivery is unconfirmed.`;
+      setAlertStatus(message, 'success');
+      setRouteActionStatus(message, 'success');
       trackEvent('Submit route alert', routeAnalyticsProperties({
         label: payload?.duplicate ? 'duplicate' : 'created',
         threshold,
