@@ -8,6 +8,7 @@ const httpMethods = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'O
 const endpoints = [
   '/api/mobile/catalog.json', '/api/mobile/summary.json', '/api/mobile/weekend.json',
   '/api/mobile/search-index.json', '/api/rivers/summary.json', '/api/rivers/explore.json',
+  '/api/river-groups', '/api/weekend/summary.json',
   '/api/rivers', '/api/mobile', '/api/trips', '/api/account', '/api/alerts',
   '/api/notification-subscriptions', '/api/route-contributions', '/api/admin',
   '/api/health', '/health', '/api',

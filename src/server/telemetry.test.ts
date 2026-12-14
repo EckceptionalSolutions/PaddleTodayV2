@@ -4,8 +4,10 @@ import { expect, it, vi } from 'vitest';
 
 it('exports only route families and outcomes through the installed OTel SDK', async () => {
   vi.stubEnv('DISABLE_REQUEST_TELEMETRY', '1');
-  const { observeRequest } = await import('./telemetry');
+  const { observeRequest, endpointFamily } = await import('./telemetry');
   vi.unstubAllEnvs();
+  expect(endpointFamily('/api/river-groups/private.json?token=hidden')).toBe('/api/river-groups');
+  expect(endpointFamily('/api/weekend/summary.json?city=hidden')).toBe('/api/weekend/summary.json');
   const exporter = new InMemorySpanExporter();
   const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
   const tracer = provider.getTracer('test');

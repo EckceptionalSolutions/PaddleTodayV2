@@ -306,16 +306,32 @@ export async function handleRiverGroup(response: ServerResponse, requestId: stri
     return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody);
   }
   const planningRoutes = group.routes.filter((route) => route.scoreEligibility === 'planning');
-  const snapshot = planningRoutes.length === 0
+  const snapshot = planningRoutes.length < group.routes.length
     ? await getStoredRiverGroupSnapshot(riverId, { allowStale: true }).catch(() => null)
     : null;
-  if (snapshot) {
+  let result = snapshot?.result;
+  if (result && planningRoutes.length) {
+    // The snapshot only contains scored routes. Require one checked detail per
+    // scored slug before adding planning routes from the current catalog.
+    const remaining = new Map(group.routes.filter(route => route.scoreEligibility !== 'planning')
+      .map(route => [route.slug, route]));
+    const routes = result.routes.flatMap(storedDetail => {
+      const river = remaining.get(storedDetail.river.slug);
+      if (!river) return [];
+      remaining.delete(river.slug);
+      return [{ river, storedDetail }];
+    });
+    result = remaining.size === 0 && routes.length === result.routes.length
+      ? serializeRiverGroupResult({ riverId, routes, planningRoutes })
+      : undefined;
+  }
+  if (snapshot && result) {
     return sendJson(response, 200, {
       requestId,
       generatedAt: snapshot.generatedAt,
       snapshotStatus: snapshot.snapshotStatus,
       snapshotAgeSeconds: snapshot.snapshotAgeSeconds,
-      result: snapshot.result,
+      result,
     }, includeBody, ROUTE_DETAIL_CACHE_CONTROL);
   }
 
