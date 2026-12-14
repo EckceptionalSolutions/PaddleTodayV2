@@ -15,18 +15,43 @@ function segments(raw: string | null): string[] | null {
   if (!Array.isArray(parsed.tripSegments) || !parsed.tripSegments.every((k: unknown) => typeof k === 'string')) throw new Error('Saved trip storage could not be read.');
   return parsed.tripSegments;
 }
-function fileReference(raw: string | null) {
-  if (!raw?.startsWith('{"tripFile":')) return null;
-  const value = JSON.parse(raw).tripFile;
-  const root = Files.documentDirectory + 'paddletoday-trips/';
-  if (typeof value !== 'string' || !value.startsWith(root) || !/^[a-f0-9-]+\.json$/.test(value.slice(root.length))) throw new Error('Saved trip storage could not be read.');
-  return value;
+function accountDigest(key: string) {
+  const accountKey = key.split(':photo:')[0]!.replace(/:editor$/, '');
+  return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, accountKey);
 }
+
+function tripDirectory() {
+  if (!Files.documentDirectory) throw new Error('Device storage is unavailable.');
+  return Files.documentDirectory + 'paddletoday-trips/';
+}
+
+async function fileReference(key: string, raw: string | null) {
+  if (!raw?.startsWith('{"tripFile":')) return null;
+  const value: unknown = JSON.parse(raw).tripFile;
+  const directory = tripDirectory();
+  const invalid = () => new Error('Saved trip storage could not be read.');
+  if (typeof value !== 'string') throw invalid();
+
+  // Older releases persisted an absolute URI. iOS can move Documents on
+  // upgrade. Never read or delete through the old path, even if it exists.
+  const split = value.lastIndexOf('/') + 1;
+  const prefix = value.slice(0, split);
+  const name = value.slice(split);
+  if (prefix && prefix !== directory) {
+    const legacy = prefix.startsWith('file:///') && prefix.endsWith('/Documents/paddletoday-trips/');
+    if (!legacy || /[?#]/.test(prefix) || prefix.split('/').includes('..')) throw invalid();
+  }
+  if (!/^[a-f0-9]{64}-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/.test(name) ||
+      !name.startsWith((await accountDigest(key)) + '-')) throw invalid();
+  return directory + name;
+}
+
 /** Keep photos and large state out of Android's SQLite row/database limits. */
 export const tripDeviceStorage = {
   getItem(key: string) {
     return serial(key, async () => {
-      const raw = await AsyncStorage.getItem(key), file = fileReference(raw), parts = segments(raw);
+      const raw = await AsyncStorage.getItem(key);
+      const file = await fileReference(key, raw), parts = segments(raw);
       if (file) return Files.readAsStringAsync(file);
       if (!parts) return raw;
       const values = await AsyncStorage.multiGet(parts);
@@ -36,17 +61,15 @@ export const tripDeviceStorage = {
   },
   setItem(key: string, value: string) {
     return serial(key, async () => {
-      const raw = await AsyncStorage.getItem(key), old = segments(raw), oldFile = fileReference(raw);
+      const raw = await AsyncStorage.getItem(key);
+      const old = segments(raw), oldFile = await fileReference(key, raw);
       if (value.length <= 131072 && !key.includes(':photo:')) await AsyncStorage.setItem(key, value);
       else {
-        if (!Files.documentDirectory) throw new Error('Device storage is unavailable.');
-        const directory = Files.documentDirectory + 'paddletoday-trips/';
+        const directory = tripDirectory();
         await Files.makeDirectoryAsync(directory, { intermediates: true });
-        const accountKey = key.split(':photo:')[0]!.replace(/:editor$/, '');
-        const accountHash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, accountKey);
-        const file = directory + accountHash + '-' + Crypto.randomUUID() + '.json';
-        await Files.writeAsStringAsync(file, value);
-        await AsyncStorage.setItem(key, JSON.stringify({ tripFile: file }));
+        const name = (await accountDigest(key)) + '-' + Crypto.randomUUID() + '.json';
+        await Files.writeAsStringAsync(directory + name, value);
+        await AsyncStorage.setItem(key, JSON.stringify({ tripFile: name }));
       }
       if (old) await AsyncStorage.multiRemove(old).catch(() => {});
       if (oldFile) await Files.deleteAsync(oldFile, { idempotent: true }).catch(() => {});
@@ -54,7 +77,8 @@ export const tripDeviceStorage = {
   },
   removeItem(key: string) {
     return serial(key, async () => {
-      const raw = await AsyncStorage.getItem(key), old = segments(raw), oldFile = fileReference(raw);
+      const raw = await AsyncStorage.getItem(key);
+      const old = segments(raw), oldFile = await fileReference(key, raw);
       await AsyncStorage.removeItem(key);
       if (old) await AsyncStorage.multiRemove(old);
       if (oldFile) await Files.deleteAsync(oldFile, { idempotent: true });
@@ -69,7 +93,7 @@ export const tripDeviceStorage = {
     for (const key of await AsyncStorage.getAllKeys()) if (belongs(key)) keys.add(key);
     for (const key of keys) await tripDeviceStorage.removeItem(key);
     if (!Files.documentDirectory) return;
-    const directory = Files.documentDirectory + 'paddletoday-trips/';
+    const directory = tripDirectory();
     if (!(await Files.getInfoAsync(directory)).exists) return;
     const prefix = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, storageKey);
     for (const name of await Files.readDirectoryAsync(directory)) {

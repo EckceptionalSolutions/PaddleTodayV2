@@ -1,10 +1,27 @@
 import type { TripRepository } from '@paddletoday/api-client';
-import type { EditorDraft } from './trip-editor-draft';
+import { parseEditorDraft, type EditorDraft } from './trip-editor-draft';
 import { tripDeviceStorage } from './trip-device-storage';
 import { subscribeTripSession, tripSession } from './trip-session';
 
 export function editorDraftKey(owner: TripRepository | null) {
   return owner ? owner.storageKey + ':editor' : 'paddletoday:trip-guest-editor';
+}
+
+export type EditorRestore = { owner: TripRepository | null } & (
+  | { status: 'ready'; draft: EditorDraft | null }
+  | { status: 'unreadable'; draft: null }
+);
+
+// Only a missing key means the editor is empty. A failed read or a draft
+// from an unsupported format must never authorize a replacement autosave.
+export async function restoreEditorDraft(owner: TripRepository | null): Promise<EditorRestore> {
+  try {
+    const raw = await tripDeviceStorage.getItem(editorDraftKey(owner));
+    if (raw === null) return { owner, status: 'ready', draft: null };
+    const draft = parseEditorDraft(raw);
+    if (draft) return { owner, status: 'ready', draft };
+  } catch { /* Leave storage untouched for retry. */ }
+  return { owner, status: 'unreadable', draft: null };
 }
 
 export function scheduleEditorDraft(owner: TripRepository | null, value: EditorDraft, onError: () => void) {

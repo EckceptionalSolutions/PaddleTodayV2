@@ -2,6 +2,13 @@ import { isLogInput, isTripId, isTripPlan, type PaddleLogInput, type TripPlan } 
 
 export type LogMode = 'record' | 'past' | 'edit';
 export type EditorDraft = { editing: TripPlan | null; editId: string; baseline?: TripPlan; log: PaddleLogInput | null; logId: string; logRevision: number; logMode?: LogMode; planStep?: 'route' | 'details' };
+
+// A plan can retain a previously edited log ID. Only recap content belongs
+// to that recording and may be cleared when its track is saved.
+export function isRecordingDraft(draft: EditorDraft, logId: string) {
+  return !!draft.log && !draft.editing && draft.logId === logId;
+}
+
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const strings = (value: Record<string, unknown>, keys: string[]) => keys.every(key => typeof value[key] === 'string');
 function routeShape(value: unknown) {
