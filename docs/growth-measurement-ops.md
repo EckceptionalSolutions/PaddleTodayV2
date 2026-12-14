@@ -216,9 +216,13 @@ Each GA4 request must report its property time zone in [ResponseMetaData.timeZon
 
 If a zone is missing, invalid or different, the affected section shows an error in Data readiness. Its counts remain unknown. Other verified sections and web results remain available. If every mobile section fails, mobile analytics are unavailable. Check the property reporting time zone and the configured reporting week before rerunning or reconciling counts. Leave the gap open until both agree. The report omits the provider's raw zone and error details.
 
+The mobile event query requests all tracked event names in one page. If GA4 [reports sampling](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData) or its [row count](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/RunReportResponse) disagrees with the page length, leave mobile event comparisons open. Check Data readiness and obtain a complete, unsampled report for the same week before reconciling. Threshold eligibility alone can occur with every row present. Missing names remain unknown, and an explicit zero remains zero in a valid response.
+
 #### Comparing decision counts offline
 
 The weekly dashboard shows `n/a` for outcomes a client cannot emit, a dash for an unobserved supported event and zero only for an explicit zero. A browser map link records a click. Only the mobile client reports successful or failed handoff to the operating system. The event section is partial when supported events are missing or ambiguous, even when all returned rows contain numbers.
+
+For schema 3 reports, check `value.coverage.events` separately for Firebase and Umami. Only `ready` and `partial` allow the dashboard and reconciliation to use returned rows. If Data readiness shows `events invalid`, retrieve the original report and verify the affected section before relying on those counts. Visitor totals and the other platform remain available. Legacy reports without section metadata remain readable.
 
 A route left mounted can qualify again on a later UTC day when it is brought back to the foreground or explicitly refreshed and the displayed call is current. A scheduled refresh alone cannot start a new visit. The existing return marker still counts only one qualifying return per browser or app per UTC day within 28 days. No route or date field is added to the event.
 
@@ -247,6 +251,8 @@ The command reads local files only. Add `--json` for machine-readable comparison
 For an isolated test population use `controlled` mode. List the expected counts for each tested platform. This mode also flags unexpected positive outcomes on those platforms. Use dedicated fixtures or an approved test property. Production totals include unrelated events and cannot validate an isolated sequence. Do not infer visits, completion rates, partner attribution or retention from these counts.
 
 #### Decision reporting and missing data
+
+A week closes at the start of Sunday in the reporting time zone. The weekly command rejects a selected week that is still open before requesting provider data. For imports, the report timestamp must include UTC or a numeric offset. Both the report timestamp and the review clock must be past Saturday in the reporting zone. If an export was generated early, collect it again after the week closes. Keep the original timestamp intact.
 
 Weekly JSON version 3 preserves independent event counts. Read `sources.firebase.value.coverage` and `sources.umami.value.coverage` before using a section. A provider with some successful requests can report `ready` alongside section gaps. The Markdown readiness table identifies those gaps. The adoption importer reads each provider's `coverage.events` and still accepts earlier reports without coverage.
 

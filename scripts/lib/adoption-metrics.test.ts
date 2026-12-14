@@ -14,6 +14,9 @@ function fixture() {
 }
 
 describe('aggregate adoption reporting', () => {
+  it.each([1, 2])('reads legacy schema %i with no section metadata', schemaVersion => {
+    expect(adoptionFromWeekly({ ...fixture(), schemaVersion }, now).routeViews).toBe(15);
+  });
   it('counts explicitly observed zero while retaining missing events as unknown', () => {
     const input = fixture();
     Object.assign(input.sources.firebase.value.productEvents, { directions_opened: { events: 0 } });
@@ -72,4 +75,10 @@ describe('aggregate adoption reporting', () => {
     expect(result).toMatchObject({ eventCount: 19, routeViews: 15, noResultSearches: 4, noResultTargets: { 'namekagon-river': 4 } });
     expect(JSON.stringify(result)).not.toContain('private');
   });
+});
+
+it('never lets clock skew finish a reporting week before local midnight', () => {
+  const input = { ...fixture(), generatedAt: '2026-11-01T05:00:30Z' };
+  expect(() => adoptionFromWeekly(input, new Date('2026-11-01T04:59:59Z'))).toThrow();
+  expect(adoptionFromWeekly(input, new Date('2026-11-01T05:00:01Z')).eventCount).toBe(78);
 });
