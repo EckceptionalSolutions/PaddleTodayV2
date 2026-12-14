@@ -242,7 +242,7 @@ const routeShareContext = {
   title: root.dataset.routeShareTitle || `${riverContext.name}: ${riverContext.reach} | Paddle Today`,
   fallbackText:
     root.dataset.routeShareText ||
-    `Check today's Paddle Today read for ${riverContext.name} - ${riverContext.reach}.`,
+    `PaddleToday guide to ${riverContext.name} — ${riverContext.reach}.`,
   url: root.dataset.routeUrl || window.location.href,
 };
 
@@ -1869,10 +1869,6 @@ function cleanShareText(value) {
 }
 
 function conditionShareReason(result) {
-  if (!result) {
-    return 'Live gauge, weather, confidence, access details, and a clear paddle call.';
-  }
-
   const parts = [];
   if (result.gauge) {
     parts.push(`${result.gaugeBandLabel || 'Gauge checked'} (${gaugePrimaryValue(result)})`);
@@ -1902,9 +1898,17 @@ function conditionShareReason(result) {
   return cleanShareText(parts.slice(0, 3).join(' / ') || decisionStatement(result));
 }
 
-function buildConditionShareText(result = latestResult) {
-  if (!result) {
-    return cleanShareText(`${routeShareContext.fallbackText}\n\n${routeShareUrl()}`);
+function isPlanningResult(result = latestResult) {
+  return isPlanningRoute || result?.river?.scoreEligibility === 'planning';
+}
+
+function routeShareSummary(result) {
+  if (!result || isPlanningResult(result)) {
+    return cleanShareText(routeShareContext.fallbackText);
+  }
+
+  if (currentCallReadiness(result) === 'withheld') {
+    return cleanShareText(`${riverContext.name}: ${riverContext.reach}\nScore unavailable. ${decisionStatement(result)}`);
   }
 
   const decision = decisionLabel(result);
@@ -1917,21 +1921,24 @@ function buildConditionShareText(result = latestResult) {
     `${decision} (${rating}; ${score})`,
     conditionShareReason(result),
     updated,
-    routeShareUrl(),
   ].join('\n'));
+}
+
+function buildRouteShareText(result = latestResult) {
+  return `${routeShareSummary(result)}\n${routeShareUrl()}`;
 }
 
 function nativeSharePayload(result = latestResult) {
   return {
     title: routeShareContext.title,
-    text: buildConditionShareText(result),
+    text: routeShareSummary(result),
     url: routeShareUrl(),
   };
 }
 
 function updateShareActions(result = latestResult) {
   if (shareXLink instanceof HTMLAnchorElement) {
-    shareXLink.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(buildConditionShareText(result))}`;
+    shareXLink.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(buildRouteShareText(result))}`;
   }
 
   if (shareNativeButton instanceof HTMLButtonElement) {
@@ -1985,7 +1992,7 @@ function showManualShareCopy(text) {
     field.className = 'route-action-menu__manual-copy';
     field.dataset.shareManualCopy = 'true';
     field.readOnly = true;
-    field.setAttribute('aria-label', 'Condition summary to copy');
+    field.setAttribute('aria-label', isPlanningResult() ? 'Route guide to copy' : 'Condition summary to copy');
     field.rows = 5;
     shareCopyButton.after(field);
   }
@@ -4497,7 +4504,8 @@ function renderDetailResult(result) {
   root.dataset.routeLiveDataOverall = result.liveData?.overall || '';
   setDetailLoadingState(false);
 
-  if (isPlanningRoute || result?.river?.scoreEligibility === 'planning') {
+  updateShareActions(result);
+  if (isPlanningResult(result)) {
     renderPlanningRoute(result);
     return;
   }
@@ -4512,7 +4520,6 @@ function renderDetailResult(result) {
   setText('rating', callWithheld ? 'Unavailable' : 'out of 100');
   renderDecisionSummary(result);
   setText('decision-line', routeCallExplanation(result, { unavailable: callWithheld, fallback: decisionStatement(result) }));
-  updateShareActions(result);
   renderScoreConditions(result);
   const orb = root.querySelector('.score-orb');
   if (orb instanceof HTMLElement) {
@@ -5055,27 +5062,27 @@ function bindRouteActions() {
     shareNativeButton.addEventListener('click', async () => {
       try {
         await navigator.share(nativeSharePayload());
-        setRouteActionStatus('Condition shared.', 'success');
+        setRouteActionStatus(isPlanningResult() ? 'Route guide shared.' : 'Condition shared.', 'success');
         closeRouteActionMenus();
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') {
           return;
         }
         console.error('Failed to share route condition.', error);
-        setRouteActionStatus("Couldn't open sharing right now. Copy the condition instead.", 'error');
+        setRouteActionStatus("Couldn't open sharing right now. Try copying from the share menu.", 'error');
       }
     });
   }
 
   if (shareCopyButton instanceof HTMLButtonElement) {
     shareCopyButton.addEventListener('click', async () => {
-      const shareText = buildConditionShareText();
+      const shareText = buildRouteShareText();
       try {
         const copied = await copyTextToClipboard(shareText);
         if (!copied) {
           throw new Error('Clipboard copy was not accepted.');
         }
-        setRouteActionStatus('Condition summary copied.', 'success');
+        setRouteActionStatus(isPlanningResult() ? 'Route guide copied.' : 'Condition summary copied.', 'success');
         closeRouteActionMenus();
       } catch (error) {
         console.error('Failed to copy route condition.', error);

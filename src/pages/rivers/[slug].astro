@@ -234,7 +234,7 @@ const routeShareTitle = `${river.name}: ${river.reach} | Paddle Today`;
 const routeShareDescription = isPlanningRoute
   ? routeSeoDescription
   : `Check ${river.name} for ${river.reach}. Live gauge, weather, data reliability, access details, and today's paddle score before you drive.`;
-const routeShareText = `Today's Paddle Today read for ${river.name} - ${river.reach}: live gauge, weather, data reliability, access, and a clear paddle call.`;
+const routeShareText = `PaddleToday guide to ${river.name} — ${river.reach}. ${isPlanningRoute ? 'Planning only. ' : ''}Check access, hazards and local water levels before launching.`;
 const routePreviewPhoto = getRoutePreviewPhoto(river);
 const routePreviewLabel =
   routePreviewPhoto.sourceKind === 'route'
@@ -695,7 +695,7 @@ const routeStructuredData = {
           </button>
 
           <details class="route-action-menu route-action-menu--share" data-route-action-menu>
-            <summary class="route-action-button route-action-button--menu" aria-label="Share today's route read">
+            <summary class="route-action-button route-action-button--menu" aria-label={isPlanningRoute ? 'Share route guide' : "Share today's route read"}>
               <span class="route-action-button__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" focusable="false">
                   <path
@@ -704,11 +704,11 @@ const routeStructuredData = {
                   />
                 </svg>
               </span>
-              <span class="route-action-button__label route-action-button__label--desktop">Share today</span>
+              <span class="route-action-button__label route-action-button__label--desktop">{isPlanningRoute ? 'Share guide' : 'Share today'}</span>
             </summary>
             <div class="route-action-menu__panel route-action-menu__panel--wide">
               <p class="route-action-menu__hint">
-                Share the live condition summary, or download the route card image.
+                {isPlanningRoute ? 'Share the route guide or download the route card.' : 'Share the live condition summary, or download the route card image.'}
               </p>
               <button
                 class="route-action-menu__item"
@@ -726,7 +726,7 @@ const routeStructuredData = {
                     />
                   </svg>
                 </span>
-                <span>Share condition</span>
+                <span>{isPlanningRoute ? 'Share guide' : 'Share condition'}</span>
               </button>
               <a
                 class="route-action-menu__item route-action-button--x"
@@ -781,7 +781,7 @@ const routeStructuredData = {
                     />
                   </svg>
                 </span>
-                <span>Copy condition</span>
+                <span>{isPlanningRoute ? 'Copy guide' : 'Copy condition'}</span>
               </button>
               <a
                 class="route-action-menu__item"
