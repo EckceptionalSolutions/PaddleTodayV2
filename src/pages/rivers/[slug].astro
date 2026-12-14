@@ -333,6 +333,13 @@ const routeStructuredData = {
     data-take-out-latitude={takeOut?.latitude}
     data-take-out-longitude={takeOut?.longitude}
   >
+    <script is:inline>
+      // Do not expose default maps or exports while the route bundle loads.
+      const accessParams = new URLSearchParams(location.search);
+      if (accessParams.has('putin') || accessParams.has('takeout')) {
+        document.currentScript.parentElement.setAttribute('data-check-access', '');
+      }
+    </script>
     {riverHubHref ? (
       <p class="river-detail__group-link">
         <a href={riverHubHref}>See all {riverGroup?.routeCount} routes on {river.name}</a>
@@ -385,6 +392,11 @@ const routeStructuredData = {
           </div>
         </div>
 
+        <aside class="river-detail__panel" data-invalid-landing role="status" tabindex="-1">
+          <strong>We can’t confirm both access points in this link.</strong>
+          <p>Check the launch and landing with your group. The conditions below cover the full route.</p>
+          <a class="river-link river-link--inline" href={`/rivers/${river.slug}/#access-plan`}>Review published access</a>
+        </aside>
         <LoadingFeedback name="detail" label="Checking current river conditions…" waiting="Still fetching river conditions. Route information and access details remain available below." skeleton={false} />
         <div class="route-overview-primary">
           <div class="river-detail__hero-map-shell" data-detail-hero-map-shell>
@@ -922,6 +934,13 @@ const routeStructuredData = {
 
 
       <RiverOutfitters riverId={river.riverId} routeSlug={river.slug} />
+      {landmarks.length > 0 && (
+        <aside aria-label="Navigation landmarks">
+          {landmarks.map(point => <p><strong>{point.name}</strong> · Navigation only. No launch or landing here. {point.note}</p>)}
+        </aside>
+      )}
+      <noscript><p>Without JavaScript, directions and GPX files use the published route endpoints. Check both names before using them.</p></noscript>
+      <p data-access-review>These access points need confirmation. <a href={`/rivers/${river.slug}/#access-plan`}>Review published access</a></p>
       <div class="river-launch-plan__body">
         <div class="river-launch-plan__map-shell" id="route-access-map" tabindex="-1" data-detail-map-shell>
           <p class="river-launch-plan__map-label">Access map</p>
@@ -1064,12 +1083,6 @@ const routeStructuredData = {
       {(hasAccessPlanner || landmarks.length > 0) && (
         <script type="application/json" data-access-points data-segment-edges={JSON.stringify(river.segmentEdges)}
           data-continuity-status={river.continuityStatus} set:html={accessPlannerPointsJson}></script>
-      )}
-      {landmarks.length > 0 && (
-        <aside aria-label="Navigation landmarks">
-          <p hidden data-invalid-landing role="status">This link uses a navigation landmark. Review the published launch and landing before planning.</p>
-          {landmarks.map(point => <p><strong>{point.name}</strong> · Navigation only. No launch or landing here. {point.note}</p>)}
-        </aside>
       )}
       {hasAccessPlanner ? (
         <details class="river-access-planner-disclosure">
@@ -2230,3 +2243,10 @@ const routeStructuredData = {
     </script>
   </article>
 </BaseLayout>
+
+<style is:global>
+  .river-detail:not([data-check-access]) :is([data-invalid-landing], [data-access-review]),
+  html body.page-route-detail [data-river-detail][data-check-access] :is(.river-launch-plan__body, [data-detail-hero-map-shell], .route-action-menu--share, [data-favorite-button]) {
+    display: none !important;
+  }
+</style>

@@ -19,7 +19,22 @@ describe('route planning context', () => {
     const result = hydrateTripRoute(plan, river);
     expect(result.route.putInId).toBe('closed');
     expect(result.route.putInName).toBe('Closed landing');
+    expect(result.route.takeOutId).toBe('');
     expect(result.title).toBe('With friends');
+  });
+  it('requires review of custom access without disclosing private meeting names', () => {
+    const plan = planFromRouteLink(new URLSearchParams('route=test-river'))!;
+    plan.route.putInName = 'Private meeting place';
+    plan.route.takeOutName = 'Private home';
+    expect(hydrateTripRoute(plan, river).route).toEqual({ ...plan.route, name: river.name });
+    expect(tripRouteUrl(plan.route)).toBe('/rivers/test-river/?putin=&takeout=');
+  });
+  it('only defaults a new route and rejects ambiguous access links before editing', () => {
+    const plan = planFromRouteLink(new URLSearchParams('route=test-river'))!;
+    expect(hydrateTripRoute(plan, river).route).toMatchObject({ putInId: 'upper', takeOutId: 'lower' });
+    for (const query of ['putin=middle&putin=upper', 'putin=&takeout=', 'takeout=' + 'x'.repeat(181)]) {
+      expect(planFromRouteLink(new URLSearchParams('route=test-river&' + query))).toBeNull();
+    }
   });
   it('rejects invalid dates and does not attach a time without a date', () => {
     expect(planFromRouteLink(new URLSearchParams('route=../bad'))).toBeNull();

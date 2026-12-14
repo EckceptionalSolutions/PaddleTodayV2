@@ -1510,6 +1510,10 @@ function scrollToDetailSection(section, { behavior } = {}) {
     return;
   }
 
+  if (root.hasAttribute('data-check-access') && section.id === 'trip-plan') {
+    section = root.querySelector('[data-invalid-landing]');
+    if (!section) return;
+  }
   // Anchors into optional tools must reveal them before measuring and focusing.
   let ancestor = section;
   while (ancestor && ancestor !== root) {
@@ -3357,7 +3361,14 @@ function bindCopyCoordinateButtons() {
 }
 
 function initializeAccessPlanner() {
-  if (!(accessPointData instanceof HTMLScriptElement)) return;
+  const requested = new URLSearchParams(location.search);
+  const hasSelection = requested.has('putin') || requested.has('takeout');
+  const deepLinkPutIn = requested.get('putin');
+  const deepLinkTakeOut = requested.get('takeout');
+  if (hasSelection && (!deepLinkPutIn || !deepLinkTakeOut ||
+      requested.getAll('putin').length !== 1 || requested.getAll('takeout').length !== 1)) return false;
+  const matchesPublished = deepLinkPutIn === riverContext.putIn.id && deepLinkTakeOut === riverContext.takeOut.id;
+  if (!(accessPointData instanceof HTMLScriptElement)) return !hasSelection || matchesPublished;
   const planningRiver = {
     distanceLabel: riverContext.distanceLabel,
     estimatedPaddleTime: riverContext.paddleTimeLabel,
@@ -3368,30 +3379,18 @@ function initializeAccessPlanner() {
     if (accessPointData.dataset.segmentEdges) planningRiver.segmentEdges = JSON.parse(accessPointData.dataset.segmentEdges);
   } catch (error) {
     console.error('Failed to parse access planner data.', error);
-    return;
+    return !hasSelection;
   }
   const plannerAccessPoints = routePoints.filter(isRouteLanding);
-  const initialParams = new URL(window.location.href).searchParams;
-  const deepLinkPutIn = initialParams.get('putin');
-  const deepLinkTakeOut = initialParams.get('takeout');
-  const warning = root.querySelector('[data-invalid-landing]');
-  if (warning && routePoints.some(point => !isRouteLanding(point) && [deepLinkPutIn, deepLinkTakeOut].includes(point.id))) {
-    warning.hidden = false;
+  const deepLinkPutInIndex = plannerAccessPoints.findIndex(point => point.id === deepLinkPutIn);
+  const deepLinkTakeOutIndex = plannerAccessPoints.findIndex(point => point.id === deepLinkTakeOut);
+  const hasValidDeepLink = deepLinkPutInIndex >= 0 && deepLinkTakeOutIndex > deepLinkPutInIndex;
+  if (hasSelection && !hasValidDeepLink) return false;
+  if (!(accessPlanner instanceof HTMLElement) || !(accessPutInSelect instanceof HTMLSelectElement)
+      || !(accessTakeOutSelect instanceof HTMLSelectElement) || plannerAccessPoints.length < 2) {
+    // A fixed route cannot apply an alternate pair, even if the catalog lists it.
+    return !hasSelection || matchesPublished;
   }
-  if (
-    !(accessPlanner instanceof HTMLElement) ||
-    !(accessPutInSelect instanceof HTMLSelectElement) ||
-    !(accessTakeOutSelect instanceof HTMLSelectElement) ||
-    plannerAccessPoints.length < 2
-  ) {
-    return;
-  }
-
-  const deepLinkPutInIndex = plannerAccessPoints.findIndex((point) => point.id === deepLinkPutIn);
-  const deepLinkTakeOutIndex = plannerAccessPoints.findIndex((point) => point.id === deepLinkTakeOut);
-  const hasValidDeepLink =
-    deepLinkPutInIndex >= 0 &&
-    deepLinkTakeOutIndex > deepLinkPutInIndex;
 
   if (hasValidDeepLink) {
     accessPutInSelect.value = deepLinkPutIn;
@@ -3427,7 +3426,6 @@ function initializeAccessPlanner() {
     const selectedTime = !connected ? 'Unverified section'
       : !fullAccessPair && !minutes && timeLabel ? 'Section time unknown. ' + timeLabel
       : timeLabel || 'Time unknown';
-    if (warning && source === 'manual') warning.hidden = true;
     const stageLabel = fullAccessPair ? 'Full route' : 'Shorter segment';
     const shuttleText = fullAccessPair ? riverContext.defaultShuttleLabel : 'Confirm shuttle for this pair';
     const summaryText = start.name + ' to ' + end.name
@@ -3492,6 +3490,7 @@ function initializeAccessPlanner() {
 
   syncTakeOutOptions();
   updatePlanner({ source: hasValidDeepLink ? 'deep_link' : 'default' });
+  return true;
 }
 
 function setElementText(element, value) {
@@ -5143,12 +5142,19 @@ function bindRouteActions() {
 }
 
 bindChartControls();
-bindCopyCoordinateButtons();
-initializeAccessPlanner();
-bindTripPackActions();
-renderActiveAccessContext();
+const accessConfirmed = initializeAccessPlanner();
+root.toggleAttribute('data-check-access', !accessConfirmed);
+if (accessConfirmed) {
+  bindCopyCoordinateButtons();
+  bindTripPackActions();
+  renderActiveAccessContext();
+  setupLazyAccessMaps();
+} else {
+  // Keep the original URL and schedule intact for Back and reload. Never
+  // initialize the form against fallback endpoints or expose its static GPX.
+  root.querySelectorAll('.river-launch-plan__body a').forEach(link => link.removeAttribute('href'));
+}
 updateChartButtonStates();
-setupLazyAccessMaps();
 detailMapRetry?.addEventListener('click', () => requestDetailMapRender());
 setupLazyCommunityContent();
 renderAccessMaps(null);
@@ -5212,6 +5218,7 @@ if (detailMapToggle instanceof HTMLButtonElement) {
 }
 
 function revealAccessMap() {
+  if (!accessConfirmed) return;
   const wasCollapsed = detailMapCollapsed;
   detailMapCollapsed = false;
   updateDetailMapToggle();
