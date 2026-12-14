@@ -216,6 +216,8 @@ Each GA4 request must report its property time zone in [ResponseMetaData.timeZon
 
 If a zone is missing, invalid or different, the affected section shows an error in Data readiness. Its counts remain unknown. Other verified sections and web results remain available. If every mobile section fails, mobile analytics are unavailable. Check the property reporting time zone and the configured reporting week before rerunning or reconciling counts. Leave the gap open until both agree. The report omits the provider's raw zone and error details.
 
+The mobile event query requests all tracked event names in one page. If GA4 [reports sampling](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData) or its [row count](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/RunReportResponse) disagrees with the page length, leave mobile event comparisons open. Check Data readiness and obtain a complete, unsampled report for the same week before reconciling. Threshold eligibility alone can occur with every row present. Missing names remain unknown, and an explicit zero remains zero in a valid response.
+
 #### Comparing decision counts offline
 
 The weekly dashboard shows `n/a` for outcomes a client cannot emit, a dash for an unobserved supported event and zero only for an explicit zero. A browser map link records a click. Only the mobile client reports successful or failed handoff to the operating system. The event section is partial when supported events are missing or ambiguous, even when all returned rows contain numbers.

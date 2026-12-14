@@ -234,7 +234,7 @@ async function sections<T extends Record<string, Promise<unknown>>>(requests: T)
       coverage[key] = "ready";
     } catch (error) {
       coverage[key] = "error";
-      if (error instanceof AnalyticsTimeZoneError) coverageReasons[key] = error.message;
+      if (error instanceof AnalyticsCoverageError) coverageReasons[key] = error.message;
     }
   }));
   return { data, coverage, coverageReasons };
@@ -281,12 +281,13 @@ export async function loadFirebaseAnalytics(
   const { data, coverage, coverageReasons } = await sections({
     current: analytics(windows.current, summary),
     previous: analytics(windows.previous, summary),
-    events: analytics(windows.current, {
+    events: runAnalyticsReport(token.value, propertyId, {
+      dateRanges: [gaDateRange(windows.current)],
       dimensions: gaDimensions("eventName"),
       metrics: gaMetrics("eventCount", "totalUsers"),
       dimensionFilter: inListFilter("eventName", PRODUCT_EVENTS),
       limit: "100",
-    }),
+    }, verifyEventCounts),
     installs: analytics(windows.current, {
       dimensions: gaDimensions("platform", "operatingSystem"),
       metrics: gaMetrics("eventCount", "totalUsers"),
@@ -374,7 +375,7 @@ async function runRetentionReport(
   return cohortRetention(report.rows);
 }
 
-class AnalyticsTimeZoneError extends Error {}
+class AnalyticsCoverageError extends Error {}
 
 function reportingTimeZone() {
   return process.env.METRICS_TIME_ZONE?.trim() || "America/Chicago";
@@ -395,14 +396,31 @@ function canonicalZone(zone: string) {
 function verifyAnalyticsTimeZone(payload: unknown) {
   const property = canonicalZone(readString(readObject(payload, "metadata"), "timeZone"));
   const expected = canonicalZone(reportingTimeZone());
-  if (!property || !expected) throw new AnalyticsTimeZoneError("GA4 time zone missing or invalid.");
-  if (property !== expected) throw new AnalyticsTimeZoneError("GA4 time zone differs from the reporting time zone.");
+  if (!property || !expected) throw new AnalyticsCoverageError("GA4 time zone missing or invalid.");
+  if (property !== expected) throw new AnalyticsCoverageError("GA4 time zone differs from the reporting time zone.");
+}
+
+// Only the product event query expects the entire result set. Acquisition
+// deliberately requests a top ten, so its rowCount may exceed the page size.
+function verifyEventCounts(payload: unknown) {
+  const sampling = readObject(payload, "metadata").samplingMetadatas;
+  if (sampling !== undefined && !Array.isArray(sampling)) {
+    throw new AnalyticsCoverageError("GA4 returned invalid sampling metadata for mobile events.");
+  }
+  if (sampling?.length) {
+    throw new AnalyticsCoverageError("GA4 sampled mobile events. Exact counts are unavailable.");
+  }
+  const total = readObjectField(payload, "rowCount");
+  if (total !== undefined && total !== readArray(payload, "rows").length) {
+    throw new AnalyticsCoverageError("GA4 returned an incomplete mobile event table.");
+  }
 }
 
 async function runAnalyticsReport(
   token: string,
   propertyId: string,
   request: Record<string, unknown>,
+  verifyCounts?: (payload: unknown) => void,
 ): Promise<AnalyticsReport> {
   const response = await fetch(
     `https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(propertyId)}:runReport`,
@@ -422,6 +440,7 @@ async function runAnalyticsReport(
     );
 
   verifyAnalyticsTimeZone(payload);
+  verifyCounts?.(payload);
   const dimensionHeaders = readArray(payload, "dimensionHeaders").map(
     (value) => readString(value, "name") || "",
   );

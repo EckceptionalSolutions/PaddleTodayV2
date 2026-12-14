@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { loadFirebaseAnalytics, loadUmami, renderMarkdown, reportingWindows } from '../weekly-product-report';
+import { reconcileDecisions } from './decision-reconciliation';
 import { adoptionFromWeekly } from './adoption-metrics';
 
 beforeEach(() => {
@@ -10,7 +11,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 const sample = { events: [['decision_viewed', '8', '5'], ['directions_opened', '2', '1'], ['directions_failed', '0', '0']],
   web: [{ x: 'decision_viewed', y: 3 }, { x: 'Open route directions', y: 4 }] };
-async function dashboard(options: { failed?: string[]; empty?: string[]; duplicate?: boolean; unsupported?: boolean; date?: string; defaultZone?: string; metadata?: Record<string, unknown> } = {}) {
+async function dashboard(options: { rowCounts?: Record<string, number>; failed?: string[]; empty?: string[]; duplicate?: boolean; unsupported?: boolean; date?: string; defaultZone?: string; metadata?: Record<string, unknown> } = {}) {
   const windows = reportingWindows(options.date ?? '2026-12-09');
   const urls: URL[] = [];
   function reply(section: string, payload: unknown, empty: unknown = []) {
@@ -32,7 +33,7 @@ async function dashboard(options: { failed?: string[]; empty?: string[]; duplica
       const metadata = options.metadata && Object.hasOwn(options.metadata,section)
         ? options.metadata[section] : {timeZone: options.defaultZone ?? 'America/Chicago'};
       const headers = { dimensionHeaders: req.dimensions, metricHeaders: req.metrics, metadata };
-      return reply(section, { ...headers, rows: rows.map(row => ({ dimensionValues: cells(row.slice(0,size)), metricValues: cells(row.slice(size)) })) }, headers);
+      return reply(section, { ...headers, rowCount: options.rowCounts?.[section] ?? rows.length, rows: rows.map(row => ({ dimensionValues: cells(row.slice(0,size)), metricValues: cells(row.slice(size)) })) }, headers);
     }
     urls.push(url);
     const type = url.searchParams.get('type') ?? 'stats';
@@ -43,10 +44,47 @@ async function dashboard(options: { failed?: string[]; empty?: string[]; duplica
   const firebase = await loadFirebaseAnalytics({ status: 'ready', value: 'fixture' }, windows);
   const umami = await loadUmami(windows);
   const pending = { status: 'pending' as const, reason: 'offline' };
-  const report = {generatedAt:'2026-12-09T16:00:00Z', period:{...windows,note:'Fixture'}, sources:{firebase,umami,operations:pending,searchConsole:pending}};
+  const report = {generatedAt:'2026-12-09T16:00:00Z', period:{...windows,timezone:process.env.METRICS_TIME_ZONE!,note:'Fixture'}, sources:{firebase,umami,operations:pending,searchConsole:pending}};
   const markdown = renderMarkdown(report);
   return { markdown, report, urls, adoption: adoptionFromWeekly(report, new Date(report.generatedAt)) };
 }
+
+const controlledMobile = {
+  mode: 'controlled', startDate: '2026-11-29', endDate: '2026-12-05', timezone: 'America/Chicago',
+  rows: sample.events.map(([event, count]) => ({platform: 'mobile', event, count: Number(count)})),
+};
+
+it.each([
+  { reason: 'GA4 sampled mobile events', options: {metadata: {events: {
+    timeZone: 'America/Chicago', samplingMetadatas: [{samplesReadCount:'50', samplingSpaceSize:'100'}],
+  }}} },
+  { reason: 'GA4 returned invalid sampling metadata', options: {metadata: {events: {
+    timeZone: 'America/Chicago', samplingMetadatas: 'private-provider-marker',
+  }}} },
+  { reason: 'GA4 returned an incomplete mobile event table', options: {rowCounts: {events: 4}} },
+])('refuses an apparent exact match when $reason', async ({options, reason}) => {
+  const {report, markdown, adoption} = await dashboard(options);
+  const result = reconcileDecisions(report, controlledMobile);
+  expect(result.allMatched).toBe(false);
+  expect(result.comparisons.map(row => row.result)).toEqual(['unknown', 'unknown', 'unknown']);
+  expect(report.sources.firebase).toMatchObject({status:'ready',value:{
+    coverage:{events:'error', current:'ready'}, summary:{current:{activeUsers:4}}, installs:{total:0},
+  }});
+  expect(markdown).toContain(reason);
+  expect(JSON.stringify({report, markdown, adoption})).not.toContain('private-provider-marker');
+  expect(markdown).toContain('Current route decision displayed | — | 3');
+  expect(adoption.actions.directionsOpens).toEqual({mobile:null,web:4});
+});
+
+it('preserves explicit observations including zero with threshold eligibility and a limited acquisition list', async () => {
+  const {report, adoption} = await dashboard({rowCounts:{acquisition:24}, metadata:{
+    events:{timeZone:'America/Chicago', subjectToThresholding:true, samplingMetadatas:[]},
+  }});
+  expect(report.sources.firebase).toMatchObject({value:{coverage:{events:'partial', acquisition:'ready'}}});
+  expect(reconcileDecisions(report, controlledMobile)).toMatchObject({matched:3, allMatched:true});
+  expect(adoption.sources.mobile.eventCounts.directions_failed).toBe(0);
+  expect(adoption.sources.mobile.eventCounts.route_save_added).toBeUndefined();
+});
 
 it('withholds only events from a property in another zone, even at the same current offset', async () => {
   const { report, markdown, adoption } = await dashboard({metadata: {events: {timeZone: 'America/Winnipeg'}}});
