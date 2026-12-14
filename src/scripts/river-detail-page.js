@@ -47,7 +47,8 @@ import {
   callLabelForDecision,
 } from '@paddletoday/api-contract';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
-import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../lib/route-geometry-review-holds.js';
+import { isRouteGeometryHeld, routeGeometryReviewHolds, thiensvilleSlug } from '../lib/route-geometry-review-holds.js';
+import { refreshLegacyGpx } from './legacy-gpx-cache';
 import { getBrowserApiClient } from './browser-api-client.js';
 import { createSubmissionCooldown } from './submission-cooldown.js';
 import { refreshWinneboujouGpx } from './winneboujou-gpx';
@@ -4441,6 +4442,12 @@ function cancelTripGpxCheck() {
 
 function bindTripPackActions() {
   void refreshWinneboujouGpx(slug);
+  const hold = root.querySelector('[data-gpx-hold]');
+  if (hold && slug === thiensvilleSlug && isRouteGeometryHeld(slug)) {
+    // Retire only the two historical URLs, regardless of the current selection.
+    const path = '/api/rivers/' + slug + '/trip.gpx';
+    void refreshLegacyGpx([path, path + '?putin=thiensville-village-park-launch&takeout=badger-meter-river-park-launch'], hold, 'held');
+  }
   tripPlanController = bindRouteTripPlan(root, {
     getContext: () => ({ slug, name: riverContext.name, reach: riverContext.reach, putIn: activeAccessContext.putIn, takeOut: activeAccessContext.takeOut, distanceMiles: activeAccessContext.distanceMiles }),
     copyText: copyTextToClipboard,
