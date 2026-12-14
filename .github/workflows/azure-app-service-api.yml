@@ -24,6 +24,7 @@ on:
       - 'scripts/lib/static-compression.mjs'
       - 'scripts/verify-api-package.mjs'
       - 'scripts/api-verification-fixture.ts'
+      - 'scripts/configure-api-history.mjs'
       - 'scripts/wait-for-api-revision.mjs'
       - 'scripts/deployment-smoke.mjs'
       - 'staticwebapp.config.json'
@@ -72,7 +73,7 @@ jobs:
       - name: Run API tests
         run: |
           npm run test:api
-          npx vitest run scripts/lib/api-package.test.ts scripts/lib/deployment-revision.test.ts scripts/lib/api-verification-fixture.test.ts
+          npx vitest run scripts/lib/api-history-settings.test.ts scripts/lib/api-package.test.ts scripts/lib/deployment-revision.test.ts scripts/lib/api-verification-fixture.test.ts
 
       - name: Build app
         env:
@@ -96,14 +97,6 @@ jobs:
       - name: Verify packaged runtime and resources
         run: node scripts/verify-api-package.mjs deploy-package
 
-      - name: Deploy API to Azure App Service
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
-          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE }}
-          package: deploy-package
-          restart: true
-
       - name: Azure login for API history configuration
         uses: azure/login@v2
         with:
@@ -116,18 +109,16 @@ jobs:
           RIVER_HISTORY_BLOB_PREFIX: ${{ vars.RIVER_HISTORY_BLOB_PREFIX || 'river-history' }}
           HISTORY_TIME_ZONE: ${{ vars.HISTORY_TIME_ZONE || 'America/Chicago' }}
           RIVER_HISTORY_DAILY_SUMMARY_MODE: ${{ vars.HISTORY_DAILY_SUMMARY_MODE || 'legacy' }}
-        run: |
-          set -euo pipefail
-          test -n "$RIVER_HISTORY_CONTAINER_SAS_URL"
-          # Use the same existing secret and prefix as the capture workflow.
-          # Suppress the settings response because it includes credentials.
-          az webapp config appsettings set --resource-group paddletoday --name "$AZURE_WEBAPP_NAME" \
-            --settings "RIVER_HISTORY_CONTAINER_SAS_URL=$RIVER_HISTORY_CONTAINER_SAS_URL" \
-              "RIVER_HISTORY_BLOB_PREFIX=$RIVER_HISTORY_BLOB_PREFIX" "HISTORY_TIME_ZONE=$HISTORY_TIME_ZONE" \
-              "RIVER_HISTORY_DAILY_SUMMARY_MODE=$RIVER_HISTORY_DAILY_SUMMARY_MODE" --output none
-          # Identical settings do not reliably replace an existing Node process.
-          # Restart only after package upload and configuration have succeeded.
-          az webapp restart --resource-group paddletoday --name "$AZURE_WEBAPP_NAME" --output none
+        run: node scripts/configure-api-history.mjs
+
+      # Let the package restart finish warming up before checking the new process.
+      - name: Deploy API to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE }}
+          package: deploy-package
+          restart: true
 
       - name: Wait for deployed API revision
         env:
