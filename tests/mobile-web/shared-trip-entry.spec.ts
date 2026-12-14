@@ -308,3 +308,67 @@ test('cancelled shared trips are labelled and do not prompt guests to check a la
   await expect(page.getByText('This trip was cancelled.')).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole('button', { name: 'Check current conditions' })).toHaveCount(0);
 });
+
+for (const [reason, putInId, takeOutId] of [
+  ['retired', 'former-launch', 'baldwin-lake'],
+  ['reversed', 'baldwin-lake', 'aqua-lane'],
+  ['custom', '', ''],
+]) test('a shared itinerary with ' + reason + ' landings never silently substitutes the default shuttle', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(detail.generatedAt));
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/rivers/' + access.slug + '.json', route => route.fulfill({ json: detail }));
+  const route = { ...access, putInId, takeOutId, putInName: 'Crew launch', takeOutName: 'Crew landing' };
+  await page.route('**/api/trips/view', request => request.fulfill({ json: { trip: { ...trip, route, status: 'planned' } } }));
+  await page.goto('/trips?id=' + id + '#view=' + token);
+  await page.getByRole('button', { name: 'Check current conditions' }).click();
+  await expect(page.getByText(/Why this call/i).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
+  await expect(page.getByText('Route logistics', { exact: true })).toBeVisible();
+  await expect(page.getByText('Shuttle directions', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Share route|Offline trip|Prepare this trip)$/ })).toHaveCount(0);
+  await expect(page.getByText(/couldn.t match both access points/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Review published access' }).click();
+  await expect(page.getByText('Drive from Peltier Lake boat launch to Long Lake Regional Park.', { exact: true })).toBeVisible();
+  expect(new URL(page.url()).searchParams.has('putin')).toBe(false);
+  await expect(page.getByRole('button', { name: 'Prepare this trip', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText(trip.title, { exact: true })).toBeVisible();
+  await expect(page.getByText('Put-in: Crew launch', { exact: true })).toBeVisible();
+  await expect(page.getByText('Take-out: Crew landing', { exact: true })).toBeVisible();
+});
+
+test('a refreshed catalog cannot pair a retired launch with a different landing', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  let offline = false;
+  await page.route('**/api/rivers/' + access.slug + '.json', request => offline
+    ? request.fulfill({ status: 503, json: {} }) : request.fulfill({ json: detail }));
+  await page.goto('/river/' + access.slug + '?putin=aqua-lane&takeout=baldwin-lake');
+  const openAccess = page.getByRole('button', { name: 'Show Access section', exact: true }).first();
+  await openAccess.click();
+  const shuttle = page.getByText('Drive from Aqua Lane / Rice Lake carry-in to Baldwin Lake carry-in.', { exact: true });
+  await expect(shuttle).toBeVisible();
+  const cacheKey = 'paddletoday-mobile-query-cache';
+  await expect.poll(() => page.evaluate(key => localStorage.getItem(key), cacheKey)).toContain('river-detail');
+  await page.evaluate(key => {
+    const cached = JSON.parse(localStorage.getItem(key)!);
+    for (const query of cached.clientState.queries) query.state.dataUpdatedAt = Date.now() - 30 * 60 * 1000;
+    localStorage.setItem(key, JSON.stringify(cached));
+  }, cacheKey);
+  offline = true;
+  await page.reload();
+  const retry = page.getByRole('button', { name: 'Retry route details', exact: true });
+  await expect(retry).toBeVisible();
+  await openAccess.click();
+  await expect(shuttle).toBeVisible();
+  const river = detail.result.river;
+  const accessPoints = river.accessPoints.filter(point => point.id !== 'aqua-lane');
+  await page.route('**/api/rivers/' + access.slug + '.json', request => request.fulfill({
+    json: { ...detail, result: { ...detail.result, river: { ...river, accessPoints } } },
+  }));
+  await retry.click();
+  await expect(retry).toBeHidden();
+  await expect(page.getByText('Shuttle directions', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Review published access' })).toBeVisible();
+});

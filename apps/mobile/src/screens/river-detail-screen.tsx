@@ -154,11 +154,8 @@ export default function RiverDetailScreen() {
   const insets = useSafeAreaInsets();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug ?? '';
-  const deepLinkPutInId = firstParamValue(params.putin);
-  const deepLinkTakeOutId = firstParamValue(params.takeout);
   const prepareRequest = firstParamValue(params.prepare);
   const handledPrepareRequest = useRef<string | null>(null);
-  const [draftResumeError, setDraftResumeError] = useState('');
   const routeSource = firstParamValue(params.source);
   const detailQuery = useRiverDetailQuery(slug);
   const online = useOnlineStatus();
@@ -256,17 +253,6 @@ export default function RiverDetailScreen() {
   const [alertSheetVisible, setAlertSheetVisible] = useState(false);
   const [prepareTripVisible, setPrepareTripVisible] = useState(false);
   const [offlineFirst, setOfflineFirst] = useState(false);
-  const [selectedPutInId, setSelectedPutInId] = useState<string | null>(null);
-  const [selectedTakeOutId, setSelectedTakeOutId] = useState<string | null>(null);
-
-  useEffect(() => {
-    shareRequest.current = null;
-    setSharePending(false);
-    setShareStatus('');
-    setShareCopy('');
-    return () => { shareRequest.current = null; };
-  }, [slug, selectedPutInId, selectedTakeOutId]);
-
   const geometryQuery = useRiverGeometryQuery(slug, activeSection === 'Access' || prepareTripVisible);
   const snapAccessSpan = useMemo(() => accessSpanResolver(geometryQuery.data), [geometryQuery.data]);
   const historyQuery = useRiverHistoryQuery(slug, 7, activeSection === 'More');
@@ -307,10 +293,28 @@ export default function RiverDetailScreen() {
   const routePoints = useMemo(() => (detail ? routeAccessPoints(detail.river) : []), [detail]);
   const accessPoints = useMemo(() => routePoints.filter(isRouteLanding), [routePoints]);
   const landmarks = routePoints.filter(point => point.accessPointRole === 'navigation-waypoint');
-  const selectedPutInAccess = selectedPutInId ? accessPoints.find((point) => point.id === selectedPutInId) : undefined;
-  const selectedTakeOutAccess = selectedTakeOutId ? accessPoints.find((point) => point.id === selectedTakeOutId) : undefined;
-  const selectedPutIn = selectedPutInAccess ?? (detail?.river.putIn && isRouteLanding(detail.river.putIn) ? detail.river.putIn : undefined);
-  const selectedTakeOut = selectedTakeOutAccess ?? (detail?.river.takeOut && isRouteLanding(detail.river.takeOut) ? detail.river.takeOut : undefined);
+  // Resolve both ends against this exact catalog on every render. A refresh or
+  // a second link for the same river must never mix an old end with a default.
+  const hasSelection = params.putin !== undefined || params.takeout !== undefined || Boolean(prepareRequest);
+  const linkedPutIn = accessPoints.find(point => point.id && point.id === params.putin);
+  const linkedTakeOut = accessPoints.find(point => point.id && point.id === params.takeout);
+  const validDeepLink = linkedPutIn && linkedTakeOut && linkedPutIn.mileFromStart < linkedTakeOut.mileFromStart;
+  const needsReview = hasSelection && !validDeepLink;
+  const selectedPutInAccess = needsReview ? undefined : linkedPutIn ?? accessPoints[0];
+  const selectedTakeOutAccess = needsReview ? undefined : linkedTakeOut ?? accessPoints.at(-1);
+  const selectedPutInId = selectedPutInAccess?.id ?? null;
+  const selectedTakeOutId = selectedTakeOutAccess?.id ?? null;
+  const selectedPutIn = selectedPutInAccess ?? (!hasSelection && detail?.river.putIn && isRouteLanding(detail.river.putIn) ? detail.river.putIn : undefined);
+  const selectedTakeOut = selectedTakeOutAccess ?? (!hasSelection && detail?.river.takeOut && isRouteLanding(detail.river.takeOut) ? detail.river.takeOut : undefined);
+
+  useEffect(() => {
+    shareRequest.current = null;
+    setSharePending(false);
+    setShareStatus('');
+    setShareCopy('');
+    return () => { shareRequest.current = null; };
+  }, [slug, selectedPutInId, selectedTakeOutId]);
+
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
   const siblingRouteCount = knownSiblingCount ?? groupQuery.data?.result.routes.length ?? 0;
@@ -328,22 +332,6 @@ export default function RiverDetailScreen() {
       return;
     }
 
-    const points = accessPoints;
-    const landmarkLink = landmarks.some(point => point.id === deepLinkPutInId || point.id === deepLinkTakeOutId);
-    setDraftResumeError(landmarkLink ? 'This link uses a navigation landmark. Review the published launch and landing before planning.' : '');
-    if (landmarkLink) setActiveSection('Access');
-    const linkedPutIn = points.find((point) => point.id === deepLinkPutInId);
-    const linkedTakeOut = points.find((point) => point.id === deepLinkTakeOutId);
-    const validDeepLink = Boolean(
-      linkedPutIn &&
-      linkedTakeOut &&
-      linkedPutIn.mileFromStart < linkedTakeOut.mileFromStart,
-    );
-    const nextPutIn = validDeepLink ? linkedPutIn : points[0];
-    const nextTakeOut = validDeepLink ? linkedTakeOut : points[points.length - 1];
-    setSelectedPutInId(nextPutIn?.id ?? null);
-    setSelectedTakeOutId(nextTakeOut?.id ?? null);
-
     trackAppEvent('route_opened', {
       slug: detail.river.slug,
       riverId: detail.river.riverId,
@@ -354,6 +342,9 @@ export default function RiverDetailScreen() {
       score: detail.score,
       source: routeSource ?? 'other',
     });
+    if (needsReview) return;
+    const nextPutIn = selectedPutInAccess;
+    const nextTakeOut = selectedTakeOutAccess;
     trackAppEvent('route_planner_viewed', {
       slug: detail.river.slug,
       river_id: detail.river.riverId,
@@ -371,18 +362,16 @@ export default function RiverDetailScreen() {
     const requestKey = `${slug}:${prepareRequest}`;
     if (handledPrepareRequest.current === requestKey) return;
     handledPrepareRequest.current = requestKey;
-    setDraftResumeError('');
     setActiveSection('Access');
-    const putIn = accessPoints.find(point => point.id === deepLinkPutInId);
-    const takeOut = accessPoints.find(point => point.id === deepLinkTakeOutId);
-    if (!putIn || !takeOut || putIn.mileFromStart >= takeOut.mileFromStart) {
-      setDraftResumeError('This draft’s access points are no longer available on the route. The draft is still saved. Review the access points before starting a new plan.');
-      return;
+    if (!needsReview) setPrepareTripVisible(true);
+  }, [prepareRequest, detail, slug, needsReview]);
+
+  useEffect(() => {
+    if (needsReview) {
+      setPrepareTripVisible(false);
+      setOfflineFirst(false);
     }
-    setSelectedPutInId(putIn.id);
-    setSelectedTakeOutId(takeOut.id);
-    setPrepareTripVisible(true);
-  }, [prepareRequest, detail, slug, accessPoints, deepLinkPutInId, deepLinkTakeOutId]);
+  }, [needsReview]);
 
   useEffect(() => {
     if (pendingSectionScrollRef.current !== activeSection) {
@@ -465,6 +454,21 @@ export default function RiverDetailScreen() {
     : canRecommend && routeSource === 'hub-recommended' ? 'Recommended from River Hub' : null;
   const weatherView = currentWeatherView(detail.weather, isStaleSnapshot || effectiveLiveData.weather.state !== 'live');
   const riverSlug = detail.river.slug;
+  const landmarkLink = landmarks.some(point => point.id === params.putin || point.id === params.takeout);
+  const accessWarning = prepareRequest
+    ? 'This draft’s access points are no longer available. Your draft is still saved.'
+    : landmarkLink
+      ? 'This link uses a navigation landmark. It cannot be used as a launch or landing.'
+      : 'We couldn’t match both access points. Confirm the launch and landing with your group.';
+  const reviewAccess = (
+    <View style={styles.accessBlock}>
+      <Text accessibilityRole="alert" style={styles.heroFooterWarning}>{accessWarning}</Text>
+      <AppButton label="Review published access" variant="secondary" onPress={() => {
+        router.setParams({ putin: undefined, takeout: undefined, prepare: undefined });
+        showSection('Access');
+      }} />
+    </View>
+  );
   function updatePlannerParams(putInId: string | null, takeOutId: string | null, distanceMiles: number | null) {
     if (!putInId || !takeOutId) {
       return;
@@ -530,7 +534,7 @@ export default function RiverDetailScreen() {
   }
 
   async function shareRouteCall() {
-    if (!detail || shareRequest.current) {
+    if (!detail || needsReview || shareRequest.current) {
       return;
     }
 
@@ -838,12 +842,12 @@ export default function RiverDetailScreen() {
                   }}
                 />
               ) : null}
-              <HeroIconButton
+              {!needsReview ? <HeroIconButton
                 icon="share-variant-outline"
                 accessibilityLabel="Share route"
                 pending={sharePending}
                 onPress={() => void shareRouteCall()}
-              />
+              /> : null}
               <SaveToggleButton
                 routeSlug={detail.river.slug}
                 routeLabel={`${detail.river.name}: ${detail.river.reach}`}
@@ -861,9 +865,9 @@ export default function RiverDetailScreen() {
               />
             </View>
           </View>
-          <Text style={styles.routeMetaLine}>{routeHeroLine(detail)}</Text>
-          {shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
-          {shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
+          <Text style={styles.routeMetaLine}>{hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail)}</Text>
+          {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
+          {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
           {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
             <View style={styles.heroFooter}>
               <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
@@ -871,15 +875,17 @@ export default function RiverDetailScreen() {
           ) : null}
         </View>
 
-        <Pressable style={styles.prepareTripButton} accessibilityRole="button" accessibilityLabel="Offline trip"
-          onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
-          <MaterialCommunityIcons name="download-outline" color={colors.accent} size={24} />
-          <View style={styles.prepareTripButtonCopy}>
-            <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
-            <Text style={styles.prepareTripButtonText}>Download or open your selected route, plan, and dated conditions.</Text>
-          </View>
-          <Text style={styles.prepareTripButtonArrow}>›</Text>
-        </Pressable>
+        {needsReview ? (activeSection === 'Access' ? null : reviewAccess) : (
+          <Pressable style={styles.prepareTripButton} accessibilityRole="button" accessibilityLabel="Offline trip"
+            onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
+            <MaterialCommunityIcons name="download-outline" color={colors.accent} size={24} />
+            <View style={styles.prepareTripButtonCopy}>
+              <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
+              <Text style={styles.prepareTripButtonText}>Download or open your selected route, plan, and dated conditions.</Text>
+            </View>
+            <Text style={styles.prepareTripButtonArrow}>›</Text>
+          </Pressable>
+        )}
 
         {detail.river.riverId && siblingRouteCount > 1 ? (
           <Pressable
@@ -1196,72 +1202,72 @@ export default function RiverDetailScreen() {
               title="Route logistics"
               subtitle="Access, shuttle, and route basics."
             >
-              <DetailAccessMap detail={detail} putIn={selectedPutIn} takeOut={selectedTakeOut} snap={snapAccessSpan} />
-              <View style={styles.accessBlock}>
-                <AccessPlanner
-                  detail={detail}
-                  points={accessPoints}
-                  selectedPutInId={selectedPutInId}
-                  selectedTakeOutId={selectedTakeOutId}
-                  onPutInChange={(point) => {
-                    const nextTakeOut = selectedTakeOutAccess && point.mileFromStart < selectedTakeOutAccess.mileFromStart
-                      ? selectedTakeOutAccess
-                      : accessPoints.find((candidate) => candidate.mileFromStart > point.mileFromStart);
-                    setSelectedPutInId(point.id);
-                    setSelectedTakeOutId(nextTakeOut?.id ?? null);
-                    updatePlannerParams(point.id, nextTakeOut?.id ?? null, nextTakeOut ? nextTakeOut.mileFromStart - point.mileFromStart : null);
-                  }}
-                  onTakeOutChange={(point) => {
-                    setSelectedTakeOutId(point.id);
-                    updatePlannerParams(selectedPutIn?.id ?? null, point.id, selectedPutInAccess ? point.mileFromStart - selectedPutInAccess.mileFromStart : null);
-                  }}
-                />
-                {landmarks.map(point => (
-                  <Text key={point.id} style={styles.subtitle}>
-                    {point.name} · Navigation only. No launch or landing here.{point.note ? ' ' + point.note : ''}
-                  </Text>
-                ))}
-                <AccessCard label="Put-in" point={selectedPutIn} emptyLabel="Put-in not mapped yet." />
-                <AccessCard label="Take-out" point={selectedTakeOut} emptyLabel="Take-out not mapped yet." />
-                {accessPoints.length <= 2 ? (
-                  <AccessMetrics detail={detail} distanceLabel={detail.river.distanceLabel || 'Check source'} />
-                ) : null}
-              </View>
-              <RouteDirectionActions putIn={selectedPutIn} takeOut={selectedTakeOut} />
-              {draftResumeError ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{draftResumeError}</Text> : null}
-              <Pressable
-                style={styles.prepareTripButton}
-                onPress={() => {
-                  trackAppEvent('prepare_trip_opened', {
-                    slug: riverSlug,
-                    put_in_id: selectedPutIn?.id,
-                    take_out_id: selectedTakeOut?.id,
-                  });
-                  setPrepareTripVisible(true);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Prepare this trip"
-              >
-                <View style={styles.prepareTripButtonCopy}>
-                  <Text style={styles.prepareTripButtonTitle}>Prepare this trip</Text>
-                  <Text style={styles.prepareTripButtonText}>Offline trip, calendar, GPX route, and a shareable float plan.</Text>
-                </View>
-                <Text style={styles.prepareTripButtonArrow}>›</Text>
-              </Pressable>
-              <TripPlanningCard detail={detail} />
-              <LogisticsPanel
-                title="Shuttle"
-                body={detail.river.logistics?.shuttle || 'Shuttle notes are not tracked yet for this route.'}
-              />
-              <LogisticsPanel
-                title="Permits"
-                body={detail.river.logistics?.permits || 'Permit notes are not tracked yet for this route.'}
-              />
-              <LogisticsBulletList
-                title="Access notes"
-                items={detail.river.logistics?.accessCaveats ?? []}
-                empty="Access caveats are not tracked yet for this route."
-              />
+              {needsReview ? reviewAccess : (
+                <>
+                  <DetailAccessMap detail={detail} putIn={selectedPutIn} takeOut={selectedTakeOut} snap={snapAccessSpan} />
+                  <View style={styles.accessBlock}>
+                    <AccessPlanner
+                      detail={detail}
+                      points={accessPoints}
+                      selectedPutInId={selectedPutInId}
+                      selectedTakeOutId={selectedTakeOutId}
+                      onPutInChange={(point) => {
+                        const nextTakeOut = selectedTakeOutAccess && point.mileFromStart < selectedTakeOutAccess.mileFromStart
+                          ? selectedTakeOutAccess
+                          : accessPoints.find((candidate) => candidate.mileFromStart > point.mileFromStart);
+                        updatePlannerParams(point.id, nextTakeOut?.id ?? null, nextTakeOut ? nextTakeOut.mileFromStart - point.mileFromStart : null);
+                      }}
+                      onTakeOutChange={(point) => {
+                        updatePlannerParams(selectedPutIn?.id ?? null, point.id, selectedPutInAccess ? point.mileFromStart - selectedPutInAccess.mileFromStart : null);
+                      }}
+                    />
+                    {landmarks.map(point => (
+                      <Text key={point.id} style={styles.subtitle}>
+                        {point.name} · Navigation only. No launch or landing here.{point.note ? ' ' + point.note : ''}
+                      </Text>
+                    ))}
+                    <AccessCard label="Put-in" point={selectedPutIn} emptyLabel="Put-in not mapped yet." />
+                    <AccessCard label="Take-out" point={selectedTakeOut} emptyLabel="Take-out not mapped yet." />
+                    {accessPoints.length <= 2 ? (
+                      <AccessMetrics detail={detail} distanceLabel={detail.river.distanceLabel || 'Check source'} />
+                    ) : null}
+                  </View>
+                  <RouteDirectionActions putIn={selectedPutIn} takeOut={selectedTakeOut} />
+                  <Pressable
+                    style={styles.prepareTripButton}
+                    onPress={() => {
+                      trackAppEvent('prepare_trip_opened', {
+                        slug: riverSlug,
+                        put_in_id: selectedPutIn?.id,
+                        take_out_id: selectedTakeOut?.id,
+                      });
+                      setPrepareTripVisible(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Prepare this trip"
+                  >
+                    <View style={styles.prepareTripButtonCopy}>
+                      <Text style={styles.prepareTripButtonTitle}>Prepare this trip</Text>
+                      <Text style={styles.prepareTripButtonText}>Offline trip, calendar, GPX route, and a shareable float plan.</Text>
+                    </View>
+                    <Text style={styles.prepareTripButtonArrow}>›</Text>
+                  </Pressable>
+                  <TripPlanningCard detail={detail} />
+                  <LogisticsPanel
+                    title="Shuttle"
+                    body={detail.river.logistics?.shuttle || 'Shuttle notes are not tracked yet for this route.'}
+                  />
+                  <LogisticsPanel
+                    title="Permits"
+                    body={detail.river.logistics?.permits || 'Permit notes are not tracked yet for this route.'}
+                  />
+                  <LogisticsBulletList
+                    title="Access notes"
+                    items={detail.river.logistics?.accessCaveats ?? []}
+                    empty="Access caveats are not tracked yet for this route."
+                  />
+                </>
+              )}
             </SectionCard>
 
           </View>
@@ -1274,21 +1280,23 @@ export default function RiverDetailScreen() {
         </View>
       ) : null}
 
-      <PrepareTripSheet
-        visible={prepareTripVisible}
-        offlineFirst={offlineFirst}
-        detail={detail}
-        putIn={selectedPutIn}
-        takeOut={selectedTakeOut}
-        accessPoints={routePoints}
-        onClose={() => { setPrepareTripVisible(false); setOfflineFirst(false); }}
-        onAction={(action) => trackAppEvent('prepare_trip_action', {
-          slug: riverSlug,
-          action,
-          put_in_id: selectedPutIn?.id,
-          take_out_id: selectedTakeOut?.id,
-        })}
-      />
+      {!needsReview ? (
+        <PrepareTripSheet
+          visible={prepareTripVisible}
+          offlineFirst={offlineFirst}
+          detail={detail}
+          putIn={selectedPutIn}
+          takeOut={selectedTakeOut}
+          accessPoints={routePoints}
+          onClose={() => { setPrepareTripVisible(false); setOfflineFirst(false); }}
+          onAction={(action) => trackAppEvent('prepare_trip_action', {
+            slug: riverSlug,
+            action,
+            put_in_id: selectedPutIn?.id,
+            take_out_id: selectedTakeOut?.id,
+          })}
+        />
+      ) : null}
 
       <RouteReportSheet
         validationError={reportValidationAttempted ? reportValidationError : null}
