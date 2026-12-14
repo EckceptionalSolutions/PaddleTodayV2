@@ -332,6 +332,14 @@ export async function getStoredWeekendSummarySnapshot(
     return null;
   }
 
+  // An explicitly withheld board is a completed forecast. Falling through to
+  // live scoring here can time out while recomputing the entire catalog.
+  if (Array.isArray(snapshot.rivers) && snapshot.rivers.length === 0) {
+    if (snapshot.riverCount !== 0 || !Number.isSafeInteger(snapshot.withheldCount)
+        || snapshot.withheldCount <= 0 || snapshot.label !== 'Weekend') return null;
+    return { ...snapshot, ...metadata };
+  }
+
   const versions = normalizedWeekends.get(snapshot) ?? {};
   const rivers = versions[metadata.snapshotStatus] ??= snapshot.rivers
     .filter((item) => isCurrentScoreSnapshot(item.river))

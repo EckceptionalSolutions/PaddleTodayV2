@@ -159,6 +159,31 @@ describe('stored river snapshot freshness', () => {
     expect(snapshot?.rivers[0]?.liveData.summary).toContain('latest successful Paddle Today snapshot');
     expect(snapshot?.rivers.every((item) => Boolean(getRiverBySlug(item.river.slug)))).toBe(true);
   });
+  it.each([
+    { name: 'all forecasts withheld', changes: {}, valid: true },
+    { name: 'no evaluated routes', changes: { withheldCount: 0 }, valid: false },
+    { name: 'invalid withheld count', changes: { withheldCount: -1 }, valid: false },
+    { name: 'missing rows', changes: { riverCount: 1 }, valid: false },
+    { name: 'obsolete rows', changes: { rivers: [{ river: { slug: 'retired-route' } }] }, valid: false },
+  ])('distinguishes a published empty Weekend board from missing data ($name)', async ({ changes, valid }) => {
+    const board = { generatedAt: NOW.toISOString(), label: 'Weekend', riverCount: 0, withheldCount: 1393, rivers: [], ...changes };
+    const createStorage = blobStorage.createJsonStorage;
+    vi.spyOn(blobStorage, 'createJsonStorage').mockImplementation(options => ({
+      ...createStorage(options),
+      async readJson<T>(name: string) { return name.endsWith('/weekend-summary.json') ? board as T : null; },
+    }));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(+NOW + 60_000));
+    const snapshot = await getStoredWeekendSummarySnapshot({ allowStale: true });
+    if (valid) {
+      expect(snapshot).toMatchObject({ ...board, snapshotStatus: 'fresh', snapshotAgeSeconds: 60 });
+      vi.advanceTimersByTime(86_400_000);
+      await expect(getStoredWeekendSummarySnapshot()).resolves.toBeNull();
+    } else {
+      expect(snapshot).toBeNull();
+    }
+  });
+
   it('serves an allowed stale Weekend snapshot without requiring a summary-only readiness field', async () => {
     await mockCurrentSummary();
     vi.useFakeTimers();
