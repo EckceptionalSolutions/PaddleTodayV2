@@ -93,6 +93,17 @@ check('EAS archive excludes workspace attachments, Expo state and QA files', () 
     '.tmp-m6.html', 'weekend-header-check.png', 'weekend-layout-check-populated.png', 'upload-cert.RSA']
     .every(file => !includedInArchive(file))
 );
+check('EAS archive excludes local signing files, service credentials and environment overrides', () =>
+  ['auth.p8', 'team.p12', 'android.jks', 'android.keystore', 'developer.mobileprovision',
+    'private.key', 'key.pem', 'credentials.json', 'service-account.json', 'project-firebase-adminsdk-qa.json',
+    '.env.production', '.env.qa.local', 'build.ipa']
+    .every(name => !includedInArchive(name) && !includedInArchive('apps/mobile/local/' + name))
+  && !includedInArchive('apps/mobile/expo-env.d.ts')
+);
+check('EAS archive keeps the app and public Firebase client configurations', () =>
+  ['apps/mobile/app.config.js', 'apps/mobile/firebase/google-services.json', 'apps/mobile/firebase/GoogleService-Info.plist']
+    .every(file => existsSync(join(root, file)) && includedInArchive(file))
+);
 checkFile('Android marker snapshot fix installer', join(root, 'scripts/apply-react-native-maps-android-marker-fix.mjs'));
 check('Android marker snapshot fix runs during install', () => readJson(join(root, 'package.json')).scripts?.postinstall?.includes('node scripts/apply-react-native-maps-android-marker-fix.mjs'));
 check('Android marker snapshot fix is installed', () => {
