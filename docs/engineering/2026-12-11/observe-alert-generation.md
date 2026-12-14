@@ -131,6 +131,42 @@ node --import tsx scripts/observe-alert-generation.ts --history EVIDENCE AUDIT_S
 
 History uses only the local inventory, archived snapshots and system clock. It requires no key, network or provider. Exit 0 confirms the samples and original on-time record for that hour alone. Exit 1 preserves a late result. Exit 2 means invalid arguments, missing evidence or a conflict. Exit 3 means the observation lock is busy. Retry after the owner finishes or restore missing evidence before retrying. Never backdate a record. If only a :37 publication exists, close that slot before recovering history and keep the missed cadence and late record visible. A successful retry cannot repair a missed deadline.
 
+## Follow an observation window locally
+
+With signed exports, use one local owner to discover confirmed publications in order. Both commands below require independent public key pins. They use the same private inputs as the single-generation command and never contact a sender. Use a dedicated evidence directory for the entire window. Keep all open producer ledgers in SOURCE, including those already reconciled into separate closed exports.
+
+```sh
+node --import tsx scripts/observe-alert-generation.ts --drain SOURCE EVIDENCE START_UTC HOURS KEY_FILE PINS_FILE
+node --import tsx scripts/observe-alert-generation.ts --follow SOURCE EVIDENCE START_UTC HOURS KEY_FILE PINS_FILE
+```
+
+Use a full UTC hour such as `2026-12-07T00:00:00Z` and an integer from 1 through 168 for HOURS. The window covers the :07 and :37 producer slots in each hour. Start the follower before the first write. It stops ten minutes after the last half-hour interval closes. An expired window gets one recovery scan. For an interrupted run, preserve the same source, evidence, key, pins and catalog revision, inspect any outstanding lock and restart with the original arguments.
+
+- `--drain` scans once. `--follow` scans at startup and on changes in SOURCE/producer. A 15-second idle timer rescans even if a file event is lost. Replace mutable inputs atomically. If proof or roster exports arrive later, the next scan can recover them.
+- Each scan takes the same evidence lock as the single-generation and history commands, then releases it before waiting. Each scan handles unfinished decisions in timestamp order, including manual updates. A delayed publication can still be discovered in an earlier slot. A pending attempt never authorizes a decision.
+- A signed subscriber refresh expires after 60 seconds. To avoid spending that window rereading archives, the observer checks unfinished decisions before replaying records that appear complete. It looks for a checked threshold record and, when enabled, both area modes. These checks only set the order. A replay still needs full verification before it counts.
+- During recovery, `--follow` rechecks up to eight older records per scan and releases the lock between batches. A positive `remaining` count means the next scan starts immediately. Both `--drain` and the final scan at the deadline process the entire remaining queue. Large unfinished backlogs or slow storage can still delay evaluation.
+- Only the first verified completion counts. Completed generations are cached for the process lifetime. A restart rechecks the original signed checkpoints. Unverified work can retry without preventing later work. After ten minutes overdue checks retry at five-minute intervals. Use a fresh drain after restoring evidence if the follower has stopped.
+- A changed report prints aggregate counts. `attempted` covers this scan. `timely` and `late` count complete observations. `overdue` is the unresolved subset past the ten-minute deadline. `pending` counts open attempts. `missing` counts elapsed slots without an attempt or commit. `invalid` flags malformed, conflicting or disappearing records. Investigate these against the independent scheduler inventory.
+- Exit 0 means at least one timely observation with no reported gaps on the last scan. Exit 1 includes an empty scan, interruption, late or unresolved work and inventory problems. Exit 2 indicates an input or setup error. A busy owner yields 3 for a single scan. The follower retries on its next wake-up.
+
+Do not rely on a running process, cached results or a clean scan for the weekly rate. The [combined audit](../../../scripts/audit-alert-publications.ts) still requires independent closure, history and signed evidence. A real deployment needs authorized capture, explicit producer slots, an independent watchdog and monitored recovery. These commands do not enable production scheduling, make network requests or reconcile device receipts.
+
+## Independently check for stalled work
+
+Use a separate read-only process with access to the open producer ledgers, public pins, audience proofs, area settings, acquisition receipts and decision checkpoints. No raw boards, rosters, signing keys or shared audit secret are needed. For example, inspect the same seven-day UTC window as the follower.
+
+```sh
+node --import tsx scripts/watch-alert-progress.ts SOURCE EVIDENCE 2026-12-06T00:00:00Z 168 PINS_FILE
+```
+
+This command runs once. It takes no observer lock, writes no evidence and makes no network requests. It rereads every due slot, including those the follower already finished. Run from a trusted local copy with separate directories and no links. Do not point it at the closed inventory.
+
+- Each scheduled publication has ten minutes from its assigned :07 or :37 slot to acknowledge. A retry keeps that slot even if a previous write succeeded or the next interval has started. Manual writes have ten minutes from API admission and cannot satisfy the scheduled check. Pending reservations use the same deadlines. The confirmation stage covers pending attempts and late manual acknowledgements. Investigate unresolved writes before restarting a producer.
+- A confirmed write starts the capture and evaluation clocks at writeStarted. A late acknowledgement never extends the deadline. The probe verifies both public signatures against the publication and flags missing or late threshold checks, plus Today and Weekend when the provided area setting is enabled. A claimed checkpoint is unfinished. Review the collector or witness output first if capture is missing.
+- Exit 0 means there were due slots and no detected timing problems. Work inside its deadline can still be waiting. Exit 1 indicates no due slots or a detected problem. Exit 2 indicates invalid setup. Problems include only the stage, reason and timestamps. One slot can have multiple problems. Do not treat problem counts as missed generations.
+- The probe cannot independently verify the keyed area setting, checkpoint seals, successful outcomes, inventory completeness or whether its own host is running. Keep the combined signed audit and independent scheduler reconciliation. Monitor the probe's own last completed timestamp from outside its process. A previous clean report cannot establish current progress. No monitor or schedule is enabled by this command.
+
 ## Results and recovery
 
 The command reports aggregate counts and elapsed milliseconds from the start of the summary write. Threshold and both enabled area modes must finish within ten minutes for exit 0. A signed disabled area setting exempts both area modes. A hypothetical handoff is not a send, receipt or device presentation.
