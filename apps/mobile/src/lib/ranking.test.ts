@@ -134,3 +134,41 @@ it('preserves ties at the 24-route boundary, all four modes and the Skip explana
   }
   expect(selectSkipExample(unsorted)).toEqual(old.find(row => row.rating === 'No-go'));
 });
+
+it('matches a stable full ranking across dense fields and repeated names', () => {
+  const city = { latitude: 0, longitude: 0, label: 'Test', source: 'search' as const };
+  const rows = Array.from({ length: 420 }, (_, i) => {
+    const row = route(String(i), ((i * 13) % 35) / 100);
+    return {
+      ...row,
+      river: { ...row.river, name: ['A', 'B', 'Á', 'C'][i % 4] },
+      confidence: { ...row.confidence, label: i % 3 ? 'High' as const : 'Low' as const },
+      score: 72 + ((i * 17) % 13),
+      rating: i % 7 ? 'Good' as const : 'Fair' as const,
+    };
+  });
+  for (const input of [rows, [...rows].reverse(), rows.slice(0, 24), rows.slice(0, 25)]) {
+    const nearby = nearbyBoardRoutes(input, city);
+    const ordered = selectNearbyPicks(input, city, input.length);
+    const best = selectBestNowPicks(ordered, null, 24);
+    const expected = {
+      best, score: [...ordered].sort(compareTodayScore).slice(0, 24),
+      certain: [...ordered].sort(compareTodayCertainty).slice(0, 24),
+      closest: [...ordered].sort((a, b) => a.travelMinutes - b.travelMinutes).slice(0, 24),
+    };
+    const original = nearby.slice();
+    for (const mode of ['best', 'score', 'closest', 'certain'] as const) {
+      const result = selectHomeRanking(nearby, nearby, mode);
+      expect(result.picks.map(r => r.river.slug)).toEqual(expected[mode].map(r => r.river.slug));
+      expect(result.headline?.river.slug).toBe(best[0].river.slug);
+    }
+    expect(nearby).toEqual(original);
+  }
+});
+
+it('keeps distant and invalid rows out of the nearby board without restricting unrestricted picks', () => {
+  const city = { latitude: 0, longitude: 0, label: 'Test', source: 'search' as const };
+  const far = route('distant', 40);
+  expect(nearbyBoardRoutes([far, route('invalid', NaN)], city)).toEqual([]);
+  expect(selectBestNowPicks([far], city)[0].river.slug).toBe('distant');
+});
