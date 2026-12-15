@@ -1,0 +1,40 @@
+{
+  "suite": "mobile-web-420-v1",
+  "revision": "53d3af5c7ebd8fcbcbb7f54dd5f2eadae976e0eb",
+  "metadata": {
+    "browser": "149.0.7827.55",
+    "node": "v22.12.0"
+  },
+  "metrics": {
+    "startup": {
+      "median": 550.6
+    },
+    "search": {
+      "median": 79.5
+    },
+    "navigation": {
+      "median": 111.5
+    },
+    "accessMap": {
+      "median": 61.2
+    },
+    "scrollFrame": {
+      "median": 16.255
+    },
+    "node-board": {
+      "median": 0.23376
+    },
+    "node-best": {
+      "median": 0.0335
+    },
+    "node-closest": {
+      "median": 0.11505
+    },
+    "node-score": {
+      "median": 0.10588
+    },
+    "node-certain": {
+      "median": 0.11418
+    }
+  }
+}
