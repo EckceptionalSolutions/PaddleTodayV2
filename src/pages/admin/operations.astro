@@ -13,7 +13,6 @@ const laneLabels = [
   ['blocked', 'Blocked'],
   ['completed', 'Completed'],
 ] as const;
-const taskLanes = new Map(snapshot.tasks.map((task) => [task.lane, snapshot.tasks.filter((item) => item.lane === task.lane)]));
 const stateGroups = listRiverStateGroups();
 const stateGroupsById = new Map(stateGroups.map((state) => [state.name, state]));
 const coverageMapData = snapshot.stateResearchRanking
@@ -174,21 +173,27 @@ const coverageMapDataJson = JSON.stringify(coverageMapData).replace(/</g, '\\u00
       <section class="operations-section" data-operations-panel="work">
         <p class="operations-explainer">Each card is a bounded piece of work. Ready means it can be claimed, in progress means a worker owns it, blocked means a recorded dependency stopped it, and completed means its evidence and gates passed.</p>
         <div class="operations-section__head"><div><p class="eyebrow">Work queue</p><h2>Kanban</h2></div><p class="muted">Read-only until the orchestration contracts are connected to GitHub.</p></div>
-        <div class="operations-kanban">
+        <label>Search all tasks <input type="search" data-task-search disabled /></label>
+        <p role="status" data-task-status>Loading work queue...</p>
+        <template data-task-card>
+          <article class="operations-task">
+            <div class="operations-task__top"><span class="operations-pill"></span><span class="operations-priority"></span></div>
+            <h4></h4>
+            <p></p>
+            <small></small>
+          </article>
+        </template>
+        <div class="operations-kanban" hidden>
           {laneLabels.map(([lane, label]) => (
-            <section class="operations-lane" aria-labelledby={`operations-lane-${lane}`}>
-              <header><h3 id={`operations-lane-${lane}`}>{label}</h3><span>{taskLanes.get(lane)?.length ?? 0}</span></header>
-              <div class="operations-lane__cards">
-                {(taskLanes.get(lane) ?? []).map((task) => (
-                  <article class="operations-task">
-                    <div class="operations-task__top"><span class="operations-pill">{task.kind}</span><span class="operations-priority">{task.priority}</span></div>
-                    <h4>{task.title}</h4>
-                    <p>{task.summary}</p>
-                    <small>{task.owner} - {task.id}</small>
-                  </article>
-                ))}
-                {(taskLanes.get(lane) ?? []).length === 0 && <p class="operations-empty">No work here.</p>}
-              </div>
+            <section class="operations-lane" data-task-lane={lane} aria-labelledby={`operations-lane-${lane}`}>
+              <header><h3 id={`operations-lane-${lane}`}>{label}</h3><span data-count></span></header>
+              <nav aria-label={`${label} tasks`} hidden>
+                <button type="button" data-prev>Previous</button>
+                <button type="button" data-next>Next</button>
+                <p aria-live="polite" class="muted" data-range></p>
+              </nav>
+              <div class="operations-lane__cards"></div>
+              <p class="operations-empty" hidden>No work here.</p>
             </section>
           ))}
         </div>

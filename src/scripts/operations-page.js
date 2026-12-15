@@ -1,5 +1,10 @@
+import { createTaskBoard } from './operations-task-board.js';
+
 const root = document.querySelector('[data-operations-root]');
 if (!(root instanceof HTMLElement)) throw new Error('Missing operations root.');
+
+const taskBoard = createTaskBoard(root);
+let snapshotRequest;
 
 const privatePanel = root.querySelector('[data-operations-private]');
 const loginPanel = root.querySelector('[data-operations-login]');
@@ -32,6 +37,10 @@ function selectOperationsTab(tabName) {
 }
 
 function showAuthenticated(authenticated) {
+  if (!authenticated) {
+    snapshotRequest?.abort();
+    taskBoard.clear();
+  }
   if (privatePanel instanceof HTMLElement) privatePanel.hidden = !authenticated;
   if (loginPanel instanceof HTMLElement) loginPanel.hidden = authenticated;
   if (sessionPanel instanceof HTMLElement) sessionPanel.hidden = !authenticated;
@@ -45,9 +54,22 @@ async function checkSession() {
 }
 
 async function loadOperations() {
-  const response = await fetch('/api/admin/operations', { headers: { accept: 'application/json' } });
-  if (!response.ok) throw new Error('Operations snapshot unavailable.');
-  const payload = await response.json();
+  snapshotRequest?.abort();
+  snapshotRequest = new AbortController();
+  const { signal } = snapshotRequest;
+  let payload;
+  try {
+    const response = await fetch('/api/admin/operations', { signal, headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error('Operations snapshot unavailable.');
+    payload = await response.json();
+  } catch {
+    if (signal.aborted) return;
+    taskBoard.clear('Work queue unavailable. Refresh to retry.');
+    if (freshness instanceof HTMLElement) freshness.textContent = 'Runtime demand unavailable';
+    return;
+  }
+  if (signal.aborted) return;
+  taskBoard.load(payload.snapshot?.tasks);
   const demand = payload.demand || {};
   const github = payload.github || {};
   if (routeRequests instanceof HTMLElement) routeRequests.textContent = String(demand.routeRequests ?? 0);
@@ -77,9 +99,7 @@ loginForm?.addEventListener('submit', async (event) => {
   password.value = '';
   if (status instanceof HTMLElement) status.textContent = '';
   showAuthenticated(true);
-  loadOperations().catch(() => {
-    if (freshness instanceof HTMLElement) freshness.textContent = 'Runtime demand unavailable';
-  });
+  await loadOperations();
 });
 
 logout?.addEventListener('click', async () => {

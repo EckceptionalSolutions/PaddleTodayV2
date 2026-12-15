@@ -413,6 +413,52 @@ a {
   border-bottom: 0;
 }
 
+.operations-shell, [data-operations-private], .operations-section, .operations-lane {
+  min-width: 0;
+}
+
+.operations-shell, .operations-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.operations-lane {
+  overflow-wrap: anywhere;
+}
+
+.operations-lane nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-bottom: .65rem;
+}
+
+.operations-lane nav button {
+  min-height: 2.5rem;
+  padding: .3rem .45rem;
+  border: 1px solid var(--river-deep);
+  border-radius: .45rem;
+  background: white;
+  color: var(--river-deep);
+  cursor: pointer;
+}
+
+.operations-lane nav button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.operations-lane [data-range] {
+  width: 100%;
+  font-size: .78rem;
+}
+
+[data-task-search] {
+  width: min(100%, 22rem);
+  padding: .5rem;
+  border: 1px solid var(--muted);
+  border-radius: .5rem;
+}
+
 .operations-kanban {
   display: grid;
   grid-template-columns: repeat(6, minmax(10rem, 1fr));
