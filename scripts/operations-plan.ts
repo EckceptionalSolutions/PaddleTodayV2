@@ -1,3 +1,4 @@
+import { updateRunHistory } from './lib/operations-history';
 import { readFile, writeFile } from 'node:fs/promises';
 import { selectNextWorkOrder, type OperationsTask } from '../src/lib/operations-orchestrator';
 import { selectGaugeReviewCandidates, type GaugeInventoryArtifact, type GaugeReviewLedgerArtifact } from '../src/lib/gauge-coverage';
@@ -43,8 +44,7 @@ const result = { generatedAt, workOrder };
 if (process.argv.includes('--record')) {
   await writeFile('docs/operations/tasks.json', `${JSON.stringify({ ...payload, tasks: materializedTasks, updatedAt: generatedAt }, null, 2)}\n`, 'utf8');
   await writeFile('docs/operations/route-opportunity-queue.json', `${JSON.stringify(opportunityQueue, null, 2)}\n`, 'utf8');
-  const history = JSON.parse(await readFile('docs/operations/runs.json', 'utf8')) as { version: number; runs: unknown[] };
-  history.runs.push({
+  updateRunHistory({
     id: `orchestrator-${generatedAt.replace(/[^0-9]/g, '').slice(0, 14)}`,
     kind: 'orchestrator_plan',
     startedAt: generatedAt,
@@ -56,7 +56,6 @@ if (process.argv.includes('--record')) {
     gaugeKeys: workOrder?.gaugeKeys,
     summary: workOrder?.rationale ?? 'No eligible work order under current WIP policy.',
   });
-  await writeFile('docs/operations/runs.json', `${JSON.stringify(history, null, 2)}\n`, 'utf8');
 }
 
 console.log(JSON.stringify(result, null, 2));

@@ -1,3 +1,4 @@
+import { updateRunHistory } from './lib/operations-history';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -27,13 +28,11 @@ type QueueItem = {
 };
 
 type TasksFile = { version: number; updatedAt?: string; tasks: Array<Record<string, unknown>> };
-type RunsFile = { version: number; runs: Array<Record<string, unknown>>; updatedAt?: string };
 
 const root = process.cwd();
 const csvPath = path.join(root, 'tmp', 'route-overlap-audit.csv');
 const queuePath = path.join(root, 'docs', 'operations', 'overlap-review-queue.json');
 const tasksPath = path.join(root, 'docs', 'operations', 'tasks.json');
-const runsPath = path.join(root, 'docs', 'operations', 'runs.json');
 
 function parseCsv(text: string) {
   const rows: string[][] = [];
@@ -166,10 +165,7 @@ async function main() {
   await writeFile(tasksPath, JSON.stringify(tasks, null, 2) + '\n');
   await writeFile(queuePath, JSON.stringify({ version: 1, generatedAt: now, source: 'npm run routes:audit:overlap', limits: { maxOpenItems: 40, maxAutoCreatedTasks: 6 }, items: bounded }, null, 2) + '\n');
 
-  const runs = JSON.parse(await readFile(runsPath, 'utf8')) as RunsFile;
-  runs.runs.push({ id: `overlap-auditor-${now.replace(/[-:.TZ]/g, '').slice(0, 14)}`, kind: 'route_overlap_audit', startedAt: now, completedAt: now, status: 'completed', automationId: 'paddletoday-route-overlap-auditor', findings: rows.length, reviewItems: bounded.length, autoCreatedTasks: selectedHigh.length, summary: `Persisted ${bounded.length} bounded deduplicated consolidation review items; ${selectedHigh.length} open high-confidence items are verifier-gated.` });
-  runs.updatedAt = now;
-  await writeFile(runsPath, JSON.stringify(runs, null, 2) + '\n');
+  updateRunHistory({ id: `overlap-auditor-${now.replace(/[-:.TZ]/g, '').slice(0, 14)}`, kind: 'route_overlap_audit', startedAt: now, completedAt: now, status: 'completed', automationId: 'paddletoday-route-overlap-auditor', findings: rows.length, reviewItems: bounded.length, autoCreatedTasks: selectedHigh.length, summary: `Persisted ${bounded.length} bounded deduplicated consolidation review items; ${selectedHigh.length} open high-confidence items are verifier-gated.` });
   console.log(JSON.stringify({ findings: rows.length, reviewItems: bounded.length, autoCreatedTasks: selectedHigh.length }));
 }
 

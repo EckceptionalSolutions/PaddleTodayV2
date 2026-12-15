@@ -1,1 +1,2 @@
 /scripts/snapshot-worker-validate.sh text eol=lf
+/docs/operations/run-archive/*.jsonl text eol=lf

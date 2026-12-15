@@ -25,6 +25,15 @@ The unit of state-coverage work is one gauge or a small same-river gauge cluster
 
 Research completeness and saturation are separate. A state is research-complete only against a frozen, provider-wide inventory after every eligible gauge has a durable disposition. It enters route-coverage review while any route-capable gauge lacks direct scored coverage or an accepted blocker. Saturation still requires the existing route-package quality audit and a bounded fresh discovery sweep across distinct gauge/corridor families, with no candidate clearing the scored-route gates. New gauges, resumed telemetry, cleared blockers, new user demand, provider expansion, or lost direct coverage reopen the state.
 
+## Run history
+
+The `runs` array in `docs/operations/runs.json` holds the active tail in insertion order. The adjacent `archive` object identifies earlier chunks in order and carries the dashboard's latest run per kind, route cadence, 24-hour window and no-add streak. The API package needs only this working file. Historical timestamps can arrive out of order and run IDs can repeat.
+
+- Append with `updateRunHistory(run)` from `scripts/lib/operations-history.ts`. At 1,256 records it moves the first 1,000 into an immutable UTF-8 JSON Lines file under `docs/operations/run-archive/`. Include new chunks and the updated working file together in the same commit. Preserve the existing archive metadata.
+- Use `readAllRuns()` for a full audit or dossier. It checks SHA-256, record counts and time metadata before joining the chunks and active tail. The daily brief uses `readBriefRuns(now)` to skip chunks outside its seven-day window while retaining warnings about undated records.
+- Run `npx vitest run scripts/lib/operations-history.test.ts` to check the entire ledger against the original migration digest and rebuild the dashboard indexes in memory. Restore damaged or missing chunks from Git. Do not replace the hash to silence a mismatch.
+- A writer takes `runs.json.lock` and writes chunks before atomically replacing the working file. If a writer is interrupted, confirm the recorded process has stopped before clearing its stale lock. Check the active tail for the intended entry before retrying. The manifest determines which files belong to the ledger.
+
 ## Gauge-derived route opportunities
 
 The planner materializes actionable route opportunities from `docs/operations/gauge-review-ledger.json` into the bounded `docs/operations/route-opportunity-queue.json` and `docs/operations/tasks.json` board. Only `blocked` reviews with `route_capable` eligibility and a non-permanent evidence gap enter this queue. The queue is capped at five opportunities per state and twenty globally; private, prohibited, duplicate, non-paddling, and otherwise permanent blockers are excluded.
