@@ -1,8 +1,9 @@
 import { build } from 'esbuild';
-import { cp, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join, resolve, sep } from 'node:path';
-import { compressStaticHtml } from './static-compression.mjs';
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { packageStaticSite } from './static-compression.mjs';
 
 const externalDependencies = ['@azure/communication-email', '@azure/monitor-opentelemetry-exporter', '@opentelemetry/api', '@opentelemetry/sdk-trace-base', 'firebase-admin', 'sharp'];
 export const apiRuntimeResources = [
@@ -11,17 +12,6 @@ export const apiRuntimeResources = [
   'automations/route-control-plane/state.json',
 ];
 export const apiOptionalRuntimeResources = ['docs/operations/overlap-review-queue.json', 'docs/operations/route-opportunity-queue.json'];
-
-async function inventory(directory) {
-  let bytes = 0, files = 0;
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) { const nested = await inventory(path); bytes += nested.bytes; files += nested.files; }
-    else if (entry.isFile()) { bytes += (await stat(path)).size; files++; }
-    else throw new Error(`Unexpected link or special file in API static resources: ${path}`);
-  }
-  return { files, bytes };
-}
 
 /** Compile only reachable server modules, retaining the complete documented one-origin fallback. */
 export async function createApiPackage({ root = process.cwd(), staticDir = join(root, 'dist'), destination, revision = null }) {
@@ -43,7 +33,7 @@ export async function createApiPackage({ root = process.cwd(), staticDir = join(
   const compiled = await build({ absWorkingDir: root, entryPoints: ['src/server/bootstrap.ts'], outfile: join(destination, 'server.mjs'),
     bundle: true, platform: 'node', format: 'esm', target: 'node22.12', external: externalDependencies,
     minifyWhitespace: true, metafile: true, logLevel: 'silent',
-    define: { __PADDLETODAY_API_REVISION__: JSON.stringify(buildRevision) } });
+    define: { __PADDLETODAY_COMPRESSED_OPERATIONS__: 'true', __PADDLETODAY_API_REVISION__: JSON.stringify(buildRevision) } });
   const resources = [];
   for (const path of [...apiRuntimeResources, ...apiOptionalRuntimeResources]) {
     const raw = await readFile(join(root, path), 'utf8').catch(error => {
@@ -51,13 +41,15 @@ export async function createApiPackage({ root = process.cwd(), staticDir = join(
     });
     if (raw === null) continue;
     const compact = JSON.stringify(JSON.parse(raw)) + '\n';
-    const output = join(destination, path);
+    const compressed = gzipSync(compact);
+    if (gunzipSync(compressed).toString('utf8') !== compact) throw new Error('Resource compression failed for ' + path);
+    const output = join(destination, path + '.gz');
     await mkdir(resolve(output, '..'), { recursive: true });
-    await writeFile(output, compact);
-    resources.push({ path, originalBytes: Buffer.byteLength(raw), packagedBytes: Buffer.byteLength(compact), sha256: createHash('sha256').update(compact).digest('hex') });
+    await writeFile(output, compressed, { flag: 'wx' });
+    resources.push({ path: path + '.gz', source: path, originalBytes: Buffer.byteLength(raw), packagedBytes: compressed.length,
+      sha256: createHash('sha256').update(compressed).digest('hex') });
   }
-  await cp(staticDir, join(destination, 'dist'), { recursive: true });
-  const staticCompression = await compressStaticHtml(join(destination, 'dist'));
+  const site = await packageStaticSite(staticDir, join(destination, 'dist'));
   const packaged = { name: pkg.name, version: pkg.version, private: true, type: 'module', engines: pkg.engines,
     scripts: { start: 'node server.mjs --static dist' }, dependencies, ...(pkg.overrides ? { overrides: pkg.overrides } : {}) };
   await writeFile(join(destination, 'package.json'), JSON.stringify(packaged, null, 2) + '\n');
@@ -70,7 +62,7 @@ export async function createApiPackage({ root = process.cwd(), staticDir = join(
   const manifest = { format: 'PaddleTodayApiPackage', entry: 'server.mjs', nodeTarget: '22.12', buildRevision, dependencies,
     sourceInputs: Object.keys(compiled.metafile.inputs).sort(), compiledBytes: (await stat(join(destination, 'server.mjs'))).size,
     externalImports: Object.values(compiled.metafile.outputs).flatMap(output => output.imports.filter(item => item.external).map(item => item.path)),
-    resources, static: await inventory(join(destination, 'dist')), staticSource: await inventory(staticDir), staticCompression, staticPolicy: 'Complete one-origin fallback site retained, including geometry and gallery assets; HTML stored losslessly as gzip with streamed identity fallback',
+    resources, ...site, staticPolicy: 'Complete one-origin fallback site retained, including geometry and gallery assets; HTML stored losslessly as gzip with streamed identity fallback',
     installPolicy: 'Prune seeded lock, npm ci once in the build job; runtime deployment build disabled' };
   await writeFile(join(destination, 'api-package-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   return manifest;

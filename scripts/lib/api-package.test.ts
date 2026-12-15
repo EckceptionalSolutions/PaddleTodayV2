@@ -19,7 +19,8 @@ async function fixture() {
   async function file(path: string, value: string) { await mkdir(dirname(join(root, path)), { recursive: true }); await writeFile(join(root, path), value); }
   for (const path of ['package.json', 'package-lock.json']) await file(path, await readFile(path, 'utf8'));
   await file('src/server/bootstrap.ts', "const {value} = await import('../lib/operations'); console.log(JSON.stringify({value}));");
-  await file('src/lib/operations.ts', "import {readFileSync} from 'node:fs'; import {answer} from './value'; export const value={answer,resource:JSON.parse(readFileSync('docs/operations/state-registry.json','utf8'))};");
+  await file('src/lib/operations-resource.ts', await readFile('src/lib/operations-resource.ts', 'utf8'));
+  await file('src/lib/operations.ts', "import {readOperationsResource} from './operations-resource'; import {answer} from './value'; export const value={answer,resource:JSON.parse(readOperationsResource('docs/operations/state-registry.json'))};");
   await file('src/lib/value.ts', 'export const answer: number = 42;');
   await file('src/lib/unused.test.ts', 'throw new Error("Do not package tests");');
   await file('src/data/generated/route-access-registry.json', '{"unused":true}');
@@ -32,11 +33,19 @@ describe('compiled API deployment manifest', () => {
   it('runs the reachable compiled graph independently and preserves static and required admin resources', async () => {
     const { root, destination } = await fixture();
     const manifest = await createApiPackage({ root, destination });
-    expect(manifest.sourceInputs).toEqual(['src/lib/operations.ts', 'src/lib/value.ts', 'src/server/bootstrap.ts']);
+    expect(manifest.sourceInputs).toEqual(['src/lib/operations-resource.ts', 'src/lib/operations.ts', 'src/lib/value.ts', 'src/server/bootstrap.ts']);
     expect((await readdir(destination)).sort()).toEqual(['.deployment', 'api-package-manifest.json', 'automations', 'dist', 'docs', 'package-lock.json', 'package.json', 'server.mjs']);
     const execution = await promisify(execFile)(process.execPath, ['server.mjs'], { cwd: destination, windowsHide: true });
     expect(JSON.parse(execution.stdout).value).toEqual({ answer: 42, resource: { path: apiRuntimeResources[0], retained: true } });
-    for (const path of apiRuntimeResources) expect(JSON.parse(await readFile(join(destination, path), 'utf8'))).toEqual(JSON.parse(await readFile(join(root, path), 'utf8')));
+    for (const path of apiRuntimeResources) {
+      expect(JSON.parse(gunzipSync(await readFile(join(destination, path + '.gz'))).toString())).toEqual(JSON.parse(await readFile(join(root, path), 'utf8')));
+      await expect(readFile(join(destination, path))).rejects.toMatchObject({ code: 'ENOENT' });
+    }
+    expect(manifest.staticSource.files).toBe(5);
+    expect(manifest.static.files).toBe(6);
+    expect(manifest.staticCompression.files).toBe(3);
+    expect(manifest.static.bytes).toBe(manifest.staticSource.bytes - manifest.staticCompression.sourceBytes
+      + manifest.staticCompression.compressedBytes + (await readFile(join(destination, 'dist/.static-compression.json'))).length);
     expect(await readFile(join(destination, 'dist/gallery/photo.jpg'), 'utf8')).toBe('photo');
     expect(gunzipSync(await readFile(join(destination, 'dist/index.html.gz'))).toString()).toBe('<html>Home</html>');
     expect(gunzipSync(await readFile(join(destination, 'dist/rivers/route/index.html.gz'))).toString()).toBe('<html>Route</html>');
@@ -46,6 +55,13 @@ describe('compiled API deployment manifest', () => {
     expect(pkg.scripts.start).toBe('node server.mjs --static dist');
     expect(pkg.dependencies.tsx).toBeUndefined();
     expect(pkg.overrides).toEqual(JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).overrides);
+  });
+
+  it('rejects precompressed collisions while leaving the input intact', async () => {
+    const { root, destination } = await fixture();
+    await writeFile(join(root, 'dist/index.html.gz'), 'existing');
+    await expect(createApiPackage({ root, destination })).rejects.toMatchObject({ code: 'EEXIST' });
+    expect(await readFile(join(root, 'dist/index.html.gz'), 'utf8')).toBe('existing');
   });
 
   it('refuses dirty destinations and output nested inside static input', async () => {

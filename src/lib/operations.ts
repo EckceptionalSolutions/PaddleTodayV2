@@ -1,5 +1,5 @@
 import { isNoAdd, latestByKind, routeRuns, type RunHistory } from '../operations/run-history';
-import { readFileSync } from 'node:fs';
+import { readOperationsResource } from './operations-resource';
 import { resolve } from 'node:path';
 import { routeInventory, rivers } from '../data/rivers';
 import {
@@ -135,15 +135,15 @@ export function rankGaugeStateCoverage<T extends {
 }
 
 const stateRegistry = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'docs/operations/state-registry.json'), 'utf8')
+  readOperationsResource(resolve(process.cwd(), 'docs/operations/state-registry.json'))
 ) as { canonicalStates: CanonicalState[]; aliases: Record<string, string> };
 
 const taskRegistry = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'docs/operations/tasks.json'), 'utf8')
+  readOperationsResource(resolve(process.cwd(), 'docs/operations/tasks.json'))
 ) as { tasks: Task[] };
 
 const controlState = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'automations/route-control-plane/state.json'), 'utf8')
+  readOperationsResource(resolve(process.cwd(), 'automations/route-control-plane/state.json'))
 ) as {
   updatedAt?: string;
   claims?: Array<{
@@ -159,12 +159,12 @@ const controlState = JSON.parse(
 };
 
 const runHistory = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'docs/operations/runs.json'), 'utf8')
+  readOperationsResource(resolve(process.cwd(), 'docs/operations/runs.json'))
 ) as RunHistory;
 
 const overlapQueue = (() => {
   try {
-    return JSON.parse(readFileSync(resolve(process.cwd(), 'docs/operations/overlap-review-queue.json'), 'utf8')) as { items?: OverlapReviewItem[]; generatedAt?: string };
+    return JSON.parse(readOperationsResource(resolve(process.cwd(), 'docs/operations/overlap-review-queue.json'))) as { items?: OverlapReviewItem[]; generatedAt?: string };
   } catch {
     return { items: [] as OverlapReviewItem[], generatedAt: null };
   }
@@ -196,7 +196,7 @@ const gaugeTotals = (() => {
 
 const routeOpportunityQueue = (() => {
   try {
-    return JSON.parse(readFileSync(resolve(process.cwd(), 'docs/operations/route-opportunity-queue.json'), 'utf8')) as {
+    return JSON.parse(readOperationsResource(resolve(process.cwd(), 'docs/operations/route-opportunity-queue.json'))) as {
       generatedAt?: string;
       maxPerState?: number;
       maxGlobal?: number;
