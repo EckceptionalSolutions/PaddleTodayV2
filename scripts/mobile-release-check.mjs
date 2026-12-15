@@ -174,6 +174,10 @@ check('Android release builds enable R8 with optimized rules', () =>
 check('R8 preserves the Expo background task loader for paddle recording', () =>
   androidBuild?.extraProguardRules?.includes('-keep class expo.modules.adapters.react.apploader.RNHeadlessAppLoader { public <init>(android.content.Context); }')
 );
+// SDK 54 predates https://github.com/expo/expo/pull/51206. Location options need Field.key at runtime.
+check('R8 preserves the Expo record annotation for native options', () =>
+  androidBuild?.extraProguardRules?.includes('-keep @interface expo.modules.kotlin.records.Field { *; }')
+);
 check('production build uses explicit native versions', () => easConfig.build?.production?.autoIncrement !== true);
 check('production native account sign-in is enabled', () => easConfig.build?.production?.env?.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1');
 check('production Google sign-in client is configured', () => Boolean(easConfig.build?.production?.env?.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID));
