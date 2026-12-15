@@ -3,7 +3,9 @@ run-name: Check deployment ${{ github.event.workflow_run.id || inputs.deployment
 
 on:
   workflow_run:
-    workflows: ['Paddle Today Frontend', 'Paddle Today API', 'Paddle Today Snapshot Worker']
+    # Run names can include the pinned source and deploy suffix. The observer
+    # still checks the exact workflow path, title, source and requested ID.
+    workflows: ['Paddle Today Frontend*', 'Paddle Today API*', 'Paddle Today Snapshot Worker*']
     types: [completed]
     branches: [main]
   workflow_dispatch:

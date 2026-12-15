@@ -128,7 +128,13 @@ describe('merged publication handoff', () => {
     expect(publisher.jobs.handoff.permissions.contents).toBe('read');
     expect(publisher.jobs.verify).toBeUndefined();
     const checker = parse(fs.readFileSync('.github/workflows/verify-merged-deployments.yml', 'utf8'));
-    expect(checker.on.workflow_run).toEqual({ workflows: names, types: ['completed'], branches: ['main'] });
+    const trigger = checker.on.workflow_run;
+    expect(trigger).toMatchObject({ types: ['completed'], branches: ['main'] });
+    for (const name of names) {
+      expect(matchesDeploymentPaths([name], trigger.workflows)).toBe(true);
+      expect(matchesDeploymentPaths([name + ' · ' + merged + ' · deploy'], trigger.workflows)).toBe(true);
+    }
+    expect(matchesDeploymentPaths(['Check deployment 123', 'Operations gates'], trigger.workflows)).toBe(false);
     expect(checker.permissions).toEqual({ actions: 'read', contents: 'read' });
     const steps = publisher.jobs.handoff.steps;
     const index = steps.findIndex((s: any) => s.with?.name?.startsWith('publication-watch-'));
