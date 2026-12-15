@@ -11,14 +11,14 @@ const MRMS_IMAGE_SERVER =
   'https://mapservices.weather.noaa.gov/raster/rest/services/obs/mrms_qpe/ImageServer/getSamples';
 const MILLIMETERS_PER_INCH = 25.4;
 
-export async function fetchRecentRainTotals(latitude: number, longitude: number): Promise<{
+export async function fetchRecentRainTotals(latitude: number, longitude: number, attemptMs = 10_000): Promise<{
   recentRain24hIn: number | null;
   recentRain72hIn: number | null;
   rainfallSource: string | null;
 }> {
   const [day, threeDays] = await Promise.allSettled([
-    sampleMrmsTotal(latitude, longitude, 'conus_QPE_24H'),
-    sampleMrmsTotal(latitude, longitude, 'conus_QPE_72H'),
+    sampleMrmsTotal(latitude, longitude, 'conus_QPE_24H', attemptMs),
+    sampleMrmsTotal(latitude, longitude, 'conus_QPE_72H', attemptMs),
   ]);
 
   const recentRain24hIn = day.status === 'fulfilled' ? day.value : null;
@@ -41,7 +41,8 @@ export async function fetchRecentRainTotals(latitude: number, longitude: number)
 async function sampleMrmsTotal(
   latitude: number,
   longitude: number,
-  layerName: string
+  layerName: string,
+  timeoutMs: number,
 ): Promise<number | null> {
   const url = new URL(MRMS_IMAGE_SERVER);
   url.searchParams.set('f', 'json');
@@ -63,7 +64,7 @@ async function sampleMrmsTotal(
   );
 
   const data = await fetchJson<MrmsSampleResponse>(url.toString(), {
-    timeoutMs: 10_000,
+    timeoutMs,
     retries: 2,
   });
 
