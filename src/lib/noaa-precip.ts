@@ -1,4 +1,5 @@
 import { fetchJson } from './http';
+import { reportWeatherFailure } from './weather-error-logging';
 
 type MrmsSampleResponse = {
   samples?: Array<{
@@ -15,13 +16,20 @@ export async function fetchRecentRainTotals(latitude: number, longitude: number)
   recentRain72hIn: number | null;
   rainfallSource: string | null;
 }> {
-  const [recentRain24hIn, recentRain72hIn] = await Promise.all([
+  const [day, threeDays] = await Promise.allSettled([
     sampleMrmsTotal(latitude, longitude, 'conus_QPE_24H'),
     sampleMrmsTotal(latitude, longitude, 'conus_QPE_72H'),
   ]);
 
-  const hasRainData =
-    typeof recentRain24hIn === 'number' || typeof recentRain72hIn === 'number';
+  const recentRain24hIn = day.status === 'fulfilled' ? day.value : null;
+  const recentRain72hIn = threeDays.status === 'fulfilled' ? threeDays.value : null;
+  const hasRainData = recentRain24hIn !== null || recentRain72hIn !== null;
+  const failure = [day, threeDays].find(result => result.status === 'rejected');
+  if (failure) {
+    // Let the weather caller report a complete failure once per location.
+    if (!hasRainData) throw failure.reason;
+    reportWeatherFailure('noaa-precip-partial', '', failure.reason);
+  }
 
   return {
     recentRain24hIn,
@@ -59,7 +67,9 @@ async function sampleMrmsTotal(
     retries: 2,
   });
 
-  const rawValue = Number(data.samples?.[0]?.value);
+  const sample = data.samples?.[0]?.value;
+  if (sample == null || String(sample).trim() === '') return null;
+  const rawValue = Number(sample);
   if (!Number.isFinite(rawValue)) {
     return null;
   }

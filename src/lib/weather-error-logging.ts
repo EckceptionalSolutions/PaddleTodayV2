@@ -1,4 +1,4 @@
-type WeatherFailure = 'nws-fetch' | 'noaa-precip' | 'nws-grid' | 'unavailable';
+type WeatherFailure = 'nws-fetch' | 'noaa-precip' | 'noaa-precip-partial' | 'nws-grid' | 'unavailable';
 type FailureCounts = { count: number; reasons: Record<string, number> };
 const WINDOW_MS = 60_000;
 
