@@ -1,3 +1,4 @@
+import { loadRouteCatalog } from '../lib/deferred-route-catalog';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { accessCoordinate, isGeoPoint } from '@paddletoday/geo';
 import { useIsFocused } from '@react-navigation/native';
@@ -69,6 +70,7 @@ import {
 } from 'react-native';
 import {
   riverQueryKeys,
+  riverGeometryQueryOptions,
   EXPLORE_STALE_TIME,
   useCreateRiverAlertMutation,
   useCreateRouteContributionMutation,
@@ -255,7 +257,8 @@ export default function RiverDetailScreen() {
   const [prepareTripVisible, setPrepareTripVisible] = useState(false);
   const [offlineFirst, setOfflineFirst] = useState(false);
   const geometryQuery = useRiverGeometryQuery(slug, activeSection === 'Access' || prepareTripVisible);
-  const snapAccessSpan = useMemo(() => accessSpanResolver(geometryQuery.data), [geometryQuery.data]);
+  const geometry = geometryQuery.data?.routeId === slug ? geometryQuery.data : undefined;
+  const snapAccessSpan = useMemo(() => accessSpanResolver(geometry), [geometry]);
   const historyQuery = useRiverHistoryQuery(slug, 7, activeSection === 'More');
   const communityQuery = useRouteCommunityQuery(slug, activeSection === 'Reports' || reportSheetVisible);
   const summaryQuery = useRiverSummaryQuery(false);
@@ -307,6 +310,34 @@ export default function RiverDetailScreen() {
   const selectedTakeOutId = selectedTakeOutAccess?.id ?? null;
   const selectedPutIn = selectedPutInAccess ?? (!hasSelection && detail?.river.putIn && isRouteLanding(detail.river.putIn) ? detail.river.putIn : undefined);
   const selectedTakeOut = selectedTakeOutAccess ?? (!hasSelection && detail?.river.takeOut && isRouteLanding(detail.river.takeOut) ? detail.river.takeOut : undefined);
+
+  // Let Today render first. A quick visit or a withdrawn outline needs no extra request.
+  const canWarmAccess = focused && activeSection === 'Today' && !prepareTripVisible && !needsReview
+    && detail?.river.slug === slug && !routeOutlineNotice(slug) && Boolean(selectedPutIn && selectedTakeOut);
+  useEffect(() => {
+    if (!canWarmAccess || !online || geometry || geometryQuery.isError) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      if (AppState.currentState !== 'active') return;
+      // Give persisted geometry first refusal. Use the same query key as Access
+      // so tapping during prefetch shares the request and failures can retry.
+      try { await loadRouteCatalog(queryClient); } catch { return; }
+      if (cancelled || AppState.currentState !== 'active') return;
+      const options = riverGeometryQueryOptions(slug);
+      if (options.enabled) await queryClient.prefetchQuery(options);
+    }, 1200);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [canWarmAccess, online, slug, geometry, geometryQuery.isError, queryClient]);
+
+  useEffect(() => {
+    if (!canWarmAccess || !detail || !geometry || typeof requestIdleCallback !== 'function') return;
+    const idle = requestIdleCallback(() => {
+      if (AppState.currentState !== 'active') return;
+      snapAccessSpan('background', fullRouteSpanCoordinates(detail));
+      snapAccessSpan('selection', selectedSegmentSpanCoordinates(selectedPutIn, selectedTakeOut));
+    });
+    return () => cancelIdleCallback(idle);
+  }, [canWarmAccess, detail, geometry, selectedPutIn, selectedTakeOut, snapAccessSpan]);
 
   useEffect(() => {
     shareRequest.current = null;
