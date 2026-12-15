@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readOperationsResource } from './operations-resource';
 import { resolve } from 'node:path';
 
 export type GaugeReviewStatus =
@@ -129,8 +129,8 @@ const finalReviewStatuses = new Set<GaugeReviewStatus>([
 
 export function loadGaugeCoverageArtifacts(root = process.cwd()) {
   const operationsDir = resolve(root, 'docs/operations');
-  const inventory = JSON.parse(readFileSync(resolve(operationsDir, 'gauge-inventory.json'), 'utf8')) as GaugeInventoryArtifact;
-  const ledger = JSON.parse(readFileSync(resolve(operationsDir, 'gauge-review-ledger.json'), 'utf8')) as GaugeReviewLedgerArtifact;
+  const inventory = JSON.parse(readOperationsResource(resolve(operationsDir, 'gauge-inventory.json'))) as GaugeInventoryArtifact;
+  const ledger = JSON.parse(readOperationsResource(resolve(operationsDir, 'gauge-review-ledger.json'))) as GaugeReviewLedgerArtifact;
   const issues = validateGaugeCoverageArtifacts(inventory, ledger);
   if (issues.length > 0) {
     throw new Error(`Gauge coverage artifacts are invalid:\n${issues.join('\n')}`);

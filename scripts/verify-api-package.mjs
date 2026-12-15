@@ -9,7 +9,7 @@ import { createServer } from 'node:net';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 
-const directory = resolve(process.argv[2] ?? 'deploy-package');
+const directory = await realpath(resolve(process.argv[2] ?? 'deploy-package'));
 const manifest = JSON.parse(await readFile(join(directory, 'api-package-manifest.json'), 'utf8'));
 const requirePackage = createRequire(join(directory, 'package.json'));
 for (const name of Object.keys(manifest.dependencies)) {
@@ -23,6 +23,13 @@ assert(image.length > 0, 'Packaged native image processing must work');
 const fixture = await mkdtemp(join(tmpdir(), 'paddle-api-verify-'));
 let child;
 const checks = ['isolated dependency resolution', 'native JPEG processing'];
+for (const resource of manifest.resources) {
+  const original = JSON.parse(await readFile(resource.source, 'utf8'));
+  const bytes = await readFile(join(directory, resource.path));
+  assert.equal(bytes.length, resource.packagedBytes);
+  assert.deepEqual(JSON.parse(gunzipSync(bytes).toString('utf8')), original, resource.source);
+}
+checks.push('all packaged operations records match source JSON');
 const staticSource = resolve(process.argv[3] ?? 'dist');
 const compression = JSON.parse(await readFile(join(directory, 'dist/.static-compression.json'), 'utf8'));
 let staticFilesVerified = 0;
@@ -51,7 +58,7 @@ try {
   // models. An unversioned historical snapshot must not bypass applicability
   // guards or cause this network-isolated runtime check to calculate live data.
   const synthetic = await promisify(execFile)(process.execPath, ['--import', 'tsx', 'scripts/api-verification-fixture.ts'], {
-    cwd: process.cwd(), windowsHide: true, maxBuffer: 16 * 1024 * 1024,
+    cwd: await realpath(process.cwd()), windowsHide: true, maxBuffer: 16 * 1024 * 1024,
   });
   const summary = JSON.parse(synthetic.stdout);
   await mkdir(join(fixture, 'river-snapshots'), { recursive: true });
