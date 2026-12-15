@@ -1,7 +1,7 @@
 import { referralSessionCounts } from '../../scripts/lib/referral-sessions';
 import { statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   // Exercise the built planner without map tiles, telemetry, or a live data service.
@@ -20,17 +20,55 @@ const slug = 'bois-brule-river-stones-winneboujou';
 const partner = 'test-partner';
 const storageKey = 'paddletoday.embed-referral.v1';
 
+async function interceptTracker(page: Page, delayed = false) {
+  await page.route('https://cloud.umami.is/script.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `window.events = [];
+      window.startTestTracker = () => { window.umami = { track(name, data) {
+        const event = window.paddleTelemetry('event', { website: 'test', name, data });
+        if (event) window.events.push(event);
+      } }; };
+      ${delayed ? '' : 'window.startTestTracker();'}`,
+  }));
+  return (name: string) => page.evaluate(key =>
+    (window as any).events.filter((item: { name: string }) => item.name === key), name);
+}
+
+test('a shared guide attributes actions on the landing page without sending query values', async ({ page }) => {
+  const events = await interceptTracker(page);
+  const path = '/rivers/youghiogheny-river-lower-yough-ohiopyle-bruner-run/';
+  const tags = 'utm_source=share_card&utm_medium=user_share';
+  await page.goto(path + '?' + tags + '&note=private-marker');
+  await expect.poll(() => events('Route view')).toHaveLength(1);
+  await page.evaluate(() => history.replaceState(null, '', location.pathname));
+  await page.locator('[data-favorite-button]:visible').first().click();
+  for (const selector of ['[data-access-takeout-directions]', '[data-trip-gpx]']) {
+    await page.locator(selector).evaluate((link: HTMLAnchorElement) => {
+      window.addEventListener('click', event => event.preventDefault(), { once: true });
+      link.click();
+    });
+  }
+  for (const name of ['Route view', 'Toggle favorite', 'Open route directions', 'Export GPX']) {
+    const [event] = await events(name);
+    expect(event.data.share_source).toBe('share_card');
+    expect(event.data.embed_partner).toBeUndefined();
+    expect(event.url).toBe(name === 'Open route directions' ? '/rivers/' : path);
+  }
+  expect((await events('Open route directions'))[0].data).toEqual({ share_source: 'share_card' });
+  expect((await events('route_save_added'))[0].data).toEqual({});
+  expect(await events('Route card referral')).toHaveLength(0);
+  expect(await page.evaluate(() => JSON.stringify((window as any).events))).not.toContain('private-marker');
+
+  for (const query of ['', '?utm_source=share_card', '?' + tags + '&utm_medium=referral', '?' + tags + '&utm_source=other']) {
+    await page.goto(path + query);
+    await expect.poll(() => events('Route view')).toHaveLength(1);
+    expect((await events('Route view'))[0].data.share_source).toBeUndefined();
+  }
+});
+
 for (const scenario of ['save', 'opt out', 'timeout', 'unknown partner', 'late tracker']) {
   test('pending partner lookup with ' + scenario, async ({ page }) => {
-    await page.route('https://cloud.umami.is/script.js', route => route.fulfill({
-      contentType: 'text/javascript',
-      body: `window.events = [];
-        window.startTestTracker = () => { window.umami = { track(name, data) {
-          const event = window.paddleTelemetry('event', { website: 'test', name, data });
-          if (event) window.events.push(event);
-        } }; };
-        ${scenario === 'late tracker' ? '' : 'window.startTestTracker();'}`,
-    }));
+    const events = await interceptTracker(page, scenario === 'late tracker');
     let resume!: () => void;
     const pause = new Promise<void>(resolve => { resume = resolve; });
     const lookup = page.waitForRequest('**/embed-attribution.json');
@@ -41,8 +79,6 @@ for (const scenario of ['save', 'opt out', 'timeout', 'unknown partner', 'late t
     });
     await page.goto('/rivers/' + slug + '/?utm_campaign=route-embed&utm_medium=referral&utm_source=' + partner + '&utm_content=' + slug);
     await lookup;
-    const events = (name: string) => page.evaluate(key =>
-      (window as any).events.filter((item: { name: string }) => item.name === key), name);
     const stored = () => page.evaluate(key => sessionStorage.getItem(key), storageKey);
     const button = page.locator('[data-favorite-button]:visible').first();
     await button.click();

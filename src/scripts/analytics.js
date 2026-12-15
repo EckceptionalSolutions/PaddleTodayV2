@@ -69,7 +69,7 @@ function flushEvents() {
   if (referralLookup) return; // Its finally block resumes the queue, including on timeout.
   if (analyticsEnabled()) {
     for (const { name, properties } of pendingEvents.splice(0)) {
-      sendEvent(name, name && !outcomeEvents.has(name) ? eventData(properties) : properties);
+      sendEvent(name, name && !outcomeEvents.has(name) ? eventData(name, properties) : properties);
     }
   } else if (pendingEvents.length && Date.now() < trackerDeadline) {
     trackerTimer = setTimeout(flushEvents, 250);
@@ -129,6 +129,25 @@ const allowedEvents = new Set([
 // Use the generated page path even after a search, history update or fragment navigation.
 const publicPath = document.body?.dataset.publicPath;
 const routeSlug = document.querySelector('[data-river-detail]')?.dataset.riverSlug;
+const sharedRouteEvents = new Set(['Route view', 'Toggle favorite', 'Open route directions', 'Export GPX']);
+
+// Capture the entry before the planner edits the URL. Keep only a flag for this page.
+function openedSharedRoute() {
+  if (!analyticsAllowed || !publicPath || !routeSlug) return false;
+  const query = new URLSearchParams(location.search);
+  const sourceTags = query.getAll('utm_source');
+  const mediumTags = query.getAll('utm_medium');
+  return sourceTags.length === 1 && sourceTags[0] === 'share_card'
+    && mediumTags.length === 1 && mediumTags[0] === 'user_share';
+}
+
+const sharedRoute = openedSharedRoute();
+
+function referralProperties(name) {
+  if (sharedRoute && sharedRouteEvents.has(name)) return { share_source: 'share_card' };
+  return embedReferralProperties(referral);
+}
+
 const dimensions = {
   platform: ['android', 'ios', 'web'],
   threshold: ['good', 'strong'],
@@ -138,8 +157,8 @@ const dimensions = {
   score_eligibility: ['scored', 'planning'],
 };
 
-function eventData(properties) {
-  const data = { ...embedReferralProperties(referral) };
+function eventData(name, properties) {
+  const data = referralProperties(name);
   if (routeSlug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(routeSlug)) data.route = routeSlug;
   for (const [key, values] of Object.entries(dimensions)) {
     if (values.includes(properties?.[key])) data[key] = properties[key];
@@ -155,13 +174,13 @@ window.paddleTelemetry = (type, payload) => {
   if (payload.name && !allowedEvents.has(payload.name)) return null;
   if (payload.name === 'Open route directions') {
     // Only validated referral tags. Never serialize the map URL or selected access points.
-    return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: { ...embedReferralProperties(referral) } };
+    return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: referralProperties(payload.name) };
   }
   if (outcomeEvents.has(payload.name)) {
     return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: {} };
   }
   const page = { website: payload.website, hostname: location.hostname, url: publicPath };
-  return payload.name ? { ...page, name: payload.name, data: eventData(payload.data) } : page;
+  return payload.name ? { ...page, name: payload.name, data: eventData(payload.name, payload.data) } : page;
 };
 
 function eventProperties(element) {
@@ -196,7 +215,7 @@ export async function recordDecisionView() {
 export function trackEvent(name, properties = {}) {
   try {
     if (!allowedEvents.has(name)) return;
-    enqueueEvent(name, outcomeEvents.has(name) ? {} : eventData(properties));
+    enqueueEvent(name, outcomeEvents.has(name) ? {} : eventData(name, properties));
   } catch { /* Ignore malformed optional metadata. */ }
 }
 
