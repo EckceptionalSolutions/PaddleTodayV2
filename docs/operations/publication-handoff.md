@@ -6,12 +6,15 @@ The handoff uses the push-path filters in the frontend, API, and snapshot-worker
 
 Each requested workflow receives a full `source_revision` SHA. Checkout, API package identity, API revision gates, worker image tag, and worker `SOURCE_REVISION` use that pinned input. The workflow definition is dispatched on `main`; its GitHub `head_sha` can therefore differ from the pinned source. Use the source in the run title and handoff artifact when inspecting the actual deployed content. Existing deployments for the same source are reused. An existing failed run is surfaced for inspection rather than silently retried.
 
-The handoff lock covers planning and dispatch only. A separate observer follows the exact returned run IDs through success or failure. Observation timeouts do not mean a process stopped and do not start replacements. The worker workflow additionally waits for its exact verification execution to succeed with the expected image; starting an execution alone cannot pass the release.
+After dispatch the handoff saves a source-indexed copy of its manifest and checks the requested run IDs once. This covers deployments already finished when the index becomes available. Each component completion on main starts `Verify merged deployments`, a read-only workflow. It looks up the pinned source, verifies the publisher workflow and branch, matches the exact deployment ID, and rechecks all siblings in each matching handoff. No runner stays assigned between completions. The worker workflow still waits for its exact verification execution to succeed with the expected image.
+
+A green handoff means dispatch succeeded. Only `deployment-workflows-succeeded` in a result confirms every requested deployment succeeded. A check can record `waiting` while other components finish. A failed or cancelled component fails the check. Component timeouts still apply. There is no separate 65-minute observer alarm for queued runs or a missed completion event.
 
 ## Evidence and recovery
 
 - `publication-handoff` records the merged PR, target source, component baselines, selection reasons, and requested or reused run IDs. A partial or unknown dispatch outcome is retained if a request fails.
-- `publication-result` records terminal deployment-workflow outcomes. Workflow success is separate from release-specific verification of ordinary public URLs, API content, canonicals, and snapshot provenance.
+- `publication-watch-<source SHA>` indexes successful requests for completion events. A direct deployment without a matching handoff has no aggregate result.
+- `publication-result` in the handoff is an initial snapshot. Look in the **Check deployment <component run ID>** run for the latest result, one JSON per matching handoff. For a missing event or read failure, run **Verify merged deployments** on main with the completed component ID as `deployment_run_id` while the watch artifact is retained. It cannot dispatch deployments. Workflow success is separate from release-specific verification of ordinary public URLs, API content, canonicals, and snapshot provenance.
 - `snapshot-verification-execution` records the completed worker execution and image identity.
 
 If a handoff or observation fails, inspect these exact run/execution handles first. A POST timeout may already have created a deployment. Check for that source's named run before requesting another. For a known failed deployment, inspect or rerun that deployment; do not restart a live run because a local observation expired.

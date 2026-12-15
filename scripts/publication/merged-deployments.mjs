@@ -153,7 +153,7 @@ export async function dispatchMergedDeployments({ api, repository, gateRunId, sl
   } catch (error) { report.error = error.message; report.status = 'failed'; save(); throw error; }
 }
 
-export async function waitForDeployments({ api, runIds, expectedSources = {}, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now, timeoutMs = 65 * 60000, onReport = () => {} }) {
+export async function waitForDeployments({ api, runIds, expectedSources = {}, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now, once = false, timeoutMs = once ? 60000 : 65 * 60000, onReport = () => {} }) {
   assert.ok(runIds.length && runIds.every(id => Number.isSafeInteger(id) && id > 0));
   const deadline = now() + timeoutMs;
   while (true) {
@@ -179,7 +179,51 @@ export async function waitForDeployments({ api, runIds, expectedSources = {}, sl
     if (failed) { report.status = 'failed'; onReport(report); throw new Error(`Deployment ${failed.id} ended with ${failed.conclusion}`); }
     if (runs.every(run => run.status === 'completed' && run.conclusion === 'success')) { report.status = 'deployment-workflows-succeeded'; onReport(report); return report; }
     onReport(report);
+    if (once) return report;
     assert.ok(now() < deadline, 'Timed out observing deployments; runs may still be live. Reinspect the same run IDs before retrying anything.');
     await sleep(15000);
   }
+}
+
+// A watch is only a lookup hint. Validate its producing workflow before
+// downloading anything, then match the precise run ID inside the handoff.
+export async function matchingHandoffs({ api, repository, runId, download }) {
+  assert.ok(Number.isSafeInteger(runId) && runId > 0, 'Invalid deployment run ID');
+  const run = await api(`/actions/runs/${runId}`);
+  assert.equal(run.id, runId);
+  assert.equal(run.status, 'completed', 'Deployment is still running');
+  assert.equal(run.head_repository?.full_name, repository);
+  assert.equal(run.head_branch, 'main');
+  if (!productionWorkflows.some(file => run.path === '.github/workflows/' + file)) return [];
+  const source = / · ([a-f0-9]{40}) · deploy$/.exec(run.display_title)?.[1];
+  if (!source) return [];
+  const name = 'publication-watch-' + source;
+  const watches = await pages(api, '/actions/artifacts?name=' + name, 'artifacts');
+  const matches = [];
+  for (const watch of watches) {
+    if (watch.expired || watch.name !== name || watch.workflow_run?.head_branch !== 'main') continue;
+    const id = watch.workflow_run.id;
+    assert.ok(Number.isSafeInteger(id) && id > 0);
+    const publisher = await api(`/actions/runs/${id}`);
+    if (publisher.id !== id || publisher.path !== '.github/workflows/publish-merged-changes.yml'
+      || publisher.head_branch !== 'main' || publisher.head_repository?.full_name !== repository
+      || !['workflow_run', 'workflow_dispatch'].includes(publisher.event)) continue;
+    const handoff = await download(id, name);
+    assert.equal(handoff.sourceRevision, source);
+    if (!handoff.runIds.includes(runId)) continue;
+    assert.ok(handoff.components.some(c => c.runId === runId && run.path === '.github/workflows/' + c.workflow));
+    matches.push({ id, handoff });
+  }
+  return matches;
+}
+
+export async function observeHandoff({ api, handoff, once = true, onReport }) {
+  assert.ok(sha(handoff.sourceRevision));
+  const expectedSources = {};
+  for (const id of handoff.runIds) {
+    const component = handoff.components.find(c => c.runId === id);
+    assert.ok(component?.name, 'Missing deployment identity');
+    expectedSources[id] = { name: component.name, sourceRevision: handoff.sourceRevision };
+  }
+  return waitForDeployments({ api, runIds: handoff.runIds, expectedSources, once, onReport });
 }
