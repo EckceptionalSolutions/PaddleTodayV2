@@ -28,6 +28,7 @@ import { androidBottomInset } from '../lib/safe-area';
 import { nextTripMidnight } from '../lib/trip-calendar-clock';
 import { observePaddleTracking } from '../lib/paddle-tracking-monitor';
 import { clearPaddleTrackingSession, finishPaddleTracking, pausePaddleTracking, readPaddleTrackingSession, resumePaddleTracking, startPaddleTracking, type PaddleTrackingSession } from '../lib/paddle-tracking';
+import { PaddleTrackDiagram } from '../components/paddle-track-diagram';
 import { PaddleTrackMap } from '../components/paddle-track-map';
 import { PaddleRecordingCard } from '../components/paddle-recording-card';
 import { PaddleStats } from '../components/paddle-stats';
@@ -995,7 +996,7 @@ function PaddleLogCard({ log, repo, onOpen, onPlanAgain }: { log: PaddleLogInput
       {log.paddleAgain === 'yes' ? <View style={styles.updatedPill}><Text style={styles.updatedText}>Would paddle again</Text></View> : null}
     </View>
     <Text style={styles.tripCardTitle}>{log.route.name || 'Paddle log'}</Text>
-    {log.photos[0] ? <PrivatePhoto repo={repo} logId={log.id} id={log.photos[0].id} height={132} thumbnail /> : log.track ? <PaddleTrackMap track={log.track} height={132} /> : null}
+    {log.photos[0] ? <PrivatePhoto repo={repo} logId={log.id} id={log.photos[0].id} height={132} thumbnail /> : log.track ? <PaddleTrackDiagram track={log.track} height={132} /> : null}
     {log.notes ? <Text numberOfLines={3} style={styles.logPreview}>{log.notes}</Text> : <Text style={styles.logPreviewMuted}>Add a note or photos to remember this day.</Text>}
     {log.track ? <PaddleStats distanceMeters={log.track.distanceMeters} elapsedSeconds={log.track.elapsedSeconds} /> : null}
     <View style={styles.recapPrivacy}><MaterialCommunityIcons name="lock-outline" size={14} color={colors.textMuted} /><Text style={styles.logPreviewMuted}>Private recap{log.photos?.length ? ` · ${log.photos.length} ${log.photos.length === 1 ? 'photo' : 'photos'}` : ''}</Text></View>
