@@ -10,7 +10,7 @@ export const apiRuntimeResources = [
   'docs/operations/gauge-inventory.json', 'docs/operations/gauge-review-ledger.json',
   'automations/route-control-plane/state.json',
 ];
-const optionalResources = ['docs/operations/overlap-review-queue.json', 'docs/operations/route-opportunity-queue.json'];
+export const apiOptionalRuntimeResources = ['docs/operations/overlap-review-queue.json', 'docs/operations/route-opportunity-queue.json'];
 
 async function inventory(directory) {
   let bytes = 0, files = 0;
@@ -45,9 +45,9 @@ export async function createApiPackage({ root = process.cwd(), staticDir = join(
     minifyWhitespace: true, metafile: true, logLevel: 'silent',
     define: { __PADDLETODAY_API_REVISION__: JSON.stringify(buildRevision) } });
   const resources = [];
-  for (const path of [...apiRuntimeResources, ...optionalResources]) {
+  for (const path of [...apiRuntimeResources, ...apiOptionalRuntimeResources]) {
     const raw = await readFile(join(root, path), 'utf8').catch(error => {
-      if (error.code === 'ENOENT' && optionalResources.includes(path)) return null; throw error;
+      if (error.code === 'ENOENT' && apiOptionalRuntimeResources.includes(path)) return null; throw error;
     });
     if (raw === null) continue;
     const compact = JSON.stringify(JSON.parse(raw)) + '\n';
