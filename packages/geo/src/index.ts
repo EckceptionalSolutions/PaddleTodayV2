@@ -130,6 +130,28 @@ export function accessCoordinate(point: unknown): GeoPoint | null {
   return { latitude: point.latitude, longitude: point.longitude };
 }
 
+// Keep the put-in and take-out at the ends. Repeated locations elsewhere
+// in a loop are meaningful, so only collapse consecutive duplicates.
+export function routeAccessSpan(route: {
+  putIn?: unknown;
+  takeOut?: unknown;
+  accessPoints?: readonly { mileFromStart: number }[];
+}): GeoPoint[] {
+  const span: GeoPoint[] = [];
+  function append(point: GeoPoint | null) {
+    const last = span[span.length - 1];
+    if (point && (last?.latitude !== point.latitude || last.longitude !== point.longitude)) span.push(point);
+  }
+  append(accessCoordinate(route.putIn));
+  const mapped = (route.accessPoints ?? [])
+    .map(point => ({ mile: point.mileFromStart, coordinate: accessCoordinate(point) }))
+    .filter(entry => entry.coordinate !== null)
+    .sort((a, b) => a.mile - b.mile);
+  for (const entry of mapped) append(entry.coordinate);
+  append(accessCoordinate(route.takeOut));
+  return span;
+}
+
 export function coordinateForPoint(point: GeoPoint): Coordinate {
   return [point.longitude, point.latitude];
 }

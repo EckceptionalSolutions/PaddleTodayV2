@@ -140,6 +140,7 @@ export {
   distanceMiles,
   distancePenalty,
   estimateTravelMinutes,
+  formatTravelDuration,
 } from './location';
 
 export {
@@ -1111,4 +1112,5 @@ export * from './trip-notes';
 export * from './mobile-discovery';
 export * from './weekend-distance';
 export * from './weekend-ranking';
+export * from './weekend-selection';
 export * from './river-hub-distance';

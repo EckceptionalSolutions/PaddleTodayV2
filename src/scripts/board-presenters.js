@@ -1,6 +1,6 @@
 export { friendlyCapReason, ratingToneKey, signedPoints } from '@paddletoday/api-contract';
 
-import { callLabelForDecision, callStateForDecision, isColdWeatherDrivenCall } from '@paddletoday/api-contract';
+import { formatTravelDuration, callLabelForDecision, callStateForDecision, isColdWeatherDrivenCall } from '@paddletoday/api-contract';
 import { freshnessLabel } from './client-cache.js';
 import {
   hasStrongerBoardCall,
@@ -19,21 +19,8 @@ import { isCurrentCallUnavailable } from '../lib/current-call-availability.js';
 export { isCurrentCallUnavailable } from '../lib/current-call-availability.js';
 
 export function formatTravelLabel(minutes) {
-  if (!Number.isFinite(minutes)) {
-    return '';
-  }
-
-  if (minutes < 60) {
-    return `Est. ${minutes} min drive`;
-  }
-
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  if (remainingMinutes === 0) {
-    return `Est. ${hours}h drive`;
-  }
-
-  return `Est. ${hours}h ${remainingMinutes}m drive`;
+  const duration = formatTravelDuration(minutes);
+  return duration === null ? '' : `Est. ${duration} drive`;
 }
 
 export function distanceBucketLabel(minutes) {

@@ -1,5 +1,5 @@
-import { weekendShortlist, uniqueWeekendRoutes } from '../lib/weekend-shortlist';
-import { accessCoordinate } from '@paddletoday/geo';
+import { weekendShortlist } from '../lib/weekend-shortlist';
+import { coverageCenter, routeAccessSpan } from '@paddletoday/geo';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import { AppButton } from '../components/app-button';
 import { ManualLocationModal } from '../components/manual-location-modal';
@@ -9,6 +9,8 @@ import {
   WEEKEND_DISTANCE_STORAGE_KEY,
   parseWeekendDistanceLimit,
   rankWeekendRoutes,
+  uniqueWeekendRoutes,
+  type WeekendFilter,
   type RankedWeekendRoute,
   type WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
@@ -21,7 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWeekendSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
-import { RoutePlotMap, type RoutePlotPoint, type RouteSpanCoordinate } from '../components/route-plot-map';
+import { RoutePlotMap, type RoutePlotPoint } from '../components/route-plot-map';
 import { SectionCard } from '../components/section-card';
 import { WeekendRiverCard } from '../components/weekend-river-card';
 import { useStoredLocation } from '../hooks/use-stored-location';
@@ -35,9 +37,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 
-type WeekendFilter = 'all' | 'day-trips' | 'camping' | 'rechecks';
 const weekendFilterOrder: WeekendFilter[] = ['all', 'day-trips', 'camping', 'rechecks'];
-type WeekendAccessPoint = NonNullable<WeekendSummaryApiItem['river']['accessPoints']>[number];
 
 export default function WeekendScreen() {
   const isFocused = useIsFocused();
@@ -624,13 +624,8 @@ function weekendFilterLabel(filter: WeekendFilter) {
 
 function weekendRouteMapPoints(rivers: WeekendSummaryApiItem[], isStale: boolean): RoutePlotPoint[] {
   return rivers.map((river) => {
-    const span = weekendRouteSpan(river);
-    const center = span.length > 0
-      ? {
-          latitude: span.reduce((sum, point) => sum + point.latitude, 0) / span.length,
-          longitude: span.reduce((sum, point) => sum + point.longitude, 0) / span.length,
-        }
-      : { latitude: river.river.latitude, longitude: river.river.longitude };
+    const span = routeAccessSpan(river.river);
+    const center = coverageCenter([span]) ?? river.river;
 
     return {
       id: river.river.slug,
@@ -644,40 +639,6 @@ function weekendRouteMapPoints(rivers: WeekendSummaryApiItem[], isStale: boolean
       meta: [river.river.reach, river.river.distanceLabel].filter(Boolean).join(' - '),
     };
   });
-}
-
-function weekendRouteSpan(river: WeekendSummaryApiItem): RouteSpanCoordinate[] {
-  const accessPoints = river.river.accessPoints
-    ?.map((point) => ({ point, coordinate: accessCoordinate(point) }))
-    .filter(hasMappedWeekendAccessCoordinate)
-    .sort((left, right) => left.point.mileFromStart - right.point.mileFromStart);
-  const chain = [
-    accessCoordinate(river.river.putIn),
-    ...(accessPoints?.map((entry) => entry.coordinate) ?? []),
-    accessCoordinate(river.river.takeOut),
-  ].filter(isWeekendMapCoordinate);
-
-  return dedupeAdjacentCoordinates(chain);
-}
-
-function hasMappedWeekendAccessCoordinate(
-  entry: { point: WeekendAccessPoint; coordinate: RouteSpanCoordinate | null }
-): entry is { point: WeekendAccessPoint; coordinate: RouteSpanCoordinate } {
-  return entry.coordinate !== null;
-}
-
-function isWeekendMapCoordinate(
-  coordinate: RouteSpanCoordinate | null
-): coordinate is RouteSpanCoordinate {
-  return coordinate !== null;
-}
-
-function dedupeAdjacentCoordinates(coordinates: RouteSpanCoordinate[]) {
-  return coordinates.filter((coordinate, index) => (
-    index === 0
-    || coordinate.latitude !== coordinates[index - 1].latitude
-    || coordinate.longitude !== coordinates[index - 1].longitude
-  ));
 }
 
 function rangeFreshnessLabel(distanceLimit: number | null) {

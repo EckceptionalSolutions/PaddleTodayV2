@@ -1,10 +1,10 @@
-import { accessCoordinate } from '@paddletoday/geo';
+import { coverageCenter, routeAccessSpan } from '@paddletoday/geo';
 import {
   DEFAULT_WEEKEND_DISTANCE_LIMIT,
-  isCampingWeekendRoute,
-  isCleanWeekendRoute,
-  isLowerCommitmentWeekendRoute,
-  isWithinWeekendDistanceLimit,
+  formatTravelDuration,
+  selectWeekendRoutes,
+  uniqueWeekendRoutes,
+  type WeekendFilter,
   rankWeekendRoutes as rankSharedWeekendRoutes,
   type RankedWeekendRoute,
   type WeekendSummaryApiItem,
@@ -16,9 +16,7 @@ export {
   WEEKEND_DISTANCE_OPTIONS,
 } from '@paddletoday/api-contract';
 
-export type { RankedWeekendRoute } from '@paddletoday/api-contract';
-
-export type WeekendFilter = 'all' | 'day-trips' | 'camping' | 'rechecks';
+export type { RankedWeekendRoute, WeekendFilter } from '@paddletoday/api-contract';
 
 export interface WeekendLocation {
   latitude: number;
@@ -57,12 +55,8 @@ export interface WeekendRouteMapPoint {
 }
 
 export function formatWeekendTravelTime(minutes: number) {
-  if (!Number.isFinite(minutes)) return 'Distance unavailable';
-  if (minutes < 60) return `Est. ${minutes} min drive`;
-
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return remainingMinutes === 0 ? `Est. ${hours}h drive` : `Est. ${hours}h ${remainingMinutes}m drive`;
+  const duration = formatTravelDuration(minutes);
+  return duration === null ? 'Distance unavailable' : `Est. ${duration} drive`;
 }
 
 export function rankWeekendRoutes(
@@ -85,35 +79,15 @@ export function buildWeekendPlan(
   } = {},
 ): WeekendPlan {
   const rankedRoutes = rankWeekendRoutes(rivers, location);
-  const inRangeRoutes = location
-    ? rankedRoutes.filter((river) => isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit))
-    : rankedRoutes;
-  const outOfRangeRoutes = location && distanceLimit !== null
-    ? rankedRoutes.filter((river) => !isWithinWeekendDistanceLimit(river.distanceMiles, distanceLimit))
-    : [];
-  const topPicks = inRangeRoutes.filter(isCleanWeekendRoute).slice(0, 5);
-  const expandedPicks = topPicks.length === 0
-    ? outOfRangeRoutes.filter(isCleanWeekendRoute).slice(0, 4)
-    : [];
-  const topPickSlugs = slugSet(topPicks);
-  const lowerCommitment = inRangeRoutes
-    .filter((river) => !topPickSlugs.has(river.river.slug))
-    .filter(isLowerCommitmentWeekendRoute)
-    .slice(0, 4);
+  const {
+    inRangeRoutes, outOfRangeRoutes, topPicks, expandedPicks, lowerCommitment,
+    camping, watches, hasWeekendPlan, featured,
+  } = selectWeekendRoutes(rankedRoutes, Boolean(location), distanceLimit);
   const dayTrips = uniqueWeekendRoutes([...topPicks, ...lowerCommitment, ...expandedPicks]);
-  const campingRoutes = inRangeRoutes.filter(isCampingWeekendRoute).slice(0, 8);
-  const dayTripSlugs = slugSet(dayTrips);
+  const campingRoutes = camping.slice(0, 8);
+  const dayTripSlugs = new Set(dayTrips.map(row => row.river.slug));
   const campingSectionRoutes = campingRoutes.filter((river) => !dayTripSlugs.has(river.river.slug));
-  const rechecks = inRangeRoutes
-    .filter((river) => river.weekend.rating === 'Fair')
-    .slice(0, 10);
-  const hasWeekendPlan = topPicks.length > 0;
-  const featured = topPicks[0]
-    ?? rechecks[0]
-    ?? expandedPicks[0]
-    ?? inRangeRoutes[0]
-    ?? rankedRoutes[0]
-    ?? null;
+  const rechecks = watches.slice(0, 10);
 
   const mapRoutes = uniqueWeekendRoutes(
     filter === 'day-trips'
@@ -136,7 +110,7 @@ export function buildWeekendPlan(
     campingRoutes,
     campingSectionRoutes,
     rechecks,
-    featured,
+    featured: featured ?? null,
     hasWeekendPlan,
     mapRoutes,
   };
@@ -155,15 +129,7 @@ export function weekendRouteMapPoints(
   return rivers
     .map((river) => {
       const span = weekendRouteSpan(river);
-      const center = span.length > 0
-        ? {
-            latitude: span.reduce((sum, point) => sum + point.latitude, 0) / span.length,
-            longitude: span.reduce((sum, point) => sum + point.longitude, 0) / span.length,
-          }
-        : {
-            latitude: river.river.latitude,
-            longitude: river.river.longitude,
-          };
+      const center = coverageCenter([span]) ?? river.river;
 
       if (!Number.isFinite(center.latitude) || !Number.isFinite(center.longitude)) {
         return null;
@@ -186,45 +152,5 @@ export function weekendRouteMapPoints(
 }
 
 export function weekendRouteSpan(river: WeekendSummaryApiItem) {
-  const accessPoints = river.river.accessPoints
-    ?.map((point) => ({ point, coordinate: accessCoordinate(point) }))
-    .filter(
-      (
-        entry,
-      ): entry is {
-        point: NonNullable<WeekendSummaryApiItem['river']['accessPoints']>[number];
-        coordinate: { latitude: number; longitude: number };
-      } => entry.coordinate !== null,
-    )
-    .sort((left, right) => left.point.mileFromStart - right.point.mileFromStart);
-  const chain = [
-    accessCoordinate(river.river.putIn),
-    ...(accessPoints?.map((entry) => entry.coordinate) ?? []),
-    accessCoordinate(river.river.takeOut),
-  ].filter(
-    (coordinate): coordinate is { latitude: number; longitude: number } => coordinate !== null,
-  );
-
-  return chain.filter(
-    (coordinate, index) => (
-      index === 0
-      || coordinate.latitude !== chain[index - 1].latitude
-      || coordinate.longitude !== chain[index - 1].longitude
-    ),
-  );
-}
-
-function slugSet(rivers: WeekendSummaryApiItem[]) {
-  return new Set(rivers.map((river) => river.river.slug));
-}
-
-function uniqueWeekendRoutes<T extends WeekendSummaryApiItem>(rivers: T[]) {
-  const seen = new Set<string>();
-  return rivers.filter((river) => {
-    if (seen.has(river.river.slug)) {
-      return false;
-    }
-    seen.add(river.river.slug);
-    return true;
-  });
+  return routeAccessSpan(river.river);
 }
