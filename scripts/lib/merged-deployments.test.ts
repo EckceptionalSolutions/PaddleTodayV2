@@ -278,6 +278,18 @@ describe('deployment completion observer', () => {
     run.status = 'in_progress';
     await expect(matchingHandoffs(args)).rejects.toThrow('still running');
   });
+  it('keeps a queued workflow name pending until GitHub publishes the pinned run title', async () => {
+    const expectedSources = { 9: { name: names[0], sourceRevision: merged } };
+    const run = { id: 9, status: 'queued', display_title: names[0] };
+    const check = (observation: typeof run & { conclusion?: string }) =>
+      waitForDeployments({ runIds: [9], expectedSources, once: true, api: async () => observation });
+    expect((await check(run)).status).toBe('waiting');
+    await expect(check({ ...run, id: 10 })).rejects.toThrow('different deployment run');
+    await expect(check({ ...run, display_title: `${names[0]} · ${old} · deploy` })).rejects.toThrow('different pinned source');
+    const done = { ...run, status: 'completed', conclusion: 'success' };
+    await expect(check(done)).rejects.toThrow('different pinned source');
+    expect((await check({ ...done, display_title: `${names[0]} · ${merged} · deploy` })).status).toBe('deployment-workflows-succeeded');
+  });
   it('rejects a different run or pinned source even when that run succeeded', async () => {
     await expect(waitForDeployments({ runIds: [1], api: async () => ({ id: 2, status: 'completed', conclusion: 'success' }) })).rejects.toThrow('different deployment run');
     await expect(waitForDeployments({ runIds: [1], expectedSources: { 1: { name: names[0], sourceRevision: merged } }, api: async () => ({ id: 1, display_title: `${names[0]} · ${old} · deploy`, status: 'completed', conclusion: 'success' }) })).rejects.toThrow('different pinned source');
