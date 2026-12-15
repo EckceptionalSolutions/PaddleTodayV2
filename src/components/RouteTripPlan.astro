@@ -19,6 +19,7 @@ const { gpxHref, gpxSegments, calendarAvailable, geometryReviewReason } = Astro.
     <button class="river-inline-button" type="button" data-trip-share data-trip-requires-js hidden>Share float plan</button>
     <a class="river-link river-link--inline" href="/trips/browser/">Browser plans</a>
   </div>
+  {calendarAvailable && <p class="muted" data-trip-ics-unavailable hidden>Calendar export is unavailable because a continuous route between these access points hasn’t been verified.</p>}
   <p class="muted">Browser plans stay on this device. Sharing opens your device’s share tools or gives you text to copy.</p>
   <noscript><p>Enable JavaScript to save a browser plan, choose a time zone, or export a scheduled plan. Maps, directions, source notes and available GPX files still work.</p></noscript>
   <p class="muted river-trip-pack__status" data-trip-status role="status" aria-live="polite"></p>
