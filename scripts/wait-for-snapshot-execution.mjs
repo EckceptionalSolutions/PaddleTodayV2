@@ -21,6 +21,9 @@ async function readAzure(args, projection) {
 
 const execution = await waitForSnapshotExecution({
   expectedImage,
+  // Count the environment timer against the observation window. Always
+  // inspect once, even after a queue delay or a retry of only this job.
+  timeoutMs: Math.max(0, deploymentStart + 45 * 60000 - Date.now()),
   findExecution: async () => {
     const runs = await readAzure(['list'], `[].${query}`);
     return findDeploymentExecution(runs, expectedImage, deploymentStart);

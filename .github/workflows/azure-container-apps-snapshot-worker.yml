@@ -112,7 +112,11 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 25
+    outputs:
+      digest: ${{ steps.deploy.outputs.digest }}
+      started_at: ${{ steps.deploy.outputs.started_at }}
+      timer: ${{ steps.deploy.outputs.timer }}
 
     steps:
       - name: Validate pinned source revision
@@ -216,21 +220,45 @@ jobs:
           bash scripts/snapshot-worker-deployment.sh validate
           echo "started_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
           bash scripts/snapshot-worker-deployment.sh create
+          echo "digest=${SNAPSHOT_IMAGE##*@}" >> "$GITHUB_OUTPUT"
+          node --input-type=module -e 'import { verificationTimer } from "./scripts/lib/snapshot-execution.mjs"; console.log("timer=" + verificationTimer(Date.now()))' >> "$GITHUB_OUTPUT"
 
+  verify:
+    needs: deploy
+    # GitHub holds the workflow concurrency lock without allocating a runner.
+    environment: ${{ needs.deploy.outputs.timer }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/wait-for-snapshot-execution.mjs
+            /scripts/lib/snapshot-execution.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
       - name: Verify the scheduled production refresh and image identity
         env:
-          SNAPSHOT_DEPLOYMENT_START: ${{ steps.deploy.outputs.started_at }}
+          SNAPSHOT_IMAGE: ${{ env.SNAPSHOT_IMAGE_REPOSITORY }}@${{ needs.deploy.outputs.digest }}
+          SNAPSHOT_DEPLOYMENT_START: ${{ needs.deploy.outputs.started_at }}
         run: node scripts/wait-for-snapshot-execution.mjs
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: snapshot-verification-execution
+          overwrite: true
           path: snapshot-verification-execution.json
           if-no-files-found: warn
 
   request_check:
-    needs: deploy
+    needs: verify
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 2

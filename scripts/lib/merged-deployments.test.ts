@@ -162,8 +162,16 @@ describe('merged publication handoff', () => {
     for (const file of productionWorkflows) {
       const { jobs } = parse(fs.readFileSync('.github/workflows/' + file, 'utf8'));
       const request = jobs.request_check;
-      expect(request.needs).toBe(file.includes('snapshot-worker') ? 'deploy' : 'build_and_deploy');
+      expect(request.needs).toBe(file.includes('snapshot-worker') ? 'verify' : 'build_and_deploy');
       expect(jobs[request.needs]).toBeDefined();
+      if (file.includes('snapshot-worker')) {
+        expect(jobs.verify.needs).toBe('deploy');
+        expect(jobs.verify.environment).toBe('${{ needs.deploy.outputs.timer }}');
+        expect(jobs.deploy.steps.some((s: any) => s.run?.includes('wait-for-snapshot-execution'))).toBe(false);
+        const observe = jobs.verify.steps.find((s: any) => s.run?.includes('wait-for-snapshot-execution'));
+        expect(observe.env.SNAPSHOT_IMAGE).toContain('needs.deploy.outputs.digest');
+        expect(observe.env.SNAPSHOT_DEPLOYMENT_START).toContain('needs.deploy.outputs.started_at');
+      }
       expect(request.if).toContain("always() && github.ref == 'refs/heads/main'");
       if (file.includes('static-web-apps')) expect(request.if).toContain('!inputs.verify_existing_assets');
       expect(request.permissions).toEqual({ actions: 'write' });
