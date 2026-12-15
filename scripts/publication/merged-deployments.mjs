@@ -172,6 +172,9 @@ export async function waitForDeployments({ api, runIds, expectedSources = {}, sl
       for (let index = 0; index < runs.length; index++) {
         assert.equal(runs[index].id, runIds[index], 'Observed a different deployment run');
         const expected = expectedSources[runIds[index]];
+        // GitHub can initially return the workflow name before evaluating run-name.
+        // A queued placeholder keeps the report waiting. Completion still requires the pinned title.
+        if (expected && runs[index].status === 'queued' && runs[index].display_title === expected.name) continue;
         if (expected) assert.equal(deploymentSource(runs[index], expected.name), expected.sourceRevision, 'Deployment run has a different pinned source');
       }
     } catch (error) { report.status = 'identity-mismatch'; report.error = error.message; onReport(report); throw error; }
