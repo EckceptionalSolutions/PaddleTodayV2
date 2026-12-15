@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   accessCoordinate,
+  routeAccessSpan,
   coverageCenter,
   distanceToSegmentSquared,
   endpointSnappedRiverGeometry,
@@ -11,6 +12,18 @@ import {
   routeEndpointLimitFeet,
   stitchRiverLines,
 } from './index';
+
+it('sorts mapped access points without changing their input, skips missing coordinates and preserves loops', () => {
+  const start = { latitude: 1, longitude: 2 };
+  const middle = { latitude: 3, longitude: 4 };
+  const accessPoints = [
+    { ...middle, mileFromStart: 4 }, { ...start, mileFromStart: 1 },
+    { ...middle, latitude: NaN, mileFromStart: 3 }, { ...middle, mileFromStart: 2 },
+  ];
+  expect(routeAccessSpan({ putIn: start, takeOut: start, accessPoints })).toEqual([start, middle, start]);
+  expect(accessPoints.map(point => point.mileFromStart)).toEqual([4, 1, 3, 2]);
+  expect(routeAccessSpan({})).toEqual([]);
+});
 
 describe('shared geo primitives', () => {
   it('returns only the two finite access coordinates, including zero', () => {

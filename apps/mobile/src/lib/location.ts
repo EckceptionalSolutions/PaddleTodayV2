@@ -2,6 +2,7 @@ import {
   distanceMiles,
   distancePenalty,
   estimateTravelMinutes,
+  formatTravelDuration,
 } from '@paddletoday/api-contract';
 
 export interface StoredLocation {
@@ -21,11 +22,7 @@ export function hasValidLocationCoordinates(value: { latitude?: unknown; longitu
 }
 
 export function formatTravelTime(minutes: number) {
-  if (!Number.isFinite(minutes)) return 'Distance unavailable';
-  if (minutes < 60) return `${minutes} min away`;
-
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return remainingMinutes === 0 ? `${hours}h away` : `${hours}h ${remainingMinutes}m away`;
+  const duration = formatTravelDuration(minutes);
+  return duration === null ? 'Distance unavailable' : `${duration} away`;
 }
 

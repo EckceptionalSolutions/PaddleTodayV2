@@ -39,6 +39,14 @@ export function distancePenalty(travelMinutes: number) {
   return Math.min(travelMinutes / 6, 30);
 }
 
+export function formatTravelDuration(minutes: number): string | null {
+  if (!Number.isFinite(minutes)) return null;
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
+  return remaining === 0 ? `${hours}h` : `${hours}h ${remaining}m`;
+}
+
 function toRadians(value: number) {
   return (value * Math.PI) / 180;
 }
