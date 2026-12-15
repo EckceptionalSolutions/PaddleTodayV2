@@ -49,7 +49,7 @@ No snapshot alert action groups or scheduled-query rules were found in the resou
 Deploy the worker, API, and web changes from the same catalog revision. Wait for a successful worker execution and snapshot readback. Then run:
 
 ```powershell
-node scripts/check-explore-coverage.mjs
+node scripts/research/check-explore-coverage.mjs
 ```
 
 For a different environment, set `DEPLOYMENT_BASE_URL` first. The command must report identical catalog/Explore slugs and zero missing scored routes. Inspect `snapshotCatalog.sourceRevision` and both catalog revisions if completeness fails. No live-score value should be invented to make this check pass.

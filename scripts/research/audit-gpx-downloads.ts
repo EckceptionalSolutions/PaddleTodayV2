@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import type { ServerResponse } from 'node:http';
 import { routeAccessPoints } from '@paddletoday/api-contract';
-import { availableGpxSegments } from '../src/lib/gpx-segments';
-import { listRivers } from '../src/lib/rivers';
-import { tripActionLinks } from '../src/lib/trip-actions';
-import { loadBuildRouteGeometry } from '../src/server/routes/river-geometry';
-import { handleRiverTripPack } from '../src/server/routes/trip-pack';
+import { availableGpxSegments } from '../../src/lib/gpx-segments';
+import { listRivers } from '../../src/lib/rivers';
+import { tripActionLinks } from '../../src/lib/trip-actions';
+import { loadBuildRouteGeometry } from '../../src/server/routes/river-geometry';
+import { handleRiverTripPack } from '../../src/server/routes/trip-pack';
 
 const unavailable: string[] = [];
 let pairs = 0;

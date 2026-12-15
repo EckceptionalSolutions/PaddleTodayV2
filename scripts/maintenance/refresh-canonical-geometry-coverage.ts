@@ -1,8 +1,8 @@
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { listRivers } from '../src/lib/rivers';
-import { isRouteGeometryHeld } from '../src/lib/route-geometry-review-holds.js';
+import { listRivers } from '../../src/lib/rivers';
+import { isRouteGeometryHeld } from '../../src/lib/route-geometry-review-holds.js';
 
 // Refresh only the inventory of already reviewed assets. This is deliberately
 // separate from retracing geometry: generation provenance remains unchanged.

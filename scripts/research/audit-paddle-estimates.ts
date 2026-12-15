@@ -5,13 +5,13 @@ import {
   boundedPaddleTimeHours, fitsPaddleTimeLimit, formatPaddleTimeLabel, fullRouteDistanceMiles, parsePaddleTimeHours,
   routeAccessPoints, routeSelectionFacts, buildRouteSegments,
 } from '@paddletoday/api-contract';
-import { routeAccessReviewHolds } from '../src/data/route-access-review-holds';
-import { distanceReview } from '../src/lib/route-estimate-review';
-import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from '../src/lib/rivers';
+import { routeAccessReviewHolds } from '../../src/data/route-access-review-holds';
+import { distanceReview } from '../../src/lib/route-estimate-review';
+import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from '../../src/lib/rivers';
 import { routeEndpointLimitFeet } from '@paddletoday/geo';
-import { availableGpxSegments } from '../src/lib/gpx-segments';
-import { loadBuildRouteGeometry } from '../src/server/routes/river-geometry';
-import { handleRiverTripPack } from '../src/server/routes/trip-pack';
+import { availableGpxSegments } from '../../src/lib/gpx-segments';
+import { loadBuildRouteGeometry } from '../../src/server/routes/river-geometry';
+import { handleRiverTripPack } from '../../src/server/routes/trip-pack';
 
 const source = new Map(listAllRiversForAudit().map(route => [route.slug, route]));
 const routes = listRivers();

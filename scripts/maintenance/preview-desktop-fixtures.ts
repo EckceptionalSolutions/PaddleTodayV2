@@ -1,10 +1,10 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
-import { desktopBoardFixture, desktopWeekendFixture, type WeekendScenario } from '../tests/visual/desktop-board-fixtures';
-import routeFixture from '../tests/mobile-web/fixtures/route-detail.json';
+import { desktopBoardFixture, desktopWeekendFixture, type WeekendScenario } from '../../tests/visual/desktop-board-fixtures';
+import routeFixture from '../../tests/mobile-web/fixtures/route-detail.json';
 
-// Build first, then: npx tsx scripts/preview-desktop-fixtures.ts
+// Build first, then: npx tsx scripts/maintenance/preview-desktop-fixtures.ts
 // Visit /weekend/?fixture=fresh|cautious|stale|unavailable|empty|recovery.
 // Add ?apiDelay=8000 to hold data, or set DESKTOP_FIXTURE_NAV_DELAY_MS=8000
 // to hold Weekend document navigation. Delays are bounded to 30 seconds.

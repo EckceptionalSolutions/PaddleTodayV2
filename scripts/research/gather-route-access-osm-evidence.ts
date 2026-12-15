@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { osmAccessFeatureKind } from './lib/osm-access-feature';
-import { distanceFeet } from './lib/geo-distance';
+import { osmAccessFeatureKind } from '../lib/osm-access-feature';
+import { distanceFeet } from '../lib/geo-distance';
 
 type SuggestionItem = {
   routeId: string;

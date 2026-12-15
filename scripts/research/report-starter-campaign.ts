@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { listRivers } from '../src/lib/rivers';
-import { routeInventory } from '../src/data/rivers';
-import { starterCampaignWindow, type StarterCampaign } from '../src/operations/starter-campaign';
+import { listRivers } from '../../src/lib/rivers';
+import { routeInventory } from '../../src/data/rivers';
+import { starterCampaignWindow, type StarterCampaign } from '../../src/operations/starter-campaign';
 
 const path = 'docs/operations/lower-48-starter-campaign.json';
 const campaign = JSON.parse(await readFile(path, 'utf8')) as StarterCampaign;

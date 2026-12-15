@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { virginiaRoutes } from '../src/data/routes/virginia.ts';
+import { virginiaRoutes } from '../../src/data/routes/virginia.ts';
 
 type DwrAttributes = Record<string, string | number | null | undefined>;
 

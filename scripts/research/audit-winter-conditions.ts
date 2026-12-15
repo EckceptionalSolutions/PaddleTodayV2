@@ -1,17 +1,17 @@
-/** Usage: npx tsx scripts/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPORT.json [PRIOR_CHECKOUT] */
+/** Usage: npx tsx scripts/research/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPORT.json [PRIOR_CHECKOUT] */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { eligibleTodayPick } from '../apps/mobile/src/lib/ranking';
-import { isViableRecommendationItem } from '../src/scripts/board-domain.js';
-import { serializeSummaryResult } from '../src/lib/api-contract';
+import { eligibleTodayPick } from '../../apps/mobile/src/lib/ranking';
+import { isViableRecommendationItem } from '../../src/scripts/board-domain.js';
+import { serializeSummaryResult } from '../../src/lib/api-contract';
 import { winterDayWindow, winterAirCoverage, winterWaterStatus } from '@paddletoday/api-contract';
 import type { RiverDetailResponse, RiverSummaryResponse } from '@paddletoday/api-contract';
-import { getRiverBySlug, listScoredRivers } from '../src/lib/rivers';
-import { forecastDateKey } from '../src/lib/forecast-time';
-import { assessWinterDay, isReviewedWaterStation, ratingForScore } from '../src/lib/winter-rating';
-import { scoreRiverCondition } from '../src/lib/scoring';
-import { WEATHER_STALE_MINUTES } from '../src/lib/weather-freshness';
+import { getRiverBySlug, listScoredRivers } from '../../src/lib/rivers';
+import { forecastDateKey } from '../../src/lib/forecast-time';
+import { assessWinterDay, isReviewedWaterStation, ratingForScore } from '../../src/lib/winter-rating';
+import { scoreRiverCondition } from '../../src/lib/scoring';
+import { WEATHER_STALE_MINUTES } from '../../src/lib/weather-freshness';
 
 const [boardPath, directory, output, priorCheckout] = process.argv.slice(2);
 if (!output) throw new Error('Pass the saved summary, route detail directory, and output JSON path.');

@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { accessNamesAgree } from './lib/access-name-match';
-import { FEET_PER_MILE, distanceFeet } from './lib/geo-distance';
+import { accessNamesAgree } from '../lib/access-name-match';
+import { FEET_PER_MILE, distanceFeet } from '../lib/geo-distance';
 
 type Coordinate = { latitude: number; longitude: number };
 type AuditEndpoint = Coordinate & {

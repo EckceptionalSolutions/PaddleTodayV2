@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { dedicatedRiverGroupHeroPhotos } from '../src/data/river-group-hero-photos.ts';
-import { getRiverGroupHeroPhoto } from '../src/data/river-group-hero.ts';
-import { getRoutePreviewPhoto } from '../src/data/route-gallery.ts';
-import { listAllRiversForAudit, listRiverGroups } from '../src/lib/rivers.ts';
+import { dedicatedRiverGroupHeroPhotos } from '../../src/data/river-group-hero-photos.ts';
+import { getRiverGroupHeroPhoto } from '../../src/data/river-group-hero.ts';
+import { getRoutePreviewPhoto } from '../../src/data/route-gallery.ts';
+import { listAllRiversForAudit, listRiverGroups } from '../../src/lib/rivers.ts';
 
 type SourceKind = 'route' | 'river' | 'placeholder';
 

@@ -87,7 +87,7 @@ async function runScript(script: string, ...args: string[]) {
 }
 
 async function runAction(action: 'plan' | 'claim') {
-  await runScript(path.join('scripts', 'gather-route-leads.ts'));
+  await runScript(path.join('scripts', 'research', 'gather-route-leads.ts'));
   return runScript(path.join('scripts', 'route-control-plane.ts'), action);
 }
 

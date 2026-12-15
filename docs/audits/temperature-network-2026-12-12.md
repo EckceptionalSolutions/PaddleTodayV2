@@ -52,4 +52,4 @@ node --import tsx scripts/check-water-network.mjs .local/network-review
 node node_modules/vitest/vitest.mjs run scripts/lib/temperature-path.test.ts src/lib/scoring.test.ts src/lib/alert-integrity.test.ts
 ```
 
-With a saved board and same-generation details, run `node --import tsx scripts/audit-winter-conditions.ts BOARD.json DETAILS_FOLDER REPORT.json PRIOR_CHECKOUT`. The report separates raw freshness from review status. Compare equal inputs only. These checks cannot demonstrate device delivery or live planner behavior.
+With a saved board and same-generation details, run `node --import tsx scripts/research/audit-winter-conditions.ts BOARD.json DETAILS_FOLDER REPORT.json PRIOR_CHECKOUT`. The report separates raw freshness from review status. Compare equal inputs only. These checks cannot demonstrate device delivery or live planner behavior.

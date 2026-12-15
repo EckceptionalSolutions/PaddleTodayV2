@@ -30,7 +30,7 @@ Of 1,393 reaches, 205 had fresh water readings. Only 21 matched reviewed station
 Use the original same-generation board and detail archive. Point the optional final argument at a checkout of the original pilot (PR #167, commit `fe5d2b8cd`) with its dependencies installed. The script runs each scorer on the same inputs and checks the two Today predicates at snapshot time.
 
 ```sh
-npx tsx scripts/audit-winter-conditions.ts BOARD.json DETAILS REPORT.json PRIOR_CHECKOUT
+npx tsx scripts/research/audit-winter-conditions.ts BOARD.json DETAILS REPORT.json PRIOR_CHECKOUT
 ```
 
 [Route-by-route replay](winter-trip-suggestions-2026-12-10.json) · [Original coverage audit](winter-conditions-2026-12-10.md) · [Revised rules](../winter-conditions-plan.md)

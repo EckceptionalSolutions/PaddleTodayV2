@@ -59,7 +59,7 @@ The table gives approximate distances in meters. Offset measures straight-line d
 Use local copies of the board, detail files and USGS monitoring locations. The baseline checkout needs installed dependencies. Reproduce the comparison with the following commands.
 
 ```powershell
-node --import tsx scripts/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPLAY.json BASELINE_CHECKOUT
+node --import tsx scripts/research/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPLAY.json BASELINE_CHECKOUT
 node --import tsx scripts/check-water-stations.mjs STATION_DIRECTORY
 node node_modules/vitest/vitest.mjs run src/lib/alert-integrity.test.ts src/lib/scoring.test.ts
 ```

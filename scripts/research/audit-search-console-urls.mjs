@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 // Read-only production audit of a Search Console validation CSV export.
-// Usage: node scripts/audit-search-console-urls.mjs Table.csv evidence.json
+// Usage: node scripts/research/audit-search-console-urls.mjs Table.csv evidence.json
 const [input, output] = process.argv.slice(2);
 if (!input || !output) throw new Error('Supply the exported CSV and output JSON paths.');
 const origin = 'https://paddletoday.com';
