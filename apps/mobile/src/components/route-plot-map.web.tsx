@@ -1,4 +1,5 @@
 import { ProjectedRouteSpan } from './projected-route-span';
+import { useRoutePlotGeometry } from './use-route-plot-geometry';
 import { RouteMapFooter } from './route-map-footer';
 import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.types';
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
@@ -7,9 +8,6 @@ import { mapScoreLayout } from '../lib/map-viewport';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import {
-  finiteSpanCoordinates,
-  getBounds,
-  isFinitePoint,
   markerTextForPoint,
   markerAccessibilityLabelForPoint,
   projectPoint,
@@ -28,7 +26,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   selectedId,
   userLocation,
   backgroundSpanCoordinates,
-  backgroundSpanSegments = [],
+  backgroundSpanSegments,
   canonicalSpans,
   onSelectPoint,
   onViewSelected,
@@ -47,13 +45,9 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 }, ref) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const backgroundSpan = finiteSpanCoordinates(backgroundSpanCoordinates);
-  const backgroundSpans = [
-    ...(backgroundSpan.length >= 2 ? [backgroundSpan] : []),
-    ...backgroundSpanSegments.map(finiteSpanCoordinates).filter((span) => span.length >= 2),
-  ];
-  const bounds = getBounds(points, userLocation, backgroundSpans.flat(), refitOnPointChanges ? canonicalSpans : undefined);
-  const visiblePoints = points.filter(isFinitePoint);
+  const { visiblePoints, backgroundSpans, bounds } = useRoutePlotGeometry({
+    points, userLocation, backgroundSpanCoordinates, backgroundSpanSegments, canonicalSpans, refitOnPointChanges,
+  });
   const selectedPoint = visiblePoints.find((point) => point.id === selectedId) ?? visiblePoints[0] ?? null;
   const selectedSpans = selectedId && selectedPoint ? routeSpanSegments(selectedPoint, canonicalSpans) : [];
   const { width: windowWidth } = useWindowDimensions();

@@ -70,27 +70,39 @@ export function nativeMarkerLabelsForPoint(point: RoutePlotPoint, selected: bool
   return { title: point.label, description: markerDescriptionForPoint(point, selected), accessibilityLabel: markerAccessibilityLabelForPoint(point, selected) };
 }
 
-export function getBounds(
-  points: RoutePlotPoint[],
-  userLocation?: { latitude: number; longitude: number } | null,
-  extraCoordinates: RouteSpanCoordinate[] = [],
+// Keep unpadded geometry separate so location changes are constant time.
+export function routeExtents(
+  visiblePoints: RoutePlotPoint[],
+  backgroundSpans: RouteSpanCoordinate[][],
   canonicalSpans?: ReadonlyMap<string, RouteSpanCoordinate[]>,
-): MapBounds {
-  const coordinates = [
-    ...extraCoordinates,
-    ...points.filter(isFinitePoint).flatMap((point) => routeSpanSegments(point, canonicalSpans).flat()),
-  ];
-  if (userLocation && Number.isFinite(userLocation.latitude) && Number.isFinite(userLocation.longitude)) {
-    coordinates.push({ latitude: userLocation.latitude, longitude: userLocation.longitude });
+): MapBounds | null {
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+  function include({ latitude, longitude }: RouteSpanCoordinate) {
+    minLat = Math.min(minLat, latitude);
+    maxLat = Math.max(maxLat, latitude);
+    minLon = Math.min(minLon, longitude);
+    maxLon = Math.max(maxLon, longitude);
   }
-  if (coordinates.length === 0) return { minLat: 43, maxLat: 47, minLon: -95, maxLon: -88 };
+  for (const span of backgroundSpans) for (const coordinate of span) include(coordinate);
+  for (const point of visiblePoints) {
+    if (!point.spanSegments?.length && !point.spanCoordinates?.length && !canonicalSpans?.has(point.id)) {
+      include(point);
+      continue;
+    }
+    for (const segment of routeSpanSegments(point, canonicalSpans)) {
+      for (const coordinate of segment) include(coordinate);
+    }
+  }
+  return minLat === Infinity ? null : { minLat, maxLat, minLon, maxLon };
+}
 
-  const latitudes = coordinates.map((point) => point.latitude);
-  const longitudes = coordinates.map((point) => point.longitude);
-  const minLat = Math.min(...latitudes);
-  const maxLat = Math.max(...latitudes);
-  const minLon = Math.min(...longitudes);
-  const maxLon = Math.max(...longitudes);
+export function boundsWithLocation(extents: MapBounds | null, userLocation?: RouteSpanCoordinate | null): MapBounds {
+  const user = userLocation && isFiniteCoordinate(userLocation) ? userLocation : null;
+  if (!extents && !user) return { minLat: 43, maxLat: 47, minLon: -95, maxLon: -88 };
+  const minLat = Math.min(extents?.minLat ?? Infinity, user?.latitude ?? Infinity);
+  const maxLat = Math.max(extents?.maxLat ?? -Infinity, user?.latitude ?? -Infinity);
+  const minLon = Math.min(extents?.minLon ?? Infinity, user?.longitude ?? Infinity);
+  const maxLon = Math.max(extents?.maxLon ?? -Infinity, user?.longitude ?? -Infinity);
   const latPad = Math.max((maxLat - minLat) * 0.18, 0.08);
   const lonPad = Math.max((maxLon - minLon) * 0.18, 0.08);
   return { minLat: minLat - latPad, maxLat: maxLat + latPad, minLon: minLon - lonPad, maxLon: maxLon + lonPad };

@@ -82,6 +82,21 @@ describe('Native map viewport rendering', () => {
   });
 });
 
+it('indexes each longitude band only on first use and preserves input order across bands', () => {
+  let reads = 0;
+  const remote = { ...point('remote', -45), get longitude() { reads++; return -93; } };
+  const points = [point('north', 46), point('south', 43), point('middle', 45), remote,
+    ...Array.from({ length: 300 }, (_, i) => point(String(i), 20, i))];
+  const lookup = createViewportLookup(points);
+  expect(lookup(region).map(p => p.id)).toEqual(['north', 'south', 'middle']);
+  expect(reads).toBe(0);
+  expect(lookup({ ...region, latitude: -45 })).toEqual([remote]);
+  const afterFirst = reads;
+  expect(afterFirst).toBeGreaterThan(0);
+  lookup({ ...region, latitude: -45, longitude: -92 });
+  expect(reads).toBe(afterFirst);
+});
+
 it('keeps indexed viewport results and labels in the same order across wrapped and broad pans', () => {
   const points = Array.from({ length: 2000 }, (_, i) => point(String(i), (i * 13 % 160) - 80, (i * 37 % 360) - 180));
   points.push(point('z', 1, 179.9), point('a', 1.001, -179.9), point('edge', 2.8, 180));

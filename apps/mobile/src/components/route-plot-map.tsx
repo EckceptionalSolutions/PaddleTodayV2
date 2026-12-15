@@ -1,5 +1,6 @@
 import { canShowNativeMap } from '../lib/native-map-availability';
 import { ProjectedRouteSpan } from './projected-route-span';
+import { useRoutePlotGeometry } from './use-route-plot-geometry';
 import { RouteMapFooter } from './route-map-footer';
 import type { RoutePlotMapHandle, RoutePlotMapProps } from './route-plot-map.types';
 import { darkMapStyle } from '../theme/native-map-style';
@@ -14,9 +15,6 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { androidMarkerImage, androidUserMarkerImage } from '../lib/android-map-marker-images';
 import { mapMarkerBatch } from '../lib/map-marker-batch';
 import {
-  finiteSpanCoordinates,
-  getBounds,
-  isFinitePoint,
   markerTextForPoint,
   markerAccessibilityLabelForPoint,
   nativeMarkerLabelsForPoint,
@@ -26,14 +24,12 @@ import {
   shouldShowScoreMarkers,
   toneForRating,
   type RoutePlotPoint,
-  type RouteSpanCoordinate,
 } from './route-plot-map-model';
 
 declare const require: <T = unknown>(moduleName: string) => T;
 
 const SELECTED_MARKER_COLOR = '#2563EB';
 const ROUTE_SPAN_COLOR = '#2563EB';
-const EMPTY_SPANS: RouteSpanCoordinate[][] = [];
 
 export type { RoutePlotPoint, RouteSpanCoordinate } from './route-plot-map-model';
 
@@ -47,7 +43,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   selectedId,
   userLocation,
   backgroundSpanCoordinates,
-  backgroundSpanSegments = EMPTY_SPANS,
+  backgroundSpanSegments,
   canonicalSpans,
   onSelectPoint,
   onViewSelected,
@@ -70,19 +66,9 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 }, ref) {
   const { colors, colorScheme } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const backgroundSpans = useMemo(() => {
-    const span = finiteSpanCoordinates(backgroundSpanCoordinates);
-    return [
-      ...(span.length >= 2 ? [span] : []),
-      ...backgroundSpanSegments.map(finiteSpanCoordinates).filter((segment) => segment.length >= 2),
-    ];
-  }, [backgroundSpanCoordinates, backgroundSpanSegments]);
-  const boundsSpans = refitOnPointChanges ? canonicalSpans : undefined;
-  const bounds = useMemo(
-    () => getBounds(points, userLocation, backgroundSpans.flat(), boundsSpans),
-    [points, userLocation, backgroundSpans, boundsSpans]
-  );
-  const visiblePoints = useMemo(() => points.filter(isFinitePoint), [points]);
+  const { visiblePoints, backgroundSpans, bounds } = useRoutePlotGeometry({
+    points, userLocation, backgroundSpanCoordinates, backgroundSpanSegments, canonicalSpans, refitOnPointChanges,
+  });
   const nativeMarkerPoints = useMemo(
     () => [...visiblePoints].sort(compareMapPointIds),
     [visiblePoints]
@@ -102,7 +88,10 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   const initialRegion = initialViewport ?? regionFromBounds(bounds);
   // Route geometry can arrive after the summary markers. Updating that overlay
   // should not change the user's camera position.
-  const pointSignature = useMemo(() => nativeMarkerPoints.map(mapPointSignature).join('|'), [nativeMarkerPoints]);
+  const pointSignature = useMemo(
+    () => refitOnPointChanges || fitToSelectedOnReady ? nativeMarkerPoints.map(mapPointSignature).join('|') : null,
+    [nativeMarkerPoints, refitOnPointChanges, fitToSelectedOnReady],
+  );
   const hasUserLocation = Boolean(
     userLocation && Number.isFinite(userLocation.latitude) && Number.isFinite(userLocation.longitude)
   );
