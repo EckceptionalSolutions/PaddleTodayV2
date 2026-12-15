@@ -2,7 +2,7 @@ import { readAllRuns } from './lib/operations-history';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { routeInventory, rivers } from '../src/data/rivers';
-import { computeStateGaugeCoverage, gaugeResearchStatus, loadGaugeCoverageArtifacts } from '../src/lib/gauge-coverage';
+import { createGaugeCoverageIndex, gaugeResearchStatus, loadGaugeCoverageArtifacts } from '../src/lib/gauge-coverage';
 
 type State = { id: string; name: string };
 type Task = {
@@ -32,6 +32,7 @@ const tasks = JSON.parse(readFileSync(resolve(operationsDir, 'tasks.json'), 'utf
 const runs = readAllRuns() as Run[];
 const registry = JSON.parse(readFileSync(resolve(operationsDir, 'state-registry.json'), 'utf8')) as { canonicalStates: State[] };
 const { inventory: gaugeInventory, ledger: gaugeLedger } = loadGaugeCoverageArtifacts(root);
+const gaugeIndex = createGaugeCoverageIndex(gaugeInventory, gaugeLedger);
 const scored = new Set(rivers.map((route) => route.slug));
 const blocked = tasks.filter((task) => task.lane === 'blocked');
 
@@ -60,7 +61,7 @@ const dossiers = registry.canonicalStates.map((state) => {
   const stateTasks = tasks.filter((task) => task.kind === 'state_coverage' && taskStateId(task) === state.id);
   const taskIds = new Set(stateTasks.map((task) => task.id));
   const relevantRuns = runs.filter((run) => run.stateId === state.id || (run.taskId && taskIds.has(run.taskId)));
-  const gaugeCoverage = computeStateGaugeCoverage(state.id, gaugeInventory, gaugeLedger);
+  const gaugeCoverage = gaugeIndex.coverage(state.id);
   const discoveryComplete = stateTasks.some((task) => task.lane === 'completed' && task.discoveryComplete === true);
 
   return {

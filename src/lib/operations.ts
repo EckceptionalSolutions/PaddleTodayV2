@@ -3,10 +3,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { routeInventory, rivers } from '../data/rivers';
 import {
-  computeStateGaugeCoverage,
+  createGaugeCoverageIndex,
   gaugeResearchStatus,
   loadGaugeCoverageArtifacts,
-  selectGaugeReviewCandidates,
   type StateGaugeCoverage,
 } from './gauge-coverage';
 import type { RouteOpportunity } from './route-opportunities';
@@ -172,6 +171,28 @@ const overlapQueue = (() => {
 })();
 
 const gaugeCoverageArtifacts = loadGaugeCoverageArtifacts();
+const gaugeIndex = createGaugeCoverageIndex(gaugeCoverageArtifacts.inventory, gaugeCoverageArtifacts.ledger);
+// National totals count ledger entries once, even for multi-state gauges.
+const gaugeTotals = (() => {
+  const gaugeReviews = gaugeCoverageArtifacts.ledger.reviews;
+  const eligibleGaugeReviews = gaugeReviews.filter((review) => review.eligibility !== 'not_paddle_relevant');
+  const reviewedGaugeReviews = eligibleGaugeReviews.filter((review) => !['unreviewed', 'researching'].includes(review.status));
+  const routeCapableGaugeReviews = gaugeReviews.filter((review) => review.eligibility === 'route_capable');
+  const coveredRouteCapableGaugeReviews = routeCapableGaugeReviews.filter((review) => review.status === 'covered');
+  return {
+    knownGauges: gaugeCoverageArtifacts.inventory.gauges.length,
+    eligibleGauges: eligibleGaugeReviews.length,
+    reviewedGauges: reviewedGaugeReviews.length,
+    routeCapableGauges: routeCapableGaugeReviews.length,
+    coveredGauges: coveredRouteCapableGaugeReviews.length,
+    candidateGauges: gaugeReviews.filter((review) => review.routeReadiness === 'candidate').length,
+    researchNeededGauges: gaugeReviews.filter((review) => review.routeReadiness === 'research_needed').length,
+    existingRouteGapGauges: gaugeReviews.filter((review) => review.routeReadiness === 'existing_route_gap').length,
+    deferredGauges: gaugeReviews.filter((review) => review.routeReadiness === 'deferred').length,
+    gaugeReviewCoveragePercent: eligibleGaugeReviews.length === 0 ? 0 : Math.round((reviewedGaugeReviews.length / eligibleGaugeReviews.length) * 100),
+    routeGaugeCoveragePercent: routeCapableGaugeReviews.length === 0 ? 0 : Math.round((coveredRouteCapableGaugeReviews.length / routeCapableGaugeReviews.length) * 100),
+  };
+})();
 
 const routeOpportunityQueue = (() => {
   try {
@@ -197,7 +218,7 @@ function classifyBlocker(text: string) {
   return 'policy/other';
 }
 
-function getOperationsTelemetry() {
+function getOperationsTelemetry(activeFrontierState: string | null) {
   const { archive, runs } = runHistory;
   const latest = latestByKind([...(archive?.latestByKind ?? []), ...runs]);
   const blockedTasks = taskRegistry.tasks.filter((task) => task.lane === 'blocked');
@@ -260,7 +281,7 @@ function getOperationsTelemetry() {
       return {
         stateId: state.id,
         stateName: state.name,
-        gaugeCoverage: computeStateGaugeCoverage(state.id, gaugeCoverageArtifacts.inventory, gaugeCoverageArtifacts.ledger),
+        gaugeCoverage: gaugeIndex.coverage(state.id),
         discoveryTask: row?.id ?? null,
         discoveryStatus: row?.lane ?? 'not_started',
         boundedSearchEvidence: row?.evidence?.length ?? 0,
@@ -268,7 +289,7 @@ function getOperationsTelemetry() {
     }),
     routeQualityByState: qualityByState,
     researchControl: {
-      activeState: activeFrontierStateId(),
+      activeState: activeFrontierState,
       consecutiveNoAddRuns,
       rotationThreshold: 10,
       rotationRecommended: consecutiveNoAddRuns >= 10,
@@ -345,23 +366,6 @@ function taskStateId(task: Task) {
   return exactPrefix?.id ?? null;
 }
 
-function activeFrontierStateId() {
-  return stateRegistry.canonicalStates
-    .slice()
-    .map((state) => {
-      const coverage = computeStateGaugeCoverage(state.id, gaugeCoverageArtifacts.inventory, gaugeCoverageArtifacts.ledger);
-      const unresolvedRouteCapable = coverage.unresolvedRouteCapableGaugeCount ?? coverage.uncoveredRouteCapableGaugeCount;
-      return {
-        state,
-        status: gaugeResearchStatus(coverage, legacyStateSaturationStatus(state.id), hasCompletedFreshDiscoveryTask(state.id)),
-        gap: coverage.unreviewedGaugeCount + unresolvedRouteCapable,
-      };
-    })
-    .filter(({ status }) => status !== 'saturated' && status !== 'research_complete')
-    .sort((left, right) => left.state.frontierTier - right.state.frontierTier || left.gap - right.gap || left.state.id.localeCompare(right.state.id))
-    .at(0)?.state.id ?? null;
-}
-
 function hasCompletedFreshDiscoveryTask(stateId: string) {
   return taskRegistry.tasks.some((task) => (
     task.kind === 'state_coverage'
@@ -376,7 +380,7 @@ export function getOperationsSnapshot() {
   const stateRows = stateRegistry.canonicalStates.map((state) => {
     const inventory = routeInventory.filter((route) => canonicalStateId(route.state) === state.id);
     const scored = inventory.filter((route) => scoredSlugs.has(route.slug));
-    const gaugeCoverage = computeStateGaugeCoverage(state.id, gaugeCoverageArtifacts.inventory, gaugeCoverageArtifacts.ledger);
+    const gaugeCoverage = gaugeIndex.coverage(state.id);
     const legacySaturation = legacyStateSaturationStatus(state.id);
     const discoveryComplete = hasCompletedFreshDiscoveryTask(state.id);
     return {
@@ -394,10 +398,17 @@ export function getOperationsSnapshot() {
       frontierLabel: state.frontierLabel,
     };
   });
+  const activeFrontierState = stateRows
+    .filter(row => row.saturation !== 'saturated' && row.saturation !== 'research_complete')
+    .map(({ id, frontierTier, gaugeCoverage: coverage }) => ({
+      id, frontierTier,
+      gap: coverage.unreviewedGaugeCount + (coverage.unresolvedRouteCapableGaugeCount ?? coverage.uncoveredRouteCapableGaugeCount),
+    }))
+    .sort((a, b) => a.frontierTier - b.frontierTier || a.gap - b.gap || a.id.localeCompare(b.id))[0]?.id ?? null;
   const rankedStates = rankGaugeStateCoverage(stateRows);
   const legacyRankedStates = rankStateCoverage(stateRows.map((state) => ({ ...state, saturation: state.legacySaturation })));
   const gaugeReviewQueue = rankedStates.flatMap((state) => (
-    selectGaugeReviewCandidates(state.id, gaugeCoverageArtifacts.inventory, gaugeCoverageArtifacts.ledger, 5)
+    gaugeIndex.candidates(state.id)
       .map(({ gauge, review }) => ({
         stateId: state.id,
         key: gauge.key,
@@ -410,19 +421,13 @@ export function getOperationsSnapshot() {
   const claims = (controlState.claims ?? []).slice().sort((a, b) => {
     return Date.parse(b.completedAt ?? b.claimedAt ?? '') - Date.parse(a.completedAt ?? a.claimedAt ?? '');
   });
-  const gaugeReviews = gaugeCoverageArtifacts.ledger.reviews;
-  const eligibleGaugeReviews = gaugeReviews.filter((review) => review.eligibility !== 'not_paddle_relevant');
-  const reviewedGaugeReviews = eligibleGaugeReviews.filter((review) => !['unreviewed', 'researching'].includes(review.status));
-  const routeCapableGaugeReviews = gaugeReviews.filter((review) => review.eligibility === 'route_capable');
-  const coveredRouteCapableGaugeReviews = routeCapableGaugeReviews.filter((review) => review.status === 'covered');
-
   return {
     generatedAt: new Date().toISOString(),
     policy: {
       planningRoutes: 'frozen_without_explicit_user_request',
       completenessModel: 'gauge_network_authoritative_after_bounded_review',
       researchStrategy: 'geographic_frontier_then_completion_gap',
-      activeFrontierState: activeFrontierStateId(),
+      activeFrontierState,
       gaugeInventoryId: gaugeCoverageArtifacts.inventory.inventoryId,
       gaugeInventoryScope: gaugeCoverageArtifacts.inventory.scope,
       maxProductWorkInProgress: 3,
@@ -434,17 +439,7 @@ export function getOperationsSnapshot() {
       inventory: routeInventory.length,
       scored: rivers.length,
       planning: routeInventory.length - rivers.length,
-      knownGauges: gaugeCoverageArtifacts.inventory.gauges.length,
-      eligibleGauges: eligibleGaugeReviews.length,
-      reviewedGauges: reviewedGaugeReviews.length,
-      routeCapableGauges: routeCapableGaugeReviews.length,
-      coveredGauges: coveredRouteCapableGaugeReviews.length,
-      candidateGauges: gaugeReviews.filter((review) => review.routeReadiness === 'candidate').length,
-      researchNeededGauges: gaugeReviews.filter((review) => review.routeReadiness === 'research_needed').length,
-      existingRouteGapGauges: gaugeReviews.filter((review) => review.routeReadiness === 'existing_route_gap').length,
-      deferredGauges: gaugeReviews.filter((review) => review.routeReadiness === 'deferred').length,
-      gaugeReviewCoveragePercent: eligibleGaugeReviews.length === 0 ? 0 : Math.round((reviewedGaugeReviews.length / eligibleGaugeReviews.length) * 100),
-      routeGaugeCoveragePercent: routeCapableGaugeReviews.length === 0 ? 0 : Math.round((coveredRouteCapableGaugeReviews.length / routeCapableGaugeReviews.length) * 100),
+      ...gaugeTotals,
       gaugeCompleteStates: rankedStates.filter((state) => state.done).length,
       activeTasks: taskRegistry.tasks.filter((task) => task.lane === 'in_progress').length,
       readyTasks: taskRegistry.tasks.filter((task) => task.lane === 'ready').length,
@@ -467,7 +462,7 @@ export function getOperationsSnapshot() {
       activeClaims: claims.filter((claim) => claim.status === 'active'),
     },
     runs: (runHistory.runs ?? []).slice(-12).reverse(),
-    telemetry: getOperationsTelemetry(),
+    telemetry: getOperationsTelemetry(activeFrontierState),
   };
 }
 

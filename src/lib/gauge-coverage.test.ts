@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyGaugeRouteReadiness,
   computeStateGaugeCoverage,
+  createGaugeCoverageIndex,
   gaugeResearchPriorityScore,
   gaugeResearchStatus,
   selectGaugeReviewCandidates,
@@ -96,5 +97,38 @@ describe('gauge coverage', () => {
     };
     const candidates = selectGaugeReviewCandidates('TX', inventory, unresolvedLedger);
     expect(candidates.map((candidate) => candidate.gauge.key)).toEqual(['usgs:2']);
+  });
+});
+
+describe('gauge coverage index', () => {
+  it('counts shared gauges once per state and keeps empty baselined states', () => {
+    const shared = {
+      ...inventory, statesBaselined: ['TX', 'NM', 'OK'],
+      gauges: inventory.gauges.map((gauge, i) => i ? gauge : { ...gauge, coverageStates: ['TX', 'TX', 'NM'] }),
+    };
+    const index = createGaugeCoverageIndex(shared, ledger);
+    expect(index.coverage('TX')).toMatchObject({ knownGaugeCount: 3, coveredGaugeCount: 1 });
+    expect(index.coverage('NM')).toMatchObject({ knownGaugeCount: 1, routeFamilyCount: 1, routeCoveragePercent: 100 });
+    expect(index.coverage('OK')).toMatchObject({ baselineComplete: true, knownGaugeCount: 0, reviewCoveragePercent: 0 });
+    expect(index.coverage('CA').baselineComplete).toBe(false);
+    index.coverage('TX').knownGaugeCount = 100;
+    expect(index.coverage('TX').knownGaugeCount).toBe(3);
+  });
+
+  it('ranks the full queue once and applies each requested limit independently', () => {
+    const unresolved: GaugeReviewLedgerArtifact = {
+      ...ledger,
+      reviews: ledger.reviews.map((review, i) => ({
+        ...review, status: i === 1 ? 'researching' : 'unreviewed', routeSlugs: i === 2 ? ['candidate'] : [],
+      })),
+    };
+    const index = createGaugeCoverageIndex(inventory, unresolved);
+    const first = index.candidates('TX', 1);
+    expect(first.map(row => row.gauge.key)).toEqual(['usgs:2']);
+    first.pop();
+    expect(index.candidates('TX').map(row => row.gauge.key)).toEqual(['usgs:2', 'usgs:3', 'usgs:1']);
+    expect(index.candidates('TX', -1)).toEqual([]);
+    expect(index.candidates('XX')).toEqual([]);
+    expect(createGaugeCoverageIndex(inventory, ledger).candidates('TX')).toEqual([]);
   });
 });

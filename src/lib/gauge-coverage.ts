@@ -193,8 +193,15 @@ export function computeStateGaugeCoverage(
   inventory: GaugeInventoryArtifact,
   ledger: GaugeReviewLedgerArtifact,
 ): StateGaugeCoverage {
-  const gauges = inventory.gauges.filter((gauge) => gauge.coverageStates.includes(stateId));
-  const reviewsByKey = new Map(ledger.reviews.map((review) => [review.key, review]));
+  return createGaugeCoverageIndex(inventory, ledger).coverage(stateId);
+}
+
+function summarizeState(
+  stateId: string,
+  inventory: GaugeInventoryArtifact,
+  gauges: GaugeInventoryEntry[],
+  reviewsByKey: ReadonlyMap<string, GaugeReviewEntry>,
+): StateGaugeCoverage {
   const reviews = gauges.map((gauge) => reviewsByKey.get(gauge.key)).filter((review): review is GaugeReviewEntry => Boolean(review));
   const eligible = reviews.filter((review) => review.eligibility !== 'not_paddle_relevant');
   const reviewed = eligible.filter((review) => finalReviewStatuses.has(review.status));
@@ -254,9 +261,11 @@ export function selectGaugeReviewCandidates(
   ledger: GaugeReviewLedgerArtifact,
   limit = 5,
 ) {
-  const reviewsByKey = new Map(ledger.reviews.map((review) => [review.key, review]));
-  return inventory.gauges
-    .filter((gauge) => gauge.coverageStates.includes(stateId))
+  return createGaugeCoverageIndex(inventory, ledger).candidates(stateId, limit);
+}
+
+function orderedCandidates(gauges: GaugeInventoryEntry[], reviewsByKey: ReadonlyMap<string, GaugeReviewEntry>) {
+  return gauges
     .map((gauge) => ({ gauge, review: reviewsByKey.get(gauge.key) }))
     .filter((row): row is { gauge: GaugeInventoryEntry; review: GaugeReviewEntry } => (
       Boolean(row.review) && (row.review?.status === 'unreviewed' || row.review?.status === 'researching')
@@ -270,6 +279,40 @@ export function selectGaugeReviewCandidates(
         || rightRouteEvidence - leftRouteEvidence
         || left.gauge.siteName.localeCompare(right.gauge.siteName)
         || left.gauge.key.localeCompare(right.gauge.key);
-    })
-    .slice(0, Math.max(0, limit));
+    });
+}
+
+// Build once per inventory/ledger pair. The dashboard loads immutable artifacts
+// per process, while command-line consumers build a fresh index on each run.
+export function createGaugeCoverageIndex(inventory: GaugeInventoryArtifact, ledger: GaugeReviewLedgerArtifact) {
+  const reviewsByKey = new Map(ledger.reviews.map(review => [review.key, review]));
+  const byState = new Map<string, GaugeInventoryEntry[]>();
+  for (const gauge of inventory.gauges) {
+    // A shared gauge contributes once to each covered state.
+    for (const state of new Set(gauge.coverageStates)) {
+      const gauges = byState.get(state);
+      if (gauges) gauges.push(gauge);
+      else byState.set(state, [gauge]);
+    }
+  }
+  const summaries = new Map<string, StateGaugeCoverage>();
+  const queues = new Map<string, ReturnType<typeof orderedCandidates>>();
+  return {
+    coverage(stateId: string) {
+      let summary = summaries.get(stateId);
+      if (!summary) {
+        summary = summarizeState(stateId, inventory, byState.get(stateId) ?? [], reviewsByKey);
+        summaries.set(stateId, summary);
+      }
+      return { ...summary };
+    },
+    candidates(stateId: string, limit = 5) {
+      let queue = queues.get(stateId);
+      if (!queue) {
+        queue = orderedCandidates(byState.get(stateId) ?? [], reviewsByKey);
+        queues.set(stateId, queue);
+      }
+      return queue.slice(0, Math.max(0, limit));
+    },
+  };
 }

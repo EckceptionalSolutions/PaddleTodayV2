@@ -1,7 +1,7 @@
 import { updateRunHistory } from './lib/operations-history';
 import { readFile, writeFile } from 'node:fs/promises';
 import { selectNextWorkOrder, type OperationsTask } from '../src/lib/operations-orchestrator';
-import { selectGaugeReviewCandidates, type GaugeInventoryArtifact, type GaugeReviewLedgerArtifact } from '../src/lib/gauge-coverage';
+import { createGaugeCoverageIndex, type GaugeInventoryArtifact, type GaugeReviewLedgerArtifact } from '../src/lib/gauge-coverage';
 import { buildRouteOpportunityQueue, materializeRouteOpportunityTasks } from '../src/lib/route-opportunities';
 import { validateTaskBoard } from '../src/lib/operations-task-board';
 
@@ -11,6 +11,7 @@ if (boardValidation.errors.length) throw new Error(`Task board validation failed
 const stateRegistry = JSON.parse(await readFile('docs/operations/state-registry.json', 'utf8')) as { canonicalStates: Array<{ id: string; name: string; frontierTier: number }> };
 const gaugeInventory = JSON.parse(await readFile('docs/operations/gauge-inventory.json', 'utf8')) as GaugeInventoryArtifact;
 const gaugeLedger = JSON.parse(await readFile('docs/operations/gauge-review-ledger.json', 'utf8')) as GaugeReviewLedgerArtifact;
+const gaugeIndex = createGaugeCoverageIndex(gaugeInventory, gaugeLedger);
 const stateTiers = new Map(stateRegistry.canonicalStates.map((state) => [state.id, state.frontierTier]));
 // Durable blocked/stale gauges are retry-only. A future, user-requested retry
 // with materially new evidence can opt into includeDurableRetries explicitly;
@@ -28,7 +29,7 @@ const enrichedTasks = materializedTasks.map((task) => {
   const gaugeKeys = task.gaugeKeys?.length
     ? task.gaugeKeys
     : stateId
-      ? selectGaugeReviewCandidates(stateId, gaugeInventory, gaugeLedger, 1).map((candidate) => candidate.gauge.key)
+      ? gaugeIndex.candidates(stateId, 1).map((candidate) => candidate.gauge.key)
       : [];
   const frontierTier = stateId
     ? stateRegistry.canonicalStates.find((state) => state.id === stateId)?.frontierTier
