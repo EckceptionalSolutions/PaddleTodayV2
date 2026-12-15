@@ -88,6 +88,8 @@ describe('merged publication handoff', () => {
     ['packages/api-client/src/index.ts', [frontend, api]],
     ['package-lock.json', [frontend, api]],
     ['src/lib/scoring.ts', productionWorkflows],
+    ['src/lib/scoring/weather.ts', productionWorkflows],
+    ['src/lib/scoring/breakdown.test.ts', []],
     ['src/data/routes/wisconsin.ts', productionWorkflows],
     ['packages/api-contract/src/index.ts', productionWorkflows],
     ['docs/operations/run-archive/chunk.jsonl', []],

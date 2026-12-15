@@ -41,6 +41,8 @@ on:
       - 'src/lib/rivers.ts'
       - 'src/lib/route-estimate-review.ts'
       - 'src/lib/scoring.ts'
+      - 'src/lib/scoring/**'
+      - '!src/lib/scoring/**/*.test.*'
       - 'src/lib/server-cache.ts'
       - 'src/lib/snapshot-detail-batches.ts'
       - 'src/lib/snapshot-order.ts'
