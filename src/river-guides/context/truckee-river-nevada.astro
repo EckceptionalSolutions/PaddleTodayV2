@@ -1,0 +1,43 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="context"
+  titleId="truckee-river-sections-title"
+  eyebrow="Nevada Trail Finder and local river maps"
+  heading="Choose a Truckee River reach"
+  note="Start with these six documented sections, or use the trip chooser to compare other launches and take-outs."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Floriston–Verdi · technical whitewater</h3>
+      <p>The roughly 10-mile Floriston I-80 launch to Crystal Peak Park run is a Class III–IV reach. It has a separate gauge at Farad; treat it as a technical trip with its own skill and flow requirements.</p>
+      <a href={routeSlugHref('truckee-river-floriston-crystal-peak')}>Review Floriston to Crystal Peak Park</a>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Reno–Sparks · public park access and diversion structures</h3>
+      <ul>
+        <li><a href={routeSlugHref('truckee-river-crystal-peak-mayberry')}>Crystal Peak Park to Mayberry Park</a> · about 8 mi</li>
+        <li><a href={routeSlugHref('truckee-river-mayberry-cottonwood')}>Mayberry Park to Cottonwood Park</a> · about 10 mi</li>
+        <li><a href={routeSlugHref('truckee-river-cottonwood-lockwood')}>Cottonwood Park to Lockwood Trailhead Park</a> · about 5 mi</li>
+      </ul>
+      <p>Downtown and Sparks routes can include diversion dams, portages, and engineered whitewater features. Check the notes for the exact start and take-out, and scout features before entering them.</p>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Lower Truckee · Derby Dam and Wadsworth access</h3>
+      <ul>
+        <li><a href={routeSlugHref('truckee-river-lockwood-usa-parkway')}>Lockwood to USA Parkway</a> · about 12 mi</li>
+        <li><a href={routeSlugHref('truckee-river-usa-parkway-wadsworth')}>USA Parkway to Wadsworth Bridge</a> · about 14.7 mi</li>
+      </ul>
+      <p>Portage left at historic Derby Dam. The Wadsworth Bridge take-out is on Pyramid Lake Paiute Tribal land; the Nevada map says a tribal boating permit is required for the USA Parkway–Wadsworth reach and that all river users must take out at Wadsworth Bridge.</p>
+    </article>
+  </div>
+
+  <p>
+    The <a href="https://files.aptuitivcdn.com/mVq57ky5p9-1707/docs/trails/map/TruckeeRiver11x17-10.1773313608.pdf" target="_blank" rel="noopener noreferrer">Nevada Truckee floatable-reaches map</a> identifies the upper, Reno–Sparks, and lower sections, dams, access points, and permit boundary. The Nevada Trail Finder page for Mayberry–Cottonwood currently lists 5.1 miles, while its map lists 10.8 miles and American Whitewater’s reach detail places Cottonwood Park 10.41 miles below Mayberry. This guide uses about 10 miles, supported by the reach map and detailed river feature distances, and flags the conflicting listing rather than hiding it.
+  </p>
+  <p>
+    Use the gauge attached to each trip: <a href="https://waterdata.usgs.gov/monitoring-location/USGS-10346000/" target="_blank" rel="noopener noreferrer">Farad</a> for the upper run, <a href="https://waterdata.usgs.gov/monitoring-location/USGS-10348000/" target="_blank" rel="noopener noreferrer">Reno</a> for the central corridor, <a href="https://waterdata.usgs.gov/monitoring-location/USGS-10350000/" target="_blank" rel="noopener noreferrer">Vista</a> near the Lockwood–USA Parkway section, and <a href="https://waterdata.usgs.gov/monitoring-location/USGS-10351600/" target="_blank" rel="noopener noreferrer">below Derby Dam near Wadsworth</a> for the final reach. The Nevada map warns that higher flows make the runs more dangerous; a gauge reading alone does not clear hazards or authorize access.
+  </p>
+</GuidePanel>

@@ -1,0 +1,50 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="trips"
+  id="yellow-breeches-section-guide"
+  titleId="yellow-breeches-section-guide-title"
+  eyebrow="Cumberland County Water Trail · Pennsylvania"
+  heading="Choose a Yellow Breeches trip by access point"
+  note="The route picker keeps every endpoint choice, with each trip’s gauge, access, shuttle, and safety notes."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Five public access points, four adjacent legs</h3>
+      <p>
+        This route family follows the county’s lower water-trail chain from B2 through B6. The county guide lists Simpson Park–McCormick Park at 1.1 miles, McCormick–Lower Allen at 3.6, Lower Allen–Liberty Forge at 0.5, and Liberty Forge–Yellow Breeches Park at 1.9. The Lower Allen–Liberty Forge card also shows the roughly 0.8-mile mapped trace, so longer totals crossing that leg are displayed as a range. Click a direct leg to compare its launch, take-out, and trip notes.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('yellow-breeches-creek-simpson-park-mccormick-park')}>B2 Simpson Park to B3 McCormick Park</a> · 1.1 mi</li>
+        <li><a href={routeSlugHref('yellow-breeches-creek-mccormick-park-lower-allen-community-park')}>B3 McCormick Park to B4 Lower Allen</a> · 3.6 mi</li>
+        <li><a href={routeSlugHref('yellow-breeches-creek-lower-allen-community-park-liberty-forge')}>B4 Lower Allen to B5 Liberty Forge</a> · 0.5–0.8 mi by source/map</li>
+        <li><a href={routeSlugHref('yellow-breeches-creek-liberty-forge-yellow-breeches-park')}>B5 Liberty Forge to B6 Yellow Breeches Park</a> · 1.9 mi</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Plan to finish at B6</h3>
+      <p>
+        Cumberland County reports a complete blockage from a large fallen tree and logjam between B6 and B7, posted July 23, 2024, and recommends taking out at Yellow Breeches Park (B6). The route choices here end at or above B6; do not treat them as an invitation to continue downstream through the B7 hazard or dam-portage area. Check the county advisory again before launch because reported creek conditions can change.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('yellow-breeches-creek-lower-allen-community-park-yellow-breeches-park')}>Lower Allen to B6</a> · 2.4–2.7 mi</li>
+        <li><a href={routeSlugHref('yellow-breeches-creek-mccormick-park-yellow-breeches-park')}>McCormick Park to B6</a> · 6.0–6.3 mi</li>
+        <li><a href={routeSlugHref('yellow-breeches-creek-simpson-park-yellow-breeches-park')}>Simpson Park to B6</a> · 7.1–7.4 mi</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Gauge and access checks</h3>
+      <p>
+        Cumberland County recommends checking USGS 01571500 at Camp Hill and gives a boating range of 1.4–2.0 feet; it lists 6 feet as action stage and 7 as flood stage. This downstream same-creek gauge is context for these planning-only routes, not a guarantee for conditions at a launch. County trail guidance says to stay within daylight hours and respect private property; its 2015 guide lists Lower Allen Community Park as the only trail access with camping, by reservation. Liberty Forge access is limited to the Old Forge Road bridge area and its posted rules.
+      </p>
+      <p>
+        Review the current <a href="https://www.cumberlandcountypa.gov/4907/Cumberland-County-Water-Trails" target="_blank" rel="noopener noreferrer">Cumberland County water-trail advisories</a>, its <a href="https://www.cumberlandcountypa.gov/DocumentCenter/View/23587/YellowBreechesGuide_2015Version" target="_blank" rel="noopener noreferrer">Yellow Breeches guide</a>, the <a href="https://gis.ccpa.net/storymaps/yellowbreeches/" target="_blank" rel="noopener noreferrer">interactive access map</a>, and <a href="https://waterdata.usgs.gov/monitoring-location/USGS-01571500/" target="_blank" rel="noopener noreferrer">USGS 01571500</a> before setting a shuttle.
+      </p>
+    </article>
+  </div>
+  <p>
+    Compare all 10 Simpson–B6 trips in the chooser. Open a trip for its shuttle, gauge, access and safety notes. The Camp Hill gauge does not establish suitable water levels for all of these trips.
+  </p>
+</GuidePanel>

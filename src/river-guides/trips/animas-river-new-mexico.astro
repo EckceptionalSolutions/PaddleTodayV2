@@ -1,0 +1,35 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const animasSections = [
+  { slug: 'animas-river-cedar-hill-aztec-riverside', label: 'Cedar Hill County Boat Ramp to Aztec Riverside Park', distance: 'about 12.5 mi' },
+  { slug: 'animas-river-aztec-riverside-penny-lane', label: 'Aztec Riverside Park to Penny Lane', distance: '7.3 mi' },
+  { slug: 'animas-river-penny-lane-animas-park', label: 'Penny Lane to Animas Park', distance: '5.5 mi' },
+  { slug: 'animas-river-animas-park-boyd', label: 'Animas Park to Boyd Park / Hicks Landing', distance: '5.5 mi' },
+  { slug: 'animas-river-cedar-hill-boyd-park', label: 'Cedar Hill County Boat Ramp to Boyd Park', distance: 'about 28.1 mi' },
+]
+  .map((section) => ({ ...section, route: group.routes.find((route) => route.slug === section.slug) }))
+  .filter((section) => section.route);
+---
+{animasSections.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    titleId="animas-documented-trips-title"
+    eyebrow="Farmington trail and local access guides"
+    heading="Documented Animas River sections"
+  >
+    <p>
+      Farmington publishes the three downstream landing-to-landing distances. Aztec maps Cedar Hill, Riverside Park, Penny Lane, Animas Park, Boyd Park, and two diversion hazards; American Whitewater documents the longer Cedar Hill–Farmington Class I–II run. Compare all ten endpoint choices in the trip picker, then open any trip’s page for its access, bailout, gauge, and hazard notes. Gauge context changes by route, so check the selected trip’s station and current access notices.
+    </p>
+    <ul>
+      {animasSections.map((section) => section.route ? (
+        <li><a href={routePageHref(section.route.slug)}>{section.label}</a> — {section.distance}</li>
+      ) : null)}
+    </ul>
+    <p>
+      See the <a href="https://farmingtonnm.org/listings/paddle-trails" rel="noopener">Farmington paddle trail distances</a>, the <a href="https://www.aztecnm.com/recreation/animasriver.html" rel="noopener">Aztec access and hazard guide</a>, and the <a href="https://www.americanwhitewater.org/content/River/view/river-detail/1203/main" rel="noopener">American Whitewater Cedar Hill–Farmington reach</a> before choosing a trip.
+    </p>
+  </GuidePanel>
+)}

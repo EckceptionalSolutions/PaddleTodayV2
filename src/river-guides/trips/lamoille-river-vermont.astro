@@ -1,0 +1,17 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import FeaturedTrips from '../FeaturedTrips.astro';
+import type { GuidePanelProps as Props } from '../content';
+const { guide } = Astro.props;
+---
+<GuidePanel
+  placement="trips"
+  titleId="lamoille-recommended-reaches-title"
+  eyebrow="Trail guide day trips"
+  heading="Lamoille River Paddlers’ Trail reaches"
+>
+  <p>
+    The trail guide separates the river into named day reaches with different water types, falls and portages. This page highlights five documented trips so the overlapping trip options are easier to compare. For a longer outing or a different launch and take-out, plan from consecutive reaches with the trail map. Keep the Johnson gauge, weather, mandatory carries and route-specific access notes in view; the Arrowhead Lake section also has reservoir wind exposure. See the <a href="https://www.lamoilleriverpaddlerstrail.org/recommended-trips/" rel="noopener">Lamoille River Paddlers’ Trail recommended trips</a> and its <a href="https://www.lamoilleriverpaddlerstrail.org/maps/" rel="noopener">maps and access guide</a> for current route context.
+  </p>
+  <FeaturedTrips trips={guide.featuredTrips!} />
+</GuidePanel>

@@ -1,0 +1,32 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="context"
+  id="tradewater-access-chain"
+  titleId="tradewater-access-chain-title"
+  eyebrow="Lower Tradewater · Kentucky"
+  heading="Choose a section along the published access chain"
+  note="KDFWR gives four consecutive mileages between Bellville and Granger. Choose a single section or compare the longer combinations in the trip selector."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Four consecutive sections · 36.0 miles total</h3>
+      <p>Bellville to Montezuma is 9.2 miles, Montezuma to Fishtrap is 6.7, Fishtrap to VFW Bridge is 9.5, and VFW Bridge to Granger Landing is 10.6 miles.</p>
+      <a href={routeSlugHref('tradewater-river-bellville-montezuma')}>Open Bellville to Montezuma</a>
+      <a href={routeSlugHref('tradewater-river-montezuma-fishtrap')}>Open Montezuma to Fishtrap</a>
+      <a href={routeSlugHref('tradewater-river-fishtrap-vfw-bridge')}>Open Fishtrap to VFW Bridge</a>
+      <a href={routeSlugHref('tradewater-river-vfw-bridge-granger-landing')}>Open VFW Bridge to Granger Landing</a>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Providence gauge · lower-corridor context</h3>
+      <p>KDFWR lists 10–15 ft and 5–50 cfs as good at USGS 03384100 near Providence. It publishes a different Olney range for the upstream river. Tradewater is flashy and can rise quickly after rain, so check the trend and the direct-versus-proxy label on the selected trip.</p>
+      <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03384100/" target="_blank" rel="noopener noreferrer">Check USGS 03384100 near Providence</a>
+    </article>
+  </div>
+
+  <p>
+    See Kentucky Fish and Wildlife’s <a href="https://fw.ky.gov/Fish/Pages/Tradewater_River.aspx" target="_blank" rel="noopener noreferrer">Tradewater access mileages, gauge recommendations, and ramp notes</a> before choosing a reach or shuttle.
+  </p>
+</GuidePanel>

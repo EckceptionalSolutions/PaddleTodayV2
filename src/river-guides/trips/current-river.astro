@@ -1,0 +1,43 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+---
+<GuidePanel
+  placement="trips"
+  id="current-river-section-guide"
+  titleId="current-river-section-guide-title"
+  eyebrow="Ozark National Scenic Riverways · Missouri"
+  heading="Choose a Current River trip by section"
+  note="Start with upper or lower Current. These sections use separate gauge stations and trip guidance."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Upper Current: Cedar Grove to Round Spring</h3>
+      <p>
+        NPS’s 2024 float-time table lists Cedar Grove–Akers at 7.7 miles / 3 hours, Akers–Pulltite at 9.6 miles / 4 hours, and Pulltite–Round Spring at 8.9 miles / 4 hours. Its older upper-river page gives Akers–Pulltite as 5 hours. These are averages for canoes and kayaks; NPS says flow, breaks, vessel, paddling pace, and wind affect timing. Use USGS 07064533 above Akers as the route card’s upper-river water-level information, and check conditions again at the selected access.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('current-river-cedar-grove-akers')}>Cedar Grove to Akers</a> · 7.7 mi / about 3 hr</li>
+        <li><a href={routeSlugHref('current-river-akers-ferry-pulltite')}>Akers to Pulltite</a> · 9.6 mi / about 4–5 hr by NPS estimates</li>
+        <li><a href={routeSlugHref('current-river-pulltite-round-spring')}>Pulltite to Round Spring</a> · 8.9 mi / about 4 hr</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Lower Current: Waymeyer to Gooseneck</h3>
+      <p>
+        NPS’s 2024 table lists Van Buren–Big Spring (4.3 miles / 2 hours), Big Spring–Cataract (8.8 miles / 4 hours), and Cataract–Gooseneck (6.2 miles / 3 hours). Its older lower-river page also names Waymeyer–Van Buren (3 hours), Big Spring–Gooseneck (6 hours), and Van Buren–Gooseneck (8 hours); the newer table’s segment totals differ for those combined trips. The trip pages retain those ranges and route-specific shuttle notes. Use USGS 07067000 at Van Buren as lower-river context; it does not describe the upper Current.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('current-river-waymeyer-van-buren')}>Waymeyer to Van Buren</a></li>
+        <li><a href={routeSlugHref('current-river-van-buren-big-spring')}>Van Buren to Big Spring</a> · 4.3 mi / about 2 hr</li>
+        <li><a href={routeSlugHref('current-river-big-spring-cataract')}>Big Spring to Cataract</a> · 8.8 mi / about 4 hr</li>
+        <li><a href={routeSlugHref('current-river-cataract-gooseneck')}>Cataract to Gooseneck / Hawes</a> · 6.2 mi / about 3 hr</li>
+      </ul>
+    </article>
+  </div>
+  <p>
+    The trip picker keeps all {group.routeCount} endpoint choices, including longer combinations, with their own access, shuttle, camping, gauge, and safety notes. Read the current <a href="https://www.nps.gov/ozar/planyourvisit/floattimes.htm" target="_blank" rel="noopener noreferrer">NPS estimated float-time table</a>, <a href="https://www.nps.gov/thingstodo/paddle-the-upper-current-river.htm" target="_blank" rel="noopener noreferrer">Upper Current paddling guidance</a>, and <a href="https://www.nps.gov/thingstodo/paddle-the-lower-current-river.htm" target="_blank" rel="noopener noreferrer">Lower Current paddling guidance</a>. Check <a href="https://www.nps.gov/ozar/planyourvisit/levels.htm" target="_blank" rel="noopener noreferrer">current NPS river levels and closure stages</a> before setting a shuttle; the route-card discharge floors are not official safety limits.
+  </p>
+</GuidePanel>

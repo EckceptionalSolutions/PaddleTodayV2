@@ -1,0 +1,62 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { River } from '../../lib/types';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const woonasquatucketZones = [
+  {
+    title: 'Upper river: Georgiaville to Greystone',
+    description: 'The approximately 2.5-mile Georgiaville-to-Cricket reach is the documented upper paddle. Two shorter choices use Esmond’s park-portage access area, with estimated mileage and a required check of the dam-side landing and carry. Whipple choices remain under endpoint review.',
+    slugs: [
+      'woonasquatucket-river-georgiaville-whipple',
+      'woonasquatucket-river-georgiaville-esmond',
+      'woonasquatucket-river-georgiaville-cricket',
+      'woonasquatucket-river-esmond-cricket',
+      'woonasquatucket-river-whipple-esmond',
+      'woonasquatucket-river-whipple-cricket',
+    ],
+  },
+  {
+    title: 'Lower river: Manton to Providence',
+    description: 'The older lower-river endpoint plans are under review for launch identity, dam-side access, carries and tidal logistics. They are not currently offered as verified trips. WRWC now also documents a Kinsley Avenue launch; use its current local guidance when planning downtown.',
+    slugs: [
+      'woonasquatucket-river-manton-riverside',
+      'woonasquatucket-river-manton-waterplace',
+      'woonasquatucket-river-riverside-waterplace',
+      'woonasquatucket-river-waterplace-south-water',
+      'woonasquatucket-river-manton-south-water',
+      'woonasquatucket-river-riverside-south-water',
+    ],
+  },
+].map((zone) => ({
+  ...zone,
+  routes: zone.slugs
+    .map((slug) => group.routes.find((route) => route.slug === slug))
+    .filter((route): route is River => Boolean(route)),
+}));
+---
+{woonasquatucketZones.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    id="woonasquatucket-access-zones"
+    titleId="woonasquatucket-access-zones-title"
+    eyebrow="Separate access zones"
+    heading="Woonasquatucket paddling zones and access gap"
+  >
+    <p>
+      The <a href="https://wrwc.org/wp/wp-content/uploads/2020/05/completePaddlingGuide.pdf" rel="noopener">2012 Woonasquatucket River Watershed Council paddling guide</a> describes separate upper, mill-pond and lower-river paddles. It reports no public pond access and four unestablished dam portages around Allendale and Lymans below Greystone. We have not confirmed a way through. Whipple and the lower-river trips are currently withheld while we check the landings and portages. The three upper trips in the chooser do not provide a continuous trip to Providence.
+    </p>
+    {woonasquatucketZones.map((zone) => (
+      <div class="river-group-page__zone">
+        <h3>{zone.title}</h3>
+        <p>{zone.description}</p>
+        <ul>
+          {zone.routes.map((route) => (
+            <li><a href={routePageHref(route.slug)}>{route.reach}</a>{route.logistics?.distanceLabel ? ` — ${route.logistics.distanceLabel}` : ''}</li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </GuidePanel>
+)}

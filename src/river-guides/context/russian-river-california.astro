@@ -1,0 +1,60 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { River } from '../../lib/types';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const russianRiverSections = [
+  {
+    title: 'Upper river: Asti to Healdsburg',
+    description: 'California Creeks describes the 11-mile Asti–Alexander reach separately from the 14.6-mile Alexander Valley–Healdsburg run. These are different flow zones: the Asti guide gives its own seasonal guidance, while the Healdsburg run uses the direct Healdsburg gauge.',
+    slugs: ['russian-river-asti-alexander', 'russian-river-alexander-healdsburg'],
+  },
+  {
+    title: 'Middle river: Healdsburg to Forestville',
+    description: 'California Creeks names an 8.9-mile Healdsburg–Wohler run and a 10.1-mile alternate ending at Mirabel. Both use its 300–1,500 cfs Healdsburg-gauge guidance; Wohler has a seasonal permit/key, 4WD recommendation, and short portage.',
+    slugs: ['russian-river-healdsburg-wohler', 'russian-river-healdsburg-mirabel'],
+  },
+  {
+    title: 'Lower river: Forestville to Guerneville',
+    description: 'This lower reach uses the Hacienda Bridge water-level information. Dreamflows lists 500–2,500 cfs triggers for its Healdsburg–Guerneville reach at that gauge. Steelhead–Sunset is a shorter beach-to-beach option; long combinations retain their individual endpoints and bailout choices in the trip list.',
+    slugs: ['russian-river-steelhead-sunset', 'russian-river-healdsburg-guerneville'],
+  },
+].map((section) => ({
+  ...section,
+  routes: section.slugs
+    .map((slug) => group.routes.find((route) => route.slug === slug))
+    .filter((route): route is River => Boolean(route)),
+}));
+---
+<GuidePanel
+  placement="context"
+  titleId="russian-river-sections-title"
+  eyebrow="Russian River sections"
+  heading="Choose a reach before comparing routes"
+  note="The 37 trip combinations cross upper, middle, and lower stretches with different access and gauge references."
+>
+  <div class="river-hub-context__grid">
+    {russianRiverSections.map((section) => (
+      <article class="river-hub-context__item">
+        <h3>{section.title}</h3>
+        <p>{section.description}</p>
+        <ul>
+          {section.routes.map((route) => (
+            <li>
+              <a href={routePageHref(route.slug)}>{route.reach}</a>
+              {route.logistics?.distanceLabel ? <span> · {route.logistics.distanceLabel}</span> : null}
+            </li>
+          ))}
+        </ul>
+      </article>
+    ))}
+  </div>
+
+  <p>
+    California Creeks publishes separate route notes for the <a href="https://www.cacreeks.com/russn-as.htm" target="_blank" rel="noopener noreferrer">Asti–Alexander</a>, <a href="https://www.cacreeks.com/russn-he.htm" target="_blank" rel="noopener noreferrer">Alexander–Healdsburg</a>, and <a href="https://www.cacreeks.com/russn-hl.htm" target="_blank" rel="noopener noreferrer">Healdsburg–near-Forestville</a> reaches. Dreamflows provides the <a href="https://www.dreamflows.com/reachMap/index.php?num=1&amp;rid=026" target="_blank" rel="noopener noreferrer">Healdsburg–Guerneville route and Hacienda gauge map</a> and <a href="https://www.dreamflows.com/triggerLevels.php" target="_blank" rel="noopener noreferrer">gauge-specific flow triggers</a>. Those community flow indicators are not safety limits.
+  </p>
+  <p>
+    Wohler Bridge is a seasonal permit/key launch with a short portage and a 4WD recommendation; check the <a href="https://www.sonomacounty.com/outdoor-activities/wohler-bridge-fishing-access/" target="_blank" rel="noopener noreferrer">current Sonoma County access details</a>. Seasonal dams and crossings change water depth and navigation. Before a lower-river trip, check the district’s latest <a href="https://www.russianriverrecpark.org/vacation-beach-dam-information" target="_blank" rel="noopener noreferrer">Vacation Beach Dam</a> and <a href="https://www.russianriverrecpark.org/rrrpd-dams-in-guerneville" target="_blank" rel="noopener noreferrer">Guerneville dam notices</a>, along with the linked USGS gauge and local access status.
+  </p>
+</GuidePanel>

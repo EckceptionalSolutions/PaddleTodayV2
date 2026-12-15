@@ -1,0 +1,61 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const blackfootSections = [
+  {
+    title: 'Upper canyon: Russell Gates to Roundup',
+    description: 'The named 11.1-mile upper-corridor run has continuous Class II water that can sharpen to Class III at spring flows. Roundup Rapid is at the Highway 200 bridge by the take-out; decide before launch whether the trip includes it.',
+    slug: 'blackfoot-river-russell-gates-roundup',
+  },
+  {
+    title: 'Main corridor: Roundup to Johnsrud',
+    description: 'The 16.4-mile named reach links Roundup Rapid and Thibodeau Rapid. FWP limits river camping from Russell Gates to Johnsrud to designated float-in sites with advance permit or reservation.',
+    slug: 'blackfoot-river-roundup-johnsrud',
+  },
+  {
+    title: 'Canyon sampler: Whitaker Bridge to Johnsrud',
+    description: 'This 5.9-mile Class II–III half-day run includes Thibodeau Rapid and The Ledge, and is the busiest stretch on hot summer days. Check the direct Bonner gauge and scout features before committing.',
+    slug: 'blackfoot-river-whitaker-johnsrud',
+  },
+  {
+    title: 'Long run: Scotty Brown Bridge to Johnsrud',
+    description: 'The 31.6-mile named reach crosses the wider Blackfoot corridor and can be staged at permitted float-in campsites. Confirm campsite availability, daylight, shuttle logistics, wood, and cold-water rescue capability.',
+    slug: 'blackfoot-river-scotty-brown-johnsrud',
+  },
+  {
+    title: 'Lower river: Johnsrud to Weigh Station',
+    description: 'The 10.6-mile Class I–II reach is the mellow summer float below the Recreation Corridor. Weigh Station is the last reliable take-out; check FWP restrictions before planning beyond it.',
+    slug: 'blackfoot-river-johnsrud-weigh-station',
+  },
+].map((section) => ({
+  ...section,
+  route: group.routes.find((route) => route.slug === section.slug),
+})).filter((section) => section.route);
+---
+<GuidePanel
+  placement="context"
+  titleId="blackfoot-sections-title"
+  eyebrow="Montana FWP and Riverbeta section guide"
+  heading="Choose a Blackfoot run by river character"
+  note="The river flows west toward Bonner. The route-specific community flow bands apply to the five named runs below; the other 31 trip options remain planning-only options."
+>
+  <div class="river-hub-context__grid">
+    {blackfootSections.map((section) => (
+      <article class="river-hub-context__item">
+        <h3>{section.title}</h3>
+        <p>{section.description}</p>
+        {section.route ? <a href={routePageHref(section.route.slug)}>{section.route.reach}</a> : null}
+        {section.route?.logistics?.distanceLabel ? <p class="muted">{section.route.logistics.distanceLabel}</p> : null}
+      </article>
+    ))}
+  </div>
+
+  <p>
+    Montana FWP defines the Blackfoot River Recreation Corridor from Russell Gates downstream to Johnsrud. Camping within it is prohibited outside eight designated float-in campsites, which require advance reservation and permit. Confirm current campsite details and access restrictions in the <a href="https://fwp.mt.gov/activities/boating/blackfoot-river" target="_blank" rel="noopener noreferrer">FWP Blackfoot recreation guide</a> and <a href="https://fwp.mt.gov/binaries/content/assets/fwp/activities/river-recreation/blackfoot-river-float-map.pdf" target="_blank" rel="noopener noreferrer">official access and camping map</a>. The <a href="https://fwp.mt.gov/news/current-closures-restrictions" target="_blank" rel="noopener noreferrer">FWP current restrictions and closures page</a> is the source to check before launch, including any notice affecting the river below Weigh Station.
+  </p>
+  <p>
+    Riverbeta lists the five named sections and their direct USGS 12340000 community flow cues: <a href="https://riverbeta.app/blackfoot-river/blackfoot-russell-gates-to-roundup" target="_blank" rel="noopener noreferrer">Russell Gates–Roundup</a>, <a href="https://riverbeta.app/blackfoot-river/blackfoot-roundup-to-johnsrud" target="_blank" rel="noopener noreferrer">Roundup–Johnsrud</a>, <a href="https://riverbeta.app/blackfoot-river/blackfoot-whitaker-to-johnsrud" target="_blank" rel="noopener noreferrer">Whitaker–Johnsrud</a>, <a href="https://riverbeta.app/blackfoot-river/blackfoot-scotty-brown-to-johnsrud" target="_blank" rel="noopener noreferrer">Scotty Brown–Johnsrud</a>, and <a href="https://riverbeta.app/blackfoot-river/blackfoot-johnsrud-to-weigh-station" target="_blank" rel="noopener noreferrer">Johnsrud–Weigh Station</a>. These are community planning indicators, not safe operating limits; check the <a href="https://waterdata.usgs.gov/monitoring-location/USGS-12340000/" target="_blank" rel="noopener noreferrer">live USGS gauge</a>, local wood, weather, site access, and the route’s difficulty before going.
+  </p>
+</GuidePanel>

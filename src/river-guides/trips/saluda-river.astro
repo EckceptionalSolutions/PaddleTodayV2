@@ -1,0 +1,31 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="trips"
+  id="saluda-route-access-notes"
+  titleId="saluda-river-sections-title"
+  eyebrow="SCDNR Lower Saluda Scenic River access"
+  heading="One upper reach, two public launch choices"
+  note="Choose the ramp that fits your boat and shuttle plan; both launches begin the same stretch."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>About 3.5 miles to Gardendale</h3>
+      <p>
+        SCDNR places Gardendale 3.5 river miles downstream from both the upstream Saluda Shoals Park ramp and Hope Ferry Landing. Saluda Shoals and Hope Ferry are the only public ramps SCDNR identifies for trailered boats; Gardendale is carry-in access.
+      </p>
+      <p><a href={routeSlugHref('saluda-river-saluda-shoals-gardendale')}>View the 3.5-mile upper Saluda trip</a> and choose either ramp as your put-in.</p>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>I-26 marks a change in river character</h3>
+      <p>
+        SCDNR says major rapids, up to Class IV, begin downstream of the I-26 bridge. The bridge and Riverwalk path are not listed as a public boat landing. Plan a longer downstream trip only with a verified legal take-out, suitable whitewater skills, and a portage plan for Mill Race Rapids.
+      </p>
+    </article>
+  </div>
+  <p>
+    Check the <a href="https://www.dnr.sc.gov/water/river/scenic/saluda.html" target="_blank" rel="noopener noreferrer">current SCDNR Lower Saluda access and safety notes</a>, its <a href="https://www.dnr.sc.gov/water/river/pdf/LowerSaludaAccess.pdf" target="_blank" rel="noopener noreferrer">public access map</a>, and the <a href="https://waterdata.usgs.gov/monitoring-location/USGS-02168504/" target="_blank" rel="noopener noreferrer">USGS below-dam gauge</a> before choosing a trip.
+  </p>
+</GuidePanel>

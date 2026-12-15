@@ -1,0 +1,46 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import GroupedTrips from '../GroupedTrips.astro';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const crowWingSectionGroups = [
+  {
+    label: 'Huntersville forest and the upper river',
+    slugs: [
+      'crow-wing-river-huntersville-north-mary-brown',
+      'crow-wing-river-mary-brown-stigmans-mound',
+    ],
+  },
+  {
+    label: 'Middle river and Wadena County parks',
+    slugs: [
+      'crow-wing-river-stigmans-mound-little-white-dog',
+      'crow-wing-river-little-white-dog-cottingham',
+      'crow-wing-river-cottingham-old-wadena',
+    ],
+  },
+  {
+    label: 'Downstream toward Lake Placid and Pillager Dam',
+    slugs: [
+      'crow-wing-river-old-wadena-green-oak',
+      'crow-wing-river-green-oak-lake-placid',
+    ],
+  },
+];
+---
+{crowWingSectionGroups.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    titleId="crow-wing-documented-sections-title"
+    eyebrow="Minnesota DNR water trail and public access"
+    heading="Crow Wing River trips by reach"
+  >
+    <p>
+      Minnesota DNR’s water-trail guide divides the river at Nimrod. Map 1 covers the upper river toward Nimrod; Map 2 follows the lower river toward the Mississippi. DNR recommends Huntersville North to Mary Brown (7.3 miles) and Little White Dog to Cottingham (9.8 miles) as day trips. Named sections and county-park landings make useful shorter choices, while five overlapping trip options remain in the trip picker with their own distances, access, and route notes.
+    </p>
+    <GroupedTrips group={group} sections={crowWingSectionGroups} />
+    <p>
+      Check the <a href="https://www.dnr.state.mn.us/state-water-trails/crow-wing-river/segments-maps.html" rel="noopener">Minnesota DNR segments and maps</a>, the <a href="https://www.dnr.state.mn.us/river_levels/index.html" rel="noopener">DNR river-level guidance</a>, and the <a href="https://files.dnr.state.mn.us/maps/canoe_routes/crowwing2.pdf" rel="noopener">Crow Wing Map 2</a>. The downstream Lake Placid option ends above Pillager Dam; follow the marked take-out and do not paddle through the dam boundary. Check the gauge attached to your selected reach because Nimrod and Sylvan Dam readings describe different sections.
+    </p>
+  </GuidePanel>
+)}

@@ -1,0 +1,40 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+---
+<GuidePanel
+  placement="context"
+  id="mulberry-fork-sections"
+  titleId="mulberry-fork-sections-title"
+  eyebrow="Upper Mulberry Fork · Blount County, Alabama"
+  heading="Choose an Upper Mulberry trip by its access points"
+  note="These three cards follow one upstream-to-downstream chain. The CR 10–Garden City trip is the commonly used option; the Blountville Road trips add distance and need additional access verification."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Three choices along one corridor</h3>
+      <ul>
+        <li><a href="#trip-mulberry-fork-cr10-garden-city">County Road 10 to Garden City River Park · about 6.5 miles</a></li>
+        <li><a href="#trip-mulberry-fork-blountville-cr10">Blountville Road to County Road 10 · about 12.5 miles</a></li>
+        <li><a href="#trip-mulberry-fork-blountville-garden-city">Blountville Road to Garden City River Park · about 19 miles</a></li>
+      </ul>
+      <p>
+        American Whitewater says most Upper Mulberry trips start at CR 10 and take out at Garden City River Park. The longer option also passes CR 10, which can be a planned shorter take-out only after confirming that access and timing work for the group.
+      </p>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Access, private banks, and gauge</h3>
+      <p>
+        Outdoor Alabama warns that river-bottom and adjacent land may be private and says limited access is available at county-road bridge rights-of-way. Its guide does not specifically confirm the Blountville Road or CR 10 carry and parking details. Verify current legal entry, parking, and waterline at each selected access before unloading; do not cross or wade private property without permission.
+      </p>
+      <p>
+        Use the direct <a href="https://waterdata.usgs.gov/monitoring-location/USGS-02450000/" target="_blank" rel="noopener noreferrer">USGS 02450000 Mulberry Fork near Garden City gauge</a> with its observation time, trend, recent rain, and wood conditions. American Whitewater gives above 2 ft as a runnable cue for the Upper reach; Paddle Today’s 4.5–6 ft target is community guidance, not a safety limit. The river rises quickly after storms, and strainers and bridge debris need active scouting.
+      </p>
+    </article>
+  </div>
+
+  <p>
+    Review Outdoor Alabama’s <a href="https://www.outdooralabama.com/rivers-and-mobile-delta/mulberry-fork" target="_blank" rel="noopener noreferrer">Mulberry Fork access and private-land guidance</a> and its <a href="https://www.outdooralabama.com/articles/mulberry-fork-access-upgraded-garden-city-river-park" target="_blank" rel="noopener noreferrer">Garden City River Park launch details</a>, then check American Whitewater’s <a href="https://www.americanwhitewater.org/content/River/view/river-detail/72/main" target="_blank" rel="noopener noreferrer">Upper Mulberry reach and gauge notes</a> before choosing endpoints.
+  </p>
+</GuidePanel>

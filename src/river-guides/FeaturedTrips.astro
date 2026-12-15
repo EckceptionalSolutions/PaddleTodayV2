@@ -1,0 +1,11 @@
+---
+import { routePageHref } from '../data/route-page-consolidations';
+import type { RiverGuide } from './content';
+interface Props { trips: NonNullable<RiverGuide['featuredTrips']> }
+const { trips } = Astro.props;
+---
+<ul>
+  {trips.map(trip => (
+    <li><a href={routePageHref(trip.slug)}>{trip.label}</a> — {trip.distance}</li>
+  ))}
+</ul>

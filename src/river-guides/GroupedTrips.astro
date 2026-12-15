@@ -1,0 +1,23 @@
+---
+import { routePageHref } from '../data/route-page-consolidations';
+import type { RiverGroup } from '../lib/rivers';
+
+interface Props {
+  group: RiverGroup;
+  sections: { label: string; slugs: string[] }[];
+}
+const { group, sections } = Astro.props;
+const routes = new Map(group.routes.map(route => [route.slug, route]));
+---
+{sections.map(({ label, slugs }) => (
+  <div class="river-group-page__zone">
+    <h3>{label}</h3>
+    <ul>
+      {slugs.map(slug => {
+        const route = routes.get(slug);
+        if (!route) throw new Error('Missing guide route ' + slug + ' for ' + group.riverId);
+        return <li><a href={routePageHref(route.slug)}>{route.reach}</a>{route.logistics?.distanceLabel ? ` — ${route.logistics.distanceLabel}` : ''}</li>;
+      })}
+    </ul>
+  </div>
+))}

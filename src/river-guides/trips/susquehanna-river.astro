@@ -1,0 +1,57 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import GroupedTrips from '../GroupedTrips.astro';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const susquehannaSectionGroups = [
+  {
+    label: 'Bradford County · Ulster and Towanda',
+    slugs: ['susquehanna-river-ulster-bridge-towanda', 'susquehanna-river-ulster-bridge-wysox-township-park'],
+  },
+  {
+    label: 'Section 1 · Towanda to Laceyville',
+    slugs: ['susquehanna-river-towanda-laceyville'],
+  },
+  {
+    label: 'Section 2 · Laceyville to West Falls',
+    slugs: ['susquehanna-river-laceyville-west-falls'],
+  },
+  {
+    label: 'Section 3 · Canal Park to Test Track',
+    slugs: ['susquehanna-river-canal-park-test-track'],
+  },
+  {
+    label: 'Section 4 and Bloomsburg · Test Track downstream',
+    slugs: [
+      'susquehanna-river-test-track-danville',
+      'susquehanna-river-wetlands-bloomsburg',
+      'susquehanna-river-pfbc-bloomsburg-montgomery-park',
+    ],
+  },
+  {
+    label: 'Lower North Branch · Danville to Shikellamy',
+    slugs: [
+      'susquehanna-river-pfbc-danville-wrays',
+      'susquehanna-river-pfbc-danville-shikellamy-west',
+      'susquehanna-river-danville-montgomery-shikellamy-north',
+      'susquehanna-river-riverside-borough-shikellamy-north',
+    ],
+  },
+];
+---
+{susquehannaSectionGroups.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    titleId="susquehanna-north-branch-sections-title"
+    eyebrow="Pennsylvania Fish and Boat Commission and Susquehanna Greenway"
+    heading="Plan the North Branch by section"
+  >
+    <p>
+      The Pennsylvania Fish and Boat Commission’s North Branch water trail follows about 180 miles from the New York border to Sunbury. Start with one documented section, then compare the trip chooser. The official section maps reference Towanda, Meshoppen, Wilkes-Barre, Bloomsburg, and Danville gauges; use the station attached to your selected trip because readings and local conditions are section-specific.
+    </p>
+    <GroupedTrips group={group} sections={susquehannaSectionGroups} />
+    <p>
+      See the <a href="https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails/north-branch-susquehanna-river" rel="noopener">PFBC North Branch guide</a> and the <a href="https://susquehannagreenway.org/branches/north-branch/" rel="noopener">Susquehanna Greenway North Branch itineraries</a> for official access maps and trip context. All {group.routeCount} currently available endpoint options remain in the trip chooser.
+    </p>
+  </GuidePanel>
+)}

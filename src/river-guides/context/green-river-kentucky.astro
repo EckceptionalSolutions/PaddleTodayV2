@@ -1,0 +1,68 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { River } from '../../lib/types';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const greenRiverSections = [
+  {
+    title: 'Upper Green: Tailwater to Greensburg',
+    description: 'KDFWR describes a 23.5-mile Upper Green trail from Green River Lake Dam to Greensburg and names Tailwater–Roachville as a full-day 12.5-mile float. Its paddling advice uses Green River Lake dam releases: 150–500 cfs for casual floating, with faster water above 500 and local outfitters discouraging floats above 1,000. The separate Pool 6 gauge table gives a Greensburg stage range in feet; dam release and gauge stage are different readings.',
+    slugs: ['green-river-tailwater-roachville-ford', 'green-river-tailwater-greensburg-city-ramp'],
+  },
+  {
+    title: 'Hart County: Lynn Camp to Stovall Park',
+    description: 'KDFWR’s Hart County guide names Rio Carrydown–H.H. Wilson (8 miles) and H.H. Wilson–Stovall Park (4 miles). Big Buffalo Crossing also offers a Lynn Camp Creek–Rio shuttle and float past Three Hundred Springs, which can dwindle to a trickle in dry periods. KDFWR’s Munfordville gauge guidance is in cfs; confirm the Lynn Camp access rules and current Stovall ramp conditions.',
+    slugs: [
+      'green-river-lynn-camp-creek-rio-carrydown',
+      'green-river-rio-carrydown-hh-wilson-park',
+      'green-river-hh-wilson-stovall',
+    ],
+  },
+  {
+    title: 'Mammoth Cave: Dennison Ferry to Brownsville',
+    description: 'NPS names three trips: Dennison–Green River Ferry (7.6 miles), Green River Ferry–Houchin (12.4 miles), and Houchin–Brownsville (3.6 miles). The last reaches Class II rapids at the former Lock and Dam 6 site and leaves the park boundary, where banks are private. NPS recommends 9–15 ft for beginners and 9–18 ft for intermediate paddlers; park river use is prohibited at or above 20 ft.',
+    slugs: [
+      'green-river-dennison-green-river-ferry',
+      'green-river-green-river-ferry-houchins',
+      'green-river-houchins-ferry-brownsville-city-park',
+    ],
+  },
+].map((section) => ({
+  ...section,
+  routes: section.slugs
+    .map((slug) => group.routes.find((route) => route.slug === slug))
+    .filter((route): route is River => Boolean(route)),
+}));
+---
+<GuidePanel
+  placement="context"
+  titleId="green-river-sections-title"
+  eyebrow="KDFWR and Mammoth Cave National Park trip guides"
+  heading="Choose a Green River zone first"
+  note="Compare eight named trips with their own access, distance and water-level guidance."
+>
+  <div class="river-hub-context__grid">
+    {greenRiverSections.map((section) => (
+      <article class="river-hub-context__item">
+        <h3>{section.title}</h3>
+        <p>{section.description}</p>
+        <ul>
+          {section.routes.map((route) => (
+            <li>
+              <a href={routePageHref(route.slug)}>{route.reach}</a>
+              {route.logistics?.distanceLabel ? <span> · {route.logistics.distanceLabel}</span> : null}
+            </li>
+          ))}
+        </ul>
+      </article>
+    ))}
+  </div>
+
+  <p>
+    KDFWR’s <a href="https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx" target="_blank" rel="noopener noreferrer">Upper Green guide</a> bases its casual-paddling guidance on Green River Lake dam releases. Its <a href="https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx" target="_blank" rel="noopener noreferrer">Pool 6 page</a> separately lists the Greensburg stage gauge and Munfordville discharge gauge; those readings use different locations and units. KDFWR’s <a href="https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx" target="_blank" rel="noopener noreferrer">Hart County guide</a> documents the named floats and access details. These boating recommendations are planning cues, not safety limits.
+  </p>
+  <p>
+    For Mammoth Cave, check the NPS <a href="https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm" target="_blank" rel="noopener noreferrer">trip and access guide</a> and <a href="https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm" target="_blank" rel="noopener noreferrer">river safety rules</a> before launch. NPS warns that the river can rise quickly, current can be swift, and submerged wood, debris, ferry operations, muddy access, and downstream Class II rapids require route-specific planning. Confirm the live <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03309000/" target="_blank" rel="noopener noreferrer">USGS Mammoth Cave gauge</a> and weather immediately before going.
+  </p>
+</GuidePanel>
