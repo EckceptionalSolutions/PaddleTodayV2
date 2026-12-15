@@ -183,3 +183,16 @@ jobs:
           name: snapshot-verification-execution
           path: snapshot-verification-execution.json
           if-no-files-found: warn
+
+  request_check:
+    needs: deploy
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Request read-only verification for this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run verify-merged-deployments.yml --repo "$GITHUB_REPOSITORY" --ref main -f deployment_run_id="$GITHUB_RUN_ID"

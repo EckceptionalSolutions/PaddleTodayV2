@@ -156,3 +156,16 @@ jobs:
           DEPLOYMENT_SMOKE_TIMEOUT_MS: '180000'
           PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.PUBLIC_FIREBASE_PROJECT_ID }}
         run: npm run deployment:smoke
+
+  request_check:
+    needs: build_and_deploy
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Request read-only verification for this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run verify-merged-deployments.yml --repo "$GITHUB_REPOSITORY" --ref main -f deployment_run_id="$GITHUB_RUN_ID"
