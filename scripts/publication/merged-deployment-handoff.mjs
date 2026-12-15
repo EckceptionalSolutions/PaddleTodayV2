@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { dispatchMergedDeployments, githubClient, waitForDeployments } from './lib/merged-deployments.mjs';
+import { dispatchMergedDeployments, githubClient, waitForDeployments } from './merged-deployments.mjs';
 
 const api = githubClient(process.env.GITHUB_REPOSITORY, process.env.GH_TOKEN);
 const monitor = process.argv.includes('--monitor');

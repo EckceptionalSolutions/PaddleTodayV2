@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { posix } from 'node:path';
-import { parse } from 'yaml';
 
 export const productionWorkflows = [
   'azure-static-web-apps.yml', 'azure-app-service-api.yml', 'azure-container-apps-snapshot-worker.yml',
@@ -102,6 +101,8 @@ export async function dispatchMergedDeployments({ api, repository, gateRunId, sl
       const inclusion = await api(`/compare/${report.mergeRevision}...${target.sha}`);
       assert.equal(inclusion.status, 'ahead', 'Tested merge is not in current main');
     }
+    // The monitor only reads run statuses and needs no installed packages.
+    const { parse } = await import('yaml');
     for (const file of productionWorkflows) {
       const content = await api(`/contents/.github/workflows/${file}?ref=${target.sha}`);
       const config = parse(Buffer.from(content.content, 'base64').toString('utf8'));

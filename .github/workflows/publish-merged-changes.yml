@@ -36,17 +36,22 @@ jobs:
     steps:
       # workflow_run uses trusted default-branch code, never PR artifacts/head code.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.nvmrc
+            /scripts/publication/
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the locked workflow parser
+        run: npm ci --prefix scripts/publication --ignore-scripts --no-audit --no-fund
       - name: Reconcile merged source and request component deployments
         id: dispatch
         env:
           GH_TOKEN: ${{ github.token }}
           GATE_RUN_ID: ${{ inputs.gate_run_id || github.event.workflow_run.id }}
-        run: node scripts/merged-deployment-handoff.mjs
+        run: node scripts/publication/merged-deployment-handoff.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,18 +67,21 @@ jobs:
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.nvmrc
+            /scripts/publication/
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
           name: publication-handoff
       - name: Observe the exact requested runs through completion
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/merged-deployment-handoff.mjs --monitor
+        run: node scripts/publication/merged-deployment-handoff.mjs --monitor
       - uses: actions/upload-artifact@v4
         if: always()
         with:

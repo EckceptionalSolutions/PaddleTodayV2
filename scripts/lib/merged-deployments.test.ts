@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { parse } from 'yaml';
-import { deploymentSource, dispatchMergedDeployments, githubClient, matchesDeploymentPaths, productionWorkflows, waitForDeployments } from './merged-deployments.mjs';
+import { deploymentSource, dispatchMergedDeployments, githubClient, matchesDeploymentPaths, productionWorkflows, waitForDeployments } from '../publication/merged-deployments.mjs';
 
 const repository = 'owner/repo', tested = 'a'.repeat(40), merged = 'b'.repeat(40), old = 'c'.repeat(40), newer = 'd'.repeat(40);
 const names = productionWorkflows.map(file => parse(fs.readFileSync(`.github/workflows/${file}`, 'utf8')).name);
@@ -125,6 +128,24 @@ describe('merged publication handoff', () => {
     expect(publisher.jobs.handoff.permissions.contents).toBe('read');
     expect(publisher.jobs.verify).toBeDefined();
   });
+  it('only installs the locked parser for dispatch and keeps the monitor install-free', () => {
+    const config = parse(fs.readFileSync('.github/workflows/publish-merged-changes.yml', 'utf8'));
+    const { handoff, verify } = config.jobs;
+    for (const job of [handoff, verify]) {
+      const checkout = job.steps.find((step: any) => step.uses?.startsWith('actions/checkout@'));
+      expect(checkout.with['sparse-checkout'].trim().split('\n')).toEqual(['/.nvmrc', '/scripts/publication/']);
+      expect(checkout.with['sparse-checkout-cone-mode']).toBe(false);
+    }
+    const installs = (job: any) => job.steps.filter((step: any) => step.run?.includes('npm '));
+    expect(installs(handoff)).toHaveLength(1);
+    expect(installs(handoff)[0].run).toContain('npm ci --prefix scripts/publication --ignore-scripts');
+    expect(installs(verify)).toEqual([]);
+    const root = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+    const lock = JSON.parse(fs.readFileSync('scripts/publication/package-lock.json', 'utf8'));
+    expect(Object.keys(lock.packages)).toEqual(['', 'node_modules/yaml']);
+    expect(lock.packages['node_modules/yaml'].version).toBe(root.overrides.yaml);
+    expect(lock.packages['node_modules/yaml'].integrity).toMatch(/^sha512-/);
+  });
   it('uses the current API version, accepts compare paths and never retries POST errors', async () => {
     const calls: any[] = [];
     const api = githubClient(repository, 'synthetic-token', async (url: any, init: any) => { calls.push({ url, init }); return new Response(JSON.stringify({ ok: true })); });
@@ -136,6 +157,28 @@ describe('merged publication handoff', () => {
 });
 
 describe('deployment completion observer', () => {
+  it('runs the monitor with only the two scripts and the handoff artifact', () => {
+    const cwd = fs.mkdtempSync(join(tmpdir(), 'pt-monitor-'));
+    try {
+      for (const file of ['merged-deployment-handoff.mjs', 'merged-deployments.mjs']) {
+        fs.copyFileSync(join('scripts/publication', file), join(cwd, file));
+      }
+      fs.writeFileSync(join(cwd, 'publication-handoff.json'), JSON.stringify({
+        sourceRevision: merged, runIds: [9], components: [{ name: 'API', runId: 9 }],
+      }));
+      execFileSync(process.execPath, ['--input-type=module', '-e', `
+        process.argv.push('--monitor');
+        globalThis.fetch = async () => Response.json({
+          id: 9, status: 'completed', conclusion: 'success', display_title: 'API \u00b7 ${merged} \u00b7 deploy'
+        });
+        await import('./merged-deployment-handoff.mjs');
+      `], { cwd, timeout: 5000, env: { GITHUB_REPOSITORY: repository, GH_TOKEN: 'synthetic-token' } });
+      const report = JSON.parse(fs.readFileSync(join(cwd, 'publication-result.json'), 'utf8'));
+      expect(report.status).toBe('deployment-workflows-succeeded');
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  });
   it('rejects a different run or pinned source even when that run succeeded', async () => {
     await expect(waitForDeployments({ runIds: [1], api: async () => ({ id: 2, status: 'completed', conclusion: 'success' }) })).rejects.toThrow('different deployment run');
     await expect(waitForDeployments({ runIds: [1], expectedSources: { 1: { name: names[0], sourceRevision: merged } }, api: async () => ({ id: 1, display_title: `${names[0]} · ${old} · deploy`, status: 'completed', conclusion: 'success' }) })).rejects.toThrow('different pinned source');
