@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict';
 
+export const verificationTimers = [10, 15, 20, 25, 30, 35, 40];
+export const timerName = minutes => 'snapshot-observation-' + minutes + 'm';
+
+// The job runs at :07 and :37 UTC and normally finishes within ten minutes.
+// This is only a wake-up hint. The actual execution remains authoritative.
+export function verificationTimer(now) {
+  const interval = 30 * 60000;
+  const untilRefresh = (7 * 60000 - now % interval + interval) % interval;
+  return timerName(verificationTimers.find(minutes => minutes >= 10 + untilRefresh / 60000));
+}
+
 export function findDeploymentExecution(runs, expectedImage, deployedAt) {
-  return runs.find(run => Date.parse(run.startTime) >= deployedAt
-    && run.images?.length && run.images.every(image => image === expectedImage))?.name;
+  return runs.filter(run => Date.parse(run.startTime) >= deployedAt
+    && run.images?.length && run.images.every(image => image === expectedImage))
+    .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))[0]?.name;
 }
 
 export async function waitForSnapshotExecution({ executionName, findExecution, expectedImage, readExecution, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now, timeoutMs = (findExecution ? 45 : 10) * 60000, onAttempt = () => {} }) {

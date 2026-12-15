@@ -1,7 +1,25 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { findDeploymentExecution, waitForSnapshotExecution } from './snapshot-execution.mjs';
+import { verificationTimer, timerName, verificationTimers, findDeploymentExecution, waitForSnapshotExecution } from './snapshot-execution.mjs';
 const name = 'snapshot-job-verification', image = 'example.azurecr.io/worker:' + 'a'.repeat(40);
 describe('snapshot verification execution', () => {
+  it('wakes after a normal refresh at every point in the schedule', () => {
+    expect(readFileSync('infra/azure/container-apps-job.bicep', 'utf8')).toContain("param cronExpression string = '7,37 * * * *'");
+    for (let seconds = 0; seconds < 3600; seconds += 13) {
+      const now = Date.parse('2026-12-15T23:00Z') + seconds * 1000;
+      const next = [7, 37, 67].find(minute => minute * 60 >= seconds)!;
+      const timer = verificationTimers.find(minutes => timerName(minutes) === verificationTimer(now))!;
+      const afterRefresh = seconds + timer * 60 - next * 60;
+      expect(afterRefresh).toBeGreaterThanOrEqual(600);
+      expect(afterRefresh).toBeLessThan(900);
+    }
+  });
+  it('keeps the first matching execution even if another has finished by observation time', () => {
+    const startTime = '2026-12-10T00:07:00Z';
+    const first = { name, startTime, images: [image], status: 'Failed' };
+    const later = { ...first, name: 'later', startTime: '2026-12-10T00:37:00Z', status: 'Succeeded' };
+    expect(findDeploymentExecution([later, first], image, Date.parse(startTime))).toBe(name);
+  });
   it('waits for the exact execution to succeed, including transient observation errors', async () => {
     let calls = 0, time = 0; const observed: string[] = [];
     const result = await waitForSnapshotExecution({ executionName: name, expectedImage: image, now: () => time, sleep: async (ms: number) => { time += ms; }, readExecution: async (handle: string) => {

@@ -21,6 +21,12 @@ If a handoff or observation fails, inspect these exact run/execution handles fir
 
 The handoff can be resumed with `workflow_dispatch` and the successful `Operations gates` run ID in `gate_run_id`. It repeats merge validation and baseline reconciliation and reuses existing runs. A PR still awaiting merge is recorded as `not-merged`; it is never dispatched as a release. No new personal access token, alert run, or notification send is involved.
 
+## Snapshot wait timers
+
+The worker deploy job hands the pinned digest and deployment start to a separate verification job. A GitHub environment delays runner allocation until 10–15 minutes after the next scheduled start at :07 or :37 UTC. The workflow keeps the production concurrency lock. The verifier checks the earliest matching execution, polls if it is still running, and requires successful completion with the expected digest. The timer alone never confirms a deployment.
+
+Run `node scripts/snapshot-verification-timers.mjs` with GitHub CLI access to check the seven empty timer environments. A repository administrator can add missing ones with `--create-missing`. Keep these environments free of secrets and reviewers. A missing timer may cause GitHub to start the verifier immediately and use the original polling behavior. If observation fails, inspect the Azure execution before rerunning only the failed job. Avoid triggering an extra capture.
+
 ## Maintaining deployment paths
 
 The website and the API both ship the built Astro site, including the operations dashboard. Keep changes to shared pages, geometry helpers, and dashboard data in both filters. API-only handlers and snapshot worker code have separate triggers. The worker uses its own lockfile and imports a subset of the shared libraries. Test files and archived run records alone do not require a deployment. PR checks still apply.
