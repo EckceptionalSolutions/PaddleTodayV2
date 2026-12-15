@@ -1,0 +1,47 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="trips"
+  titleId="spokane-river-sections-title"
+  eyebrow="Spokane River Water Trail"
+  heading="Choose a Spokane trip by its reach"
+  note="The six focused guides follow changes in skill, water and access. Longer combinations stay available in the trip picker."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Upper river · Harvard to Boulder Beach</h3>
+      <p>
+        The Water Trail separates the novice-friendly Harvard–Barker Class I reach, the more experienced Barker–Mirabeau Class II run, and the mostly flatwater sections beyond Mirabeau. USGS 12419000 near Post Falls is upstream context. A 2025 technical report documented a dry reach between Barker and Sullivan, so check local water instead of relying on that upstream reading alone.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('spokane-river-harvard-barker')}>Harvard Road to Barker Road</a> · 2 mi · Class I</li>
+        <li><a href={routeSlugHref('spokane-river-barker-mirabeau')}>Barker Road to Mirabeau</a> · 4.5 mi · Class II</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Lower river · Redband and TJ Meenach</h3>
+      <p>
+        Redband to TJ Meenach is a short urban option. The Water Trail describes the TJ Meenach–Plese Flats section as roughly seven miles of Class III–IV whitewater for equipped experts; less experienced paddlers should exit at TJ. The listed flows are broad paddling references, not a safe range for every boater.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('spokane-river-redband-tj-meenach')}>Redband Park to TJ Meenach</a></li>
+        <li><a href={routeSlugHref('spokane-river-tj-meenach-plese-flats')}>TJ Meenach to Plese Flats</a> · about 7 mi · expert Class III–IV</li>
+      </ul>
+      <p>The City prohibits boating between the Division Street and Monroe Street bridges. Do not extend an upstream trip into that restricted corridor.</p>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Nine Mile · flatwater above the dam</h3>
+      <p>
+        Plese Flats to the Nine Mile Dam take-out is a separate five-mile flatwater trip. The Water Trail says to exit on river left before the dam. USGS 12422500 at Spokane provides broader upstream context; dam operations and local pool conditions need a same-day check.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('spokane-river-plese-flats-nine-mile-dam')}>Plese Flats to Nine Mile Dam</a> · 5 mi · flatwater</li>
+      </ul>
+    </article>
+  </div>
+  <p>
+    Review the <a href="https://www.spokaneriver.net/watertrail/paddling-stateline-to-upriver-dam/" target="_blank" rel="noopener noreferrer">upper Water Trail section guide</a>, its <a href="https://www.spokaneriver.net/watertrail/paddling-water-street-to-plese-flats/" target="_blank" rel="noopener noreferrer">Water Street–Plese Flats safety guide</a>, the <a href="https://www.spokaneriver.net/watertrail/paddling-plese-flats-to-little-falls-dam/" target="_blank" rel="noopener noreferrer">Plese Flats–Nine Mile section guide</a>, <a href="https://my.spokanecity.org/rulesoftheriver/" target="_blank" rel="noopener noreferrer">City river rules</a>, and the <a href="https://www.spokaneaquifer.org/wp-content/uploads/2025/12/FINAL_GSI_TM_SAJB-Model-Development_20251212.pdf" target="_blank" rel="noopener noreferrer">2025 low-flow observation report</a> before choosing a trip.
+  </p>
+</GuidePanel>

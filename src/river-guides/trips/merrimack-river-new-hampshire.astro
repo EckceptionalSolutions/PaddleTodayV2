@@ -1,0 +1,44 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+---
+<GuidePanel
+  placement="trips"
+  titleId="merrimack-river-sections-title"
+  eyebrow="Reach-specific flow and access"
+  heading="Choose a Merrimack trip by reach"
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Franklin to Concord</h3>
+      <p>
+        How’s Your River documents five endpoint choices along its Franklin–Concord run, including the Class II Sewalls Falls area. It reports a 400 cfs runnable floor and 1,500–2,000 cfs preferred range for that run. USGS 01081500 is at Franklin Junction; use its live reading for the named upper trips and check Sewalls Falls, releases, weather, and access separately.
+      </p>
+      <ul>
+        {group.routes.filter((route) => route.scoreEligibility === 'scored').map((route) => (
+          <li><a href={routePageHref(route.slug)}>{route.reach}</a>{route.logistics?.distanceLabel ? ` — ${route.logistics.distanceLabel}` : ''}</li>
+        ))}
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Separate trips above and below Garvins Falls Dam</h3>
+      <p>Do not follow old trip lines across the dam. The affected trips are unavailable while we verify the take-out, transfer and relaunch.</p>
+      <p>
+        The shorter lower-valley choices use different landings, current, dam boundaries, and shuttle lengths. They remain planning-only because this review did not verify a recreational flow band for each reach; the Franklin gauge is upstream context, not a route-specific score. Compare each trip’s access and hazard notes before setting a shuttle.
+      </p>
+      <p>
+        Allenstown’s Pelissier Boat Launch at Ferry Street is limited to residents with a current vehicle sticker. Do not plan it as a general public put-in or take-out. The short Sewalls Falls–Everett Arena trip remains a separate local option.
+      </p>
+      <ul>
+        {group.routes.filter((route) => route.slug === 'merrimack-river-sewalls-falls-everett-arena').map((route) => (
+          <li><a href={routePageHref(route.slug)}>{route.reach}</a>{route.logistics?.distanceLabel ? ` — ${route.logistics.distanceLabel}` : ''}</li>
+        ))}
+      </ul>
+    </article>
+  </div>
+  <p>
+    Check the <a href="https://www.howsyourriver.com/runs/1-franklin-to-concord-merrimack-nh" rel="noopener">Franklin–Concord run guide</a>, New Hampshire’s <a href="https://gc.nh.gov/rules/state_agencies/fis1600.html" rel="noopener">public boat access regulations</a>, the <a href="https://bownh.gov/668/Water-Access" rel="noopener">Town of Bow water-access page</a>, the <a href="https://www.allenstownnh.gov/DocumentCenter/View/482/pelissier_boat_launch_ordinance_approved_and_signed_march_2024" rel="noopener">Allenstown launch ordinance</a>, and <a href="https://waterdata.usgs.gov/monitoring-location/USGS-01081500/" rel="noopener">USGS 01081500 at Franklin Junction</a> before travel.
+  </p>
+</GuidePanel>

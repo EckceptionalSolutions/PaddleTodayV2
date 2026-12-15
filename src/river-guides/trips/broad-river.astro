@@ -1,0 +1,35 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const broadRiverSections = [
+  { slug: 'broad-river-peak-harbison', label: 'Peak to Harbison State Forest', distance: '16.6 mi' },
+  { slug: 'broad-river-ninety-nine-islands-daltons', label: 'Ninety-Nine Islands to Daltons Landing', distance: '7.8 mi' },
+  { slug: 'broad-river-daltons-lockhart', label: 'Daltons Landing to Lockhart', distance: '12.5 mi' },
+  { slug: 'broad-river-lockhart-broad-river-landing', label: 'Lockhart to Broad River Landing', distance: '7.5 mi' },
+  { slug: 'broad-river-broad-river-landing-neal-shoals', label: 'Broad River Landing to Neal Shoals Dam', distance: '3.2 mi' },
+  { slug: 'broad-river-neal-shoals-sandy', label: 'Neal Shoals Dam to Sandy River Landing', distance: '7.4 mi' },
+  { slug: 'broad-river-sandy-shelton', label: 'Sandy River Landing to Shelton Ferry', distance: '6.2 mi' },
+  { slug: 'broad-river-shelton-strother', label: 'Shelton Ferry to Strother Landing', distance: '7.3 mi' },
+]
+  .map((section) => ({ ...section, route: group.routes.find((route) => route.slug === section.slug) }))
+  .filter((section) => section.route);
+---
+{broadRiverSections.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    titleId="broad-river-named-trips-title"
+    eyebrow="Paddle SC suggested trips"
+    heading="Named South Carolina Broad River sections"
+  >
+    <p>
+      These eight endpoint-specific trips appear in the <a href="https://www.gopaddlesc.com/waterways/trail/broad-river" rel="noopener">Paddle SC Broad River guide</a>. Longer trip options remain in the trip picker for alternate starts and finishes. Flow guidance differs by reach: Ninety-Nine Islands uses a stage gauge, while Peak–Harbison and the lower sections use separate discharge gauges. Check each trip’s named gauge, dam portage, and current access notes.
+    </p>
+    <ul>
+      {broadRiverSections.map((section) => section.route ? (
+        <li><a href={routePageHref(section.route.slug)}>{section.label}</a> — {section.distance}</li>
+      ) : null)}
+    </ul>
+  </GuidePanel>
+)}

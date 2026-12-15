@@ -1,0 +1,36 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import GroupedTrips from '../GroupedTrips.astro';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const sanJuanSectionGroups = [
+  {
+    label: 'Upper regulated tailwater · Navajo Dam to Vereda del Rio',
+    slugs: ['san-juan-river-navajo-dam-blanco', 'san-juan-river-blanco-vereda'],
+  },
+  {
+    label: 'Lower valley · Vereda del Rio to Among the Waters',
+    slugs: ['san-juan-river-vereda-among-waters'],
+  },
+  {
+    label: 'Farmington to Kirtland · city access chain',
+    slugs: ['san-juan-river-among-waters-westland-park', 'san-juan-river-westland-lions-park'],
+  },
+];
+---
+{sanJuanSectionGroups.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    titleId="san-juan-documented-sections-title"
+    eyebrow="Named access and river sections"
+    heading="San Juan River sections by stretch"
+  >
+    <p>
+      Start with these five access-to-access sections. The upper Navajo Dam tailwater and the lower Farmington corridor use separate direct gauges, and the lower river adds diversion dams and submerged-fence hazards. Farmington’s map marks Among the Waters as walk-in access and Lions Park as the end of navigable city segments; it also cautions that difficulty changes with water level and other hazards may exist. Six longer trip options remain available in the trip picker with their own mileage, intermediate access, gauge, and safety notes.
+    </p>
+    <GroupedTrips group={group} sections={sanJuanSectionGroups} />
+    <p>
+      Check the <a href="https://www.farmingtonnm.gov/DocumentCenter/View/27318/River-Signage-Penny-Lane" rel="noopener">City of Farmington river access and hazard map</a>, the <a href="https://southwestpaddler.com/docs/sanjuannm2.html" rel="noopener">San Juan access guide</a>, <a href="https://waterdata.usgs.gov/monitoring-location/USGS-09355500/" rel="noopener">USGS 09355500 near Archuleta</a> and <a href="https://waterdata.usgs.gov/monitoring-location/USGS-09365000/" rel="noopener">USGS 09365000 at Farmington</a>. Navajo Dam releases can change; review the <a href="https://www.usbr.gov/uc/wcao/water/rsvrs/notice/nav_rel.html" rel="noopener">Bureau of Reclamation’s current release notices</a> before an upper-river trip.
+    </p>
+  </GuidePanel>
+)}

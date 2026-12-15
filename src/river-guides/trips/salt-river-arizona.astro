@@ -1,0 +1,47 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="trips"
+  id="salt-river-sections"
+  titleId="salt-river-sections-title"
+  eyebrow="Lower Salt River · Tonto National Forest"
+  heading="Choose a Lower Salt trip by reach"
+  note="Compare the four adjacent sections and all 10 trip options in the trip picker. Every trip opens its own details page."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Water Users to Goldfield · busy upper corridor</h3>
+      <p>
+        The 6.5-mile upper reach is the most popular tubing stretch and can be crowded in season. The Water Users–Blue Point section is short, but HikeArizona describes a sharp Class II riffle near mile 0.4 and a shallow alternate channel. Blue Point is at about mile 2.5; Pebble Beach is a separate access at about mile 2.0.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('salt-river-water-users-blue-point')}>Water Users to Blue Point</a> · 2.5 mi</li>
+        <li><a href={routeSlugHref('salt-river-blue-point-goldfield')}>Blue Point to Goldfield</a> · 4.0 mi</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Goldfield to Granite Reef · channel changes and slower water</h3>
+      <p>
+        The lower five miles are generally better suited to paddlers than passive floats. Between Goldfield and Phon D. Sutton, shallow channels and the Coon Bluff access are useful planning landmarks. Below Phon D. Sutton, the current fades over the final stretch and paddling becomes more important on the way to Granite Reef.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('salt-river-goldfield-phon-d')}>Goldfield to Phon D. Sutton</a> · 2.4 mi</li>
+        <li><a href={routeSlugHref('salt-river-phon-d-granite-reef')}>Phon D. Sutton to Granite Reef</a> · 3.1 mi</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Flow, parking, and day-of checks</h3>
+      <p>
+        HikeArizona gives 500 cfs as a community minimum and 1,000 cfs as a desired flow, but does not publish an upper limit. Its route description was contributed in 2016, so use it for river-mile context and verify current conditions separately. USGS 09502000 is a direct gauge below Stewart Mountain Dam. Check the trend, local conditions, heat, crowding, and access notices for both ends of your trip. This picker focuses on five route endpoints; the source also lists Pebble Beach and Coon Bluff as intermediate access points.
+      </p>
+      <p>
+        Review the <a href="https://hikearizona.com/decoder.php?ZTN=20324" target="_blank" rel="noopener noreferrer">Lower Salt access and flow guide</a>, the <a href="https://waterdata.usgs.gov/monitoring-location/USGS-09502000/" target="_blank" rel="noopener noreferrer">USGS Salt River gauge</a>, the <a href="https://www.fs.usda.gov/ivm/" target="_blank" rel="noopener noreferrer">Forest Service Interactive Visitor Map</a>, and current <a href="https://www.fs.usda.gov/r03/tonto/alerts" target="_blank" rel="noopener noreferrer">Tonto National Forest alerts</a> and <a href="https://www.fs.usda.gov/r03/tonto/passes" target="_blank" rel="noopener noreferrer">pass information</a> before setting a shuttle.
+      </p>
+    </article>
+  </div>
+  <p>
+    Compare the four adjacent sections and six longer combinations. Every trip opens its own page with exact endpoints, mileage, access notes, and shuttle details.
+  </p>
+</GuidePanel>

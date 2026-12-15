@@ -1,0 +1,24 @@
+---
+interface Props {
+  placement: 'trips' | 'context';
+  id?: string;
+  titleId: string;
+  eyebrow: string;
+  heading: string;
+  note?: string;
+}
+const { placement, id, titleId, eyebrow, heading, note } = Astro.props;
+const isTripGuide = placement === 'trips';
+const Container = isTripGuide ? 'section' : 'div';
+const Heading = isTripGuide ? 'h2' : 'h3';
+---
+<Container class={isTripGuide ? 'river-group-page__panel' : 'river-hub-context__source-guide'} id={id} aria-labelledby={titleId}>
+  <div class="river-group-page__section-head">
+    <div>
+      <p class="eyebrow section-label">{eyebrow}</p>
+      <Heading class="section-title" id={titleId}>{heading}</Heading>
+    </div>
+    {note && <p class="muted river-group-page__section-note">{note}</p>}
+  </div>
+  <slot />
+</Container>

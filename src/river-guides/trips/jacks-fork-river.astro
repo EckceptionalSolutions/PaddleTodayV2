@@ -1,0 +1,49 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="trips"
+  id="jacks-fork-section-guide"
+  titleId="jacks-fork-section-guide-title"
+  eyebrow="Ozark National Scenic Riverways · Missouri"
+  heading="Choose a Jacks Fork trip by section"
+  note="The upper corridor can be seasonal. Each section has its own access pair, gauge, and trip details."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Buck Hollow, Blue Spring, Rymers, and Bay Creek</h3>
+      <p>
+        NPS places 35 miles of the Jacks Fork within the park and says some portions are navigable only at certain times because of low water. Its 2024 float-time table lists Highway 17–Blue Spring at 2.6 miles / 1 hour, Blue Spring–Rymers at 6.6 miles / 3 hours, and Rymers–Bay Creek at 9 miles / 4 hours. These upper choices use the Mountain View gauge for conservative context; check the trend, recent rain, and actual water at the launch.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('jacks-fork-river-highway-17-blue-spring')}>Buck Hollow / Highway 17 to Blue Spring</a> · 2.6 mi</li>
+        <li><a href={routeSlugHref('jacks-fork-river-blue-spring-rymers')}>Blue Spring to Rymers</a> · 6.6 mi</li>
+        <li><a href={routeSlugHref('jacks-fork-river-rymers-bay-creek')}>Rymers to Bay Creek</a> · NPS sources differ on mileage</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Bay Creek and Rymers to Alley Spring</h3>
+      <p>
+        Bay Creek to Alley Spring is a source-listed 5.8-mile float. Longer trips from Rymers or Blue Spring combine more of the seasonal upper water before reaching Alley Spring. Use USGS 07065495 at Alley Spring for routes that reach this section; it does not represent the Mountain View or Eminence ends.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('jacks-fork-river-bay-creek-alley-spring')}>Bay Creek to Alley Spring</a> · 5.8 mi / about 2 hr per NPS</li>
+        <li><a href={routeSlugHref('jacks-fork-river-rymers-alley-spring')}>Rymers to Alley Spring</a> · about 14.8 mi by NPS segment totals</li>
+        <li><a href={routeSlugHref('jacks-fork-river-blue-spring-alley-spring')}>Blue Spring to Alley Spring</a> · about 21.4 mi by NPS segment totals</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Alley Spring to Eminence</h3>
+      <p>
+        NPS names this the most popular summer float. Its newer float-time table, updated August 2024, lists about 6.3 miles and 3 hours; the older NPS Jacks Fork page lists 4 hours. NPS says its estimates vary with flow; the newer table also factors in breaks, paddling pace, vessel, and wind. The trip card uses a 3-to-4-hour estimate. Keep the landing plan on Joshua T. Chilton Memorial Landing and do not assume private riverbank access around Eminence.
+      </p>
+      <p>
+        <a href={routeSlugHref('jacks-fork-river-alley-spring-chilton')}>Alley Spring to Joshua T. Chilton Memorial Landing</a> · use USGS 07066000 at Eminence for conservative water-level information.
+      </p>
+    </article>
+  </div>
+  <p>
+    The route selector keeps the other public trip options available with their own distance, shuttle, camping, gauge, and safety notes. See the current <a href="https://www.nps.gov/ozar/planyourvisit/floattimes.htm" target="_blank" rel="noopener noreferrer">NPS estimated float-time table</a>, its <a href="https://www.nps.gov/thingstodo/paddle-jacks-fork-river.htm" target="_blank" rel="noopener noreferrer">Jacks Fork paddling page</a>, and <a href="https://www.nps.gov/ozar/planyourvisit/park-brochure.htm" target="_blank" rel="noopener noreferrer">park access and river-mile information</a> before setting a shuttle. NPS advises checking live levels and closures; route-card flow floors are not official safety limits.
+  </p>
+</GuidePanel>

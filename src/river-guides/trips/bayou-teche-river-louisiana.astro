@@ -1,0 +1,71 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { River } from '../../lib/types';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const bayouTecheZones = [
+  {
+    title: 'Upper trail: Port Barre to St. Martinville',
+    description: 'The TECHE Project describes the upper bayou through St. Martinville as suitable for families and inexperienced paddlers. Port Barre starts on Bayou Courtableau; paddle about 0.3 mile to the left to reach Bayou Teche. Routes involving Poche’s Bridge remain subject to endpoint review.',
+    slugs: [
+      'bayou-teche-port-barre-leonville',
+      'bayou-teche-leonville-arnaudville',
+      'bayou-teche-breaux-bridge-parks',
+      'bayou-teche-parks-st-martinville',
+    ],
+  },
+  {
+    title: 'Downstream trail: St. Martinville to Centerville',
+    description: 'This section crosses the documented mile-52.6 obstruction after St. Martinville. The TECHE Project advises paddlers to portage left or arrange advance permission to lock through; check the parish map and local access before launch.',
+    slugs: [
+      'bayou-teche-st-martinville-loreauville',
+      'bayou-teche-loreauville-new-iberia',
+      'bayou-teche-new-iberia-jeanerette',
+      'bayou-teche-jeanerette-charenton',
+      'bayou-teche-charenton-baldwin',
+      'bayou-teche-baldwin-franklin',
+      'bayou-teche-franklin-centerville',
+    ],
+  },
+].map((zone) => ({
+  ...zone,
+  routes: zone.slugs
+    .map((slug) => group.routes.find((route) => route.slug === slug))
+    .filter((route): route is River => Boolean(route)),
+}));
+---
+{bayouTecheZones.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    id="bayou-teche-documented-sections"
+    titleId="bayou-teche-sections-title"
+    eyebrow="National Paddle Trail sections"
+    heading="Bayou Teche dock-to-dock trips"
+  >
+    <p>
+      The <a href="https://www.techeproject.org/bayou-teche-paddle-trail/dock-locations/" rel="noopener">TECHE Project dock guide</a> lists official docks and river-mile positions. The trail maps include parish-specific safety notes and access details; all trips here are planning routes because no stage-based scoring range has been verified for the Port Barre gauge.{' '}
+      <a href="https://www.techeproject.org/bayou-teche-paddle-trail/map/" rel="noopener">See the official paddle-trail maps</a> before staging a trip.
+    </p>
+    {bayouTecheZones.map((zone) => (
+      <div class="river-group-page__zone">
+        <h3>{zone.title}</h3>
+        <p>{zone.description}</p>
+        <ul>
+          {zone.routes.map((route) => (
+            <li><a href={routePageHref(route.slug)}>{route.reach}</a>{route.logistics?.distanceLabel ? ` — ${route.logistics.distanceLabel}` : ''}</li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <div class="river-group-page__zone" id="bayou-teche-access-notices">
+      <h3>Access review</h3>
+      <p>
+        Nine Bayou Teche trip options are temporarily withheld while their access coordinates are reviewed. Their old URLs point here; use one of the verified adjacent dock sections above and check the official map for each water-entry path, parking area and opening status. Longer overlapping trip options remain in the source inventory but are no longer separate trip choices.
+      </p>
+      <p>
+        USGS 07385450 at Port Barre reports stage, but its discharge record ended in October 2024 and the site has no verified stage thresholds for these reaches. Check the <a href="https://teche-vermilion.gov/teche-vermilion-water-levels/" rel="noopener">Teche-Vermilion water-level page</a>, weather, dock notices and the specific parish map; a Port Barre reading is context rather than a live go/no-go score for the full trail.
+      </p>
+    </div>
+  </GuidePanel>
+)}

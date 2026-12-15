@@ -1,0 +1,42 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="context"
+  id="little-fork-water-trail-sections"
+  titleId="little-fork-water-trail-sections-title"
+  eyebrow="Minnesota DNR · Little Fork State Water Trail"
+  heading="Choose by map, then match the reach"
+  note="The two DNR map sections contain ten trip choices. Start with a named day trip, then compare a shorter or longer endpoint pair using that trip page’s gauge and access notes."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Map 1 · Veterans Park to Highway 73</h3>
+      <p>
+        DNR’s recommended trip is 15.2 river miles and is intended for paddlers experienced with Class II rapids. Other choices start at Highway 73 and continue to Samuelson Park or Silverdale, including a combined Highway 73–Silverdale trip. DNR identifies the carry-in access and gauge near Silverdale; use the exact trip’s gauge because the whole map is not represented by one local reading.
+      </p>
+      <a href={routeSlugHref('little-fork-river-veterans-park-highway-73')}>Open the recommended 15.2-mile trip</a>
+      <a href={routeSlugHref('little-fork-river-highway-73-silverdale')}>Compare Highway 73 to Silverdale</a>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Map 2 · Dentaybow through Lofgren Park</h3>
+      <p>
+        DNR’s recommended Dentaybow–Fiedler section is 13.1 miles and a full-day paddle. The map places Fiedler at river mile 44.8, Devereaux at 37.1, and Lofgren Park at 20.8. It describes the stretch from river mile 90 to 57 as wild and nearly inaccessible; check remoteness and the access chain before choosing a longer combination.
+      </p>
+      <a href={routeSlugHref('little-fork-river-dentaybow-fiedler')}>Open the recommended 13.1-mile trip</a>
+      <a href={routeSlugHref('little-fork-river-fiedler-lofgren-park')}>Compare Fiedler to Lofgren Park</a>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Lower outlet · Lofgren Park to Kuttes Landing</h3>
+      <p>
+        Lofgren Park is a city campground with trailer access, toilets, and drinking water. The Little Fork meets the Rainy River at mile 0; Kuttes Landing is about one mile farther east on the Rainy, so the take-out involves a short paddle beyond the Little Fork confluence.
+      </p>
+      <a href={routeSlugHref('little-fork-river-lofgren-kuttes')}>Open the Lofgren Park to Kuttes trip</a>
+    </article>
+  </div>
+
+  <p>
+    Minnesota DNR says flow usually peaks in late April and falls through summer; rapids may become impassable without heavy rain, and levels can change rapidly. Its map says a 3-foot-or-lower reading at the river-mile-21.6 USGS gauge means most rapids are too shallow for easy passage. Review the <a href="https://www.dnr.state.mn.us/state-water-trails/little-fork-river/segments-maps.html" target="_blank" rel="noopener noreferrer">official segment notes</a>, <a href="https://files.dnr.state.mn.us/maps/canoe_routes/littlefork1.pdf" target="_blank" rel="noopener noreferrer">Map 1</a>, and <a href="https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf" target="_blank" rel="noopener noreferrer">Map 2</a>. The trip selector keeps all ten endpoint choices available with their own gauge assignments.
+  </p>
+</GuidePanel>

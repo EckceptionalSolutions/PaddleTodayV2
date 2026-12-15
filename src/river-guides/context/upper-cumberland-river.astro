@@ -1,0 +1,34 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="context"
+  id="upper-cumberland-sections"
+  titleId="upper-cumberland-sections-title"
+  eyebrow="Upper Cumberland · Kentucky"
+  heading="Start with the published access sections"
+  note="KDFWR’s access chain gives clear segment mileages through Pineville and Barbourville. The Williamsburg-to-Falls gorge has different flow guidance and hazards, so choose that route by its own finish."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Upper access chain · Williamsburg gauge</h3>
+      <p>Varilla to 4 Mile is 13.8 miles, 4 Mile to Artemus is 9.8 miles, and Artemus to Barbourville is 5.1 miles. KDFWR’s Upper Cumberland range is 3.0–3.8 ft (300–700 cfs) at USGS 03404000.</p>
+      <a href={routeSlugHref('upper-cumberland-river-varilla-4-mile')}>Open the Varilla to 4 Mile guide</a>
+      <a href={routeSlugHref('upper-cumberland-river-4-mile-artemus')}>Open the 4 Mile to Artemus guide</a>
+      <a href={routeSlugHref('upper-cumberland-river-artemus-barbourville')}>Open the Artemus to Barbourville guide</a>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Williamsburg to Cumberland Falls · gorge reach</h3>
+      <p>KDFWR’s separate gorge guide calls 500–1,100 cfs best for paddling and says flows up to 2,000 cfs are challenging for skilled paddlers. Long Bottom, Thunderstruck, and the mandatory take-out above the falls are distinct finishes with their own route notes.</p>
+      <a href={routeSlugHref('upper-cumberland-river-williamsburg-redbird')}>Open the Williamsburg to Redbird guide</a>
+      <a href={routeSlugHref('upper-cumberland-river-williamsburg-longbottom')}>Open the Williamsburg to Long Bottom guide</a>
+      <a href={routeSlugHref('upper-cumberland-river-williamsburg-thunderstruck')}>Open the Williamsburg to Thunderstruck guide</a>
+      <a href={routeSlugHref('upper-cumberland-river-williamsburg-cumberland-falls')}>Open the Williamsburg to Cumberland Falls guide</a>
+    </article>
+  </div>
+
+  <p>
+    See Kentucky Fish and Wildlife’s <a href="https://fw.ky.gov/Fish/Pages/Upper_Cumberland.aspx" target="_blank" rel="noopener noreferrer">Upper Cumberland access mileages and gauge recommendations</a> and its <a href="https://fw.ky.gov/Education/Pages/Cumberland-River.aspx" target="_blank" rel="noopener noreferrer">Cumberland gorge paddling guidance</a> before setting a shuttle.
+  </p>
+</GuidePanel>

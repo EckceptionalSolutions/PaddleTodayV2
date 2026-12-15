@@ -1,0 +1,41 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="trips"
+  titleId="winooski-river-sections-title"
+  eyebrow="Vermont river sections"
+  heading="Choose a Winooski trip by reach"
+  note="Start with a documented section, then use the trip picker to compare alternate endpoints and shuttle plans."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Marshfield to Montpelier · 24 miles</h3>
+      <p>
+        Vermont’s watershed plan describes this as boatable quickwater with several Class II stretches and dams. Allow time to scout and plan lawful portages; water releases and fast rises change conditions.
+      </p>
+      <p><a href={routeSlugHref('winooski-river-marshfield-gateway-park')}>Open the Marshfield–Gateway Park guide</a></p>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Middlesex to Waterbury · 6.4 miles · Class I(II)</h3>
+      <p>
+        American Whitewater describes this mostly Class I–II reach and names Hugo and Junk Yard rapids. The Middlesex access has a short carry; confirm the Waterbury take-out and current conditions before setting a shuttle.
+      </p>
+      <p><a href={routeSlugHref('winooski-river-middlesex-waterbury')}>Open the Middlesex–Waterbury guide</a></p>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Bolton to Jonesville · about 10.5 miles</h3>
+      <p>
+        The lower corridor has a rapid about three-quarters of a mile below Bolton Dam. The paddling guide describes it as intermediate from the dam and easier from Bolton Canoe Access; Jonesville is listed as a take-out, with limited parking.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('winooski-river-bolton-dam-jonesville')}>Bolton Dam to Jonesville</a> · scout or portage the rapid as conditions require</li>
+        <li><a href={routeSlugHref('winooski-river-bolton-canoe-jonesville')}>Bolton Canoe Access to Jonesville</a> · starts below the rapid</li>
+      </ul>
+    </article>
+  </div>
+  <p>
+    Use the <a href="https://www.richmondvt.gov/community/recreation/default-title/river-access" target="_blank" rel="noopener noreferrer">Town of Richmond access notes</a> for Bolton Dam, Bolton Canoe Access, Jonesville, and Floodplain Preserve. For waterway descriptions and obstacles, see the <a href="https://winooskiriver.org/paddling" target="_blank" rel="noopener noreferrer">Friends of the Winooski paddling guide</a> and the <a href="https://dec.vermont.gov/sites/dec/files/documents/2018%20Winooski%20River%20TBP.pdf" target="_blank" rel="noopener noreferrer">Vermont DEC watershed plan</a>.
+  </p>
+</GuidePanel>

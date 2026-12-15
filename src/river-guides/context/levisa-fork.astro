@@ -1,0 +1,33 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="context"
+  id="levisa-access-zones"
+  titleId="levisa-access-zones-title"
+  eyebrow="Kentucky Fish & Wildlife · Levisa Fork"
+  heading="Choose the Pikeville trail or the lower river"
+  note="The nine trip choices fall into two areas with different gauge recommendations. Use the station shown for the exact trip."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Hatfield–McCoy River Trail · Pikeville</h3>
+      <p>
+        KDFWR describes an 8.5-mile trail through Jubilee Christian Church, Island Creek, Cedar Creek, and Thompson Road. The first float to Island Creek is nearly four miles; Island Creek to Cedar Creek adds about 1.5 miles. KDFWR’s current mileage page lists Cedar Creek to Thompson Road at 3.0 miles, while its detailed map says 3.2. Jubilee has limited parking and asks paddlers to get permission before using the church lot; Cedar Creek’s gravel approach can be difficult for first-time visitors.
+      </p>
+      <a href={routeSlugHref('levisa-fork-jubilee-thompson-road')}>View the full 8.5-mile trail option</a>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Lower Levisa · Prestonsburg to Paintsville</h3>
+      <p>
+        KDFWR lists Prestonsburg to Airport at 8.2 miles and Airport to Levisa Fork Boat Ramp at 8.1 miles. Those downstream trips use the Prestonsburg gauge. Do not apply the Pikeville trail’s level band to this lower reach.
+      </p>
+      <a href={routeSlugHref('levisa-fork-prestonsburg-boat-ramp')}>Compare the 16.3-mile lower option</a>
+    </article>
+  </div>
+
+  <p>
+    See Kentucky Fish &amp; Wildlife’s <a href="https://fw.ky.gov/Fish/Pages/Levisa_Fork.aspx" target="_blank" rel="noopener noreferrer">access mileage, launch descriptions, and separate gauge recommendations</a>, its <a href="https://fw.ky.gov/Education/Pages/Levisa-Fork.aspx" target="_blank" rel="noopener noreferrer">Hatfield–McCoy trail guide</a> and <a href="https://fw.ky.gov/Education/Documents/bluewatertraillevisafork.pdf" target="_blank" rel="noopener noreferrer">detailed trail map</a>. Check <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03209500/" target="_blank" rel="noopener noreferrer">USGS 03209500 at Pikeville</a> for the upper trail or <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03209800/" target="_blank" rel="noopener noreferrer">USGS 03209800 at Prestonsburg</a> for the lower access chain. All nine launch and take-out pairs remain available in the trip selector.
+  </p>
+</GuidePanel>

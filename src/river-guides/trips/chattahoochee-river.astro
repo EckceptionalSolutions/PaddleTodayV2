@@ -1,0 +1,46 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { chattahoocheeGaugeZones } from '../../data/routes/georgia';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const chattahoocheeSections = [
+  { slug: 'chattahoochee-river-lower-pool-abbotts-bridge', label: 'Lower Pool Park to Abbotts Bridge', note: 'upper NRA' },
+  { slug: 'chattahoochee-river-abbotts-bridge-medlock-bridge', label: 'Abbotts Bridge to Medlock Bridge', note: 'NPS float section' },
+  { slug: 'chattahoochee-river-medlock-bridge-jones-bridge', label: 'Medlock Bridge to Jones Bridge', note: 'NPS float section' },
+  { slug: 'chattahoochee-river-medlock-bridge-garrard-landing', label: 'Medlock Bridge to Garrard Landing', note: 'Garrard flow zone' },
+  { slug: 'chattahoochee-river-island-ford-don-white', label: 'Island Ford to Don White Park', note: 'Roswell flow zone' },
+  { slug: 'chattahoochee-river-jones-bridge-chattahoochee-river-park', label: 'Jones Bridge to Chattahoochee River Park', note: 'last take-out before Morgan Falls Dam' },
+  { slug: 'chattahoochee-river-morgan-falls-park-johnson-ferry', label: 'Morgan Falls Park to Johnson Ferry', note: 'below Morgan Falls Dam' },
+  { slug: 'chattahoochee-river-johnson-ferry-powers-island', label: 'Johnson Ferry to Powers Island', note: 'NPS float section' },
+].map((section) => ({ ...section, route: group.routes.find((route) => route.slug === section.slug) }))
+  .filter((section) => section.route);
+---
+<GuidePanel
+  placement="trips"
+  titleId="chattahoochee-sections-title"
+  eyebrow="National Park Service flow and float guidance"
+  heading="Start with a named Chattahoochee section"
+>
+  <p>
+    The NPS float-time guide publishes seven sections. These eight focused guides pair those float times with other named access sections; the three remaining guides cover Powers Island–Paces Mill and the separate upper and Columbus whitewater runs. Match the USGS station to the put-in, then check the release schedule and trend. NPS recommends canoe and kayak trips below 4,000 cfs and no water-based activity above 8,000 cfs.
+  </p>
+  <div class="river-hub-context__grid">
+    {chattahoocheeGaugeZones.map((zone) => (
+      <article class="river-hub-context__item">
+        <h3>{zone.label} · USGS {zone.station}</h3>
+        <p><strong>Put-ins:</strong> {zone.launches.join(', ')}</p>
+        <a href={`https://waterdata.usgs.gov/monitoring-location/USGS-${zone.station}/`} rel="noopener">Open this USGS gauge</a>
+      </article>
+    ))}
+  </div>
+  <h3>Eight focused recreation-area guides</h3>
+  <ul>
+    {chattahoocheeSections.map((section) => section.route ? (
+      <li><a href={routePageHref(section.route.slug)}>{section.label}</a>{section.route.logistics?.distanceLabel ? ` — ${section.route.logistics.distanceLabel}` : ''}; {section.note}</li>
+    ) : null)}
+  </ul>
+  <p>
+    Check the NPS <a href="https://www.nps.gov/chat/planyourvisit/river-flow-rate.htm" rel="noopener">put-in-to-gauge table</a>, its <a href="https://www.nps.gov/chat/planyourvisit/floattimes.htm" rel="noopener">seven published float sections</a>, and current <a href="https://www.nps.gov/chat/planyourvisit/conditions.htm" rel="noopener">park conditions and release notices</a>. The NPS table does not assign a station to Bowmans Island, Lower Pool Park, Chattahoochee Pointe, Azalea Park, or Morgan Falls Park. Nearby gauges for these starts are measurements from nearby stations; ask the park which gauge applies to your launch before relying on them.
+  </p>
+</GuidePanel>

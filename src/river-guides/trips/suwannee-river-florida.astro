@@ -1,0 +1,50 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const suwanneeSections = [
+  { slug: 'suwannee-river-stephen-foster-woods-ferry', label: 'Stephen Foster State Park to Woods Ferry River Camp', distance: 'about 10.3 mi' },
+  { slug: 'suwannee-river-wayside-woods-ferry', label: 'Suwannee River Wayside Park to Woods Ferry River Camp', distance: 'about 12–13 mi' },
+  { slug: 'suwannee-river-woods-ferry-spirit', label: 'Woods Ferry River Camp to Spirit of the Suwannee', distance: '10.8 mi' },
+  { slug: 'suwannee-river-stephen-foster-spirit', label: 'Stephen Foster State Park to Spirit of the Suwannee', distance: 'about 20.2 mi · advanced day trip' },
+  { slug: 'suwannee-river-gibson-suwannee-state-park', label: 'Gibson County Park to Suwannee River State Park', distance: 'about 7.7 mi' },
+  { slug: 'suwannee-river-suwannee-state-park-dowling-park', label: 'Suwannee River State Park to Dowling Park River Camp', distance: '14.7 mi' },
+  { slug: 'suwannee-river-dowling-lafayette-blue', label: 'Dowling Park River Camp to Lafayette Blue Springs State Park', distance: '9.7 mi' },
+  { slug: 'suwannee-river-dowling-peacock-slough', label: 'Dowling Park River Camp to Peacock Slough River Camp', distance: '18 mi · advanced day trip' },
+  { slug: 'suwannee-river-lafayette-blue-peacock-slough', label: 'Lafayette Blue Springs State Park to Peacock Slough River Camp', distance: '8.3 mi' },
+  { slug: 'suwannee-river-peacock-slough-adams-tract', label: 'Peacock Slough to Adams Tract River Camp', distance: '9.7 mi' },
+]
+  .map((section) => ({ ...section, route: group.routes.find((route) => route.slug === section.slug) }))
+  .filter((section) => section.route);
+---
+{suwanneeSections.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    id="suwannee-current-access-notices"
+    titleId="suwannee-sections-title"
+    eyebrow="Trail sections and current access"
+    heading="Suwannee River Wilderness Trail sections"
+  >
+    <p>
+      Start with a named trail leg or the published Stephen Foster-to-Spirit day trip. Florida State Parks lists the camp-to-camp distances; Florida DEP’s data book maps the wider public access sequence. Mileage is approximate and follows the cited trip source. Read the{' '}
+      <a href="https://www.floridastateparks.org/parks-and-trails/suwannee-river-wilderness-trail/river-camps" rel="noopener">Florida State Parks river-camp guide</a>,{' '}
+      <a href="https://floridadep.gov/sites/default/files/Suwannee%20River%20Wilderness%20Trail%20overview%20and%20data%20book.pdf" rel="noopener">DEP trail data book</a>, and{' '}
+      <a href="https://static1.squarespace.com/static/5eb75b731e54267d65bab94d/t/6136306e34f08f2f257d407a/1630941296039/S27SR%2B-%2BStephen%2BFoster%2BFolk%2BCulture%2BCenter%2BState%2BPark%2Bto%2BSpirit%2Bof%2Bthe%2BSuwannee%2BMusic%2BPark%2BPaddle.pdf" rel="noopener">Florida Paddling Trails’ upper-river trip guide</a>.
+    </p>
+    <ul>
+      {suwanneeSections.map((section) => section.route ? (
+        <li><a href={routePageHref(section.route.slug)}>{section.label}</a> — {section.distance}</li>
+      ) : null)}
+    </ul>
+    <div class="river-group-page__zone">
+      <h3>Current overnight and access notices</h3>
+      <p>
+        Florida State Parks currently reports <a href="https://www.floridastateparks.org/parks-and-trails/suwannee-river-wilderness-trail" rel="noopener">Holton Creek River Camp closed after Hurricane Helene damage</a>. The <a href="https://www.floridastateparks.org/parks-and-trails/suwannee-river-state-park" rel="noopener">Suwannee River State Park campground is closed to reservations and walk-ins effective June 3, 2026</a>. Do not plan an overnight stop at either site while those notices remain; confirm boat-ramp access, other open camps, reservations and river-only landings before departure. Routes with unresolved endpoint access are withheld from the public picker and redirect here.
+      </p>
+      <p>
+        The trip profiles use the White Springs USGS gauge and published Suwannee River Water Management District stage cues. Florida DEP cautions that high stages can make paddling dangerous and can close parks or river camps; check the <a href="https://www.srwmd.org/64/Boating-Canoeing" rel="noopener">District’s paddling guidance</a>, live gauge trend and official closure notices together.
+      </p>
+    </div>
+  </GuidePanel>
+)}

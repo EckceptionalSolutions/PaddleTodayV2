@@ -1,0 +1,29 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="context"
+  id="ouachita-reach-guide"
+  titleId="ouachita-reach-guide-title"
+  eyebrow="Choose a reach · Ouachita River"
+  heading="Two trips, two different flow checks"
+  note="Dragover Day Use near Mount Ida and Remmel Dam near Malvern are separate paddling areas. Choose the route by its access points and use the gauge and release information for that exact reach."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Dragover Day Use · 2.9 miles</h3>
+      <p>
+        The upper route runs from the west landing to the east landing and is rated Class I–II. USFS confirms the public canoe-launching site; American Whitewater documents the reach and its landings. Check the direct <a href="https://waterdata.usgs.gov/monitoring-location/USGS-07356000/" target="_blank" rel="noopener noreferrer">USGS gauge near Mount Ida</a> and review the <a href="https://www.fs.usda.gov/r08/ouachita/recreation/dragover-day-use" target="_blank" rel="noopener noreferrer">USFS Dragover access information</a> and <a href="https://www.americanwhitewater.org/content/River/view/river-detail/2699/main" target="_blank" rel="noopener noreferrer">American Whitewater reach notes</a>.
+      </p>
+      <a href={routeSlugHref('ouachita-river-dragover-west-east')}>View Dragover trip details</a>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Remmel Dam to Rockport · about 5.9 miles</h3>
+      <p>
+        Plan about three to four hours during a recreational release. Check the direct <a href="https://waterdata.usgs.gov/monitoring-location/USGS-07359002/" target="_blank" rel="noopener noreferrer">USGS gauge at Remmel Dam</a>, <a href="https://www.entergy.com/operations/hydro/data" target="_blank" rel="noopener noreferrer">Entergy’s latest lake and flow news</a>, and its <a href="https://www.entergy.com/blog/great-day-for-float/" target="_blank" rel="noopener noreferrer">published float and access guide</a>. The usual summer release pattern does not confirm operations on your trip date. At the take-out, move to the left bank when I-30 comes into view and use the boat ramp before the bridge; <a href="https://www.americanwhitewater.org/content/River/view/river-detail/3052/main" target="_blank" rel="noopener noreferrer">American Whitewater’s reach notes</a> describe the hazards near Rockport Ledge.
+      </p>
+      <a href={routeSlugHref('ouachita-river-remmel-whitewater-park')}>View Remmel trip details</a>
+    </article>
+  </div>
+</GuidePanel>

@@ -1,0 +1,52 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { guide } = Astro.props;
+---
+<GuidePanel
+  placement="trips"
+  id="eleven-point-river-sections"
+  titleId="eleven-point-river-sections-title"
+  eyebrow="Missouri Department of Conservation · Mark Twain National Forest"
+  heading="Choose an Eleven Point section by river character"
+  note="Greer Spring changes the river. Check the access-specific trip notes before treating neighboring sections as one float."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Thomasville and Cane Bluff to Greer</h3>
+      <p>
+        The upper river is smaller and more sensitive to drought than the spring-fed reaches below Greer Spring. The Forest Service describes Thomasville to Cane Bluff as 9.3 miles and Thomasville to Greer as 16.6 miles; the Conservation Department says spring water helps avoid dragging over upper riffles. Use the trip cards for the exact public access pair and expect conditions to change with rain and season.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('eleven-point-river-thomasville-cane-bluff')}>Thomasville to Cane Bluff</a></li>
+        <li><a href={routeSlugHref('eleven-point-river-cane-bluff-greer-crossing')}>Cane Bluff to Greer Crossing</a></li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Greer Spring to Turner Mill</h3>
+      <p>
+        Greer Spring adds substantial cold water. MDC identifies the 5.5-mile reach below the spring to Turner Mill as a Blue Ribbon Trout Area. Official Forest Service mileage differs by source: its <a href="https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-north-river-access" target="_blank" rel="noopener noreferrer">Turner Mill North</a> and <a href="https://www.fs.usda.gov/r09/marktwain/recreation/turner-mill-south-river-access" target="_blank" rel="noopener noreferrer">Turner Mill South access pages</a> place those landings 4.9 miles below Greer Crossing, while its <a href="https://www.fs.usda.gov/Internet/FSE_DOCUMENTS/stelprdb5200703.pdf" target="_blank" rel="noopener noreferrer">Scenic River travel guide</a> lists Greer to Turner Mill South as 7 miles. MDC's 5.5-mile management reach begins at Greer Spring. Treat mileage as approximate, confirm the chosen landing, and allow time for the longer estimate.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('eleven-point-river-greer-crossing-turner-mill')}>Greer Crossing to Turner Mill North</a></li>
+        <li><a href={routeSlugHref('eleven-point-river-greer-crossing-turner-mill-south')}>Greer Crossing to Turner Mill South</a></li>
+        <li><a href={routeSlugHref('eleven-point-river-greer-crossing-whitten')}>Greer Crossing to Whitten</a> · Forest Service popular day float</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Turner Mill to Riverton and The Narrows</h3>
+      <p>
+        MDC describes the 14 miles from Turner Mill downstream to Riverton as a White Ribbon Trout Area. The route cards continue to the Highway 142 / The Narrows access, the last planned take-out in this guide. The river continues south beyond that point; these trip choices do not treat the Arkansas line as a take-out.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('eleven-point-river-turner-mill-south-whitten')}>Turner Mill South to Whitten</a></li>
+        <li><a href={routeSlugHref('eleven-point-river-whitten-riverton')}>Whitten to Riverton</a></li>
+        <li><a href={routeSlugHref('eleven-point-river-riverton-narrows')}>Riverton to Highway 142 / The Narrows</a></li>
+      </ul>
+    </article>
+  </div>
+  <p>
+    Check the current <a href="https://mdc.mo.gov/fishing/fishing-prospects/areas/eleven-point-river" target="_blank" rel="noopener noreferrer">MDC Eleven Point River reach and access guide</a>, the <a href="https://www.fs.usda.gov/Internet/FSE_DOCUMENTS/stelprdb5200703.pdf" target="_blank" rel="noopener noreferrer">Forest Service Eleven Point Scenic River travel guide</a>, and the <a href="https://www.fws.gov/rivers/river/eleven-point" target="_blank" rel="noopener noreferrer">Wild and Scenic River overview</a>. Much of the corridor borders private land under scenic easement; stay within public accesses and lawful float-camp rules. Use <a href="https://waterdata.usgs.gov/monitoring-location/USGS-07071500/" target="_blank" rel="noopener noreferrer">USGS 07071500 near Bardley</a> as flow context, not a river-wide go/no-go rule.
+  </p>
+</GuidePanel>

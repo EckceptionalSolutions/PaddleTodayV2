@@ -1,0 +1,40 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
+---
+<GuidePanel
+  placement="trips"
+  id="wabash-access-chain"
+  titleId="wabash-access-chain-title"
+  eyebrow="Wells County public access chain"
+  heading="Choose a start and finish along the Wabash"
+  note="The four trips share portions of one river corridor; compare the exact endpoints and shuttle before choosing."
+>
+  <div class="river-hub-context__grid">
+    <article class="river-hub-context__item">
+      <h3>Public access, in sequence</h3>
+      <p>
+        Wells County Trails lists Linn Grove Park, Vera Cruz Paddlesports Launch, White Bridge Picnic Area, Crosby/Main Street Bridge, and Hale Street as public access. Its published legs are 5.3 miles from Linn Grove to Vera Cruz, 4.2 to White Bridge, 2.1 to Crosby Bridge, then 0.3 to Hale Street. Rose Road downstream is listed as private.
+      </p>
+      <ul>
+        <li><a href={routeSlugHref('wabash-river-linn-grove-white-bridge')}>Linn Grove Park to White Bridge</a> · about 9.5 mi</li>
+        <li><a href={routeSlugHref('wabash-river-vera-cruz-kehoe-park')}>Vera Cruz to Kehoe Park</a> · about 6 mi</li>
+        <li><a href={routeSlugHref('wabash-river-vera-cruz-hale-street')}>Vera Cruz to Hale Street</a> · about 6.6 mi</li>
+        <li><a href={routeSlugHref('wabash-river-linn-grove-hale-street')}>Linn Grove to Hale Street</a> · about 11.9 mi</li>
+      </ul>
+    </article>
+    <article class="river-hub-context__item">
+      <h3>Use the Bluffton stage and flood status</h3>
+      <p>
+        Wells County Trails describes 1.5–3 feet as its ideal kayaking height. Below that, shallow sections may require getting out to pass; higher water adds flow and debris. Do not enter during Action or Flood Stage. USGS 03323000 at Bluffton is the gauge reference for these nearby trips; check the current stage and trend, weather, and local access conditions together.
+      </p>
+      <p>
+        <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03323000/" target="_blank" rel="noopener noreferrer">USGS 03323000 at Bluffton</a>
+        {' · '}
+        <a href="https://www.wellscountytrails.org/kayaking" target="_blank" rel="noopener noreferrer">Wells County Trails access and stage guidance</a>
+        {' · '}
+        <a href="https://neiwatertrails.com/get-involved/event-calendar/wabash-river-challenge" target="_blank" rel="noopener noreferrer">NEI Water Trails Wabash route reference</a>
+      </p>
+    </article>
+  </div>
+</GuidePanel>

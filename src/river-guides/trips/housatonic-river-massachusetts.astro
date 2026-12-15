@@ -1,0 +1,64 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import { routePageHref } from '../../data/route-page-consolidations';
+import type { GuidePanelProps as Props } from '../content';
+const { group } = Astro.props;
+const housatonicSectionGroups = [
+  {
+    label: 'Upper mainstem: Fred Garner Park through Lee Athletic Field',
+    sections: [
+      { slug: 'housatonic-river-fred-garner-decker' },
+      { slug: 'housatonic-river-decker-woods-pond' },
+      { slug: 'housatonic-river-woods-pond-lee-athletic' },
+    ],
+  },
+  {
+    label: 'Stockbridge: separate reaches at Glendale Dam',
+    sections: [
+      { slug: 'housatonic-river-park-street-glendale-dam' },
+      { slug: 'housatonic-river-below-glendale-rising-pond' },
+    ],
+  },
+  {
+    label: 'Great Barrington and Sheffield: open public access chain',
+    sections: [
+      { slug: 'housatonic-river-division-brookside' },
+      { slug: 'housatonic-river-brookside-covered-bridge' },
+      { slug: 'housatonic-river-covered-bridge-rannapo' },
+      { slug: 'housatonic-river-east-sheffield-covered-bridge' },
+    ],
+  },
+].map((sectionGroup) => ({
+  ...sectionGroup,
+  sections: sectionGroup.sections
+    .map((section) => ({ ...section, route: group.routes.find((route) => route.slug === section.slug) }))
+    .filter((section) => section.route),
+}));
+---
+{housatonicSectionGroups.length > 0 && (
+  <GuidePanel
+    placement="trips"
+    titleId="housatonic-documented-sections-title"
+    eyebrow="Housatonic Valley Association guide and public access"
+    heading="Berkshire Housatonic sections by reach"
+  >
+    <p>
+      The HVA Berkshire guide describes separate navigable sections, not one uniform river trip. The upper mainstem includes the Woods Pond Dam portage and a technical reach below it. The two Stockbridge trips stop on opposite sides of Glendale Dam and require a land portage to connect. Farther south, the former Bridge Street/Searles take-out is closed; these options use the documented Brookside and Covered Bridge accesses instead. Six longer trips are also available in the trip chooser. Every trip opens its own page with maps, access notes and planning tools.
+    </p>
+    {housatonicSectionGroups.map((sectionGroup) => (
+      <div class="housatonic-section-group">
+        <div class="river-group-page__section-head">
+          <div><h3 class="section-title">{sectionGroup.label}</h3></div>
+        </div>
+        <ul class="housatonic-section-list">
+          {sectionGroup.sections.map((section) => section.route ? (
+            <li><a href={routePageHref(section.route.slug)}>{section.route.reach}</a> — {section.route.logistics?.distanceLabel || 'distance in trip details'}</li>
+          ) : null)}
+        </ul>
+      </div>
+    ))}
+    <p>
+      Read the <a href="https://hvatoday.org/publications/" rel="noopener">HVA Berkshire County paddling guide</a> and the Town’s <a href="https://www.townofgbma.gov/647/Bridge" rel="noopener">current bridge and access updates</a> before travel. The <a href="https://www.mass.gov/info-details/housatonic-river-natural-resource-restoration" rel="noopener">Massachusetts Housatonic restoration page</a> and <a href="https://www.mass.gov/lists/housatonic-river-fish-and-waterfowl-advisory" rel="noopener">fish and waterfowl advisory</a> explain the reach-specific water-quality precautions.
+    </p>
+  </GuidePanel>
+)}

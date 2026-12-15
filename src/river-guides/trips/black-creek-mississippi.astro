@@ -1,0 +1,17 @@
+---
+import GuidePanel from '../GuidePanel.astro';
+import FeaturedTrips from '../FeaturedTrips.astro';
+import type { GuidePanelProps as Props } from '../content';
+const { guide } = Astro.props;
+---
+<GuidePanel
+  placement="trips"
+  titleId="black-creek-access-sequence-title"
+  eyebrow="Documented river sections"
+  heading="Black Creek landing sequence"
+>
+  <p>
+    Seven Rivers Canoe Club documents adjacent trips from Churchwell Road through Big Creek, Old Highway 49, Moody’s Landing, Janice and Cypress Creek to Fairley Bridge. These six public options follow its published reach distances and keep each section’s launch, take-out and logistics clear. The club describes Ashe Nursery as an alternative landing about 1.3 miles below Old Highway 49; its endpoint remains under review and is not a separate trip choice. For a longer outing, use the landing sequence to plan consecutive sections; check water level, wood, daylight, landing access and Forest Service notices before launch. See the <a href="https://www.sevenriverscanoe.com/black-creek" rel="noopener">Black Creek access and trip guide</a> for current landing notes.
+  </p>
+  <FeaturedTrips trips={guide.featuredTrips!} />
+</GuidePanel>
