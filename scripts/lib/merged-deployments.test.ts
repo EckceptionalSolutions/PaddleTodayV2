@@ -128,13 +128,20 @@ describe('merged publication handoff', () => {
     expect(publisher.jobs.handoff.permissions.contents).toBe('read');
     expect(publisher.jobs.verify).toBeUndefined();
     const checker = parse(fs.readFileSync('.github/workflows/verify-merged-deployments.yml', 'utf8'));
-    const trigger = checker.on.workflow_run;
-    expect(trigger).toMatchObject({ types: ['completed'], branches: ['main'] });
-    for (const name of names) {
-      expect(matchesDeploymentPaths([name], trigger.workflows)).toBe(true);
-      expect(matchesDeploymentPaths([name + ' · ' + merged + ' · deploy'], trigger.workflows)).toBe(true);
+    expect(Object.keys(checker.on)).toEqual(['workflow_dispatch']);
+    expect(checker.on.workflow_dispatch.inputs.deployment_run_id.required).toBe(true);
+    for (const file of productionWorkflows) {
+      const { jobs } = parse(fs.readFileSync('.github/workflows/' + file, 'utf8'));
+      const request = jobs.request_check;
+      expect(request.needs).toBe(file.includes('snapshot-worker') ? 'deploy' : 'build_and_deploy');
+      expect(jobs[request.needs]).toBeDefined();
+      expect(request.if).toContain("always() && github.ref == 'refs/heads/main'");
+      if (file.includes('static-web-apps')) expect(request.if).toContain('!inputs.verify_existing_assets');
+      expect(request.permissions).toEqual({ actions: 'write' });
+      expect(request.steps).toHaveLength(1);
+      expect(request.steps[0].run).toContain('gh workflow run verify-merged-deployments.yml');
+      expect(request.steps[0].run).toContain('--ref main -f deployment_run_id="$GITHUB_RUN_ID"');
     }
-    expect(matchesDeploymentPaths(['Check deployment 123', 'Operations gates'], trigger.workflows)).toBe(false);
     expect(checker.permissions).toEqual({ actions: 'read', contents: 'read' });
     const steps = publisher.jobs.handoff.steps;
     const index = steps.findIndex((s: any) => s.with?.name?.startsWith('publication-watch-'));

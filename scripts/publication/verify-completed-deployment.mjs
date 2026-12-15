@@ -19,6 +19,7 @@ function download(id, name) {
   }
 }
 
+// The requesting job may still be finalizing when the checker starts.
 // Retry discovery on transient read errors. An empty result is normal for a
 // direct deployment or a deployment that finished before the watch was saved.
 let matches;
@@ -27,7 +28,8 @@ for (let attempt = 0; ; attempt++) {
     matches = await matchingHandoffs({ api, repository, runId, download });
     break;
   } catch (error) {
-    if (attempt >= 2 || /HTTP (401|403)\b/.test(error.message)) throw error;
+    const retries = error.message.includes('Deployment is still running') ? 12 : 2;
+    if (attempt >= retries || /HTTP (401|403)\b/.test(error.message)) throw error;
     await sleep(5000);
   }
 }

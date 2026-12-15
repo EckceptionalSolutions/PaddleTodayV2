@@ -1,13 +1,7 @@
 name: Verify merged deployments
-run-name: Check deployment ${{ github.event.workflow_run.id || inputs.deployment_run_id }}
+run-name: Check deployment ${{ inputs.deployment_run_id }}
 
 on:
-  workflow_run:
-    # Run names can include the pinned source and deploy suffix. The observer
-    # still checks the exact workflow path, title, source and requested ID.
-    workflows: ['Paddle Today Frontend*', 'Paddle Today API*', 'Paddle Today Snapshot Worker*']
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       deployment_run_id:
@@ -21,7 +15,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -38,7 +32,7 @@ jobs:
       - name: Check the handoffs that requested this exact run
         env:
           GH_TOKEN: ${{ github.token }}
-          DEPLOYMENT_RUN_ID: ${{ github.event.workflow_run.id || inputs.deployment_run_id }}
+          DEPLOYMENT_RUN_ID: ${{ inputs.deployment_run_id }}
         run: node scripts/publication/verify-completed-deployment.mjs
       - uses: actions/upload-artifact@v4
         if: always()
