@@ -27,6 +27,7 @@ test('production planning works without account features, with practical informa
   await expect(page.locator('[data-trip-status]')).toContainText('Plan saved in this browser');
   await page.reload();
   await expect(page.locator('[data-trip-launch]')).toHaveValue('2026-11-05T09:00');
+  if (await page.locator('[data-trip-launch]').isHidden()) await page.locator('[data-trip-pack] > summary').click();
   await page.getByRole('link', { name: 'Browser plans', exact: true }).click();
   await expect(page.locator('[data-guest-trip-list] a')).toHaveCount(1);
   await page.locator('[data-guest-trip-list] a').click();
