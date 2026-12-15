@@ -3433,6 +3433,7 @@ function initializeAccessPlanner() {
     activeAccessContext = {
       putIn: start,
       takeOut: end,
+      connected,
       distanceLabel,
       distanceMiles: distance,
       timeLabel: selectedTime,
@@ -4439,7 +4440,11 @@ function cancelTripGpxCheck() {
 
 function bindTripPackActions() {
   tripPlanController = bindRouteTripPlan(root, {
-    getContext: () => ({ slug, name: riverContext.name, reach: riverContext.reach, putIn: activeAccessContext.putIn, takeOut: activeAccessContext.takeOut, distanceMiles: activeAccessContext.distanceMiles }),
+    getContext: () => ({
+      slug, name: riverContext.name, reach: riverContext.reach,
+      putIn: activeAccessContext.putIn, takeOut: activeAccessContext.takeOut,
+      distanceMiles: activeAccessContext.distanceMiles, connected: activeAccessContext.connected,
+    }),
     copyText: copyTextToClipboard,
     onShared: () => trackEvent('Share float plan', plannerAnalyticsProperties()),
   });

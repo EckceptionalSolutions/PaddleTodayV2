@@ -6,8 +6,8 @@ async function openPlan(page: Page) {
   await installMapLibreHarness(page);
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'Offline' } }));
   await page.goto(`/rivers/${slug}/`);
-  await page.locator('[data-plan-account]').click();
-  await expect(page).toHaveURL(/#trip-plan$/);
+  await page.locator('[data-trip-pack] > summary').click();
+  await expect(page.locator('[data-trip-launch]')).toBeVisible();
 }
 async function times(page: Page, start = '2026-11-05T09:00', end = '2026-11-05T13:00') {
   await page.locator('[data-trip-launch]').fill(start);
@@ -43,6 +43,26 @@ test('legacy planning links preserve route, access and explicit time zone', asyn
   await expect(page).toHaveURL(new RegExp(`/rivers/${slug}/.*#trip-plan$`));
   await expect(page.locator('[data-trip-launch]')).toHaveValue('2026-11-05T09:00');
   await expect(page.locator('[data-trip-zone]')).toHaveValue('America/New_York');
+});
+
+test('calendar follows verified access pairs on deep links and selection changes', async ({ page }) => {
+  const route = 'millers-river-cass-meadow-arch-street';
+  await installMapLibreHarness(page);
+  await page.route('**/api/**', request => request.fulfill({ status: 503, json: {} }));
+  await page.goto(`/rivers/${route}/?putin=${route}-put-in&takeout=${route}-intermediate&start=2027-01-04T09:00&end=2027-01-04T13:00#trip-plan`);
+  const calendar = page.locator('[data-trip-ics]');
+  const takeOut = page.locator('[data-access-takeout]');
+  await expect(page.locator('[data-trip-save-plan]')).toBeVisible();
+  await expect(takeOut).toHaveValue(`${route}-intermediate`);
+  await expect(calendar).toBeHidden();
+  await expect(page.locator('[data-trip-ics-unavailable]')).toBeVisible();
+  await page.locator('.river-access-planner-disclosure > summary').click();
+  await takeOut.selectOption(`${route}-take-out`);
+  await expect(calendar).toBeVisible();
+  await expect(page.locator('[data-trip-ics-unavailable]')).toBeHidden();
+  await takeOut.selectOption(`${route}-intermediate`);
+  await expect(calendar).toBeHidden();
+  await expect(page.locator('[data-trip-launch]')).toHaveValue('2027-01-04T09:00');
 });
 
 test('calendar and float plan use chosen overnight dates in the selected zone', async ({ page }) => {

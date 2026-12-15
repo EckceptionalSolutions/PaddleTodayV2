@@ -10,6 +10,7 @@ export function bindRouteTripPlan(root, { getContext, copyText, onShared }) {
   const start = panel.querySelector('[data-trip-launch]'), end = panel.querySelector('[data-trip-end]');
   const zone = panel.querySelector('[data-trip-zone]'), status = panel.querySelector('[data-trip-status]');
   const share = panel.querySelector('[data-trip-share]'), calendar = panel.querySelector('[data-trip-ics]');
+  const calendarNotice = panel.querySelector('[data-trip-ics-unavailable]');
   const manual = panel.querySelector('[data-trip-manual-copy]');
   let version = 0, request = null, selection = '';
   const message = text => { status.textContent = text; };
@@ -69,7 +70,7 @@ export function bindRouteTripPlan(root, { getContext, copyText, onShared }) {
     }
   });
   calendar?.addEventListener('click', async () => {
-    if (request) return;
+    if (request || calendar.hidden) return;
     const value = schedule(); if (!value) return;
     const url = new URL(`/api/rivers/${encodeURIComponent(value.context.slug)}/trip.ics`, location.origin);
     for (const [key, text] of Object.entries({ putin: value.context.putIn.id, takeout: value.context.takeOut.id, start: value.launch.toISOString(), end: value.expected.toISOString() })) url.searchParams.set(key, text);
@@ -110,5 +111,14 @@ export function bindRouteTripPlan(root, { getContext, copyText, onShared }) {
     }
   });
   window.addEventListener('pagehide', invalidate);
-  return { invalidate, syncAccess() { const context = getContext(); const key = `${context.putIn?.id}:${context.takeOut?.id}`; if (selection && selection !== key) invalidate(); selection = key; } };
+  function syncAccess() {
+    const context = getContext();
+    const key = `${context.putIn?.id}:${context.takeOut?.id}`;
+    if (selection && selection !== key) invalidate();
+    selection = key;
+    // Fixed routes use the page's calendar link. The planner also checks the selected segment.
+    if (calendar) calendar.hidden = context.connected === false;
+    if (calendarNotice) calendarNotice.hidden = context.connected !== false;
+  }
+  return { invalidate, syncAccess };
 }
