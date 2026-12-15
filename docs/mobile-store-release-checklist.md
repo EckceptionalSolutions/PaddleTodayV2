@@ -14,6 +14,8 @@ Check these values against the installed binary and store upload. Confirm the bu
 
 ## Build and verify
 
+For Android, run `android analyze --analysis=optimization <candidate.aab>` with the [Android CLI](https://developer.android.com/google/play/vitals/code-optimization). Record the uncompressed DEX size and all three R8 scores. Investigate missing metadata or optimization, shrinking or obfuscation below 25% before upload. Retain the signed bundle with its embedded mapping for crash reports. Check the new version code in Android vitals after upload.
+
 Before testing installed links, run `node scripts/check-mobile-links.mjs` from the repository root. Save the eight public results with the build record. Follow the [link verification procedure](mobile-verified-links.md) for mismatches, cached failures and device checks.
 
 1. Run the [local preflight and internal build procedure](mobile-eas-internal-build-runbook.md). The release checker covers repository configuration, required assets, native dependency patches and documentation. Verify EAS access, signing credentials and the actual install separately.
