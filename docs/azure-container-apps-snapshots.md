@@ -15,7 +15,7 @@ Azure Container Apps scheduled job
 ```
 
 The worker uses one replica, a 30-minute UTC schedule at minute 7 and 37,
-a 1,800-second replica timeout, and three replica retries. The schedule is
+a 1,800-second replica timeout, and no automatic replica retries. The schedule is
 intentionally offset from the GitHub Actions load boundaries that caused the
 previous gaps.
 
@@ -32,7 +32,7 @@ configures Azure to pull the selected digest with a read-only package credential
 See [deployment checks and CI recovery](operations/deployment-workflow.md#fail-early-in-ci)
 for registry setup and rollback.
 
-The same deployment creates an Azure Monitor log-search alert and action
+The optional monitoring deployment creates an Azure Monitor log-search alert and action
 group. It evaluates terminal job executions every 15 minutes and emails the
 operations mailbox only when the two most recent executions both exhausted
 their retry limit. A later successful execution automatically resolves the
@@ -42,9 +42,20 @@ override the default `hello@paddletoday.com` recipient.
 ## Deployment
 
 Pushes to `main` that affect the worker, source, dependencies, or Bicep
-definition run the deployment workflow. It provisions the platform, publishes or reuses
-the selected commit image, deploys its digest, and verifies a successful
-execution with that image.
+definition run the deployment workflow. The platform check compares the compiled
+template with the last successful `container-apps-platform` deployment and checks
+the environment and logging workspace. A changed template triggers an incremental
+platform deployment. An unchanged, healthy platform is reused. Worker deployment
+still publishes or reuses the selected image, deploys its digest and verifies a
+successful scheduled execution using the [wait timers](operations/publication-handoff.md#snapshot-wait-timers).
+
+A failed read, missing deployment record, unexpected target or resource drift stops
+routine deployment. Inspect the environment and workspace first. For initial setup
+or a reviewed repair, run the worker workflow on main with `provision_platform`
+enabled. This explicitly applies the platform template and continues the worker
+deployment. The separate `provision_monitoring` flag controls the optional alerts.
+The check only needs read access to the environment, workspace and deployment
+record, including template export. It does not request logging keys.
 
 The worker currently receives the existing
 `RIVER_SNAPSHOT_CONTAINER_SAS_URL` through a Container Apps secret. The next
