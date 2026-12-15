@@ -1,0 +1,30 @@
+import { ratingColors } from '../components/rating-pill';
+import { type AppColors } from '../theme/tokens';
+
+export function ratingBackground(rating: string, colors: AppColors) {
+  return { backgroundColor: ratingColors(rating, colors).backgroundColor };
+}
+
+export function capitalize(value: string) {
+  return value.slice(0, 1).toUpperCase() + value.slice(1);
+}
+
+export function ageLabel(value: string) {
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) {
+    return 'Recent';
+  }
+
+  const diffHours = Math.max(0, Math.round((Date.now() - timestamp) / (1000 * 60 * 60)));
+  if (diffHours < 24) {
+    return `${diffHours || 1}h ago`;
+  }
+
+  const diffDays = Math.round(diffHours / 24);
+  if (diffDays < 30) {
+    return `${diffDays}d ago`;
+  }
+
+  const diffMonths = Math.round(diffDays / 30);
+  return `${diffMonths}mo ago`;
+}
