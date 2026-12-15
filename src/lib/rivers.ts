@@ -21,6 +21,8 @@ import { riverGroupName } from './river-group-name';
 
 const GAUGE_CACHE_TTL_MS = 5 * 60 * 1000;
 const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000;
+// Two rain attempts plus backoff must fit inside the planning detail's 12s deadline.
+const PLANNING_RAIN_ATTEMPT_MS = 3_000;
 const STALE_WHILE_ERROR_MS = 30 * 60 * 1000;
 const INFERRED_RIVER_SPLIT_DISTANCE_MILES = 150;
 const ALL_RIVER_SCORE_CONCURRENCY = 12;
@@ -38,7 +40,7 @@ export function getUpstreamCacheLimits() {
     const routes = listRivers();
     upstreamCacheLimits = {
       gauge: upstreamCacheLimit(new Set(routes.filter(isScoreEligible).map(gaugeCacheKey)).size, process.env.CANOE_GAUGE_CACHE_MAX_ENTRIES),
-      weather: upstreamCacheLimit(new Set(routes.map(route => `${route.latitude}:${route.longitude}`)).size, process.env.CANOE_WEATHER_CACHE_MAX_ENTRIES),
+      weather: upstreamCacheLimit(new Set(routes.map(weatherCacheKey)).size, process.env.CANOE_WEATHER_CACHE_MAX_ENTRIES),
     };
   }
   return upstreamCacheLimits;
@@ -276,17 +278,21 @@ export async function fetchGaugeReadingWithFallback(river: River, load = fetchGa
   return null;
 }
 
+function weatherCacheKey(river: River) {
+  // Share coordinates only within the same forecast and rain timeout policy.
+  const planning = river.scoreEligibility === 'planning';
+  return `weather:${river.latitude}:${river.longitude}${winterEnabled(river.slug) ? ':winter' : ''}${planning ? ':planning' : ''}`;
+}
+
 async function getCachedWeatherSnapshot(river: River) {
-  const winter = winterEnabled(river.slug);
   return remember({
-    // Route sections can share a forecast coordinate. Key by location rather
-    // than slug so a refresh does not request identical weather repeatedly.
-    key: `weather:${river.latitude}:${river.longitude}${winter ? ":winter" : ""}`,
+    key: weatherCacheKey(river),
     namespace: 'weather',
     maxEntries: getUpstreamCacheLimits().weather,
     ttlMs: WEATHER_CACHE_TTL_MS,
     staleWhileErrorMs: STALE_WHILE_ERROR_MS,
-    load: () => fetchWeatherSnapshot(river.latitude, river.longitude, winter),
+    load: () => fetchWeatherSnapshot(river.latitude, river.longitude, winterEnabled(river.slug),
+      river.scoreEligibility === 'planning' ? PLANNING_RAIN_ATTEMPT_MS : undefined),
   });
 }
 
