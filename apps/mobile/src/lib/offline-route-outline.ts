@@ -38,3 +38,18 @@ export function projectOfflineOutline(lines: number[][][], putIn: OutlineMarker,
   const markers = [putIn, takeOut].map(point => ({ id: point.id, ...project(point.longitude, point.latitude) }));
   return { path: commands.join(' '), markers };
 }
+
+type TrackPoint = { latitude: number; longitude: number };
+
+/** Draw recorded segments independently so a pause never becomes a straight crossing. */
+export function projectTrackOutline(segments: TrackPoint[][], width: number, height: number) {
+  const lines = segments.filter(segment => segment.length);
+  if (!lines.length) return null;
+  const first = lines[0][0];
+  const lastLine = lines[lines.length - 1];
+  const last = lastLine[lastLine.length - 1];
+  return projectOfflineOutline(
+    lines.map(line => line.map(point => [point.longitude, point.latitude])),
+    { ...first, id: 'start' }, { ...last, id: 'finish' }, width, height,
+  );
+}
