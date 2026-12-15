@@ -1,3 +1,4 @@
+import { isNoAdd, latestByKind, routeRuns, type RunHistory } from '../operations/run-history';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { routeInventory, rivers } from '../data/rivers';
@@ -160,9 +161,7 @@ const controlState = JSON.parse(
 
 const runHistory = JSON.parse(
   readFileSync(resolve(process.cwd(), 'docs/operations/runs.json'), 'utf8')
-) as {
-  runs?: Array<{ id: string; kind: string; startedAt: string; completedAt?: string; status: string; taskId?: string; workerRole?: string; summary?: string }>;
-};
+) as RunHistory;
 
 const overlapQueue = (() => {
   try {
@@ -199,12 +198,8 @@ function classifyBlocker(text: string) {
 }
 
 function getOperationsTelemetry() {
-  const runs = runHistory.runs ?? [];
-  const latestByKind = new Map<string, { startedAt: string; status: string; summary?: string }>();
-  for (const run of runs) {
-    const previous = latestByKind.get(run.kind);
-    if (!previous || Date.parse(run.startedAt) > Date.parse(previous.startedAt)) latestByKind.set(run.kind, run);
-  }
+  const { archive, runs } = runHistory;
+  const latest = latestByKind([...(archive?.latestByKind ?? []), ...runs]);
   const blockedTasks = taskRegistry.tasks.filter((task) => task.lane === 'blocked');
   const blockerCounts = blockedTasks.reduce<Record<string, number>>((counts, task) => {
     const category = classifyBlocker(`${task.title} ${task.summary}`);
@@ -212,15 +207,8 @@ function getOperationsTelemetry() {
     return counts;
   }, {});
   const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-  const routeWorkKinds = (run: { kind?: string; type?: string }) => {
-    const runKind = run.kind ?? run.type ?? '';
-    return runKind === 'route_implementation' || runKind.includes('route_worker') || runKind === 'route-planning-review' || runKind === 'route_planning_review';
-  };
-  const recentRouteRuns = runs.filter((run) => Date.parse(run.startedAt) >= cutoff && routeWorkKinds(run));
-  const chronologicalRouteRuns = runs
-    .filter((run) => routeWorkKinds(run))
-    .slice()
-    .sort((left, right) => Date.parse(right.startedAt) - Date.parse(left.startedAt));
+  const chronologicalRouteRuns = routeRuns([...(archive?.routeWindow ?? []), ...runs]);
+  const recentRouteRuns = chronologicalRouteRuns.filter(run => Date.parse(run.startedAt ?? '') >= cutoff);
   const latestRouteRun = chronologicalRouteRuns[0] ?? null;
   const latestRouteRunAt = latestRouteRun?.completedAt ?? latestRouteRun?.startedAt ?? null;
   const routeWorkerCadence = latestRouteRun
@@ -238,7 +226,7 @@ function getOperationsTelemetry() {
       };
   let consecutiveNoAddRuns = 0;
   for (const run of chronologicalRouteRuns) {
-    if (run.status.includes('blocked') || run.status.includes('no_add')) consecutiveNoAddRuns += 1;
+    if (isNoAdd(run)) consecutiveNoAddRuns += 1;
     else break;
   }
   const qualityByState = stateRegistry.canonicalStates.map((state) => {
@@ -255,13 +243,13 @@ function getOperationsTelemetry() {
     return { stateId: state.id, averagePackageScore: scores.length ? Math.round((scores.reduce((sum, value) => sum + value, 0) / scores.length) * 10) / 10 : 0, scoredRoutes: routes.length };
   });
   return {
-    automationHealth: Array.from(latestByKind.entries()).map(([kind, run]) => ({ kind, ...run })),
+    automationHealth: Array.from(latest.entries()).map(([kind, run]) => ({ kind, ...run })),
     blockerQueue: blockedTasks.map((task) => ({ taskId: task.id, title: task.title, category: classifyBlocker(`${task.title} ${task.summary}`), summary: task.summary })),
     blockerCounts,
     throughput: {
       routeRunsLast24h: recentRouteRuns.length,
       routesAddedLast24h: recentRouteRuns.filter((run) => run.status === 'route_added' || run.kind === 'route_implementation').length,
-      noAddRunsLast24h: recentRouteRuns.filter((run) => run.status.includes('blocked') || run.status.includes('no_add')).length,
+      noAddRunsLast24h: recentRouteRuns.filter(isNoAdd).length,
     },
     routeWorkerCadence,
     saturationDossiers: stateRegistry.canonicalStates.map((state) => {

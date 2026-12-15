@@ -1,4 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { updateRunHistory } from './lib/operations-history';
+import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { evaluateGates, type GateEvidence } from '../src/lib/operations-gates';
 import { loadGaugeCoverageArtifacts } from '../src/lib/gauge-coverage';
@@ -64,13 +65,11 @@ evidence.rollback = { passed: gitCheck.status === 0, detail: gitCheck.status ===
 
 const evaluation = evaluateGates(evidence);
 const completedAt = new Date().toISOString();
-const history = JSON.parse(await readFile('docs/operations/runs.json', 'utf8')) as { version: number; runs: unknown[] };
-history.runs.push({
+updateRunHistory({
   id: `gatekeeper-${completedAt.replace(/[^0-9]/g, '').slice(0, 14)}`,
   kind: 'gatekeeper_verification', startedAt, completedAt,
   status: evaluation.passed ? 'passed' : 'failed', summary: evaluation.passed ? 'All required merge gates passed.' : 'One or more required merge gates failed.',
   gates: evaluation.results,
 });
-await writeFile('docs/operations/runs.json', `${JSON.stringify(history, null, 2)}\n`, 'utf8');
 console.log(JSON.stringify(evaluation, null, 2));
 if (!evaluation.passed) process.exitCode = 1;

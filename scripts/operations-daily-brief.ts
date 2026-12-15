@@ -1,6 +1,7 @@
+import { readBriefRuns } from './lib/operations-history';
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { buildOperationsBrief, renderOperationsBrief, type BriefArtifact, type BriefBaseline, type BriefRun, type BriefTask, type WorkflowRun } from '../src/lib/operations-brief';
+import { buildOperationsBrief, renderOperationsBrief, type BriefArtifact, type BriefBaseline, type BriefTask, type WorkflowRun } from '../src/lib/operations-brief';
 import { validateTaskBoard } from '../src/lib/operations-task-board';
 
 const output = '.local/operations';
@@ -11,14 +12,15 @@ async function readJson(path: string): Promise<any> {
   catch { problems.push({ name: path, error: 'missing or invalid JSON' }); return undefined; }
 }
 const taskFile = await readJson('docs/operations/tasks.json');
-const runFile = await readJson('docs/operations/runs.json');
+const now = new Date();
+let history: ReturnType<typeof readBriefRuns> = { runs: [], skippedUndated: 0, historicalKinds: [] };
+try { history = readBriefRuns(now); }
+catch { problems.push({ name: 'runs.json', error: 'missing or invalid operations history or recent archive' }); }
 const taskValidation = validateTaskBoard(taskFile);
 const tasks: BriefTask[] = taskValidation.errors.length === 0 ? taskFile.tasks : [];
 if (taskValidation.errors.length) problems.push({ name: 'tasks.json', error: `${taskValidation.errors.length} schema errors; run npm run operations:tasks:check before scheduling work` });
 if (taskValidation.warnings.length) problems.push({ name: 'Task board', error: `${taskValidation.warnings.length} warnings about historical conflicts or future timestamps; inspect with npm run operations:tasks:check` });
-const runs: BriefRun[] = Array.isArray(runFile?.runs) ? runFile.runs : [];
 if (taskFile && !Array.isArray(taskFile.tasks)) problems.push({ name: 'tasks.json', error: 'tasks array missing' });
-if (runFile && !Array.isArray(runFile.runs)) problems.push({ name: 'runs.json', error: 'runs array missing' });
 let previous: BriefBaseline | undefined;
 try {
   const value = JSON.parse(await readFile(`${output}/brief-baseline.json`, 'utf8'));
@@ -57,7 +59,7 @@ else {
     if (report.uninspected) sourceSummaries.push(`CI triage: ${report.uninspected} additional failures remain uninspected; see the workflow list.`);
   }
 }
-const brief = buildOperationsBrief({ now: new Date(), tasks, runs, artifacts: [...artifacts, ...problems], workflows, ciError, previous, sourceSummaries });
+const brief = buildOperationsBrief({ now, tasks, ...history, artifacts: [...artifacts, ...problems], workflows, ciError, previous, sourceSummaries });
 const markdown = renderOperationsBrief(brief);
 await writeFile(`${output}/daily-brief.json`, `${JSON.stringify(brief, null, 2)}\n`);
 await writeFile(`${output}/daily-brief.md`, markdown);

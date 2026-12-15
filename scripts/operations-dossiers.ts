@@ -1,3 +1,4 @@
+import { readAllRuns } from './lib/operations-history';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { routeInventory, rivers } from '../src/data/rivers';
@@ -28,7 +29,7 @@ const root = resolve(process.cwd());
 const operationsDir = resolve(root, 'docs/operations');
 mkdirSync(operationsDir, { recursive: true });
 const tasks = JSON.parse(readFileSync(resolve(operationsDir, 'tasks.json'), 'utf8')).tasks as Task[];
-const runs = JSON.parse(readFileSync(resolve(operationsDir, 'runs.json'), 'utf8')).runs as Run[];
+const runs = readAllRuns() as Run[];
 const registry = JSON.parse(readFileSync(resolve(operationsDir, 'state-registry.json'), 'utf8')) as { canonicalStates: State[] };
 const { inventory: gaugeInventory, ledger: gaugeLedger } = loadGaugeCoverageArtifacts(root);
 const scored = new Set(rivers.map((route) => route.slug));

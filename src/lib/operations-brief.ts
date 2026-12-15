@@ -17,11 +17,13 @@ export function buildOperationsBrief(input: {
   now: Date; tasks: BriefTask[]; runs: BriefRun[]; artifacts: BriefArtifact[];
   workflows: WorkflowRun[]; ciError?: string; previous?: BriefBaseline;
   sourceSummaries?: string[];
+  skippedUndated?: number;
+  historicalKinds?: (string | undefined)[];
 }) {
   const now = input.now.getTime();
   const warnings: string[] = [];
   const recent = input.runs.filter(run => time(run) <= now && time(run) >= now - day);
-  const undated = input.runs.filter(run => !Number.isFinite(time(run))).length;
+  const undated = (input.skippedUndated ?? 0) + input.runs.filter(run => !Number.isFinite(time(run))).length;
   if (undated) warnings.push(`${undated} historical run records lack a valid timestamp and are excluded from time-window counts.`);
   for (const artifact of input.artifacts) {
     const age = now - Date.parse(artifact.generatedAt ?? '');
@@ -35,7 +37,7 @@ export function buildOperationsBrief(input: {
   if (lanes.unknown) warnings.push(`${lanes.unknown} tasks have no lane; repair their schema before scheduling them.`);
   const changes = input.previous ? input.tasks.filter(task => input.previous!.tasks[task.id] !== (task.lane ?? 'unknown'))
     .map(task => `${task.id}: ${input.previous!.tasks[task.id] ?? 'new'} → ${task.lane ?? 'unknown'}`) : [];
-  const kinds = [...new Set(input.runs.map(run => run.kind).filter((kind): kind is string => Boolean(kind)))];
+  const kinds = [...new Set([...(input.historicalKinds ?? []), ...input.runs.map(run => run.kind)].filter((kind): kind is string => Boolean(kind)))];
   const idle = kinds.flatMap(kind => {
     const rows = input.runs.filter(run => run.kind === kind && time(run) <= now && time(run) >= now - 7 * day)
       .sort((a, b) => time(b) - time(a));
