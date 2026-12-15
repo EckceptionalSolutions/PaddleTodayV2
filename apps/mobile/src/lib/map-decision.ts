@@ -1,12 +1,20 @@
 import { callLabelForDecision, callStateForDecision, type DecisionReadinessStatus, type ScoreRating } from '@paddletoday/api-contract';
 
-export function routeDecisionPresentation(route: {
+type DecisionRoute = {
   score: number; rating: ScoreRating; readiness?: { status: DecisionReadinessStatus };
   river?: { scoreEligibility?: string };
-}) {
+};
+
+// Ranking only needs the public call. Avoid formatting labels for every candidate.
+export function routeDecisionCall(route: DecisionRoute) {
+  if (route.river?.scoreEligibility === 'planning') return 'unavailable';
+  return callStateForDecision(route.rating, route.readiness?.status ?? 'withheld');
+}
+
+export function routeDecisionPresentation(route: DecisionRoute) {
   const planning = route.river?.scoreEligibility === 'planning';
   const readiness = planning ? 'withheld' : route.readiness?.status ?? 'withheld';
-  const call = planning ? 'unavailable' : callStateForDecision(route.rating, readiness);
+  const call = routeDecisionCall(route);
   const label = planning ? 'Planning only' : callLabelForDecision(route.rating, readiness);
   return {
     call, label, readiness,

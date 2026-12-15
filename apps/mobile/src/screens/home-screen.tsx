@@ -138,7 +138,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
   const showNextSteps = snapshotRoutes.length > 0 && (featuredWatch || !headline);
   const moreRoutes = data.filter(row => row.river.slug !== headline?.river.slug).slice(0, 10);
-  const emptyHeadline = !headline && snapshotRoutes.length ? emptyBoardHeadline(snapshot, snapshotRoutes) : undefined;
+  const emptyHeadline = useMemo(
+    () => !headline && snapshotRoutes.length ? emptyBoardHeadline(snapshot, snapshotRoutes) : undefined,
+    [headline, snapshot, snapshotRoutes]
+  );
 
   const timing = useRef<{ scope: string; start: number; reported: boolean } | null>(null);
   useEffect(() => {

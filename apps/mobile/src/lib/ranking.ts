@@ -8,7 +8,7 @@ import {
   winterSuggestionAllowed,
   type RiverSummaryApiItem,
 } from '@paddletoday/api-contract';
-import { routeDecisionPresentation } from './map-decision';
+import { routeDecisionCall } from './map-decision';
 import {
   distanceMiles,
   distancePenalty,
@@ -30,7 +30,7 @@ function hasCurrentCall(row: RiverSummaryApiItem, now: number) {
 }
 
 export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrips = false, now = Date.now()) {
-  const call = routeDecisionPresentation(row).call;
+  const call = routeDecisionCall(row);
   return (call === 'paddle' || call === 'watch') && hasCurrentCall(row, now)
     && winterSuggestionAllowed(row.winter, includeColdWaterTrips);
 }
@@ -39,7 +39,7 @@ export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrip
 export function selectWatchForConditions(routes: RiverSummaryApiItem[], now = Date.now()) {
   let best: RiverSummaryApiItem | null = null;
   for (const row of routes) {
-    if (hasCurrentCall(row, now) && routeDecisionPresentation(row).call === 'watch'
+    if (hasCurrentCall(row, now) && routeDecisionCall(row) === 'watch'
       && (!best || compareHomeBest(row, best) < 0)) best = row;
   }
   return best;
@@ -65,46 +65,66 @@ function compareHomeBest(left: RiverSummaryApiItem, right: RiverSummaryApiItem) 
   return compareBestNow(left, right) || compareNearbyOrder(left, right);
 }
 
+const HOME_PICK_LIMIT = 24;
+
+// Keep only the visible candidates. Insert after equals for stable ties at the cutoff.
+function insertHomePick<T>(picks: T[], item: T, compare: (left: T, right: T) => number) {
+  if (picks.length === HOME_PICK_LIMIT && compare(item, picks[HOME_PICK_LIMIT - 1]) >= 0) return;
+  let low = 0;
+  let high = picks.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (compare(item, picks[mid]) < 0) high = mid;
+    else low = mid + 1;
+  }
+  picks.splice(low, 0, item);
+  if (picks.length > HOME_PICK_LIMIT) picks.pop();
+}
+
+type RankedPick = { row: RiverSummaryApiItem; rank: number };
+
+function compareRanked(left: RankedPick, right: RankedPick) {
+  return right.rank - left.rank || compareScoreThenConfidence(left.row, right.row) || compareNearbyOrder(left.row, right.row);
+}
+
 function bestHomePicks(eligible: RiverSummaryApiItem[]) {
-  const limit = 24;
-  const best: { row: RiverSummaryApiItem; rank: number }[] = [];
+  const best: RankedPick[] = [];
   for (const row of eligible) {
     const rank = bestNowRank(row);
-    const last = best[limit - 1];
+    const last = best[HOME_PICK_LIMIT - 1];
     if (last && rank < last.rank) continue;
-    let low = 0;
-    let high = best.length;
-    while (low < high) {
-      const mid = (low + high) >>> 1;
-      const other = best[mid];
-      const order = other.rank - rank || compareScoreThenConfidence(row, other.row) || compareNearbyOrder(row, other.row);
-      if (order < 0) high = mid;
-      else low = mid + 1;
-    }
-    if (low === limit) continue;
-    best.splice(low, 0, { row, rank });
-    if (best.length > limit) best.pop();
+    insertHomePick(best, { row, rank }, compareRanked);
   }
   return best.map(entry => entry.row);
 }
 
 export type BoardMode = 'best' | 'closest' | 'score' | 'certain';
 
+type BoardRow = RiverSummaryApiItem & { travelMinutes?: number };
+function compareClosest(left: BoardRow, right: BoardRow) {
+  return (left.travelMinutes ?? Infinity) - (right.travelMinutes ?? Infinity);
+}
+
 export function selectHomeRanking(eligible: RiverSummaryApiItem[], snapshot: RiverSummaryApiItem[], mode: BoardMode) {
-  let picks: RiverSummaryApiItem[];
-  let headline: RiverSummaryApiItem | null = null;
   if (mode === 'best') {
-    picks = bestHomePicks(eligible);
-    headline = picks[0] ?? null;
-  } else {
-    for (const row of eligible) {
-      if (!headline || compareHomeBest(row, headline) < 0) headline = row;
+    const picks = bestHomePicks(eligible);
+    return { picks, headline: picks[0] ?? selectWatchForConditions(snapshot) };
+  }
+
+  const compareMode = mode === 'score' ? compareTodayScore : mode === 'certain' ? compareTodayCertainty : compareClosest;
+  const compare = (a: RiverSummaryApiItem, b: RiverSummaryApiItem) => compareMode(a, b) || compareNearbyOrder(a, b);
+  const picks: RiverSummaryApiItem[] = [];
+  let headline: RiverSummaryApiItem | null = null;
+  let headlineRank = -Infinity;
+  for (const row of eligible) {
+    // The headline always follows Best, including rows without travel context.
+    const rank = bestNowRank(row);
+    if (!headline || rank > headlineRank || (rank === headlineRank && (compareScoreThenConfidence(row, headline) || compareNearbyOrder(row, headline)) < 0)) {
+      headline = row;
+      headlineRank = rank;
     }
-    const compareMode = mode === 'score' ? compareTodayScore : compareTodayCertainty;
-    picks = mode === 'closest'
-      ? eligible.filter((row): row is NearbyRiverPick => 'travelMinutes' in row)
-        .sort((left, right) => left.travelMinutes - right.travelMinutes || compareNearbyOrder(left, right)).slice(0, 24)
-      : [...eligible].sort((left, right) => compareMode(left, right) || compareNearbyOrder(left, right)).slice(0, 24);
+    if (mode === 'closest' && !('travelMinutes' in row)) continue;
+    insertHomePick(picks, row, compare);
   }
   return { picks, headline: headline ?? selectWatchForConditions(snapshot) };
 }
@@ -122,7 +142,7 @@ export function selectNearbyPicks(
 }
 
 export function nearbyBoardRoutes(rivers: RiverSummaryApiItem[], location: StoredLocation) {
-  return withTravelContext(rivers, location).filter(row => row.distanceMiles <= HOME_NEARBY_DISTANCE_MILES);
+  return withTravelContext(rivers, location, HOME_NEARBY_DISTANCE_MILES);
 }
 
 // The old board sorted nearby rows before applying the selected mode. Use that
@@ -139,29 +159,32 @@ function isNearbyRow(row: RiverSummaryApiItem): row is NearbyRiverPick {
 export function selectSkipExample(rows: RiverSummaryApiItem[]) {
   let best: RiverSummaryApiItem | undefined;
   for (const row of rows) {
-    if (row.liveData.overall !== 'live' || routeDecisionPresentation(row).call !== 'skip') continue;
+    if (row.liveData.overall !== 'live' || routeDecisionCall(row) !== 'skip') continue;
     if (!isNearbyRow(row)) return row;
     if (!best || compareNearbyOrder(row, best) < 0) best = row;
   }
   return best;
 }
 
-function withTravelContext(rivers: RiverSummaryApiItem[], location: StoredLocation): NearbyRiverPick[] {
-  return rivers.map((river) => {
+function withTravelContext(rivers: RiverSummaryApiItem[], location: StoredLocation, radius?: number): NearbyRiverPick[] {
+  const nearby: NearbyRiverPick[] = [];
+  for (const river of rivers) {
     const miles = distanceMiles(
       location.latitude,
       location.longitude,
       river.river.latitude,
       river.river.longitude
     );
+    if (radius !== undefined && (!Number.isFinite(miles) || miles > radius)) continue;
     const travelMinutes = estimateTravelMinutes(miles);
-    return {
+    nearby.push({
       ...river,
       distanceMiles: miles,
       travelMinutes,
       effectiveScore: river.score - distancePenalty(travelMinutes),
-    };
-  });
+    });
+  }
+  return nearby;
 }
 
 export function buildBoardSnapshot(rivers: RiverSummaryApiItem[]) {
