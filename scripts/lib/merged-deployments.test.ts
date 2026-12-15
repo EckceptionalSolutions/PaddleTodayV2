@@ -73,6 +73,35 @@ describe('merged publication handoff', () => {
     const result = await f.invoke(); expect(result.runIds).toHaveLength(2);
     expect(result.components[2].state).toBe('not-affected');
   });
+  const [frontend, api, worker] = productionWorkflows;
+  it.each([
+    ['src/server/routes/admin.ts', [api]],
+    ['scripts/lib/api-package.mjs', [api]],
+    ['scripts/lib/cloudflare-frontend.mjs', [frontend]],
+    ['src/server/river-snapshot.ts', [worker]],
+    ['.dockerignore', [worker]],
+    ['infra/azure/snapshot-worker/package-lock.json', [worker]],
+    ['src/server/routes/river-geometry.ts', [frontend, api]],
+    ['src/lib/gauge-coverage.ts', [frontend, api]],
+    ['src/lib/operations.ts', [frontend, api]],
+    ['docs/operations/tasks.json', [frontend, api]],
+    ['packages/api-client/src/index.ts', [frontend, api]],
+    ['package-lock.json', [frontend, api]],
+    ['src/lib/scoring.ts', productionWorkflows],
+    ['src/data/routes/wisconsin.ts', productionWorkflows],
+    ['packages/api-contract/src/index.ts', productionWorkflows],
+    ['docs/operations/run-archive/chunk.jsonl', []],
+    ['docs/operations/orchestrator-runbook.md', []],
+    ['scripts/lib/merged-deployments.test.ts', []],
+    ['src/lib/scoring.test.ts', []],
+    ['packages/geo/src/index.test.ts', []],
+    ['apps/mobile/src/lib/ranking.ts', []],
+  ] as [string, string[]][])('selects deployments for %s', async (filename, expected) => {
+    const f = fixture({ baseline: true, files: [{ filename }] });
+    const result = await f.invoke();
+    expect(result.components.filter(c => c.affected).map(c => c.workflow)).toEqual(expected);
+    expect(f.writes).toHaveLength(expected.length);
+  });
   it('keeps every fast-path guide outside production workflow filters', async () => {
     const policy = JSON.parse(fs.readFileSync('docs/operations/gate-policy.json', 'utf8'));
     const files = policy.documentationOnly.modifiedGuides.map((filename: string) => ({ filename }));

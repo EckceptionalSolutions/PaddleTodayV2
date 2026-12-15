@@ -21,4 +21,10 @@ If a handoff or observation fails, inspect these exact run/execution handles fir
 
 The handoff can be resumed with `workflow_dispatch` and the successful `Operations gates` run ID in `gate_run_id`. It repeats merge validation and baseline reconciliation and reuses existing runs. A PR still awaiting merge is recorded as `not-merged`; it is never dispatched as a release. No new personal access token, alert run, or notification send is involved.
 
+## Maintaining deployment paths
+
+The website and the API both ship the built Astro site, including the operations dashboard. Keep changes to shared pages, geometry helpers, and dashboard data in both filters. API-only handlers and snapshot worker code have separate triggers. The worker uses its own lockfile and imports a subset of the shared libraries. Test files and archived run records alone do not require a deployment. PR checks still apply.
+
+When adding a runtime dependency or a build step, update the affected workflow's `on.push.paths`. Run `npx vitest run scripts/lib/deployment-inputs.test.ts scripts/lib/merged-deployments.test.ts` to check traced imports and deployment selection. Include files read dynamically or by shell commands explicitly, since an import trace cannot discover them all.
+
 Reference: [GitHub workflow event behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) and [workflow dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
