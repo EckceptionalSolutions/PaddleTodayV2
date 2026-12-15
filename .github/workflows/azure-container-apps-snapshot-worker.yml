@@ -59,6 +59,8 @@ on:
       - 'src/lib/winter-rating.ts'
       - 'scripts/deployment-config.mjs'
       - 'scripts/lib/deployment-config.mjs'
+      - 'scripts/check-snapshot-platform.mjs'
+      - 'scripts/lib/snapshot-platform.mjs'
       - 'scripts/snapshot-worker-deployment.sh'
       - 'scripts/wait-for-snapshot-execution.mjs'
       - 'scripts/lib/snapshot-execution.mjs'
@@ -76,6 +78,10 @@ on:
         default: ''
       reuse_image:
         description: 'Require an existing GHCR commit tag, for rollback without rebuilding'
+        type: boolean
+        default: false
+      provision_platform:
+        description: 'Apply the platform template explicitly for bootstrap or reviewed repairs'
         type: boolean
         default: false
       provision_monitoring:
@@ -169,9 +175,18 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      - name: Check platform template and live resources
+        id: platform
+        env:
+          PROVISION_SNAPSHOT_PLATFORM: ${{ inputs.provision_platform && 'true' || 'false' }}
+        run: node scripts/check-snapshot-platform.mjs
+
       - name: Provision Container Apps platform
+        if: steps.platform.outputs.provision == 'true'
         run: |
           az deployment group create \
+            --name container-apps-platform \
+            --mode Incremental \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --template-file infra/azure/container-apps-platform.bicep \
             --parameters containerAppsEnvironmentName="$AZURE_CONTAINER_APPS_ENVIRONMENT" \
