@@ -166,6 +166,18 @@ check('development account build applies the Crashlytics Gradle plugin', () => {
 });
 
 check('production Android build creates app bundle', () => easConfig.build?.production?.android?.buildType === 'app-bundle');
+const androidBuild = appConfig.plugins?.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-build-properties')?.[1]?.android;
+check('Android release builds enable R8 with optimized rules', () =>
+  androidBuild?.enableMinifyInReleaseBuilds === true && appConfig.plugins.includes('./plugins/with-android-r8')
+);
+// Expo reads the class name from manifest metadata and invokes its constructor by reflection.
+check('R8 preserves the Expo background task loader for paddle recording', () =>
+  androidBuild?.extraProguardRules?.includes('-keep class expo.modules.adapters.react.apploader.RNHeadlessAppLoader { public <init>(android.content.Context); }')
+);
+// SDK 54 predates https://github.com/expo/expo/pull/51206. Location options need Field.key at runtime.
+check('R8 preserves the Expo record annotation for native options', () =>
+  androidBuild?.extraProguardRules?.includes('-keep @interface expo.modules.kotlin.records.Field { *; }')
+);
 check('production build uses explicit native versions', () => easConfig.build?.production?.autoIncrement !== true);
 check('production native account sign-in is enabled', () => easConfig.build?.production?.env?.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1');
 check('production Google sign-in client is configured', () => Boolean(easConfig.build?.production?.env?.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID));
