@@ -1,7 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'web', select: (options: Record<string, unknown>) => options.web ?? options.default } }));
-import { legendItemsForPoints, nativeMarkerLabelsForPoint, toneForRating } from './route-plot-map-model';
+import { boundsWithLocation, routeExtents, legendItemsForPoints, nativeMarkerLabelsForPoint, toneForRating } from './route-plot-map-model';
 import { routeGroupMarkerDetails } from '../lib/map-decision';
+
+describe('map bounds', () => {
+  const origin = { latitude: 0, longitude: 0 };
+  const end = { latitude: 10, longitude: 20 };
+  const point = { id: 'a', label: 'A', latitude: 80, longitude: 140 };
+  it('keeps route extents unchanged across user movement and applies padding once', () => {
+    const extents = routeExtents([{ ...point, spanCoordinates: [origin, end] }], []);
+    expect(boundsWithLocation(extents, { latitude: -10, longitude: 40 }))
+      .toEqual({ minLat: -13.6, maxLat: 13.6, minLon: -40 * 0.18, maxLon: 47.2 });
+    expect(boundsWithLocation(extents, origin)).toEqual(boundsWithLocation(extents));
+    expect(extents).toEqual({ minLat: 0, maxLat: 10, minLon: 0, maxLon: 20 });
+  });
+  it('uses canonical segments first, then valid spans and finally marker coordinates', () => {
+    const withSegments = { ...point, spanSegments: [[origin, end]], spanCoordinates: [point, end] };
+    const canonical = new Map([['a', [origin, { latitude: 1, longitude: 2 }]]]);
+    expect(routeExtents([withSegments], [[origin, { latitude: -1, longitude: -2 }]], canonical))
+      .toEqual({ minLat: -1, maxLat: 1, minLon: -2, maxLon: 2 });
+    expect(routeExtents([withSegments], [])?.maxLat).toBe(10);
+    expect(routeExtents([{ ...point, spanCoordinates: [origin] }], [])?.maxLat).toBe(80);
+  });
+  it('supports large catalogs and handles missing or invalid fixes', () => {
+    expect(routeExtents(Array(160000).fill(point), [])?.minLat).toBe(80);
+    expect(boundsWithLocation(null, { ...origin, latitude: NaN })).toEqual({ minLat: 43, maxLat: 47, minLon: -95, maxLon: -88 });
+    expect(boundsWithLocation(null, origin)).toEqual({ minLat: -0.08, maxLat: 0.08, minLon: -0.08, maxLon: 0.08 });
+  });
+});
 
 describe('native map accessibility', () => {
   const point = {

@@ -21,20 +21,27 @@ export function isMapCluster(point: RoutePlotPoint): point is MapCluster {
 export function createViewportLookup(points: RoutePlotPoint[]) {
   const degrees = 2;
   const columns = 360 / degrees;
-  let tiles: Map<number, number[]> | undefined;
+  const maxLatitudeDelta = 36;
+  const rowOffset = Math.ceil((90 + maxLatitudeDelta * 0.7) / degrees);
+  // Partition by latitude first. Only read and index longitudes in bands
+  // visited by the camera, then reuse those columns for subsequent pans.
+  type Band = { pending: number[]; tiles?: number[][] };
+  let bands: Band[] | undefined;
   return (region: MapViewport) => {
-    if (points.length < 256 || !(region.latitudeDelta > 0 && region.latitudeDelta <= 36)
+    if (points.length < 256 || !(region.latitudeDelta > 0 && region.latitudeDelta <= maxLatitudeDelta)
       || !(region.longitudeDelta > 0 && region.longitudeDelta <= 72)
       || !Number.isFinite(region.longitude) || Math.abs(region.longitude) > 360 || Math.abs(region.latitude) > 90 || !Number.isFinite(region.latitude)) return points;
-    if (!tiles) {
-      tiles = new Map();
+    if (!bands) {
+      bands = [];
       for (let index = 0; index < points.length; index++) {
-        const { latitude, longitude } = points[index];
-        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
-        const key = Math.floor(latitude / degrees) * columns + Math.floor((normalizeLongitude(longitude) + 180) / degrees) % columns;
-        const members = tiles.get(key);
-        if (members) members.push(index);
-        else tiles.set(key, [index]);
+        const latitude = points[index].latitude;
+        if (!Number.isFinite(latitude)) continue;
+        // No eligible camera can include markers outside these latitude limits.
+        if (Math.abs(latitude) > rowOffset * degrees) continue;
+        const row = Math.floor(latitude / degrees);
+        const band = bands[row + rowOffset];
+        if (band) band.pending.push(index);
+        else bands[row + rowOffset] = { pending: [index] };
       }
     }
     const west = normalizeLongitude(region.longitude) + 180;
@@ -44,8 +51,24 @@ export function createViewportLookup(points: RoutePlotPoint[]) {
     const lastRow = Math.floor((region.latitude + region.latitudeDelta * 0.7 + 1e-9) / degrees);
     const indices: number[] = [];
     for (let row = firstRow; row <= lastRow; row++) {
+      const band = bands[row + rowOffset];
+      if (!band) continue;
+      if (!band.tiles) {
+        const tiles: number[][] = [];
+        for (const index of band.pending) {
+          const longitude = points[index].longitude;
+          if (!Number.isFinite(longitude)) continue;
+          const wrapped = longitude >= -180 && longitude < 180 ? longitude : normalizeLongitude(longitude);
+          const column = Math.floor((wrapped + 180) / degrees) % columns;
+          const members = tiles[column];
+          if (members) members.push(index);
+          else tiles[column] = [index];
+        }
+        band.tiles = tiles;
+        band.pending = [];
+      }
       for (let column = firstColumn; column <= lastColumn; column++) {
-        const members = tiles.get(row * columns + (column + columns) % columns);
+        const members = band.tiles[(column + columns) % columns];
         if (!members) continue;
         if (indices.length + members.length > points.length / 3) return points;
         for (const index of members) indices.push(index);
