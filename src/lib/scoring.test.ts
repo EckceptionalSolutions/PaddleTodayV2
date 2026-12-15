@@ -301,6 +301,22 @@ describe('scoreRiverCondition', () => {
     expect(result.scoreBreakdown.rainExplanation).toContain('not treated as a major trip limiter');
   });
 
+  it.each([
+    [null, 2.5, '2.5 in the last 72h', '24h'],
+    [null, 1.5, '1.5 in the last 72h', '24h'],
+    [0.6, null, '0.6 in the last 24h', '72h'],
+  ] as const)('uses only measured rain totals (%s, %s) in the explanation', (recentRain24hIn, recentRain72hIn, measured, missing) => {
+    const result = scoreRiverCondition({
+      river: baseRiver,
+      gauge: { ...makeGauge(500, 'steady', 0), observedAt: '2026-05-10T11:00:00Z' },
+      weather: { ...weather, observedAt: '2026-05-10T11:15:00Z', recentRain24hIn, recentRain72hIn },
+      now: new Date('2026-05-10T12:00:00Z'),
+    });
+    expect(result.scoreBreakdown.rainAdjustment).toBeLessThan(0);
+    expect(result.scoreBreakdown.rainExplanation).toContain(measured);
+    expect(result.scoreBreakdown.rainExplanation).not.toContain(missing);
+  });
+
   it('reports the numerical effect of an imminent-rain score cap', () => {
     const result = scoreRiverCondition({
       river: baseRiver,

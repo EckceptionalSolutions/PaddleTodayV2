@@ -1012,14 +1012,16 @@ function assessWeatherAdjustment(river: River, weather: WeatherSnapshot | null):
               ? -2
               : 0;
   rawRainPoints += Math.round(recentRainPenalty * rainSensitivity);
-  if (recentRainPenalty <= -4) {
+  if (recentRainPenalty < 0) {
     impact = impact === 'negative' ? 'negative' : 'warning';
-    rainNotes.push(
-      `Recent rainfall is still running through this watershed (${formatRainInches(recentRain24h)} in the last 24h, ${formatRainInches(recentRain72h)} in the last 72h).`
-    );
-  } else if (recentRainPenalty < 0) {
-    impact = impact === 'negative' ? 'negative' : 'warning';
-    rainNotes.push(`Some recent rainfall is still in play (${formatRainInches(recentRain24h)} in the last 24h).`);
+    const totals = [
+      weather.recentRain24hIn != null && `${formatRainInches(recentRain24h)} in the last 24h`,
+      weather.recentRain72hIn != null && `${formatRainInches(recentRain72h)} in the last 72h`,
+    ].filter(Boolean).join(', ');
+    const message = recentRainPenalty <= -4
+      ? 'Recent rainfall is still running through this watershed'
+      : 'Some recent rainfall is still in play';
+    rainNotes.push(`${message} (${totals}).`);
   }
 
   const normalized = normalizeWeatherBreakdown(rawWindPoints, rawRainPoints);
