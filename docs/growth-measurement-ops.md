@@ -44,6 +44,12 @@ PUBLIC_UMAMI_SCRIPT_SRC=https://cloud.umami.is/script.js
 
 An Umami API key is not available on the current plan. Tracking and the Umami dashboard still work, but the automated weekly report marks Umami as a manual-review source. Do not upgrade solely for reporting: Search Console supplies automated web acquisition quality, Cloudflare supplies validated traffic volume, and Firebase/GA4 supplies automated native product behavior.
 
+### Shared route links
+
+For each complete week, filter Umami events by `share_source=share_card`. Count **Route view** for arrivals, **Toggle favorite** with `label=save` for saves, **Open route directions** for directions clicks and **Export GPX** for download clicks. Report event counts. Reloads can repeat views, and a person can take several actions. Leave missing data unknown.
+
+The flag applies to the landing page when the link contains exactly one `utm_source=share_card` and one `utm_medium=user_share`. It expires when the visitor leaves that page. Directions retain the generic `/rivers/` path. Review partner cards separately using the fields below.
+
 ### Partner Route-Card Pilot
 
 Assign one stable public tag per partner website, such as `riverbend-campground`. Enter it in the visible **Partner tag** field at `/embed/`; the copied iframe carries it. Avoid personal names, email addresses, and private identifiers. The builder shows the normalized tag before copying. Keep tags stable throughout the pilot and compare the same date range for all three partners.
