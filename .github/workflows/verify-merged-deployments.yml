@@ -1,0 +1,47 @@
+name: Verify merged deployments
+run-name: Check deployment ${{ github.event.workflow_run.id || inputs.deployment_run_id }}
+
+on:
+  workflow_run:
+    workflows: ['Paddle Today Frontend', 'Paddle Today API', 'Paddle Today Snapshot Worker']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deployment_run_id:
+        description: 'Completed component run ID to recheck (read only)'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.nvmrc
+            /scripts/publication/
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check the handoffs that requested this exact run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_RUN_ID: ${{ github.event.workflow_run.id || inputs.deployment_run_id }}
+        run: node scripts/publication/verify-completed-deployment.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-result
+          overwrite: true
+          path: publication-results/*.json
+          if-no-files-found: ignore

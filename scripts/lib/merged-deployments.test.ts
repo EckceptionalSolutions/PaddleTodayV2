@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { deploymentSource, dispatchMergedDeployments, githubClient, matchesDeploymentPaths, productionWorkflows, waitForDeployments } from '../publication/merged-deployments.mjs';
+import { deploymentSource, dispatchMergedDeployments, githubClient, matchesDeploymentPaths, matchingHandoffs, observeHandoff, productionWorkflows, waitForDeployments } from '../publication/merged-deployments.mjs';
 
 const repository = 'owner/repo', tested = 'a'.repeat(40), merged = 'b'.repeat(40), old = 'c'.repeat(40), newer = 'd'.repeat(40);
 const names = productionWorkflows.map(file => parse(fs.readFileSync(`.github/workflows/${file}`, 'utf8')).name);
@@ -126,11 +126,19 @@ describe('merged publication handoff', () => {
     const publisher = parse(fs.readFileSync('.github/workflows/publish-merged-changes.yml', 'utf8'));
     expect(publisher.on.workflow_run.workflows).toEqual(['Operations gates']);
     expect(publisher.jobs.handoff.permissions.contents).toBe('read');
-    expect(publisher.jobs.verify).toBeDefined();
+    expect(publisher.jobs.verify).toBeUndefined();
+    const checker = parse(fs.readFileSync('.github/workflows/verify-merged-deployments.yml', 'utf8'));
+    expect(checker.on.workflow_run).toEqual({ workflows: names, types: ['completed'], branches: ['main'] });
+    expect(checker.permissions).toEqual({ actions: 'read', contents: 'read' });
+    const steps = publisher.jobs.handoff.steps;
+    const index = steps.findIndex((s: any) => s.with?.name?.startsWith('publication-watch-'));
+    expect(index).toBeGreaterThan(0);
+    expect(steps[index + 1].run).toContain('--monitor --once');
   });
   it('only installs the locked parser for dispatch and keeps the monitor install-free', () => {
     const config = parse(fs.readFileSync('.github/workflows/publish-merged-changes.yml', 'utf8'));
-    const { handoff, verify } = config.jobs;
+    const { handoff } = config.jobs;
+    const { verify } = parse(fs.readFileSync('.github/workflows/verify-merged-deployments.yml', 'utf8')).jobs;
     for (const job of [handoff, verify]) {
       const checkout = job.steps.find((step: any) => step.uses?.startsWith('actions/checkout@'));
       expect(checkout.with['sparse-checkout'].trim().split('\n')).toEqual(['/.nvmrc', '/scripts/publication/']);
@@ -178,6 +186,47 @@ describe('deployment completion observer', () => {
     } finally {
       fs.rmSync(cwd, { recursive: true, force: true });
     }
+  });
+  it('checks each requested run once and leaves unfinished work pending', async () => {
+    const handoff = { sourceRevision: merged, runIds: [1, 2], components: [{ runId: 1, name: 'A' }, { runId: 2, name: 'B' }] };
+    const calls: string[] = [];
+    const api = async (path: string) => {
+      calls.push(path);
+      const id = Number(path.split('/').at(-1));
+      return { id, status: id === 1 ? 'completed' : 'in_progress', conclusion: id === 1 ? 'success' : null,
+        display_title: handoff.components[id - 1].name + ' · ' + merged + ' · deploy' };
+    };
+    expect((await observeHandoff({ api, handoff })).status).toBe('waiting');
+    expect(calls).toEqual(['/actions/runs/1', '/actions/runs/2']);
+    await expect(observeHandoff({ api, handoff: { ...handoff, components: [] } })).rejects.toThrow('identity');
+    await expect(observeHandoff({ api: async () => ({ ...(await api('/actions/runs/1')), conclusion: 'cancelled' }),
+      handoff: { ...handoff, runIds: [1] } })).rejects.toThrow('cancelled');
+  });
+  it('matches only trusted handoffs referencing the completed deployment, including reuse', async () => {
+    const name = 'publication-watch-' + merged;
+    const run = { id: 9, path: '.github/workflows/' + productionWorkflows[0], head_repository: { full_name: repository },
+      head_branch: 'main', status: 'completed', display_title: names[0] + ' · ' + merged + ' · deploy' };
+    const downloads: number[] = [];
+    const api = async (path: string) => {
+      if (path === '/actions/runs/9') return run;
+      if (path.startsWith('/actions/artifacts?name=' + name + '&')) {
+        return { artifacts: [1, 2, 3, 4, 5].map(id => ({ name, expired: id === 5, workflow_run: { id, head_branch: 'main' } })) };
+      }
+      const id = Number(path.split('/').at(-1));
+      return { ...run, id, event: 'workflow_run', path: id === 4 ? 'other.yml' : '.github/workflows/publish-merged-changes.yml' };
+    };
+    const download = (id: number) => {
+      downloads.push(id);
+      const runId = id === 2 ? 10 : 9;
+      return { runIds: [runId], sourceRevision: merged, components: [{ runId, workflow: productionWorkflows[0] }] };
+    };
+    const args = { api, repository, runId: 9, download };
+    expect((await matchingHandoffs(args)).map(({ id }) => id)).toEqual([1, 3]);
+    expect(downloads).toEqual([1, 2, 3]);
+    run.display_title = names[0] + ' · ' + merged + ' · assets-only';
+    expect(await matchingHandoffs(args)).toEqual([]);
+    run.status = 'in_progress';
+    await expect(matchingHandoffs(args)).rejects.toThrow('still running');
   });
   it('rejects a different run or pinned source even when that run succeeded', async () => {
     await expect(waitForDeployments({ runIds: [1], api: async () => ({ id: 2, status: 'completed', conclusion: 'success' }) })).rejects.toThrow('different deployment run');

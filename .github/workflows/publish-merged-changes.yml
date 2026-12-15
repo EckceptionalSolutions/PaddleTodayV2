@@ -31,8 +31,6 @@ jobs:
       contents: read
       actions: write
       pull-requests: read
-    outputs:
-      has_work: ${{ steps.dispatch.outputs.has_work }}
     steps:
       # workflow_run uses trusted default-branch code, never PR artifacts/head code.
       - uses: actions/checkout@v4
@@ -59,33 +57,24 @@ jobs:
           overwrite: true
           path: publication-handoff.json
           if-no-files-found: warn
-
-  verify:
-    needs: handoff
-    if: needs.handoff.outputs.has_work == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    steps:
-      - uses: actions/checkout@v4
+      # Index only successful dispatches. A completion that beats the index
+      # upload is covered by the immediate check below.
+      - uses: actions/upload-artifact@v4
+        if: steps.dispatch.outputs.has_work == 'true'
         with:
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.nvmrc
-            /scripts/publication/
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - uses: actions/download-artifact@v4
-        with:
-          name: publication-handoff
-      - name: Observe the exact requested runs through completion
+          name: publication-watch-${{ steps.dispatch.outputs.source_revision }}
+          overwrite: true
+          path: publication-handoff.json
+          if-no-files-found: error
+      - name: Check for already finished deployments without holding a runner
+        if: steps.dispatch.outputs.has_work == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/publication/merged-deployment-handoff.mjs --monitor
+        run: node scripts/publication/merged-deployment-handoff.mjs --monitor --once
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.dispatch.outputs.has_work == 'true'
         with:
           name: publication-result
           overwrite: true
           path: publication-result.json
-          if-no-files-found: warn
+          if-no-files-found: error

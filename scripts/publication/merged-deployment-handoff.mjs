@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { dispatchMergedDeployments, githubClient, waitForDeployments } from './merged-deployments.mjs';
+import { dispatchMergedDeployments, githubClient, observeHandoff } from './merged-deployments.mjs';
 
 const api = githubClient(process.env.GITHUB_REPOSITORY, process.env.GH_TOKEN);
 const monitor = process.argv.includes('--monitor');
@@ -12,7 +12,7 @@ let pending = Promise.resolve();
 try {
   const handoff = monitor ? JSON.parse(await fs.readFile('publication-handoff.json', 'utf8')) : null;
   const report = monitor
-    ? await waitForDeployments({ api, runIds: handoff.runIds, expectedSources: Object.fromEntries(handoff.components.filter(c => c.runId).map(c => [c.runId, { name: c.name, sourceRevision: handoff.sourceRevision }])), onReport: save })
+    ? await observeHandoff({ api, handoff, once: process.argv.includes('--once'), onReport: save })
     : await dispatchMergedDeployments({ api, repository: process.env.GITHUB_REPOSITORY, gateRunId: process.env.GATE_RUN_ID, onReport: save });
   if (process.env.GITHUB_OUTPUT && !monitor) await fs.appendFile(process.env.GITHUB_OUTPUT, `has_work=${report.runIds.length > 0}\nsource_revision=${report.sourceRevision || ''}\n`);
   if (process.env.GITHUB_STEP_SUMMARY) {
