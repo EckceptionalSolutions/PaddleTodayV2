@@ -7,7 +7,7 @@ const serial = process.argv[2];
 if (!/^emulator-\d+$/.test(serial)) throw new Error('Pass an explicit QA emulator serial');
 const app = 'com.paddletoday.mobile';
 function shell(...args) {
-  return execFileSync('adb', ['-s', serial, 'shell', ...args], { encoding: 'utf8', timeout: 30000 }).trim();
+  return execFileSync('adb', ['-s', serial, 'shell', ...args], { encoding: 'utf8', timeout: 60000 }).trim();
 }
 const sdk = shell('getprop', 'ro.build.version.sdk');
 const model = shell('getprop', 'ro.product.model');
@@ -20,7 +20,7 @@ for (let i = 0; i < 6; i++) {
   const output = shell('am', 'start', '-W', '-S', '-n', app + '/.MainActivity');
   await sleep(2000);
   const focus = shell('dumpsys', 'window').split('\n').find(line => line.includes('mCurrentFocus='));
-  if (!focus?.includes(app + '/.MainActivity') || !output.includes('Status: ok') || !output.includes('LaunchState: COLD')) {
+  if (!focus || ![app + '/.MainActivity', app + '/' + app + '.MainActivity'].some(name => focus.includes(name)) || !output.includes('Status: ok') || !output.includes('LaunchState: COLD')) {
     throw new Error('Rejected launch. Check for a blocked, warm or unfocused emulator.');
   }
   if (i) launch.push(Number(output.match(/TotalTime: (\d+)/)?.[1]));
