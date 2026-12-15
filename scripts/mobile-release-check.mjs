@@ -166,6 +166,11 @@ check('development account build applies the Crashlytics Gradle plugin', () => {
 });
 
 check('production Android build creates app bundle', () => easConfig.build?.production?.android?.buildType === 'app-bundle');
+check('Android release builds enable R8 with optimized rules', () => {
+  const properties = appConfig.plugins?.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-build-properties');
+  return properties?.[1]?.android?.enableMinifyInReleaseBuilds === true
+    && appConfig.plugins.includes('./plugins/with-android-r8');
+});
 check('production build uses explicit native versions', () => easConfig.build?.production?.autoIncrement !== true);
 check('production native account sign-in is enabled', () => easConfig.build?.production?.env?.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1');
 check('production Google sign-in client is configured', () => Boolean(easConfig.build?.production?.env?.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID));
