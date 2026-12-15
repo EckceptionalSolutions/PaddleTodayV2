@@ -54,6 +54,33 @@ jobs:
         if: steps.guides.outputs.mode != 'guides'
         run: npm ci
 
+      - name: Select mobile performance checks
+        id: perf
+        if: steps.guides.outputs.mode != 'guides'
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! git diff --quiet HEAD^1 HEAD -- \
+            apps/mobile packages scripts/mobile-performance scripts/test-mobile-web-export.mjs \
+            tests/mobile-web playwright.mobile.config.ts package.json package-lock.json .github/workflows/operations-gates.yml; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check mobile interaction and ranking budgets
+        if: steps.perf.outputs.run == 'true'
+        env:
+          MOBILE_PERFORMANCE: '1'
+        run: |
+          node --test scripts/mobile-performance/report.test.mjs
+          npx playwright install chromium --only-shell
+          node scripts/test-mobile-web-export.mjs performance.spec.ts
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.perf.outputs.run == 'true'
+        with:
+          name: mobile-performance
+          path: .local/mobile-performance/web.json
+          include-hidden-files: true
+          if-no-files-found: warn
+
       - name: Run operations gatekeeper
         id: full_gate
         if: steps.guides.outputs.mode != 'guides'
