@@ -1,40 +1,40 @@
 {
   "suite": "mobile-web-420-v1",
-  "revision": "87b1700b75dda2f21b7d284fe6d5e29c5e044c23",
+  "revision": "53d3af5c7ebd8fcbcbb7f54dd5f2eadae976e0eb",
   "metadata": {
     "browser": "149.0.7827.55",
-    "node": "v24.14.0"
+    "node": "v22.12.0"
   },
   "metrics": {
     "startup": {
-      "median": 495.1
+      "median": 550.6
     },
     "search": {
-      "median": 75.6
+      "median": 79.5
     },
     "navigation": {
-      "median": 96.7
+      "median": 111.5
     },
     "accessMap": {
-      "median": 62
+      "median": 61.2
     },
     "scrollFrame": {
-      "median": 16.25
+      "median": 16.255
     },
     "node-board": {
-      "median": 0.12749
+      "median": 0.23376
     },
     "node-best": {
-      "median": 0.00674
+      "median": 0.0335
     },
     "node-closest": {
-      "median": 0.04902
+      "median": 0.11505
     },
     "node-score": {
-      "median": 0.05406
+      "median": 0.10588
     },
     "node-certain": {
-      "median": 0.06516
+      "median": 0.11418
     }
   }
 }

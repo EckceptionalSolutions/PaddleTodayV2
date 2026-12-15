@@ -1,21 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
-import { nearbyBoardRoutes, eligibleTodayPick, selectHomeRanking, buildBoardSnapshot, selectSkipExample } from '../../apps/mobile/src/lib/ranking';
+import { rivers, location } from '../../scripts/mobile-performance/fixture';
 import { reportPerformance } from '../../scripts/mobile-performance/report.mjs';
 
 const slug = fixture.result.river.slug;
 const asset = JSON.parse(readFileSync('public/data/canonical-river-geometries/routes/' + slug + '.json', 'utf8'));
-const location = { latitude: 45.08, longitude: -93.2, label: 'Test city', source: 'search' as const };
-const rivers = Array.from({ length: 420 }, (_, i) => ({
-  ...fixture.result, score: 70 + (i * 37 % 25), readiness: { ...fixture.result.readiness, status: 'ready' },
-  river: { ...fixture.result.river, latitude: location.latitude + (i % 30) / 50,
-    slug: i ? 'test-' + i : slug, name: i ? 'Test River ' + i : 'Rice Creek', riverId: 'river-' + i },
-  summary: { cardText: 'Local fixture', shortExplanation: 'Test conditions', gaugeNow: 'QA' },
-}));
-
 async function mark(target: Locator, event: string) {
   await target.evaluate((element, name) => {
     performance.clearMarks('input');
@@ -94,31 +86,9 @@ test('mobile performance budget', async ({ browser, baseURL }) => {
       if (i) for (const [name, value] of Object.entries(values)) (samples[name] ??= []).push(value);
     } finally { await page.close(); }
   }
-  const source = rivers as unknown as RiverSummaryApiItem[];
-  const rows = nearbyBoardRoutes(source, location);
-  const boardTimes: number[] = [];
-  for (let batch = 0; batch < 12; batch++) {
-    const start = performance.now();
-    for (let j = 0; j < 30; j++) {
-      const nearby = nearbyBoardRoutes(source, location);
-      buildBoardSnapshot(nearby);
-      selectHomeRanking(nearby.filter(row => eligibleTodayPick(row)), nearby, 'best');
-      selectSkipExample(nearby);
-    }
-    if (batch >= 3) boardTimes.push((performance.now() - start) / 30);
-  }
-  samples['node-board'] = boardTimes;
-  const eligible = rows.filter(row => eligibleTodayPick(row));
-  expect(eligible).toHaveLength(420);
-  for (const mode of ['best', 'closest', 'score', 'certain'] as const) {
-    const times: number[] = [];
-    for (let batch = 0; batch < 12; batch++) {
-      const start = performance.now();
-      for (let j = 0; j < 50; j++) selectHomeRanking(eligible, rows, mode);
-      if (batch >= 3) times.push((performance.now() - start) / 50);
-    }
-    samples['node-' + mode] = times;
-  }
+  // Playwright and Expo use different module loaders for the mobile workspace.
+  const board = execFileSync(process.execPath, ['--import', 'tsx', 'scripts/mobile-performance/ranking.ts'], { encoding: 'utf8' });
+  Object.assign(samples, JSON.parse(board));
   reportPerformance({
     suite: 'mobile-web-420-v1', samples, metadata: { browser: browser.version(), node: process.version },
     referencePath: 'scripts/mobile-performance/reference.json', output: '.local/mobile-performance/web.json',
