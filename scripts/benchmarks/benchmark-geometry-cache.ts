@@ -1,6 +1,6 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { GeometryCache } from '../src/server/routes/geometry-cache';
+import { GeometryCache } from '../../src/server/routes/geometry-cache';
 
 const directory = 'public/data/canonical-river-geometries/routes';
 const files = (await readdir(directory)).filter(name => /^[a-z0-9-]+\.json$/.test(name)).sort();

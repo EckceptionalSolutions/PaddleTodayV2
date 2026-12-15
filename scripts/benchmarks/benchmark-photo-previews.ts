@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { listRivers } from '../src/lib/rivers';
-import { getRoutePreviewPhoto } from '../src/data/route-gallery';
+import { listRivers } from '../../src/lib/rivers';
+import { getRoutePreviewPhoto } from '../../src/data/route-gallery';
 
 const sizes = listRivers().map(river => {
   const body = Buffer.from(JSON.stringify({ requestId: '00000000-0000-0000-0000-000000000000', routeId: river.slug, photo: getRoutePreviewPhoto(river) }));

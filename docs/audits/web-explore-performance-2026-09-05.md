@@ -35,9 +35,9 @@ These are diagnostic measurements, not a production FPS guarantee. Headless rend
 - [Baseline data](./explore-map-before.json)
 - [Final data](./explore-map-after.json)
 - [Real map screenshot with fixture scores](./explore-map-after.png)
-- [Profiling script](../../scripts/profile-explore-map.ts)
+- [Profiling script](../../scripts/benchmarks/profile-explore-map.ts)
 
-To repeat: start the local site on port 4323, then run `node --import tsx scripts/profile-explore-map.ts docs/audits/explore-map-after.json`. `PADDLETODAY_BASE_URL` can override the full Explore URL. The script uses a local `tmp-summary.json` entry as its score presentation template when present, with a built-in fallback; route metadata comes from `listRivers()`.
+To repeat: start the local site on port 4323, then run `node --import tsx scripts/benchmarks/profile-explore-map.ts docs/audits/explore-map-after.json`. `PADDLETODAY_BASE_URL` can override the full Explore URL. The script uses a local `tmp-summary.json` entry as its score presentation template when present, with a built-in fallback; route metadata comes from `listRivers()`.
 
 ## Validation
 

@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { compactStateRouteModule } from './lib/compact-route-data';
-import { rivers } from '../src/data/rivers';
-import { riverTripDetails } from '../src/data/river-trip-details';
-import type { River } from '../src/lib/types';
+import { compactStateRouteModule } from '../lib/compact-route-data';
+import { rivers } from '../../src/data/rivers';
+import { riverTripDetails } from '../../src/data/river-trip-details';
+import type { River } from '../../src/lib/types';
 
 const root = process.cwd();
 const routeDir = path.join(root, 'src', 'data', 'routes');

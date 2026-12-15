@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { routeInventory } from '../src/data/rivers';
-import { isPublicRoute, isScoreEligible } from '../src/data/route-publication';
+import { routeInventory } from '../../src/data/rivers';
+import { isPublicRoute, isScoreEligible } from '../../src/data/route-publication';
 
 const states = [
   'Alabama', 'Arizona', 'California', 'Connecticut', 'Florida', 'Louisiana',

@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
-import { listRivers } from '../src/lib/rivers';
+import { listRivers } from '../../src/lib/rivers';
 
 // Real MapLibre + real route metadata and geometry, with fixed scores for repeatability.
 const template = await readFile('tmp-summary.json', 'utf8')

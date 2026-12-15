@@ -1,7 +1,7 @@
 import { usStateAbbreviations } from '@paddletoday/api-contract';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { rivers } from '../src/data/rivers';
+import { rivers } from '../../src/data/rivers';
 
 type CandidateStatus =
   | 'likely_addable'

@@ -4,12 +4,12 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { readFile, writeFile } from 'node:fs/promises';
-import { listRivers, listScoredRivers, getUpstreamCacheLimits } from '../src/lib/rivers';
-import { forgetCache, getCacheStats, remember } from '../src/lib/server-cache';
-import { buildExploreCatalog, createExploreCatalogBuilder } from '../src/lib/explore-catalog';
-import { serializeJsonResponse, jsonCompression, getJsonResponseStats } from '../src/server/json-response';
-import { sendJson } from '../src/server/http';
-import { prepareSearchIndex, findSearchMatches } from '../src/scripts/site-search.js';
+import { listRivers, listScoredRivers, getUpstreamCacheLimits } from '../../src/lib/rivers';
+import { forgetCache, getCacheStats, remember } from '../../src/lib/server-cache';
+import { buildExploreCatalog, createExploreCatalogBuilder } from '../../src/lib/explore-catalog';
+import { serializeJsonResponse, jsonCompression, getJsonResponseStats } from '../../src/server/json-response';
+import { sendJson } from '../../src/server/http';
+import { prepareSearchIndex, findSearchMatches } from '../../src/scripts/site-search.js';
 import { normalizeSearchText } from '@paddletoday/api-contract';
 
 function measure(fn: () => unknown, iterations = 9) {

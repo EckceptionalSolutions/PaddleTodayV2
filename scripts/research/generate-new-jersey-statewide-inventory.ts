@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { newJerseyRoutes } from '../src/data/routes/new-jersey';
+import { newJerseyRoutes } from '../../src/data/routes/new-jersey';
 
 type Feature = {
   attributes?: Record<string, unknown>;

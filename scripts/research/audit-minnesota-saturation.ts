@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { routeInventory, rivers } from '../src/data/rivers';
+import { routeInventory, rivers } from '../../src/data/rivers';
 
 const unavailableDirectGaugeKeys = new Set([
   'mn_dnr:179',

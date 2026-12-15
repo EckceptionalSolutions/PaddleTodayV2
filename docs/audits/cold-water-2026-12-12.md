@@ -41,7 +41,7 @@ Run the following commands from the checkout with the original board, same-gener
 
 ```powershell
 node --import tsx scripts/check-water-stations.mjs STATION_DIRECTORY
-node --import tsx scripts/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPLAY.json PRIOR_CHECKOUT
+node --import tsx scripts/research/audit-winter-conditions.ts BOARD.json DETAIL_DIRECTORY REPLAY.json PRIOR_CHECKOUT
 npm test
 ```
 

@@ -8,7 +8,7 @@ Pre-provisioned access is scoped to the destination registry: `AcrPull` for Padd
 
 Migration procedure:
 
-1. Run `node scripts/consolidate-snapshot-registry.mjs` for a read-only plan. Review `.local/registry-consolidation/import-plan.json`.
+1. Run `node scripts/migrations/consolidate-snapshot-registry.mjs` for a read-only plan. Review `.local/registry-consolidation/import-plan.json`.
 2. Run with `--apply` to copy all source manifests by digest. All tags are retained; untagged manifests receive stable migration tags. The helper refuses conflicting destination tags and unsupported artifact types, and resumes by inventorying already copied tags. It never deletes a registry.
 3. Verify every source digest/tag in the destination. The initial source inventory contains 155 Docker v2 image manifests. Source resource settings and role assignments are separately retained in the local migration evidence.
 4. Deploy through the normal worker workflow, verify its destination image and successful execution, and confirm fresh public snapshots. Inventory active subscription container references and confirm that source registry tasks are absent.

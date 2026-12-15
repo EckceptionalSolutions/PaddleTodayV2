@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { distanceFeet, radians } from './lib/geo-distance';
+import { distanceFeet, radians } from '../lib/geo-distance';
 
 type Coordinate = { latitude: number; longitude: number };
 type ArcGisFeature = {

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { listRiverGroups } from '../src/lib/rivers';
-import { riverOutfitterReviews } from '../src/data/river-outfitters';
-import { routeGuideReviewByRiverId } from '../src/data/route-guide-publication-reviews';
+import { listRiverGroups } from '../../src/lib/rivers';
+import { riverOutfitterReviews } from '../../src/data/river-outfitters';
+import { routeGuideReviewByRiverId } from '../../src/data/route-guide-publication-reviews';
 
 // Run with tsx. Use --pending to list outstanding reviews, --require-complete
 // to enforce catalog coverage, or a local Astro origin to check rendered links.

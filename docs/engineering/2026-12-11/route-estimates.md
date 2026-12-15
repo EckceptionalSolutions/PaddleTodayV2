@@ -1,6 +1,6 @@
 # Route distance and time review · December 12, 2026
 
-Run `node --import tsx scripts/audit-paddle-estimates.ts` from the repository root. The offline JSON report contains raw labels, source links, review outcomes, every withheld access pair and every geometry-only export. It runs the GPX handler against the local catalog. No public changes or provider calls are required.
+Run `node --import tsx scripts/research/audit-paddle-estimates.ts` from the repository root. The offline JSON report contains raw labels, source links, review outcomes, every withheld access pair and every geometry-only export. It runs the GPX handler against the local catalog. No public changes or provider calls are required.
 
 ## Geography
 

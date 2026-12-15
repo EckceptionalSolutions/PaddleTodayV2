@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { planRegistryImports, verifyRegistryCopy } from './lib/registry-consolidation.mjs';
+import { planRegistryImports, verifyRegistryCopy } from '../lib/registry-consolidation.mjs';
 
 const run = promisify(execFile);
 const source = 'paddletodayjobs';

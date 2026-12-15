@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 
-import { publicRivers, rivers, routeInventory } from '../src/data/rivers';
-import { riverTripDetails } from '../src/data/river-trip-details';
-import { coordinateWithheldRouteSlugs } from '../src/data/generated/withheld-route-slugs';
+import { publicRivers, rivers, routeInventory } from '../../src/data/rivers';
+import { riverTripDetails } from '../../src/data/river-trip-details';
+import { coordinateWithheldRouteSlugs } from '../../src/data/generated/withheld-route-slugs';
 
 interface GeometryManifest {
   routeCount?: number;

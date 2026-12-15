@@ -20,7 +20,7 @@ These are local fixture measurements, not production latency predictions. The Ex
 
 Compression uses gzip level 4 rather than the previous default level 6: the fixture takes 39.21 ms asynchronously versus 49.61 ms synchronously, while its gzip size rises from 608,685 to 664,948 bytes (**9.2 percent**). This explicitly trades some transfer size for CPU and response latency. Serialization retains 7,883,711 bytes for the two reusable fixture fields; the queue is empty and retains zero input bytes after the run. These are buffer accounting measurements, not process RSS measurements.
 
-Reproduce after building the search index with `node --import tsx scripts/benchmark-runtime-efficiency.ts docs/audits/efficiency-improvements-2026-10-06.json`. The [benchmark source](C:/Users/Yerff/source/repos/PaddleTodayV2/scripts/benchmark-runtime-efficiency.ts) uses no live provider calls. It expects `.local/efficiency-audit/build/search-index.json` from the isolated build command documented below.
+Reproduce after building the search index with `node --import tsx scripts/benchmarks/benchmark-runtime-efficiency.ts docs/audits/efficiency-improvements-2026-10-06.json`. The [benchmark source](C:/Users/Yerff/source/repos/PaddleTodayV2/scripts/benchmarks/benchmark-runtime-efficiency.ts) uses no live provider calls. It expects `.local/efficiency-audit/build/search-index.json` from the isolated build command documented below.
 
 ### Geometry follow-up checkpoint
 
@@ -28,7 +28,7 @@ The active second goal begins with finding 3. Geometry results now retain at mos
 
 A sequential sweep of all 2,799 public route files previously retained all parsed results representing **39.98 MiB** of source JSON. The new cache retains **128 entries representing 1.44 MiB**, and an evicted route reloads successfully. Source-byte accounting is a proxy for retained geometry size, not a claim about process RSS or concurrent response buffers. The checkpoint passes 27 tests across geometry caching, file inventory, trip exports, and public response integration, plus runtime TypeScript. Tests also cover missing-key flooding without file reads, TTL expiry, oversized values, malformed/read-error retries, new files, and HEAD behavior. Browser gallery data, deployment packaging, release-bundle archival, binary photo storage, and existing catalog failures remain pending in the goal.
 
-Reproduce with `node --import tsx scripts/benchmark-geometry-cache.ts docs/audits/geometry-cache-improvements-2026-10-06.json`. [Geometry measurement data](C:/Users/Yerff/source/repos/PaddleTodayV2/docs/audits/geometry-cache-improvements-2026-10-06.json) records the cache bounds and reload check.
+Reproduce with `node --import tsx scripts/benchmarks/benchmark-geometry-cache.ts docs/audits/geometry-cache-improvements-2026-10-06.json`. [Geometry measurement data](C:/Users/Yerff/source/repos/PaddleTodayV2/docs/audits/geometry-cache-improvements-2026-10-06.json) records the cache bounds and reload check.
 
 ## Measurements
 
