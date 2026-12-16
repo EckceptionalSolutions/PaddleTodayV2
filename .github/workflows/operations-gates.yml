@@ -18,11 +18,17 @@ jobs:
     name: Evidence, safety, tests, rollback
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      tested_tree: ${{ steps.source.outputs.tree }}
     steps:
       - name: Check out change
         uses: actions/checkout@v7
         with:
           fetch-depth: 2
+
+      - name: Identify the checked out source before running project code
+        id: source
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
       - name: Check guide gate rules
         run: node --test .github/scripts/guide-gate.test.mjs
@@ -111,7 +117,7 @@ jobs:
           path: docs/operations/runs.json
 
   enable-auto-merge:
-    name: Enable auto-merge after gates
+    name: Enable auto-merge after gates (tree ${{ needs.gatekeeper.outputs.tested_tree }})
     needs: gatekeeper
     if: needs.gatekeeper.result == 'success' && github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest

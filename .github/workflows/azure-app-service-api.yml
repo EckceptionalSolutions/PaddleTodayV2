@@ -46,9 +46,14 @@ on:
       - 'scripts/configure-api-history.mjs'
       - 'scripts/wait-for-api-revision.mjs'
       - 'scripts/deployment-smoke.mjs'
+      - 'scripts/lib/verified-gate.mjs'
       - '.github/workflows/azure-app-service-api.yml'
   workflow_dispatch:
     inputs:
+      gate_run_id:
+        description: 'Optional full PR gate to verify against the checked-out tree'
+        type: string
+        default: ''
       source_revision:
         description: 'Exact source commit (defaults to this workflow run revision)'
         type: string
@@ -85,13 +90,22 @@ jobs:
           AZUREAPPSERVICE_PUBLISHPROFILE: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE }}
         run: node scripts/deployment-config.mjs api
 
+      - name: Check for an equivalent full PR test run
+        id: prior
+        if: github.event_name == 'workflow_dispatch' && inputs.gate_run_id != '' && hashFiles('scripts/lib/verified-gate.mjs') != ''
+        env:
+          GATE_RUN_ID: ${{ inputs.gate_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/lib/verified-gate.mjs
+
       - name: Install dependencies
         run: npm ci
 
       - name: Run API tests
-        run: |
-          npm run test:api
-          npx vitest run scripts/lib/api-history-settings.test.ts scripts/lib/api-package.test.ts scripts/lib/deployment-revision.test.ts scripts/lib/api-verification-fixture.test.ts
+        if: steps.prior.outputs.reuse != 'true'
+        run: npm run test:api
+      - name: Verify API packaging and deployment settings
+        run: npx vitest run scripts/lib/api-history-settings.test.ts scripts/lib/api-package.test.ts scripts/lib/deployment-revision.test.ts scripts/lib/api-verification-fixture.test.ts
 
       - name: Build app
         env:

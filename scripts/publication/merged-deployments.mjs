@@ -143,7 +143,11 @@ export async function dispatchMergedDeployments({ api, repository, gateRunId, sl
       if (!component.runId) {
         component.state = 'dispatch-outcome-unknown'; save();
         // Never retry this POST on a timeout: it may already have created a run.
-        const dispatched = await api(`/actions/workflows/${component.workflow}/dispatches`, { ref: branch, inputs: { source_revision: target.sha } });
+        const inputs = { source_revision: target.sha };
+        if (report.mergeRevision === target.sha && ['azure-static-web-apps.yml', 'azure-app-service-api.yml'].includes(component.workflow)) {
+          inputs.gate_run_id = String(gateRunId);
+        }
+        const dispatched = await api(`/actions/workflows/${component.workflow}/dispatches`, { ref: branch, inputs });
         assert.ok(Number.isSafeInteger(dispatched?.workflow_run_id), `${component.workflow}: dispatch did not return a run ID; inspect before retrying`);
         component.state = 'requested'; component.runId = dispatched.workflow_run_id; component.url = dispatched.html_url;
       }

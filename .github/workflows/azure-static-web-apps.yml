@@ -61,9 +61,14 @@ on:
       - 'scripts/lib/frontend-revision.mjs'
       - 'scripts/verify-www-redirect.mjs'
       - 'infra/cloudflare/**'
+      - 'scripts/lib/verified-gate.mjs'
       - '.github/workflows/azure-static-web-apps.yml'
   workflow_dispatch:
     inputs:
+      gate_run_id:
+        description: 'Optional full PR gate to verify against the checked-out tree'
+        type: string
+        default: ''
       source_revision:
         description: 'Exact source commit (defaults to this workflow run revision)'
         type: string
@@ -136,11 +141,19 @@ jobs:
           node .deployment-control/scripts/deployment-config.mjs frontend
           node .deployment-control/scripts/cloudflare-hosting-control.mjs guard-production
 
+      - name: Check for an equivalent full PR test run
+        id: prior
+        if: github.event_name == 'workflow_dispatch' && inputs.gate_run_id != '' && hashFiles('scripts/lib/verified-gate.mjs') != ''
+        env:
+          GATE_RUN_ID: ${{ inputs.gate_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/lib/verified-gate.mjs
+
       - name: Install dependencies
         run: npm ci
 
       - name: Run tests
-        if: github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets
+        if: (github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets) && steps.prior.outputs.reuse != 'true'
         run: npm test
 
       - name: Prepare versioned gallery and map assets
