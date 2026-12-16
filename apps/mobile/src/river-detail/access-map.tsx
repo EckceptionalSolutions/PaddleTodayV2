@@ -1,3 +1,4 @@
+import { nativeTiming } from '../lib/native-timing';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { accessCoordinate, isGeoPoint } from '@paddletoday/geo';
 import {
@@ -38,7 +39,8 @@ export function DetailAccessMap({ detail, putIn, takeOut, snap }: {
     return span ? new Map([['put-in', span]]) : undefined;
   }, [snap, putIn, takeOut]);
   if (!points.length) return null;
-  return <RoutePlotMap points={points} selectedId={points[0].id} backgroundSpanCoordinates={canonical ?? background}
+  return <RoutePlotMap onNativeReady={nativeTiming && (() => nativeTiming?.finish('access', detail.river.slug))}
+    points={points} selectedId={points[0].id} backgroundSpanCoordinates={canonical ?? background}
     canonicalSpans={selectedSpans} height={220} showFooter={false} markerMode="pin" />;
 }
 
