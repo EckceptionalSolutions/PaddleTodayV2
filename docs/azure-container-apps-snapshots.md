@@ -30,7 +30,7 @@ The worker runs in the `paddletoday-jobs` Azure environment with Log Analytics.
 The deployment publishes the worker image to GitHub Container Registry and
 configures Azure to pull the selected digest with a read-only package credential.
 See [deployment checks and CI recovery](operations/deployment-workflow.md#fail-early-in-ci)
-for registry setup and rollback.
+for registry setup and [component recovery](operations/deployment-workflow.md#snapshot-worker) for rollback.
 
 The optional monitoring deployment creates an Azure Monitor log-search alert and action
 group. It evaluates terminal job executions every 15 minutes and emails the
@@ -41,8 +41,7 @@ override the default `hello@paddletoday.com` recipient.
 
 ## Deployment
 
-Pushes to `main` that affect the worker, source, dependencies, or Bicep
-definition run the deployment workflow. The platform check compares the compiled
+Worker changes reach the [deployment workflow](../.github/workflows/azure-container-apps-snapshot-worker.yml) through matching pushes to main or the [merged-change handoff](operations/publication-handoff.md). The platform check compares the compiled
 template with the last successful `container-apps-platform` deployment and checks
 the environment and logging workspace. A changed template triggers an incremental
 platform deployment. An unchanged, healthy platform is reused. Worker deployment
@@ -100,6 +99,4 @@ the summary blobs last. If a run fails, the previous complete summary remains
 available. Once it is more than two hours old, public summary, weekend, group,
 and detail endpoints keep serving it with `snapshotStatus: "stale"`, an age,
 and degraded live-data states instead of recomputing the full board inside a
-request. Clients show a visible stale-data warning. Container Apps retries the
-failed replica, and Azure Monitor alerts after two consecutive failed
-executions.
+request. Clients show a visible stale-data warning. The [job template](../infra/azure/container-apps-job.bicep) disables replica retries. Check the next scheduled execution and the optional monitoring rule described under [Architecture](#architecture) before starting a manual capture.

@@ -3,7 +3,7 @@
 ## Runtime shape
 
 - Build the static app with `npm run build`.
-- Cloudflare Workers Static Assets serves the public frontend; a fixed-origin Worker proxies `/api/*` to the existing B1 App Service. A separate www Worker preserves permanent redirects to the apex. The duplicate Azure Static Web App was retired on November 5, 2026; see the [verified rollout and recovery instructions](audits/frontend-production-rollout-2026-11-05.md).
+- Cloudflare Workers Static Assets serves the public frontend; a fixed-origin Worker proxies `/api/*` to the existing B1 App Service. A separate www Worker preserves permanent redirects to the apex. The duplicate Azure Static Web App was retired on November 5, 2026; see the [frontend recovery procedure](operations/deployment-workflow.md#frontend).
 - The App Service package also contains `dist/` and serves the built app plus `/api` from one Node process with `npm run start`. This makes the backend origin independently smoke-testable and provides a one-origin fallback without changing browser API paths.
 - `npm run package:api` compiles the reachable server code to `deploy-package/server.mjs`, copies the eight declared operations/control-plane JSON resources, and retains the complete static fallback. HTML pages are stored as lossless gzip files with an inventory; the server streams gzip directly or decompresses for clients requesting identity. Gallery and geometry files remain available.
 - The API workflow installs the packaged production dependencies once, verifies the isolated runtime and every static resource, and deploys that prepared directory. Its packaged `npm start` runs `server.mjs`; the root development startup continues to run the TypeScript source. `api-package-manifest.json` records inputs, dependency versions, resource hashes, and byte counts.
@@ -85,19 +85,21 @@ The command uses honeypot no-op alert submissions, confirms the configured numbe
 
 ## Recommended deploy flow
 
+For production publication, follow the [merged-change handoff](operations/publication-handoff.md). To rehearse locally and verify a release, use the following steps.
+
 1. Install dependencies with `npm ci`.
 2. Build with `npm run build`.
 3. Start with `npm run start`.
 4. Probe `/api/health/ready` through the public frontend origin.
 5. Probe `/api/rivers/summary.json`.
 
-Run the complete smoke suite against any deployed origin:
+Run the smoke suite against the public origin. To check the API revision too, set `DEPLOYMENT_EXPECTED_REVISION` to the API workflow's pinned SHA. The frontend and API can have different revisions.
 
 ```sh
 DEPLOYMENT_BASE_URL=https://paddletoday.com npm run deployment:smoke
 ```
 
-The suite checks readiness, health/cache/upstream telemetry, the static homepage, summary and weekend boards, a real route detail, GPX and calendar attachments, JSON request IDs, security headers, and the response-header/body request-ID match. It defaults to `/api/health` and `/api/health/ready`, which work through both the linked frontend origin and the App Service origin. `DEPLOYMENT_HEALTH_PATH` and `DEPLOYMENT_READINESS_PATH` can override those paths for a nonstandard ingress. The API deployment workflow runs the same suite after deployment when the `AZURE_WEBAPP_URL` repository secret is configured, with bounded retries for App Service startup.
+The suite checks readiness, health/cache/upstream telemetry, the static homepage, summary and weekend boards, a real route detail, GPX and calendar attachments, JSON request IDs, security headers, and the response-header/body request-ID match. It defaults to `/api/health` and `/api/health/ready`, which work through both the linked frontend origin and the App Service origin. `DEPLOYMENT_HEALTH_PATH` and `DEPLOYMENT_READINESS_PATH` can override those paths for a nonstandard ingress. The API deployment workflow runs the same suite after deployment with the expected revision and bounded retries for App Service startup. The [workflow](../.github/workflows/azure-app-service-api.yml) uses `AZURE_WEBAPP_URL`, then `API_ORIGIN`, then the default App Service origin. Check the public frontend separately.
 
 ## Pre-release checklist
 
@@ -118,6 +120,5 @@ The suite checks readiness, health/cache/upstream telemetry, the static homepage
 
 - The hot response cache is in-memory; scheduled river and history snapshots are persisted separately when blob storage is configured.
 - Application rate-limit buckets are process-local; use an edge limit for a shared quota across scaled instances.
-- No persistent job runner yet.
-- No database yet.
+- A [scheduled Container Apps job](azure-container-apps-snapshots.md) captures snapshots independently of the API process.
 - Summary, weekend, group, and detail endpoints use stored river snapshots when configured. Valid snapshots older than two hours are returned with `snapshotStatus: "stale"`, `snapshotAgeSeconds`, and degraded live-data states; the API does not fan out a full live-board recomputation merely because a stored snapshot is stale. If no valid stored snapshot exists at all, the endpoints retain their live fallback behavior.

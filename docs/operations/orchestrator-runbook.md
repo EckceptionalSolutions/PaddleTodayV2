@@ -1,8 +1,10 @@
 # PaddleToday Operations Orchestrator
 
-The active control loop has two new automations: the Codex heartbeat **PaddleToday Operations Orchestrator**, which reconciles status every four hours, and the standalone project automation **PaddleToday Hourly Route Worker**, which performs one bounded route-research or route-implementation pass each hour. The older state-specific route-addition automations remain paused and are not part of this operating model.
+Run `npm run operations:tasks:check` to validate the [board](tasks.json), then `npm run operations:plan` to preview the next eligible work order. Only use `npm run operations:plan -- --record` to persist the plan. It writes the task board and [opportunity queue](route-opportunity-queue.json), and appends a [run](#run-history) even for an empty plan. Review the changes together.
 
-Each orchestrator pass:
+For assignment and review, consult the [planner](../../scripts/operations-plan.ts), [role definitions](agent-roles.json) and [work policy](gate-policy.json). See the [daily workflow](workflow-runbook.md#queue-discipline) for schedule checks and no-work handling.
+
+Each orchestrator pass follows these steps.
 
 1. Reconciles the task board, run history, route requests, contributions, metrics, and GitHub Actions state.
 2. Prioritizes user demand and scored-route saturation over speculative planning routes.
@@ -13,7 +15,7 @@ Each orchestrator pass:
 
 Each controller-led route pass respects route WIP, finishes Minnesota before expansion, and begins with a fast evidence screen. Up to three distinct same-state candidates may be screened in one bounded pass; decisive blockers are recorded immediately, while only the strongest survivor receives deep research. It may ship at most one fully evidenced route per pass; blocked candidates should not stop the pass. Every route package must include a gallery-image decision, camping/overnight evidence, practical safety information, canonical river-line geometry when needed, and a coordinate-near-river audit using the repository coordinate workflow. Sparse user feedback is expected; state saturation and high-confidence search coverage supply the baseline route pipeline.
 
-The **PaddleToday Route Worker Supervisor** runs every two hours. It reviews hourly worker runs and memory, repairs stale task lanes, distinguishes legitimate policy blocks from accidental no-work dead ends, and creates at most one next bounded ready task when the board is empty. It never clears active claims, overrides policy, or creates speculative route backlogs.
+The **PaddleToday Route Worker Supervisor** reviews worker runs and memory, repairs stale task lanes, distinguishes legitimate policy blocks from accidental no-work dead ends, and creates at most one next bounded ready task when the board is empty. It never clears active claims, overrides policy, or creates speculative route backlogs.
 
 The orchestrator may prepare work automatically, but it must stop and ask for user judgment when a safety exception, policy change, saturation-rule change, or ambiguous product decision is required. It must never activate the paused route automations or create an unbounded planning backlog.
 
@@ -36,7 +38,7 @@ The `runs` array in `docs/operations/runs.json` holds the active tail in inserti
 
 ## Gauge-derived route opportunities
 
-The planner materializes actionable route opportunities from `docs/operations/gauge-review-ledger.json` into the bounded `docs/operations/route-opportunity-queue.json` and `docs/operations/tasks.json` board. Only `blocked` reviews with `route_capable` eligibility and a non-permanent evidence gap enter this queue. The queue is capped at five opportunities per state and twenty globally; private, prohibited, duplicate, non-paddling, and otherwise permanent blockers are excluded.
+The planner builds opportunities from the [gauge review ledger](gauge-review-ledger.json). Routine runs consider eligible `researching` gauges marked `route_capable`. The [eligibility rules](../../src/lib/route-opportunities.ts) exclude durable no-add decisions, permanent blockers and other ineligible gaps. The planner sets `includeDurableRetries` to false, so a blocked review stays out of the routine queue. The queue is capped at five opportunities per state and twenty globally.
 
 Each opportunity becomes a `route_research` task owned by `route-research`. The task is a request to close the listed evidence gap, not permission to publish a route. A worker must still supply named public endpoints, defensible coordinates, a product-supported live gauge and threshold, access/camping/safety/image decisions, geometry and overlap checks, independent verification, tests, build, and rollback evidence. When a gauge becomes covered or permanently screened out, its generated ready task is retired to `blocked` rather than reopened automatically.
 
