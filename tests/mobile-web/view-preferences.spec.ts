@@ -36,6 +36,7 @@ for (const path of ['/', '/explore']) {
     }
     await page.goto(path);
     if (path === '/') {
+      await page.getByRole('button', { name: /^More nearby routes/ }).click();
       const sort = page.getByRole('button', { name: /^Sort routes:/ });
       await sort.press('Enter');
       const score = page.getByRole('button', { name: 'Score ranking', exact: true });

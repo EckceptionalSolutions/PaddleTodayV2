@@ -29,6 +29,7 @@ test('a late Today preference read cannot replace the chosen sort', async ({ pag
     };
   }, key);
   await page.goto('/');
+  await page.getByRole('button', { name: /^More nearby routes/ }).click();
   const score = page.getByRole('button', { name: 'Score ranking', exact: true });
   await page.getByRole('button', { name: /^Sort routes:/ }).click();
   await score.click();
@@ -56,6 +57,7 @@ test('Today saves sorts in order and retries the currently applied choice', asyn
     };
   }, key);
   await page.goto('/');
+  await page.getByRole('button', { name: /^More nearby routes/ }).click();
   await page.getByRole('button', { name: /^Sort routes:/ }).click();
   await page.getByRole('button', { name: 'Score ranking', exact: true }).click();
   await page.getByRole('button', { name: /^Sort routes:/ }).click();
@@ -73,4 +75,39 @@ test('Today saves sorts in order and retries the currently applied choice', asyn
   await retry.click();
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) || '{}').mode, key)).toBe('best');
   await expect(retry).toBeHidden();
+});
+
+test('Today keeps nearby alternatives collapsed until requested and scrolls them sideways', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/gallery/**', route => route.fulfill({ path: 'public/gallery/rice-creek-peltier-to-long-lake/rice-creek-1.jpg', contentType: 'image/jpeg' }));
+  const board = desktopBoardFixture('fresh', new Date());
+  const first = board.rivers[0];
+  first.summary.shortExplanation = 'Long routine explanation for the detail screen.';
+  for (let n = 1; n <= 5; n++) {
+    const river = { ...first.river, name: 'Alternative ' + n, slug: 'alternative-' + n, riverId: 'alt-' + n };
+    board.rivers.push({ ...first, river, score: first.score - n });
+  }
+  board.riverCount = board.rivers.length;
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/summary.json**', route => fulfill(route, { json: board }));
+  await page.goto('/');
+  const hero = page.getByRole('button', { name: /^View conditions for Rice Creek/ });
+  await expect(hero).toBeVisible();
+  await expect(hero.getByText(first.summary.shortExplanation)).toHaveCount(0);
+  const toggle = page.getByRole('button', { name: 'More nearby routes (5)' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const carousel = page.getByTestId('nearby-carousel');
+  await expect(carousel).toHaveCount(0);
+  await page.screenshot({ path: 'tmp/today-compact.png' });
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(carousel.getByText('Rice Creek', { exact: true })).toHaveCount(0);
+  await expect(carousel.getByText('Alternative 1', { exact: true })).toBeInViewport();
+  await page.screenshot({ path: 'tmp/today-expanded.png' });
+  await carousel.hover();
+  await page.mouse.wheel(280, 0);
+  await expect.poll(() => carousel.evaluate(node => node.scrollLeft)).toBeGreaterThan(120);
+  await expect(carousel.getByText('Alternative 2', { exact: true })).toBeInViewport();
+  await toggle.click();
+  await expect(carousel).toHaveCount(0);
 });

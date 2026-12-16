@@ -67,6 +67,9 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
       await expect(text).toBeVisible();
       expect(await text.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
     }
+    const tabs = await page.getByRole('tab').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+    expect(tabs).toHaveLength(6);
+    expect(Math.max(...tabs) - Math.min(...tabs)).toBeLessThan(1);
     await page.screenshot({ path: 'tmp/guest-' + size.width + '.png' });
     await search.click();
     const input = page.getByRole('textbox', { name: 'Search rivers and routes' });

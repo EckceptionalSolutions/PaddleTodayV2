@@ -35,11 +35,15 @@ export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrip
     && winterSuggestionAllowed(row.winter, includeColdWaterTrips);
 }
 
+export function currentWatch(row: RiverSummaryApiItem, now: number) {
+  return hasCurrentCall(row, now) && routeDecisionCall(row) === 'watch';
+}
+
 // The header can report a current Watch even when winter rules exclude the trip.
 export function selectWatchForConditions(routes: RiverSummaryApiItem[], now = Date.now()) {
   let best: RiverSummaryApiItem | null = null;
   for (const row of routes) {
-    if (hasCurrentCall(row, now) && routeDecisionCall(row) === 'watch'
+    if (currentWatch(row, now)
       && (!best || compareHomeBest(row, best) < 0)) best = row;
   }
   return best;

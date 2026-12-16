@@ -18,7 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWeekendSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
@@ -34,8 +34,6 @@ import { radioKeyboardProps, tabKeyboardProps } from '../lib/selection-keyboard'
 import { useSavedRivers } from '../providers/saved-rivers-provider';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
-import { MotionReveal } from '../components/motion-reveal';
-import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 const weekendFilterOrder: WeekendFilter[] = ['all', 'day-trips', 'camping', 'rechecks'];
 
@@ -61,7 +59,6 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const reducedMotion = useReducedMotion();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const bottomContentInset = androidBottomInset(insets.bottom);
@@ -70,7 +67,6 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const [openPanel, setOpenPanel] = useState<'filters' | 'map' | 'location' | null>(null);
   const filtersOpen = openPanel === 'filters';
   const showMap = openPanel === 'map';
-  const { isSaved, toggleSavedRiver } = useSavedRivers();
   const isStale = weekendQuery.data?.snapshotStatus === 'stale';
   const [distanceSaveError, setDistanceSaveError] = useState(false);
   const distanceChanged = useRef(false);
@@ -88,15 +84,29 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     paddleCount, watchCount, skipCount,
   } = useMemo(() => weekendShortlist(rivers, Boolean(location), distanceLimit), [rivers, location, distanceLimit]);
   const visibleCampingRoutes = weekendFilter === 'camping' ? campingPicks : campingFriendlyRoutes;
-  const weekendMapRoutes = useMemo(() => uniqueWeekendRoutes(
-    weekendFilter === 'day-trips'
-      ? [...topPicks, ...lowerCommitment, ...expandedPicks]
-      : weekendFilter === 'camping'
-        ? campingPicks
-        : weekendFilter === 'rechecks'
-          ? [...(!hasWeekendPlan ? nearbyWatch : []), ...watchList]
-          : allWeekendRoutes
-  ), [weekendFilter, topPicks, lowerCommitment, expandedPicks, campingPicks, hasWeekendPlan, nearbyWatch, watchList, allWeekendRoutes]);
+  // One list row per route. Keep each heading with its first card so a
+  // variable-height section never forces all its photos to mount together.
+  const rows = useMemo(() => {
+    const result: { river: RankedWeekendRoute; title?: string; subtitle?: string }[] = [];
+    function add(filter: WeekendFilter, routes: RankedWeekendRoute[], title: string, subtitle?: string) {
+      if (weekendFilter !== 'all' && weekendFilter !== filter) return;
+      routes.forEach((river, index) => result.push(index ? { river } : { river, title, subtitle }));
+    }
+    add('day-trips', topPicks, isStale ? 'Top routes in the saved forecast' : location ? 'Best near you' : 'Best weekend',
+      isStale ? 'Previous rankings, awaiting a current forecast.' : undefined);
+    add('day-trips', lowerCommitment, 'Shorter or easier routes',
+      location ? 'Easier or shorter options after the top nearby picks.' : 'Shorter, easier routes.');
+    if (!hasWeekendPlan) add('rechecks', nearbyWatch, location ? 'Worth watching nearby' : 'Worth watching',
+      'Routes to watch within your range.');
+    add('day-trips', expandedPicks, 'Expand the drive',
+      `No Paddle routes inside ${rangeFreshnessLabel(distanceLimit)}. These are farther options.`);
+    add('camping', visibleCampingRoutes, 'Camping-friendly', 'Paddle this weekend routes with camping nearby or along the way.');
+    add('rechecks', watchList, 'Watch list', 'Watch routes as the forecast settles.');
+    add('all', skipList, 'Skip this weekend', 'These routes are below the current launch threshold.');
+    return result;
+  }, [weekendFilter, topPicks, lowerCommitment, expandedPicks, visibleCampingRoutes, hasWeekendPlan, nearbyWatch,
+    watchList, skipList, location, isStale, distanceLimit]);
+  const weekendMapRoutes = useMemo(() => uniqueWeekendRoutes(rows.map(row => row.river)), [rows]);
   const weekendMapPoints = useMemo(() => showMap ? weekendRouteMapPoints(weekendMapRoutes, isStale) : [], [showMap, weekendMapRoutes, isStale]);
   const weekendMapSpans = useMemo(() => weekendMapPoints.flatMap((point) => point.spanSegments ?? []), [weekendMapPoints]);
   const locationLabel = location?.label ?? null;
@@ -131,26 +141,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     if (placeholder) return placeholder;
   }
 
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: spacing.md + insets.top,
-          paddingBottom: spacing.xl + bottomContentInset,
-        },
-      ]}
-      refreshControl={
-        <RefreshControl
-          tintColor={colors.accent}
-          colors={[colors.accent]}
-          progressBackgroundColor={colors.surfaceStrong}
-          refreshing={weekendQuery.isRefetching}
-          onRefresh={() => refreshBoard(weekendQuery)}
-        />
-      }
-    >
+  const browse = <AppButton label="Browse all routes in Explore" variant="secondary" onPress={() => router.push('/explore')} />;
+  const header = (
+    <View style={styles.list}>
       <LocationStorageNotice />
       <BoardRefreshNotice query={weekendQuery} />
       <View style={styles.hero}>
@@ -253,132 +246,76 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
           </Text>
         </SectionCard>
       ) : null}
+    </View>
+  );
 
-      {(weekendFilter === 'all' || weekendFilter === 'day-trips') && topPicks.length > 0 ? (
-        <SectionCard
-          title={isStale ? 'Top routes in the saved forecast' : location ? 'Best near you' : 'Best weekend'}
-          subtitle={isStale ? 'Previous rankings, awaiting a current forecast.' : undefined}
-        >
+  return (
+    <>
+      <FlatList
+        style={styles.screen}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: spacing.md + insets.top,
+            paddingBottom: spacing.xl + bottomContentInset,
+          },
+        ]}
+        refreshControl={
+          <RefreshControl
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+            progressBackgroundColor={colors.surfaceStrong}
+            refreshing={weekendQuery.isRefetching}
+            onRefresh={() => refreshBoard(weekendQuery)}
+          />
+        }
+        data={rows}
+        keyExtractor={item => item.river.river.slug}
+        initialNumToRender={3}
+        maxToRenderPerBatch={2}
+        windowSize={5}
+        ListHeaderComponent={header}
+        renderItem={({ item, index }) => (
           <View style={styles.list}>
-            {topPicks.map((river, index) => (
-              <MotionReveal key={river.river.slug} reducedMotion={reducedMotion} index={index}>
-              <WeekendRiverCard
-                key={river.river.slug}
-                river={river}
-                isStale={isStale}
-                travelLabel={river.travelLabel}
-                saved={isSaved(river.river.slug)}
-                onToggleSaved={() =>
-                  void toggleSavedRiver({
-                    slug: river.river.slug,
-                    riverId: river.river.riverId,
-                    name: river.river.name,
-                    reach: river.river.reach,
-                  })
-                }
-                onPress={() => router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug } })}
-              />
-              </MotionReveal>
-            ))}
+            {item.title && <View style={styles.sectionHeading}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>{item.title}</Text>
+              {item.subtitle && <Text style={styles.subtitle}>{item.subtitle}</Text>}
+            </View>}
+            <WeekendRoute river={item.river} isStale={isStale} />
+            {/* Don't flash the end of the list while variable-height rows are still being measured. */}
+            {index === rows.length - 1 && browse}
           </View>
-        </SectionCard>
-      ) : null}
-
-      {(weekendFilter === 'all' || weekendFilter === 'day-trips') && lowerCommitment.length > 0 ? (
-        <SectionCard
-          title="Shorter or easier routes"
-          subtitle={location ? 'Easier or shorter options after the top nearby picks.' : 'Shorter, easier routes.'}
-        >
-          <View style={styles.list}>
-            {lowerCommitment.map((river) => renderWeekendCard(river))}
-          </View>
-        </SectionCard>
-      ) : null}
-
-      {(weekendFilter === 'all' || weekendFilter === 'rechecks') && !hasWeekendPlan && nearbyWatch.length > 0 ? (
-        <SectionCard
-          title={location ? 'Worth watching nearby' : 'Worth watching'}
-          subtitle="Routes to watch within your range."
-        >
-          <View style={styles.list}>
-            {nearbyWatch.map((river) => renderWeekendCard(river))}
-          </View>
-        </SectionCard>
-      ) : null}
-
-      {(weekendFilter === 'all' || weekendFilter === 'day-trips') && expandedPicks.length > 0 ? (
-        <SectionCard
-          title="Expand the drive"
-          subtitle={`No Paddle routes inside ${rangeFreshnessLabel(distanceLimit)}. These are farther options.`}
-        >
-          <View style={styles.list}>
-            {expandedPicks.map((river) => renderWeekendCard(river))}
-          </View>
-        </SectionCard>
-      ) : null}
-
-      {(weekendFilter === 'all' || weekendFilter === 'camping') && visibleCampingRoutes.length > 0 ? (
-        <SectionCard
-          title="Camping-friendly"
-          subtitle="Paddle this weekend routes with camping nearby or along the way."
-        >
-          <View style={styles.list}>
-            {visibleCampingRoutes.map((river) => renderWeekendCard(river))}
-          </View>
-        </SectionCard>
-      ) : null}
-
-      {(weekendFilter === 'all' || weekendFilter === 'rechecks') && watchList.length > 0 ? (
-        <SectionCard
-          title="Watch list"
-          subtitle="Watch routes as the forecast settles."
-        >
-          <View style={styles.list}>
-            {watchList.map((river) => renderWeekendCard(river))}
-          </View>
-        </SectionCard>
-      ) : null}
-
-      {weekendFilter === 'all' && skipList.length > 0 ? (
-        <SectionCard
-          title="Skip this weekend"
-          subtitle="These routes are below the current launch threshold."
-        >
-          <View style={styles.list}>
-            {skipList.map((river) => renderWeekendCard(river))}
-          </View>
-        </SectionCard>
-      ) : null}
-
-      <AppButton label="Browse all routes in Explore" variant="secondary" onPress={() => router.push('/explore')} />
+        )}
+        ListEmptyComponent={browse}
+      />
       <ManualLocationModal visible={locationSearchOpen}
         subtitle="Enter a city or ZIP code to plan weekend routes and estimate drive times."
         onDismiss={() => { cancelLocationRequest(); setLocationSearchOpen(false); }}
         onSearch={searchLocations} onSelect={selectPlanningLocation} />
-    </ScrollView>
+    </>
   );
+});
 
-  function renderWeekendCard(river: RankedWeekendRoute) {
-    return (
-      <WeekendRiverCard
-        key={river.river.slug}
-        river={river}
-        isStale={isStale}
-        travelLabel={river.travelLabel}
-        saved={isSaved(river.river.slug)}
-        onToggleSaved={() =>
-          void toggleSavedRiver({
-            slug: river.river.slug,
-            riverId: river.river.riverId,
-            name: river.river.name,
-            reach: river.river.reach,
-          })
-        }
-        onPress={() => router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug } })}
-      />
-    );
-  }
-
+const WeekendRoute = memo(function WeekendRoute({ river, isStale }: { river: RankedWeekendRoute; isStale: boolean }) {
+  const router = useRouter();
+  const { isSaved, toggleSavedRiver } = useSavedRivers();
+  return (
+    <WeekendRiverCard
+      river={river}
+      isStale={isStale}
+      travelLabel={river.travelLabel}
+      saved={isSaved(river.river.slug)}
+      onToggleSaved={() =>
+        void toggleSavedRiver({
+          slug: river.river.slug,
+          riverId: river.river.riverId,
+          name: river.river.name,
+          reach: river.river.reach,
+        })
+      }
+      onPress={() => router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug } })}
+    />
+  );
 });
 
 function WeekendLocationStrip({
@@ -635,7 +572,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   content: {
     padding: spacing.md,
-    gap: spacing.md,
   },
   hero: {
     gap: spacing.sm,
@@ -874,7 +810,10 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
+  sectionHeading: { gap: spacing.xs },
+  sectionTitle: { fontSize: 19, fontWeight: '900', color: colors.text },
   list: {
+    paddingBottom: spacing.md,
     gap: spacing.md,
   },
   emptyText: {

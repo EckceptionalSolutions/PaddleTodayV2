@@ -1,7 +1,6 @@
 import type { WeekendSummaryApiItem } from '@paddletoday/api-contract';
 import { formatRouteSegmentLabel, routeSegmentSummary } from '@paddletoday/api-contract';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MotionPhotoBackground } from './motion-photo-background';
+import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
 import { callForRating, normalizeApiText } from '../lib/format';
 import { routeFactItems } from '../lib/route-facts';
 import { useRoutePhoto } from '../hooks/use-route-photo';
@@ -37,8 +36,10 @@ export function WeekendRiverCard({
       accessibilityLabel={`${river.river.name}, ${river.river.reach}, ${isStale ? 'saved forecast, update needed, ' : ''}${callForRating(river.weekend.rating, 'weekend')}, score ${river.weekend.score}`}
       accessibilityHint="Opens the weekend route details."
     >
-      <MotionPhotoBackground
-        uri={unavailable ? undefined : photo.uri}
+      <ImageBackground
+        source={unavailable ? undefined : { uri: photo.uri }}
+        resizeMethod="resize"
+        fadeDuration={0}
         onError={onError}
         style={unavailable ? undefined : styles.media}
         imageStyle={styles.mediaImage}
@@ -52,7 +53,7 @@ export function WeekendRiverCard({
             {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
           </View>
         </View>
-      </MotionPhotoBackground>
+      </ImageBackground>
       {!unavailable && photo.isPlaceholder ? <Text style={styles.illustrativeLabel}>Illustrative photo</Text> : null}
 
       {isStale ? <View style={styles.savedNotice}>

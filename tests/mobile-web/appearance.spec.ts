@@ -103,6 +103,7 @@ test('updates the open sheet and Today controls when switching between themes', 
   await page.screenshot({ path: 'tmp/appearance-dark-today.png' });
 
   const paddle = page.getByRole('button', { name: /^\d+ Paddle routes?$/ });
+  await page.getByRole('button', { name: /^More nearby routes/ }).click();
   const sort = page.getByRole('button', { name: /^Sort routes:/ });
   await sort.click();
   const recommended = page.getByRole('button', { name: 'Recommended', exact: true });

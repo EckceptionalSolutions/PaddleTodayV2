@@ -3,8 +3,6 @@ import { stateAbbreviation } from '../lib/state-labels';
 import { HomeRouteSearch } from '../components/home-route-search';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import {
-  formatRouteSegmentLabel,
-  routeSegmentSummary,
   type RiverSummaryApiItem,
 } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -45,13 +43,13 @@ import { useRoutePhoto } from '../hooks/use-route-photo';
 import { buildRouteGroupMeta, routeGroupMetaForRoute, uniqueRoutesByRiver } from '../lib/route-groups';
 import { androidBottomInset } from '../lib/safe-area';
 import { isRecord, parseJson } from '../lib/storage';
-import { routePreviewFactItems } from '../lib/route-facts';
 import {
   buildBoardSnapshot,
   HOME_NEARBY_DISTANCE_MILES,
   selectHomeRanking,
   type BoardMode,
   eligibleTodayPick,
+  currentWatch,
   nearbyBoardRoutes,
   selectSkipExample,
   type NearbyRiverPick,
@@ -64,6 +62,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 const ANDROID_NAV_CONTROL_MIN_INSET = 40;
 const TAB_BAR_SAFE_SPACE = 72;
+const ALTERNATIVE_WIDTH = 244;
 
 type BoardItem = RiverSummaryApiItem | NearbyRiverPick;
 
@@ -133,11 +132,20 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
     () => selectHomeRanking(scopedRoutes, snapshotRoutes, mode),
     [scopedRoutes, snapshotRoutes, mode]
   );
-  const data = useMemo(() => uniqueRoutesByRiver(picks), [picks]);
   const featuredWatch = headline != null && routeDecisionPresentation(headline).call === 'watch';
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
   const showNextSteps = snapshotRoutes.length > 0 && (featuredWatch || !headline);
-  const moreRoutes = data.filter(row => row.river.slug !== headline?.river.slug).slice(0, 10);
+  // Keep winter exclusions out of trip suggestions. When only Watch reports
+  // remain, let people compare conditions without opting in to cold-water trips.
+  const reportsOnly = featuredWatch && !scopedRoutes.length;
+  const moreRoutes = useMemo(() => {
+    const now = Date.now();
+    const candidates = reportsOnly
+      ? selectHomeRanking(snapshotRoutes.filter(row => currentWatch(row, now)), [], mode).picks
+      : picks;
+    const others = candidates.filter(row => row.river.slug !== headline?.river.slug);
+    return uniqueRoutesByRiver(others).slice(0, 10);
+  }, [picks, reportsOnly, snapshotRoutes, headline, mode]);
   const emptyHeadline = useMemo(
     () => !headline && snapshotRoutes.length ? emptyBoardHeadline(snapshot, snapshotRoutes) : undefined,
     [headline, snapshot, snapshotRoutes]
@@ -249,6 +257,20 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
               onSearch={() => setSearchOpen(true)}
             />
           </MotionReveal>
+          {moreRoutes.length > 0 && (
+            <RiverCarousel
+              key={reportsOnly ? 'reports' : 'trips'}
+              reportsOnly={reportsOnly}
+              mode={mode}
+              rivers={moreRoutes}
+              routeCounts={routeCounts}
+              isSaved={isSaved}
+              onToggleSaved={(river) => void toggleSavedRiver(toSavedRiver(river))}
+              onOpen={openBoardRoute}
+            >
+              {sortControl}
+            </RiverCarousel>
+          )}
           {showNextSteps && (
             <View style={styles.zeroReadyActions}>
               <AppButton label="Check Weekend" variant={snapshot.watch ? 'secondary' : 'primary'} onPress={() => router.push('/weekend')} />
@@ -273,19 +295,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
               </Pressable>
               <Text style={styles.optionNote}>Changes trip suggestions only. Watch warnings stay visible.</Text>
             </View>
-          )}
-          {moreRoutes.length > 0 && (
-            <RiverCarousel
-              reducedMotion={reducedMotion}
-              mode={mode}
-              rivers={moreRoutes}
-              routeCounts={routeCounts}
-              isSaved={isSaved}
-              onToggleSaved={(river) => void toggleSavedRiver(toSavedRiver(river))}
-              onOpen={openBoardRoute}
-            >
-              {sortControl}
-            </RiverCarousel>
           )}
           <ExploreActionStrip hasPaddle={snapshot.paddleable > 0} onOpenIntent={openExploreIntent} />
         </> : <>
@@ -375,7 +384,9 @@ function BoardHero({
           </View>
 
           {headline && decision && badge ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`View conditions for ${headline.river.name}: ${headline.river.reach}. ${decision.label}. ${reason}`} style={styles.heroContent} onPress={onOpen} android_ripple={foregroundRipple}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`View conditions for ${headline.river.name}: ${headline.river.reach}. ${decision.label}. ${decision.scoreLabel}. ${reason}`}
+              onLayout={nativeTiming && (() => nativeTiming?.finish('home'))}
+              style={styles.heroContent} onPress={onOpen} android_ripple={foregroundRipple}>
               <View style={styles.heroScoreRow}>
                 <View style={[styles.scoreOrb, { backgroundColor: badge.backgroundColor }]}>
                   <Text style={[styles.heroVerdictText, { color: badge.textColor }]}>
@@ -386,13 +397,14 @@ function BoardHero({
                 {onToggleSaved ? <SaveToggleButton routeSlug={headline.river.slug} routeLabel={`${headline.river.name}: ${headline.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
               </View>
               <View style={styles.headlineCopy}>
-                <Text style={styles.headlineKicker}>{watch ? 'River to watch' : 'Best nearby paddle'}</Text>
-                <Text style={styles.headlineName}>{headline.river.name}</Text>
+                <View style={styles.headlineRow}>
+                  <Text style={styles.headlineName}>{headline.river.name}</Text>
+                  <MaterialCommunityIcons name="chevron-right" color={colors.onImage} size={26} />
+                </View>
                 <Text style={styles.headlineReach} numberOfLines={2}>
                   {routeReachWithState(headline)}{isNearbyPick(headline) ? ` · ${formatTravelTime(headline.travelMinutes)}` : ''}
                 </Text>
-                <Text style={styles.headlineText}>{reason}</Text>
-                <Text style={styles.headlineAction}>View conditions ›</Text>
+                {watch || headline.winter?.reason ? <Text style={styles.headlineText}>{reason}</Text> : null}
               </View>
             </Pressable>
           ) : null}
@@ -468,7 +480,7 @@ function FirstLocationSetup({
 }
 
 function RiverCarousel({
-  reducedMotion,
+  reportsOnly,
   mode,
   rivers,
   routeCounts,
@@ -477,7 +489,7 @@ function RiverCarousel({
   onOpen,
   children,
 }: {
-  reducedMotion: boolean;
+  reportsOnly: boolean;
   mode: BoardMode;
   rivers: BoardItem[];
   routeCounts: ReadonlyMap<string, number>;
@@ -487,23 +499,36 @@ function RiverCarousel({
   children: ReactNode;
 }) {
   const styles = useThemedStyles(createStyles);
+  const [expanded, setExpanded] = useState(false);
+  const { colors } = useAppTheme();
+  const title = reportsOnly ? 'More Watch reports' : 'More nearby routes';
   return (
     <View style={styles.todayCallsSection}>
-      {children}
-      <FlatList
-        key={mode}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.carouselTrack}
-        data={rivers}
-        keyExtractor={river => river.river.slug}
-        initialNumToRender={2}
-        maxToRenderPerBatch={2}
-        windowSize={3}
-        snapToInterval={278}
-        decelerationRate="fast"
-        renderItem={({ item: river, index }) => (
-          <MotionReveal reducedMotion={reducedMotion} index={index}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title + ' (' + rivers.length + ')'}
+        accessibilityState={{ expanded }} aria-expanded={expanded}
+        onPress={() => setExpanded(value => !value)} style={styles.disclosure} android_ripple={foregroundRipple}>
+        <MaterialCommunityIcons name="cards-outline" size={20} color={colors.accent} />
+        <Text style={styles.disclosureTitle}>{title} ({rivers.length})</Text>
+        <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.accent} />
+      </Pressable>
+      {expanded && <>
+        {reportsOnly && <Text style={styles.emptyText}>Conditions only. These routes are excluded from trip suggestions.</Text>}
+        {children}
+        <FlatList
+          key={mode}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.carouselTrack}
+          data={rivers}
+          keyExtractor={river => river.river.slug}
+          initialNumToRender={2}
+          maxToRenderPerBatch={2}
+          windowSize={3}
+          testID="nearby-carousel"
+          directionalLockEnabled
+          snapToInterval={ALTERNATIVE_WIDTH + spacing.md}
+          decelerationRate="fast"
+          renderItem={({ item: river }) => (
             <RiverImageCard
               river={river}
               routeCount={routeGroupMetaForRoute(river, routeCounts).routeCount}
@@ -511,9 +536,9 @@ function RiverCarousel({
               onToggleSaved={() => onToggleSaved(river)}
               onOpen={() => onOpen(river)}
             />
-          </MotionReveal>
-        )}
-      />
+          )}
+        />
+      </>}
     </View>
   );
 }
@@ -533,8 +558,10 @@ function RiverImageCard({
 }) {
   const styles = useThemedStyles(createStyles);
   const image = useRoutePhoto(river.river);
+  const decision = routeDecisionPresentation(river);
+  const warning = river.winter?.reason || (decision.call === 'watch' && (river.readiness?.reason || river.summary.shortExplanation));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onLayout={nativeTiming && (() => nativeTiming?.finish('home'))} onPress={onOpen} android_ripple={foregroundRipple}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}. ${decision.label}. ${warning || decision.scoreLabel}`} style={styles.imageCard} onPress={onOpen} android_ripple={foregroundRipple}>
       <View style={styles.cardHeading}>
         <Text style={styles.imageCardTitle}>{river.river.name}</Text>
         <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
@@ -548,31 +575,19 @@ function RiverImageCard({
         <View style={styles.imageCardOverlay}>
           <View style={styles.imageCardTop}>
             <View style={styles.imageScore}>
-              <Text style={styles.imageVerdictText}>{routeDecisionPresentation(river).label}</Text>
-              <Text style={styles.imageScoreLabel}>{routeDecisionPresentation(river).scoreLabel}</Text>
+              <Text style={styles.imageVerdictText}>{decision.label}</Text>
+              <Text style={styles.imageScoreLabel}>{decision.scoreLabel}</Text>
             </View>
           </View>
         </View>
       </ImageBackground>
       <View style={styles.imageCardBody}>
-        <View style={styles.imageCardCopy}>
-          <Text style={styles.imageCardMeta}>
-            {[routeReachWithState(river), distanceLabelForRiver(river), routeCount > 1 ? `${routeCount} routes` : null].filter(Boolean).join(' - ')}
-          </Text>
-          {routeSegmentSummary(river.river) ? (
-            <Text style={styles.imageCardSegment}>
-              {formatRouteSegmentLabel(routeSegmentSummary(river.river), null)}
-            </Text>
-          ) : null}
-        </View>
-        <Text style={styles.imageCardReason} numberOfLines={2}>
-          {routeDecisionPresentation(river).call === 'unavailable' ? 'A current call is unavailable. Review the route evidence before choosing it.' : normalizeApiText(river.summary.shortExplanation)}
+        <Text style={styles.imageCardMeta}>{routeReachWithState(river)}</Text>
+        <Text style={styles.imageCardSegment}>
+          {[isNearbyPick(river) ? formatTravelTime(river.travelMinutes) : null, distanceLabelForRiver(river),
+            routeCount > 1 ? `${routeCount} routes` : null].filter(Boolean).join(' · ')}
         </Text>
-        <View style={styles.imageCardFooter}>
-          {homeFactItems(river).slice(0, 3).map((fact) => (
-            <Text key={fact} style={styles.homeFactChip} numberOfLines={1}>{fact}</Text>
-          ))}
-        </View>
+        {warning ? <Text style={styles.imageCardReason}>{normalizeApiText(warning)}</Text> : null}
       </View>
     </Pressable>
   );
@@ -643,7 +658,7 @@ function RouteSort({ mode, onChange, saveError, onRetrySave }: {
   return (
     <View style={styles.todayCallsSection}>
       <View style={styles.sortHeading}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>More nearby</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Sort by</Text>
         <Pressable ref={trigger} accessibilityRole="button" accessibilityLabel={`Sort routes: ${modeLabels[mode]}`}
           accessibilityState={{ expanded }} aria-expanded={expanded} style={styles.modeTab}
           onPress={() => setExpanded(value => !value)}>
@@ -774,15 +789,6 @@ function emptyBoardHeadline(snapshot: ReturnType<typeof buildBoardSnapshot>, rou
   return { title: 'Current conditions need a recheck', reason: 'Check the latest readings before choosing a nearby route.' };
 }
 
-function homeFactItems(river: BoardItem) {
-  return routePreviewFactItems(river.river, {
-    travelMinutes: isNearbyPick(river) ? river.travelMinutes : null,
-    includeNoCamping: true,
-    driveDistanceLabel: isNearbyPick(river) ? distanceLabelForRiver(river) : null,
-  });
-}
-
-
 const createStyles = (colors: AppColors) => StyleSheet.create({
   screen: {
     flex: 1,
@@ -861,7 +867,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textAlign: 'center',
   },
   heroImage: {
-    minHeight: 260,
+    minHeight: 220,
     backgroundColor: colors.canvasMuted,
   },
   heroImageEmpty: {
@@ -872,7 +878,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderTopRightRadius: radius.lg,
   },
   heroOverlay: {
-    minHeight: 260,
+    minHeight: 220,
     gap: spacing.md,
     justifyContent: 'space-between',
     padding: spacing.md,
@@ -928,14 +934,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   headlineCopy: {
     gap: 4,
   },
-  headlineKicker: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
+  headlineRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   headlineName: {
+    flex: 1,
     color: colors.onImage,
     fontSize: 28,
     lineHeight: 32,
@@ -945,11 +946,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.86)',
     fontSize: 14,
     fontWeight: '700',
-  },
-  headlineAction: {
-    color: colors.onImage,
-    fontWeight: '800',
-    marginTop: spacing.xs,
   },
   headlineText: {
     color: colors.onImage,
@@ -1089,9 +1085,15 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
+  disclosure: {
+    minHeight: 48, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center',
+    gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceStrong,
+    borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
+  },
+  disclosureTitle: { flex: 1, color: colors.text, fontWeight: '800', fontSize: 15 },
   sectionTitle: {
-    color: colors.text,
-    fontSize: 19,
+    color: colors.textMuted,
+    fontSize: 13,
     fontWeight: '900',
   },
   carouselTrack: {
@@ -1099,7 +1101,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     paddingRight: spacing.md,
   },
   imageCard: {
-    width: 266,
+    width: ALTERNATIVE_WIDTH,
     backgroundColor: colors.surfaceStrong,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -1148,9 +1150,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.1,
   },
-  imageCardCopy: {
-    gap: 4,
-  },
   cardHeading: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
@@ -1184,22 +1183,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '700',
-  },
-  imageCardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  homeFactChip: {
-    maxWidth: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.canvasMuted,
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: '800',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
   },
   outOfRangeCard: {
     backgroundColor: colors.surfaceStrong,
