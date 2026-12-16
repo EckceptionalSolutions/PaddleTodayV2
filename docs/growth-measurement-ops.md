@@ -32,6 +32,11 @@ Umami Cloud tracking is enabled with the public PaddleToday website ID:
   defer
   src="https://cloud.umami.is/script.js"
   data-website-id="ce97ebc3-44ba-4c12-898e-666c904bc6b6"
+  data-auto-track="false"
+  data-exclude-search="true"
+  data-exclude-hash="true"
+  data-before-send="paddleTelemetry"
+  referrerpolicy="no-referrer"
 ></script>
 ```
 
@@ -43,6 +48,15 @@ PUBLIC_UMAMI_SCRIPT_SRC=https://cloud.umami.is/script.js
 ```
 
 An Umami API key is not available on the current plan. Tracking and the Umami dashboard still work, but the automated weekly report marks Umami as a manual-review source. Do not upgrade solely for reporting: Search Console supplies automated web acquisition quality, Cloudflare supplies validated traffic volume, and Firebase/GA4 supplies automated native product behavior.
+
+### AI referrals
+
+In Umami, filter Events to **AI referral** and group by the `ai_source` event property. Filter to a provider and review paths to see the public landing pages. The event uses `platform=web`. Count the events once, separately from ordinary page views.
+
+- `ai_signal=utm` means a single `utm_source` matched a recognized assistant name or domain. A copied link can retain this tag.
+- `ai_signal=referrer` means the link had no source tag and the browser supplied an exact recognized HTTPS host. An unknown or repeated source tag suppresses this fallback.
+
+The source labels are `chatgpt`, `claude`, `perplexity`, `gemini`, `copilot` and `grok`. Generic search domains, route cards and user shares are excluded. The event carries no raw query, referrer or fragment. Attribution ends on the landing page and skips recognized reloads and history traversals. These counts measure observed arrivals. They cannot establish unique visitors, citations or the original prompts. A missing signal or blocked tracker can hide visits.
 
 ### Shared route links
 

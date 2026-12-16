@@ -34,6 +34,37 @@ async function interceptTracker(page: Page, delayed = false) {
     (window as any).events.filter((item: { name: string }) => item.name === key), name);
 }
 
+test('AI referrals keep only the provider, signal and public landing page through a delayed tracker', async ({ page }) => {
+  const events = await interceptTracker(page, true);
+  const path = '/rivers/' + slug + '/';
+  await page.goto(path + '?utm_source=chatgpt.com&note=private-marker#private-marker');
+  await page.evaluate(() => {
+    history.replaceState(null, '', location.pathname);
+    (window as any).startTestTracker();
+  });
+  await expect.poll(() => events('AI referral')).toEqual([{
+    website: 'test', hostname: new URL(page.url()).hostname, url: path, name: 'AI referral',
+    data: { ai_source: 'chatgpt', ai_signal: 'utm', platform: 'web' },
+  }]);
+  expect(await events('Route card referral')).toHaveLength(0);
+  expect(await page.evaluate(() => JSON.stringify((window as any).events))).not.toContain('private-marker');
+  await page.goto('/');
+  await page.evaluate(() => (window as any).startTestTracker());
+  await expect.poll(() => page.evaluate(() => (window as any).events.length)).toBeGreaterThan(0);
+  expect(await events('AI referral')).toHaveLength(0);
+});
+
+test('AI referrals use a recognized referring site and respect opt-out', async ({ page }) => {
+  const events = await interceptTracker(page);
+  await page.goto('/', { referer: 'https://claude.ai/chat/private-marker' });
+  await expect.poll(() => events('AI referral')).toHaveLength(1);
+  expect((await events('AI referral'))[0].data).toEqual({ ai_source: 'claude', ai_signal: 'referrer', platform: 'web' });
+  expect(await page.evaluate(() => JSON.stringify((window as any).events))).not.toContain('private-marker');
+  await page.evaluate(() => localStorage.setItem('umami.disabled', '1'));
+  await page.goto('/?utm_source=chatgpt.com');
+  expect(await events('AI referral')).toHaveLength(0);
+});
+
 test('a shared guide attributes actions on the landing page without sending query values', async ({ page }) => {
   const events = await interceptTracker(page);
   const path = '/rivers/youghiogheny-river-lower-yough-ohiopyle-bruner-run/';
