@@ -5,6 +5,7 @@ import { join, dirname, resolve, sep, basename } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
+import { stageApiUpload } from './api-upload.mjs';
 import { createApiPackage, apiRuntimeResources } from './api-package.mjs';
 
 const temporary: string[] = [];
@@ -30,6 +31,28 @@ async function fixture() {
 }
 
 describe('compiled API deployment manifest', () => {
+  it('stages only runtime dependency files while preserving the install and all static assets', async () => {
+    const { destination } = await fixture();
+    const keep = ['dist/app.js.map', 'dist/file.d.ts', 'server.mjs', '.deployment', 'node_modules/pkg/LICENSE',
+      'node_modules/pkg/index.cjs', 'node_modules/pkg/file.map', 'node_modules/pkg/addon.node', 'node_modules/pkg/package.json'];
+    const omit = ['index.d.ts', 'index.d.mts.map', 'index.d.cts', 'index.cjs.map', 'index.mjs.map', 'index.js.map']
+      .map(name => 'node_modules/pkg/node_modules/nested/' + name);
+    for (const file of [...keep, ...omit]) {
+      await mkdir(dirname(join(destination, file)), { recursive: true });
+      await writeFile(join(destination, file), 'ok');
+    }
+    expect(stageApiUpload(destination)).toEqual({
+      uploadFiles: keep.length, uploadBytes: keep.length * 2,
+      omittedFiles: omit.length, omittedBytes: omit.length * 2,
+    });
+    for (const file of keep) expect(await readFile(join(destination + '-upload', file), 'utf8')).toBe('ok');
+    for (const file of omit) {
+      expect(await readFile(join(destination, file), 'utf8')).toBe('ok');
+      await expect(readFile(join(destination + '-upload', file))).rejects.toMatchObject({ code: 'ENOENT' });
+    }
+    expect(() => stageApiUpload(destination)).toThrow(/EEXIST/);
+  });
+
   it('runs the reachable compiled graph independently and preserves static and required admin resources', async () => {
     const { root, destination } = await fixture();
     const manifest = await createApiPackage({ root, destination });

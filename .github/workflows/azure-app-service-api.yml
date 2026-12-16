@@ -39,6 +39,8 @@ on:
       - 'scripts/emit-sitemap-index-lastmod.mjs'
       - 'scripts/package-api.mjs'
       - 'scripts/lib/api-package.mjs'
+      - 'scripts/stage-api-upload.mjs'
+      - 'scripts/lib/api-upload.mjs'
       - 'scripts/lib/deployment-revision.mjs'
       - 'scripts/lib/static-compression.mjs'
       - 'scripts/verify-api-package.mjs'
@@ -124,10 +126,11 @@ jobs:
       - name: Create deploy package
         run: |
           node scripts/package-api.mjs --revision "$SOURCE_REVISION"
-          (cd deploy-package && npm install --workspaces=false --omit=dev --ignore-scripts --package-lock-only --no-audit --no-fund && npm ci --workspaces=false --omit=dev --ignore-scripts --no-audit --no-fund)
+          (cd deploy-package && npm install --workspaces=false --omit=dev --ignore-scripts --package-lock-only --no-audit --no-fund && npm ci --workspaces=false --omit=dev --ignore-scripts --no-bin-links --no-audit --no-fund)
+          node scripts/stage-api-upload.mjs
 
       - name: Verify packaged runtime and resources
-        run: node scripts/verify-api-package.mjs deploy-package
+        run: node scripts/verify-api-package.mjs deploy-package-upload
 
       - name: Azure login for API history configuration
         uses: azure/login@v3
@@ -149,7 +152,7 @@ jobs:
         with:
           app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE }}
-          package: deploy-package
+          package: deploy-package-upload
           restart: true
 
       - name: Wait for deployed API revision
