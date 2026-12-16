@@ -53,12 +53,12 @@ jobs:
       PUBLIC_FEATURE_SAVED_ROUTE_SYNC_CLAIM: ${{ vars.PUBLIC_FEATURE_SAVED_ROUTE_SYNC_CLAIM || '0' }}
       PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID || 'ce97ebc3-44ba-4c12-898e-666c904bc6b6' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_REVISION }}
       - name: Checkout trusted deployment controls independently of frontend source
         if: inputs.operation != 'inspect'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           path: .deployment-control
@@ -72,7 +72,7 @@ jobs:
             infra/verification/authenticated-frontend.mjs
             infra/verification/authenticated-frontend.test.ts
             vitest.config.ts
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -149,7 +149,7 @@ jobs:
           FRONTEND_CANARY_ORIGIN: ${{ inputs.canary_origin }}
           EXPECTED_FRONTEND_REVISION: ${{ env.SOURCE_REVISION }}
         run: node scripts/verify-frontend-canary.mjs
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         if: inputs.operation == 'cutover'
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
@@ -189,7 +189,7 @@ jobs:
           NODE
       - name: Save the DNS recovery backup before changing routing
         if: inputs.operation == 'cutover'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-dns-backup
           path: .local/frontend-hosting/production-before.json
@@ -262,7 +262,7 @@ jobs:
           const run = JSON.parse(fs.readFileSync('.local-rollback-run.json'));
           if (run.path !== '.github/workflows/cloudflare-frontend-cutover.yml' || run.head_repository.full_name !== process.env.GITHUB_REPOSITORY || run.head_branch !== 'main') throw new Error('Untrusted rollback backup run.');
           NODE
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: inputs.operation == 'rollback-azure'
         with:
           name: frontend-dns-backup
@@ -272,7 +272,7 @@ jobs:
       - name: Restore and verify the original Azure DNS configuration
         if: inputs.operation == 'rollback-azure'
         run: node .deployment-control/scripts/cloudflare-hosting-control.mjs rollback
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontend-production-evidence

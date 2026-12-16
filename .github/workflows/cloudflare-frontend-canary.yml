@@ -37,10 +37,10 @@ jobs:
           [[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]] || exit 1
           test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Configure CLOUDFLARE_WORKERS_API_TOKEN; do not expand the analytics token.'; exit 1; }
           [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-f0-9]{32}$ ]] || exit 1
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_REVISION }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -92,7 +92,7 @@ jobs:
           if (!ready) throw new Error('The expected frontend revision did not become available.');
           NODE
           node scripts/verify-frontend-canary.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontend-canary-evidence

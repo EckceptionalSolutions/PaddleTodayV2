@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out change
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 2
 
@@ -37,7 +37,7 @@ jobs:
 
       - name: Upload guide verification
         if: always() && steps.guides.outputs.mode == 'guides'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: guide-verification
           path: ${{ runner.temp }}/guide-verification.json
@@ -45,7 +45,7 @@ jobs:
 
       - name: Set up Node.js
         if: steps.guides.outputs.mode != 'guides'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -73,7 +73,7 @@ jobs:
           npx playwright install chromium --only-shell
           node scripts/test-mobile-web-export.mjs performance.spec.ts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.perf.outputs.run == 'true'
         with:
           name: mobile-performance
@@ -105,7 +105,7 @@ jobs:
 
       - name: Upload gate record
         if: always() && (steps.full_gate.outcome == 'success' || steps.full_gate.outcome == 'failure')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: operations-gate-record
           path: docs/operations/runs.json

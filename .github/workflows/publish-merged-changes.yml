@@ -33,13 +33,13 @@ jobs:
       pull-requests: read
     steps:
       # workflow_run uses trusted default-branch code, never PR artifacts/head code.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.nvmrc
             /scripts/publication/
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Install the locked workflow parser
@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GATE_RUN_ID: ${{ inputs.gate_run_id || github.event.workflow_run.id }}
         run: node scripts/publication/merged-deployment-handoff.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: publication-handoff
@@ -59,7 +59,7 @@ jobs:
           if-no-files-found: warn
       # Index only successful dispatches. A completion that beats the index
       # upload is covered by the immediate check below.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.dispatch.outputs.has_work == 'true'
         with:
           name: publication-watch-${{ steps.dispatch.outputs.source_revision }}
@@ -71,7 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/publication/merged-deployment-handoff.mjs --monitor --once
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.dispatch.outputs.has_work == 'true'
         with:
           name: publication-result
