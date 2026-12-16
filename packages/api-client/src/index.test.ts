@@ -2,6 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PaddleTodayApiError, createPaddleTodayApiClient } from './index';
 
 describe('@paddletoday/api-client', () => {
+  it('negotiates compact boards, accepts legacy responses and rejects bad references', async () => {
+    const tables = { liveData: [], winter: [], summary: [{ shortExplanation: 'Check access' }], readiness: [],
+      sources: [], confidence: [], scoreBreakdown: [] };
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ rivers: [{ summary: 0 }], conditionTablesV1: tables }))
+      .mockResolvedValueOnce(Response.json({ rivers: [] }))
+      .mockResolvedValueOnce(Response.json({ rivers: [{ summary: 1 }], conditionTablesV1: tables }));
+    const client = createPaddleTodayApiClient({ baseUrl: 'https://api.example.com', fetchImpl, compactConditions: true });
+    expect(await client.getMobileSummary({ slugs: ['a'] })).toEqual({ rivers: [{ summary: tables.summary[0] }] });
+    expect(String(fetchImpl.mock.calls[0][0])).toContain('?slugs=a&conditions=v1');
+    expect(await client.getMobileExplore()).toEqual({ rivers: [] });
+    expect(String(fetchImpl.mock.calls[1][0])).toContain('?conditions=v1');
+    await expect(client.getMobileExplore()).rejects.toThrow('Invalid mobile condition reference');
+  });
   it('fetches supplementary gauge context without changing the detail request', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ requestId: 'context', context: null }));
     const client = createPaddleTodayApiClient({ baseUrl: 'https://api.example.com', fetchImpl });
