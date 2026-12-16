@@ -1,11 +1,12 @@
 import type { ServerResponse } from 'node:http';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getRiverWeather, listRivers, listScoredRivers } from '../../lib/rivers';
+import { fetchNwsWeatherSnapshot } from '../../lib/nws';
 import { forgetCache } from '../../lib/server-cache';
 import { handleRiverDetail } from './public-rivers';
 
 vi.mock('../../lib/nws', () => ({
-  fetchNwsWeatherSnapshot: async () => ({ temperatureF: 55, observedAt: new Date().toISOString() }),
+  fetchNwsWeatherSnapshot: vi.fn(async () => ({ temperatureF: 55, observedAt: new Date().toISOString() })),
 }));
 vi.mock('../../lib/weather-error-logging', () => ({ reportWeatherFailure: vi.fn() }));
 
@@ -40,6 +41,33 @@ it('returns planning weather and the available rainfall before the route deadlin
   expect(result.weather).toMatchObject({ temperatureF: 55, recentRain24hIn: 1, recentRain72hIn: null });
   expect(request).toHaveBeenCalledTimes(3);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('delivers planning details before the mobile timeout and uses late weather on refresh', async () => {
+  vi.useFakeTimers();
+  const river = listRivers().find(route => route.scoreEligibility === 'planning')!;
+  vi.stubGlobal('fetch', async () => Response.json({ samples: [{ value: '25.4' }] }));
+  const forecast = vi.mocked(fetchNwsWeatherSnapshot);
+  const loadWeather = forecast.getMockImplementation()!;
+  forecast.mockImplementationOnce(async (...args) => {
+    await new Promise(resolve => setTimeout(resolve, 13_000));
+    return loadWeather(...args);
+  });
+  const response = { writeHead: vi.fn(), end: vi.fn() };
+  const detail = () => handleRiverDetail(response as unknown as ServerResponse, 'slow-forecast', true, river.slug);
+  const pending = detail();
+  // Allow three seconds of the mobile client's 12s budget for transport and body download.
+  await vi.advanceTimersByTimeAsync(9_000);
+  expect(response.end).toHaveBeenCalledOnce();
+  await pending;
+  expect(response.writeHead.mock.calls[0][1]['cache-control']).toBe('no-store');
+  expect(JSON.parse(response.end.mock.calls[0][0].toString()).result).toMatchObject({
+    river: { slug: river.slug }, weather: null, liveData: { weather: { state: 'unavailable' } },
+  });
+  await vi.advanceTimersByTimeAsync(4_000);
+  await detail();
+  expect(JSON.parse(response.end.mock.calls[1][0].toString()).result.weather.temperatureF).toBe(55);
+  expect(response.writeHead.mock.calls[1][1]['cache-control']).toContain('s-maxage=');
 });
 
 it('keeps both ten-second attempts for scored weather even at a shared planning coordinate', async () => {
