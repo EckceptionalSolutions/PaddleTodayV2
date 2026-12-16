@@ -239,6 +239,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
           <AppRefreshNotice
             isError={summaryQuery.isRefetchError}
             isStale={summaryQuery.data?.snapshotStatus === 'stale'}
+            generatedAt={summaryQuery.data?.generatedAt}
             dataUpdatedAt={summaryQuery.dataUpdatedAt}
             retrying={summaryQuery.isFetching}
             onRetry={() => void summaryQuery.refetch()}
