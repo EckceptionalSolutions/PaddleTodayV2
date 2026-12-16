@@ -1,3 +1,4 @@
+import { nativeTiming } from '../lib/native-timing';
 import { stateAbbreviation } from '../lib/state-labels';
 import { RouteSearchModal } from '../components/route-search-modal';
 import { LocationStorageNotice } from '../components/location-storage-notice';
@@ -212,6 +213,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
 
   return (
     <ScrollView
+      onScrollBeginDrag={nativeTiming?.scroll}
       style={styles.screen}
       contentContainerStyle={[
         styles.listContent,
@@ -368,6 +370,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
   );
 
   function openBoardRoute(river: BoardItem) {
+    nativeTiming?.start('detail', river.river.slug);
     router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug, source: 'today' } });
   }
 
@@ -583,7 +586,7 @@ function RiverImageCard({
   const styles = useThemedStyles(createStyles);
   const image = useRoutePhoto(river.river);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onPress={onOpen} android_ripple={foregroundRipple}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}`} style={styles.imageCard} onLayout={nativeTiming && (() => nativeTiming?.finish('home'))} onPress={onOpen} android_ripple={foregroundRipple}>
       <View style={styles.cardHeading}>
         <Text style={styles.imageCardTitle}>{river.river.name}</Text>
         <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} />

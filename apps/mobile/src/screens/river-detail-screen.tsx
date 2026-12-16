@@ -52,6 +52,7 @@ import { createStyles } from '../river-detail/styles';
 import { verdictIconForDecision, DecisionSummary, PlanningStatusCard } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { RouteDetailLoadingState, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
+import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
 import { useRouteSharing } from '../river-detail/use-route-sharing';
 import { useRouteReport } from '../river-detail/use-route-report';
@@ -132,6 +133,10 @@ export default function RiverDetailScreen() {
     cameraViewportCheck, gaugeContextViewportCheck, sectionTabsYRef, sectionTabsHeightRef,
     sectionContentYRef, handleDetailScroll,
   } = useSectionNavigation();
+  function selectSection(section: Parameters<typeof showSection>[0]) {
+    if (section === 'Access' && activeSection !== section) nativeTiming?.start('access', slug);
+    showSection(section);
+  }
   const [alertStatus, setAlertStatus] = useState('');
   const [pendingThreshold, setPendingThreshold] = useState<RiverAlertThreshold | null>(null);
   const alertSubmissionInFlight = useRef(false);
@@ -400,7 +405,7 @@ export default function RiverDetailScreen() {
           actionLabel="Retry route details"
           onRetry={() => void refreshRouteConditions()}
         />
-        <View style={styles.hero}>
+        <View style={styles.hero} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
           <View style={styles.heroHeader}>
             {isPlanningRoute ? (
               <View style={[styles.heroScore, styles.heroScorePlanning]}>
@@ -522,7 +527,7 @@ export default function RiverDetailScreen() {
             sectionTabsHeightRef.current = event.nativeEvent.layout.height;
           }}
         >
-          <DetailSectionTabs activeSection={activeSection} onSelect={showSection} />
+          <DetailSectionTabs activeSection={activeSection} onSelect={selectSection} />
         </View>
 
         {activeSection === 'Today' ? (
@@ -551,7 +556,7 @@ export default function RiverDetailScreen() {
 
       {sectionTabsFloating ? (
         <View style={styles.floatingSectionTabs} pointerEvents="box-none">
-          <DetailSectionTabs activeSection={activeSection} onSelect={showSection} />
+          <DetailSectionTabs activeSection={activeSection} onSelect={selectSection} />
         </View>
       ) : null}
 

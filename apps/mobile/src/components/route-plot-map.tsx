@@ -38,6 +38,7 @@ export type { RoutePlotMapHandle } from './route-plot-map.types';
 export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(function RoutePlotMap({
   points,
   onReady,
+  onNativeReady,
   initialViewport,
   onViewportChange,
   selectedId,
@@ -140,7 +141,8 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   const handleNativeMapReady = useCallback(() => {
     if (Platform.OS === 'android') setNativeReady(true);
     onReady?.();
-  }, [onReady]);
+    onNativeReady?.();
+  }, [onReady, onNativeReady]);
   const showScoreMarkers = shouldShowScoreMarkers(regionDelta.latitudeDelta, visiblePoints.length);
   const selectPointRef = useRef(selectPoint);
   selectPointRef.current = selectPoint;

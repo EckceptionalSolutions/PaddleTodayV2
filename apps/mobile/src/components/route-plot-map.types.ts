@@ -10,6 +10,7 @@ export interface RoutePlotMapHandle {
 export interface RoutePlotMapProps {
   points: RoutePlotPoint[];
   onReady?: () => void;
+  onNativeReady?: () => void;
   initialViewport?: MapViewport;
   onViewportChange?: (viewport: MapViewport) => void;
   selectedId?: string | null;
