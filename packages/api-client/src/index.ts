@@ -1,3 +1,4 @@
+import { unpackMobileConditions } from '@paddletoday/api-contract';
 import type {
   ApiErrorResponse,
   CreateAppFeedbackRequest,
@@ -143,6 +144,7 @@ export function createPaddleTodayApiClient(args: {
   fetchImpl?: typeof fetch;
   headers?: HeadersInit;
   timeoutMs?: number;
+  compactConditions?: boolean;
 }): PaddleTodayApiClient {
   const fetchImpl = args.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== 'function') {
@@ -213,6 +215,12 @@ export function createPaddleTodayApiClient(args: {
 
   }
 
+  async function requestConditions<T>(path: string, options?: RequestOptions) {
+    if (args.compactConditions) path += (path.includes('?') ? '&' : '?') + 'conditions=v1';
+    const body = await requestJson<Record<string, unknown>>(path, options);
+    return unpackMobileConditions(body) as T;
+  }
+
   return {
     getMobileSearchIndex(options) {
       return requestJson<MobileSearchIndex>('/api/mobile/search-index.json', options);
@@ -222,12 +230,12 @@ export function createPaddleTodayApiClient(args: {
     },
     getMobileSummary(scope, { summaryCatalog, ...options } = {}) {
       const path = mobileDiscoveryPath('summary', scope);
-      return requestJson<MobileSummaryResponse>(summaryCatalog
+      return requestConditions<MobileSummaryResponse>(summaryCatalog
         ? path + (path.includes('?') ? '&' : '?') + 'summaryCatalog=' + encodeURIComponent(summaryCatalog)
         : path, options);
     },
     getMobileExplore(scope, options) {
-      return requestJson<MobileExploreResponse>(mobileDiscoveryPath('explore', scope), options);
+      return requestConditions<MobileExploreResponse>(mobileDiscoveryPath('explore', scope), options);
     },
     getMobileWeekend(scope, { forecastCatalog, ...options } = {}) {
       const path = mobileDiscoveryPath('weekend', scope);

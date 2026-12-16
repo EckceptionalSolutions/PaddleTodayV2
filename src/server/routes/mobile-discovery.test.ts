@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleMobileDiscovery } from './mobile-discovery';
 import * as snapshots from '../../lib/river-snapshots';
 import * as rivers from '../../lib/rivers';
-import { assembleMobileRoutes } from '@paddletoday/api-contract';
+import { assembleMobileRoutes, unpackMobileConditions } from '@paddletoday/api-contract';
 import { serializeSummaryResult } from '../../lib/api-contract';
 import { scoreRiverCondition } from '../../lib/scoring';
 
@@ -15,6 +15,16 @@ async function request(path: string) {
 }
 
 describe('mobile discovery endpoints', () => {
+  it('preserves every Explore field on a compact round trip without changing legacy output', async () => {
+    vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
+    const path = '/api/mobile/explore.json?state=Minnesota';
+    const { payload: original } = await request(path);
+    const { payload: packed } = await request(path + '&conditions=v1');
+    expect(original.conditionTablesV1).toBeUndefined();
+    expect(packed.conditionTablesV1).toBeDefined();
+    expect(JSON.stringify(packed).length).toBeLessThan(JSON.stringify(original).length);
+    expect(unpackMobileConditions(packed)).toEqual(original);
+  });
   it.each(['summary', 'weekend'])('shares the %s deadline between storage and live scoring', async kind => {
     vi.useFakeTimers();
     const delayedMiss = () => new Promise<null>(resolve => setTimeout(() => resolve(null), 5_000));

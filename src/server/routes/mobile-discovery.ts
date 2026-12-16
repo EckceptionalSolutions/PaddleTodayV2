@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isScoreEligible } from '../../data/route-publication';
 import type { ServerResponse } from 'node:http';
-import { isCleanWeekendRoute, mobileSearchEntry } from '@paddletoday/api-contract';
+import { isCleanWeekendRoute, mobileSearchEntry, packMobileConditions } from '@paddletoday/api-contract';
 import type { MobileSearchEntry, MobileRouteScope, RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { getAllRiverScores, listRivers } from '../../lib/rivers';
 import { serializeSummaryRiver, serializeSummaryResult, serializeWeekendSummaryResult } from '../../lib/api-contract';
@@ -181,6 +181,7 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
     ...common, generatedAt: snapshot?.generatedAt ?? null, snapshotStatus: snapshot?.snapshotStatus ?? 'unavailable',
     snapshotAgeSeconds: snapshot?.snapshotAgeSeconds,
     ...(kind === 'explore' ? { coverage: discovery.coverage } : {}),
-    riverCount: rivers.length, rivers, scope: mobileScopeMetadata(scope, rivers.length, source.length),
+    riverCount: rivers.length, scope: mobileScopeMetadata(scope, rivers.length, source.length),
+    ...(url.searchParams.get('conditions') === 'v1' ? packMobileConditions(rivers) : { rivers }),
   }, includeBody, CONDITIONS_CACHE);
 }

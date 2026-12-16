@@ -1110,6 +1110,7 @@ export * from './shared-trip-plan';
 export * from './trips';
 export * from './trip-notes';
 export * from './mobile-discovery';
+export * from './mobile-conditions-wire';
 export * from './weekend-distance';
 export * from './weekend-ranking';
 export * from './weekend-selection';
