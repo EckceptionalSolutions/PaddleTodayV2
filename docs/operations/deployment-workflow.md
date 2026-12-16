@@ -1,6 +1,8 @@
 # Deployment checks and CI recovery
 
-For component selection and pinned revisions, start with the [publication handoff](publication-handoff.md). For post-deployment HTTP checks, use [deployment readiness](../deployment-readiness.md). For frontend rollback, use the [verified hosting procedure](../audits/frontend-production-rollout-2026-11-05.md).
+For component selection and pinned revisions, start with the [publication handoff](publication-handoff.md). For post-deployment HTTP checks, use [deployment readiness](../deployment-readiness.md). For a known bad release, use [component recovery](#component-recovery).
+
+## Triage a failed run
 
 `npm run operations:ci:triage` reads GitHub Actions through the authenticated `gh`
 CLI and writes `.local/operations/ci-triage.md` and `.json`. It inspects the newest
@@ -23,7 +25,7 @@ before dependency installation or Azure login. To check a deployment target loca
 matching environment variables through your normal secret mechanism.
 
 - API: `AZURE_WEBAPP_NAME`, `AZUREAPPSERVICE_PUBLISHPROFILE`.
-- The frontend checks `AZURE_CREDENTIALS` for Blob publishing and `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_ZONE_ID` for Workers. The workflow also verifies production domain ownership before publishing.
+- The frontend checks `AZURE_CREDENTIALS` for Blob publishing and `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_ZONE_ID` for Workers. The workflow maps `CLOUDFLARE_WORKERS_API_TOKEN` to `CLOUDFLARE_API_TOKEN` and verifies production domain ownership before publishing.
 - Snapshot: `AZURE_CREDENTIALS`, `GHCR_PULL_TOKEN`, and `SNAPSHOT_SAS_URL` (the workflow maps the SAS from
   `RIVER_SNAPSHOT_CONTAINER_SAS_URL`). Credentials must contain the four service
   principal fields expected by the existing Azure login. SAS must use HTTPS, have
@@ -38,13 +40,8 @@ Azure pulls the image using the separate `GHCR_PULL_TOKEN` classic token with
 `azure-workload-images` repository. Keep both repository secrets and the
 deployed job's pull credential current when rotating the tokens.
 Deployment resolves the source commit tag to an image digest, then
-uses `scripts/snapshot-worker-deployment.sh` to validate and deploy the same
+uses the [worker deployment script](../../scripts/snapshot-worker-deployment.sh) to validate and deploy the same
 job parameters. Azure CLI 2.76+ supports explicit `--validation-level Provider`.
-
-For rollback, dispatch the snapshot workflow from `main` with the previously
-verified full commit SHA as `source_revision` and enable `reuse_image`. The
-workflow requires that image to already exist in GHCR, deploys it by digest,
-and verifies that a real execution succeeded on the selected image.
 
 The validation script passes secure parameters through a temporary file, removes
 it on success or failure, and suppresses normal Azure result output. Do not enable
@@ -56,26 +53,26 @@ Azure documents Provider validation and permission checks in
 [deployment group validate](https://learn.microsoft.com/en-us/cli/azure/deployment/group?view=azure-cli-latest#az-deployment-group-validate)
 and [server-side preflight](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-preflight).
 
-## Current actionable failure, September 6, 2026
+If a failure names an Azure monitoring operation, check whether the run requested
+`provision_monitoring`. Have the resource owner review the exact failing scope
+and validate with the deployment identity before retrying. The [September 2026 incident](../audits/deployment-preflight-2026-09-06.md) documents one example.
 
-[Snapshot Worker run 34000887461](https://github.com/EckceptionalSolutions/PaddleTodayV2/actions/runs/34000887461)
-failed at job deployment because its identity lacked
-`Microsoft.Insights/actionGroups/write` and
-`Microsoft.Insights/scheduledQueryRules/write` for the template's monitoring resources.
-Have the Azure resource owner review those exact scopes and the deployment identity's
-role assignments. After the permission issue is resolved, validate under that
-identity before rebuilding. Local workflow edits do not resolve the Azure permissions.
+## Component recovery
 
-## Local verification of this change
+Record the failed run ID, pinned revision and last verified revision for the affected component. Check for a [pending deployment or missing verification](publication-handoff.md#evidence-and-recovery) before dispatching anything. A rollback changes production. Coordinate it with pending releases and fix or revert the offending change on main so a later deployment cannot reintroduce it.
 
-- Repository type checks and associated audits passed.
-- Fourteen focused CI/configuration and daily-brief tests passed, including branch
-  isolation, superseded failures, real ARM error wording, and secret-safe reporting.
-- All three workflow YAML documents parsed; preflight ordering was verified.
-- Mocked Azure CLI integration verified Provider arguments and temporary-file
-  cleanup for exit codes 0 and 3, without invoking Azure.
-- Live read-only triage correctly identified the two missing monitoring operations;
-  the daily brief included the findings.
+### Frontend
 
-Azure-side validation and deployments were not executed locally. Workflow changes
-take effect after they are merged into a branch that triggers deployment.
+1. Get the verified apex and www Worker version UUIDs and matching full source SHA from the same known-good release. Check the [frontend workflow](../../.github/workflows/azure-static-web-apps.yml) evidence and Cloudflare version history.
+2. On main run [Paddle Today Frontend Cutover](../../.github/workflows/cloudflare-frontend-cutover.yml) with `operation=rollback-worker`, `worker_version_id`, `www_worker_version_id` and `source_revision`. The two rollbacks run sequentially. If either fails, inspect both active versions before retrying.
+3. Confirm both version tags and domain ownership. Check `sourceRevision` at `/.well-known/paddletoday-frontend-release.json` against the chosen frontend SHA. Then check the homepage, www redirect, mobile association files and [public smoke suite](../deployment-readiness.md#recommended-deploy-flow) from an allowed client.
+
+The old `rollback-azure` operation depends on a retired resource. The [November cutover record](../audits/frontend-production-rollout-2026-11-05.md) preserves the migration and recovery test results.
+
+### API
+
+Check the [App Service workflow](../../.github/workflows/azure-app-service-api.yml) and the running `buildRevision` at `/api/health`. Before redeploying a known-good `source_revision` from main, confirm compatibility with current storage, web and installed mobile clients. Check the deployed revision, account and trip readiness and [smoke results](../deployment-readiness.md#recommended-deploy-flow). A code deployment leaves stored data in place.
+
+### Snapshot worker
+
+Dispatch the [worker workflow](../../.github/workflows/azure-container-apps-snapshot-worker.yml) on main with the previously verified full commit SHA as `source_revision` and enable `reuse_image`. The image must already exist in GHCR. Verify a [scheduled execution on that digest](publication-handoff.md#snapshot-wait-timers). For platform drift, provisioning and stale data follow [worker operations](../azure-container-apps-snapshots.md#deployment).
