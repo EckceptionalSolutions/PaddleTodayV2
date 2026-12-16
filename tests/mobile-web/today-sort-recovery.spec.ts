@@ -41,6 +41,7 @@ test('Today can sort routes from a chosen city after GPS is denied', async ({ pa
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'City, state, or ZIP code', exact: true }).fill('Circle Pines');
   await dialog.getByRole('button', { name: 'Use this location', exact: true }).click();
+  await page.getByRole('button', { name: /^More nearby routes/ }).click();
   const sort = page.getByRole('button', { name: /^Sort routes:/ });
   await expect(sort).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByText('Second river', { exact: true })).toBeInViewport({ ratio: 1 });
@@ -88,7 +89,12 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await expect(page.getByRole('button', { name: 'Camping', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Paddle now', exact: true })).toHaveCount(0);
   await shortcuts.click();
-  await expect(hero.getByText('River to watch')).toBeVisible();
+  await expect(hero.getByText('Watch closely', { exact: true })).toBeVisible();
+  const reports = page.getByRole('button', { name: 'More Watch reports (1)' });
+  await reports.click();
+  await expect(page.getByText(/Conditions only\. These routes/)).toBeVisible();
+  await expect(page.getByTestId('nearby-carousel').getByText(row.winter.reason)).toBeVisible();
+  await reports.click();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
   await expect(page.getByRole('button', { name: /Watch routes$/ })).toHaveCount(1);
   await expect(page.getByRole('button', { name: '2 Watch routes', exact: true })).toBeVisible();
@@ -97,6 +103,8 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await expect(page.getByText('Nothing here yet')).toHaveCount(0);
   await option.click();
   await expect(option).toBeChecked();
+  await expect(reports).toHaveCount(0);
+  await page.getByRole('button', { name: /^More nearby routes/ }).click();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
   await expect(page.getByRole('button', { name: /^View Second river:/ })).toBeVisible();
   await option.click();

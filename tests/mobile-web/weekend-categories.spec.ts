@@ -110,3 +110,32 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     await expect(card).toBeVisible();
   });
 }
+
+test('Weekend mounts a window of a long shortlist and can scroll through all categories', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const rivers = Array.from({ length: 15 }, (_, index) => {
+    const row = weekendRoute('River ' + index, index < 10 ? 'Fair' : 'No-go');
+    row.river.riverId = row.river.slug;
+    return row;
+  });
+  const fulfillMobile = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/weekend.json**', route => fulfillMobile(route, { json: { generatedAt: rivers[0].generatedAt, rivers } }));
+  await page.goto('/weekend');
+  await expect(page.getByText(/15 shortlisted weekend routes/)).toBeVisible();
+  const cards = page.getByRole('button', { name: /^River \d+,.*score/ });
+  await expect(cards.first()).toBeInViewport();
+  expect(await cards.count()).toBeLessThan(15);
+  await page.screenshot({ path: 'tmp/weekend-window.png' });
+  const footer = page.getByRole('button', { name: 'Browse all routes in Explore' });
+  await expect(footer).toHaveCount(0);
+  await page.mouse.move(160, 300);
+  const last = page.getByRole('button', { name: /^River 14,.*score 20$/ });
+  await expect(async () => {
+    await page.mouse.wheel(0, 820);
+    await expect(last).toBeInViewport({ timeout: 350 });
+    await expect(footer).toBeInViewport({ timeout: 350 });
+  }).toPass({ timeout: 12000, intervals: [100] });
+  await expect(last).toBeInViewport();
+  await page.mouse.wheel(0, -20000);
+  await expect(page.getByText('Plan the weekend')).toBeInViewport();
+});
