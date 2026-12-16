@@ -92,6 +92,10 @@ jobs:
         if: steps.guides.outputs.mode != 'guides'
         run: npm run operations:verify
 
+      - name: Check production JavaScript and mobile response budgets
+        if: steps.guides.outputs.mode != 'guides'
+        run: node --import tsx scripts/benchmarks/production-performance.ts
+
       - name: Test publication handoff and snapshot execution observation
         if: steps.guides.outputs.mode != 'guides'
         run: npx vitest run scripts/lib/merged-deployments.test.ts scripts/lib/snapshot-execution.test.ts
