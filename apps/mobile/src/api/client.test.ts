@@ -11,6 +11,7 @@ it('revalidates native HTTP responses while TanStack owns snapshot reuse', () =>
     baseUrl: 'https://paddletoday.com',
     timeoutMs: 12000,
     compactConditions: true,
+    incrementalCatalog: true,
     headers: { 'cache-control': 'no-cache' },
   });
   expect(apiClient).toEqual({ marker: 'configured-client' });

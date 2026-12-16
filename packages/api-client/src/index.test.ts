@@ -16,6 +16,20 @@ describe('@paddletoday/api-client', () => {
     expect(String(fetchImpl.mock.calls[1][0])).toContain('?conditions=v1');
     await expect(client.getMobileExplore()).rejects.toThrow('Invalid mobile condition reference');
   });
+  it('recovers a missing or mismatched block with one ordinary catalog request', async () => {
+    const full = { rivers: [{ slug: 'test' }], blockHashesV1: ['a'.repeat(24)], scope: { returnedRoutes: 1 } };
+    const patch = { blocksV1: [null], blockHashesV1: ['b'.repeat(24)], scope: full.scope };
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(full))
+      .mockResolvedValueOnce(Response.json(patch))
+      .mockResolvedValueOnce(Response.json(full));
+    const client = createPaddleTodayApiClient({ baseUrl: 'https://api.example.com', fetchImpl, incrementalCatalog: true });
+    const scope = { state: 'Minnesota' };
+    const previous = await client.getMobileCatalog(scope);
+    expect(await client.getMobileCatalog(scope, { previous })).toEqual(full);
+    expect(fetchImpl.mock.calls.map(([url]) => new URL(String(url)).searchParams.get('blocks')))
+      .toEqual(['v1', 'v1.' + 'a'.repeat(24), null]);
+  });
   it('fetches supplementary gauge context without changing the detail request', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ requestId: 'context', context: null }));
     const client = createPaddleTodayApiClient({ baseUrl: 'https://api.example.com', fetchImpl });

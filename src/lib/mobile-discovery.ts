@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { catalogBlockSize, maxCatalogBlocks, type MobileRouteCatalogResponse } from '@paddletoday/api-contract';
 import type { MobileRouteCondition, MobileRouteScope, MobileScopeMetadata, RiverSummaryApiItem } from '@paddletoday/api-contract';
 
 export function parseMobileScope(params: URLSearchParams): MobileRouteScope {
@@ -66,6 +67,25 @@ export function mobileCatalogMetadata(rivers: RiverSummaryApiItem['river'][]) {
     states: [...new Set(rivers.map(river => river.state))].sort(),
     groupCounts,
   };
+}
+
+// Hash exactly the rows in this scope and order. A stale client cannot suppress
+// metadata or change the contents of any other client's catalog response.
+export function catalogTransfer(catalog: MobileRouteCatalogResponse, request: string | null) {
+  const { rivers, ...metadata } = catalog;
+  const count = Math.ceil(rivers.length / catalogBlockSize);
+  if (!request || request.length > 2 + maxCatalogBlocks * 25 || !/^v1(?:\.[a-f0-9]{24})*$/.test(request) ||
+      !count || count > maxCatalogBlocks) return catalog;
+  const known = request.split('.').slice(1);
+  const blockHashesV1: string[] = [];
+  const blocksV1: (typeof rivers | null)[] = [];
+  for (let i = 0; i < count; i++) {
+    const block = rivers.slice(i * catalogBlockSize, (i + 1) * catalogBlockSize);
+    const hash = createHash('sha256').update(JSON.stringify(block)).digest('hex').slice(0, 24);
+    blockHashesV1.push(hash);
+    blocksV1.push(known[i] === hash ? null : block);
+  }
+  return blocksV1.includes(null) ? { ...metadata, blockHashesV1, blocksV1 } : { ...catalog, blockHashesV1 };
 }
 
 export function mobileScopeMetadata(scope: MobileRouteScope, returnedRoutes: number, totalRoutes: number): MobileScopeMetadata {

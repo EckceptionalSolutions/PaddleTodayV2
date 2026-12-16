@@ -57,6 +57,8 @@ describe('mobile metadata reuse', () => {
     vi.mocked(apiClient.getMobileSummary).mockResolvedValue(conditions('new'));
     const result = await loadMobileSummary(client(), scope);
     expect(apiClient.getMobileCatalog).toHaveBeenCalledTimes(2);
+    expect(apiClient.getMobileCatalog).toHaveBeenLastCalledWith(scope,
+      expect.objectContaining({ previous: expect.objectContaining({ catalogRevision: 'old' }) }));
     expect(result.catalogRevision).toBe('new');
     expect(result.rivers[0].readiness.status).toBe('withheld');
   });

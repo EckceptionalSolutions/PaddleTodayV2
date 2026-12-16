@@ -19,7 +19,11 @@ export interface MobileScopeMetadata {
   totalRoutes: number;
 }
 
+export const catalogBlockSize = 64;
+export const maxCatalogBlocks = 64;
 export interface MobileRouteCatalogResponse {
+  /** Ordered blocks of complete routes for incremental catalog refreshes. */
+  blockHashesV1?: string[];
   requestId: string;
   catalogRevision: string;
   scope: MobileScopeMetadata;

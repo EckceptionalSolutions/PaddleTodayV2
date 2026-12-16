@@ -1,3 +1,4 @@
+import { catalogBlockRequest, restoreCatalog } from './catalog-transfer';
 import { unpackMobileConditions } from '@paddletoday/api-contract';
 import type {
   ApiErrorResponse,
@@ -97,7 +98,7 @@ export interface RiverHistoryRequestOptions extends RequestOptions {
 
 export interface PaddleTodayApiClient {
   getMobileSearchIndex(options?: RequestOptions): Promise<MobileSearchIndex>;
-  getMobileCatalog(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileRouteCatalogResponse>;
+  getMobileCatalog(scope?: MobileRouteScope, options?: RequestOptions & { previous?: MobileRouteCatalogResponse }): Promise<MobileRouteCatalogResponse>;
   getMobileSummary(scope?: MobileRouteScope, options?: RequestOptions & { summaryCatalog?: string }): Promise<MobileSummaryResponse>;
   getMobileExplore(scope?: MobileRouteScope, options?: RequestOptions): Promise<MobileExploreResponse>;
   getMobileWeekend(scope?: MobileRouteScope, options?: RequestOptions & { forecastCatalog?: string }): Promise<MobileWeekendResponse>;
@@ -145,6 +146,7 @@ export function createPaddleTodayApiClient(args: {
   headers?: HeadersInit;
   timeoutMs?: number;
   compactConditions?: boolean;
+  incrementalCatalog?: boolean;
 }): PaddleTodayApiClient {
   const fetchImpl = args.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== 'function') {
@@ -225,8 +227,15 @@ export function createPaddleTodayApiClient(args: {
     getMobileSearchIndex(options) {
       return requestJson<MobileSearchIndex>('/api/mobile/search-index.json', options);
     },
-    getMobileCatalog(scope, options) {
-      return requestJson<MobileRouteCatalogResponse>(mobileDiscoveryPath('catalog', scope), options);
+    async getMobileCatalog(scope, { previous, ...options } = {}) {
+      const path = mobileDiscoveryPath('catalog', scope);
+      if (args.incrementalCatalog && !scope?.slugs) {
+        const url = path + (path.includes('?') ? '&' : '?') + 'blocks=' + catalogBlockRequest(previous);
+        const body = await requestJson<Parameters<typeof restoreCatalog>[0]>(url, options);
+        const catalog = restoreCatalog(body, previous);
+        if (catalog) return catalog;
+      }
+      return requestJson<MobileRouteCatalogResponse>(path, options);
     },
     getMobileSummary(scope, { summaryCatalog, ...options } = {}) {
       const path = mobileDiscoveryPath('summary', scope);
