@@ -1,0 +1,76 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Pressable, Text, View } from 'react-native';
+import { AppButton } from '../components/app-button';
+import type { ExploreFilters } from '../components/explore-filter-sheet';
+import { tabKeyboardProps } from '../lib/selection-keyboard';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { createStyles } from './styles';
+
+export type CallRecovery = { count: number; label: string; onShowAll: () => void };
+export const callFilterLabel = (status: ExploreFilters['status']) => ({ any: 'All calls', clean: 'Paddle', watch: 'Watch', 'no-call': 'No call', skip: 'Skip' })[status];
+
+export function filterButtonLabel(count: number) {
+  return count === 0 ? 'Filters' : count === 1 ? '1 active filter' : count + ' active filters';
+}
+
+export function ExploreEmptyResults({ map = false, query, callRecovery, onClear, onFilterPress }: {
+  map?: boolean;
+  query: string;
+  callRecovery: CallRecovery | null;
+  onClear: () => void;
+  onFilterPress: () => void;
+}) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
+  const hasQuery = Boolean(query.trim());
+  return (
+    <View style={styles.emptyResultsCopy}>
+      <MaterialCommunityIcons name="map-search-outline" color={colors.textMuted} size={32} />
+      <Text accessibilityRole="header" style={styles.mapEmptyTitle}>{callRecovery ? callRecovery.label === 'No call' ? 'Matching routes have other calls' : `No ${callRecovery.label} calls match` : map ? 'No routes on this map' : 'No matching routes'}</Text>
+      <Text style={styles.mapEmptyText}>
+        {callRecovery ? `${callRecovery.count} matching ${callRecovery.count === 1 ? 'route has' : 'routes have'} other calls. Show all calls to review them.` : hasQuery ? 'Try another name, or clear the search and keep your filters.' : 'Try a wider area or fewer filters to find more routes.'}
+      </Text>
+      {callRecovery ? <AppButton label={callRecovery.count === 1 ? 'Show 1 route' : 'Show all ' + callRecovery.count + ' routes'} onPress={callRecovery.onShowAll} /> : null}
+      <AppButton label={hasQuery ? 'Clear route search' : 'Adjust filters'} variant={callRecovery ? 'secondary' : 'primary'} onPress={hasQuery ? onClear : onFilterPress} />
+    </View>
+  );
+}
+
+export function ExploreViewToggle({
+  mode,
+  onChange,
+}: {
+  mode: 'map' | 'list';
+  onChange: (mode: 'map' | 'list') => void;
+}) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.viewModeToggle} accessibilityRole="tablist" accessibilityLabel="Explore view">
+      {(['map', 'list'] as const).map((option, index) => {
+        const selected = mode === option;
+        return (
+          <Pressable
+            key={option}
+            style={[styles.viewModeButton, selected ? styles.viewModeButtonSelected : null]}
+            onPress={() => onChange(option)}
+            accessibilityRole="tab"
+            accessibilityLabel={`${option} view`}
+            accessibilityState={{ selected }}
+            aria-selected={selected}
+            {...tabKeyboardProps(index, selected, 2, (next) => onChange(next === 0 ? 'map' : 'list'))}
+          >
+            <MaterialCommunityIcons
+              name={option === 'map' ? 'map-outline' : 'format-list-bulleted'}
+              color={selected ? colors.onAccent : colors.accent}
+              size={16}
+            />
+            <Text style={[styles.viewModeButtonText, selected ? styles.viewModeButtonTextSelected : null]}>
+              {option === 'map' ? 'Map' : 'List'}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
