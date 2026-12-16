@@ -17,15 +17,17 @@ Set `EXPO_PUBLIC_NATIVE_TIMINGS=1` when bundling an internal QA build. Leave it 
 After onboarding, use the same device, network and location for five or more cold launches. Start each run on Home with nearby routes. Drag the vertical list, tap a route card, then tap Access and wait for the native map. Exclude blocked launches and background interruptions. Separate cold and warm data caches. Save only the tagged lines for this build and pipe the file to the reporter, for example
 
 ```sh
-node scripts/mobile-performance/native-log.mjs android pixel7-api34 42 < timings.log
-node scripts/mobile-performance/native-log.mjs ios iphone15-ios18 42 < timings.log
+node scripts/mobile-performance/native-log.mjs android pixel7-api34 42 warm < timings.log
+node scripts/mobile-performance/native-log.mjs ios iphone15-ios18 42 warm < timings.log
 ```
 
-Use a model and OS label without device identifiers. The report requires five samples of each metric and stores only timings and build metadata under `.local/mobile-performance/`. Set `MOBILE_BENCHMARK_BASELINE` to compare against a previous run on the same profile.
+Use a model and OS label without device identifiers. Use the final argument to label the data cache as `warm` or `cold`. Omission gives a separate `unspecified` profile. Begin capture before launching. Each Home event starts a new run. Only the first sample of each interaction counts in each run. The v2 report rejects partial runs and requires at least five complete runs and stores only timings and build metadata under `.local/mobile-performance/`. Set `MOBILE_BENCHMARK_BASELINE` to compare against a previous run on the same profile and cache state. The v1 reports pooled gestures and cannot be compared directly with v2.
 
 Home measures JS entry to first route card layout. Detail measures a Home card press to the route header layout. Access measures the tab press to the native map ready callback, which can precede tile and geometry completion. The scroll metrics summarize the next 20 JS frame intervals after drag starts. They cannot measure GPU frame delivery. Use OS launch measurements separately.
 
 ## Installed Android app
+
+For a single USB-connected QA phone, unlock it and start with PaddleToday closed and no trip in progress. Run `node scripts/mobile-performance/android.mjs --physical-qa`. Keep the device idle. The harness checks for active services before each trial and only asks Android to retire the app after it is in the background. It refuses an already-running process on the first launch. It never clears app data. Results use a separate phone suite and filename. Review the build and OS before comparing.
 
 Run `node scripts/mobile-performance/android.mjs emulator-5554` with the serial of an unlocked, idle QA emulator. It stops and cold-starts **only the installed PaddleToday app** six times, omitting one warmup. Do not use it during a trip or recording. Android Activity Manager TotalTime measures launch to first display. It excludes subsequent data loading. A blocked or warm launch invalidates the run.
 
