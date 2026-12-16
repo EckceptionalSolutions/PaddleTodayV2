@@ -18,11 +18,9 @@ import {
   isString,
 } from './json-guards';
 import {
-  serializeDetailResult,
+  serializeSnapshotRow,
   difficultyOptionsForRoutes,
   distanceRangeForLabels,
-  serializeSummaryResult,
-  serializeWeekendSummaryResult,
   type RiverDetailApiResult,
   type RiverGroupApiResult,
   type RiverSummaryApiItem,
@@ -184,17 +182,17 @@ export async function captureRiverSnapshots(args: {
 }> {
   const generatedAt = args.generatedAt ?? new Date().toISOString();
   const storage = snapshotStorage();
-  const summary = buildSummarySnapshot(args.results, generatedAt);
-  const weekendSummary = buildWeekendSummarySnapshot(args.results, generatedAt);
-  const detailSnapshots = buildDetailSnapshots(args.results, generatedAt);
+  const rows = args.results.map(result => serializeSnapshotRow(result, generatedAt));
+  const summary = buildSummarySnapshot(rows, generatedAt);
+  const weekendSummary = buildWeekendSummarySnapshot(rows, generatedAt);
   const groupCount = listRiverGroups().length;
 
   const layout = args.detailLayout ?? process.env.RIVER_SNAPSHOT_DETAIL_LAYOUT ?? 'legacy';
   if (layout !== 'legacy' && layout !== DETAIL_BATCH_FORMAT) throw new Error('Invalid RIVER_SNAPSHOT_DETAIL_LAYOUT.');
   const routeBlobs: Array<{ name: string; payload: RiverDetailSnapshot | RiverDetailBatch }> = layout === DETAIL_BATCH_FORMAT
-    ? buildDetailBatches(detailSnapshots.map(detail => detail.payload.result), generatedAt)
+    ? buildDetailBatches(rows.map(row => row.detail), generatedAt)
       .map(payload => ({ name: detailBatchBlobName(payload.bucket), payload }))
-    : detailSnapshots.map(({ slug, payload }) => ({ name: detailBlobName(slug), payload }));
+    : rows.map(({ detail }) => ({ name: detailBlobName(detail.river.slug), payload: { generatedAt, result: detail } }));
   if (layout === DETAIL_BATCH_FORMAT) summary.detailLayout = DETAIL_BATCH_FORMAT;
   assertSnapshotSize(summaryBlobName(), summary, MAX_SUMMARY_SNAPSHOT_BYTES);
 
@@ -642,7 +640,9 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
   }, Date.now());
 }
 
-function buildSummarySnapshot(results: RiverScoreResult[], generatedAt: string): RiverSummarySnapshot {
+type SnapshotRow = ReturnType<typeof serializeSnapshotRow>;
+
+function buildSummarySnapshot(results: SnapshotRow[], generatedAt: string): RiverSummarySnapshot {
   return {
     catalog: {
       revision: catalogRevision(listRivers()), sourceRevision: process.env.SOURCE_REVISION || null,
@@ -650,21 +650,13 @@ function buildSummarySnapshot(results: RiverScoreResult[], generatedAt: string):
     },
     generatedAt,
     riverCount: results.length,
-    rivers: results.map((result) => serializeSummaryResult({
-      ...result,
-      generatedAt,
-    })),
+    rivers: results.map(row => row.summary),
   };
 }
 
-function buildWeekendSummarySnapshot(results: RiverScoreResult[], generatedAt: string): WeekendSummarySnapshot {
+function buildWeekendSummarySnapshot(results: SnapshotRow[], generatedAt: string): WeekendSummarySnapshot {
   const rivers = results
-    .map((result) =>
-      serializeWeekendSummaryResult({
-        ...result,
-        generatedAt,
-      })
-    )
+    .map(row => row.weekend)
     .filter((item): item is WeekendSummaryApiItem => Boolean(item))
     .sort((left, right) => {
       if (left.weekend.score !== right.weekend.score) {
@@ -687,19 +679,6 @@ function buildWeekendSummarySnapshot(results: RiverScoreResult[], generatedAt: s
     withheldCount: Math.max(0, results.length - rivers.length),
     rivers,
   };
-}
-
-function buildDetailSnapshots(results: RiverScoreResult[], generatedAt: string) {
-  return results.map((result) => ({
-    slug: result.river.slug,
-    payload: {
-      generatedAt,
-      result: serializeDetailResult({
-        ...result,
-        generatedAt,
-      }),
-    } satisfies RiverDetailSnapshot,
-  }));
 }
 
 export function openAlertCommit() {

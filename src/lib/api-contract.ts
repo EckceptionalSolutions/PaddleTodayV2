@@ -62,8 +62,23 @@ function sourceInstant(value: string | null | undefined): string | undefined {
     && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
+// A snapshot has one publication time. Reuse only work from that exact
+// route and generation. Standalone endpoints still apply their own checks.
+export function serializeSnapshotRow(input: RiverScoreResult, generatedAt: string) {
+  const result = applyRouteAccessDetail({ ...input, generatedAt }, Date.parse(generatedAt));
+  const summary = summaryFromCheckedResult(result);
+  return {
+    summary,
+    weekend: weekendFromCheckedResult(result, summary.river),
+    detail: detailFromCheckedResult(result, summary.river.conditionZoneId),
+  };
+}
+
 export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryApiItem {
-  result = applyRouteAccessDetail(result, Date.parse(result.generatedAt));
+  return summaryFromCheckedResult(applyRouteAccessDetail(result, Date.parse(result.generatedAt)));
+}
+
+function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem {
   const primary = result.factors[0];
   const access = primary?.id === 'seasonal-access' || primary?.id === 'reported-blockage';
   const thresholdModelFactor = result.factors.find((factor) => factor.id === 'threshold-model');
@@ -115,38 +130,17 @@ export function serializeSummaryResult(result: RiverScoreResult): RiverSummaryAp
 }
 
 export function serializeWeekendSummaryResult(result: RiverScoreResult): WeekendSummaryApiItem | null {
-  result = applyRouteAccessDetail(result, Date.parse(result.generatedAt));
+  return weekendFromCheckedResult(applyRouteAccessDetail(result, Date.parse(result.generatedAt)));
+}
+
+function weekendFromCheckedResult(result: RiverScoreResult, river?: RiverSummaryApiItem['river']): WeekendSummaryApiItem | null {
   const weekend = result.outlooks.find((outlook) => outlook.id === 'weekend');
   if (!weekend || weekend.availability !== 'available' || weekend.score == null || weekend.rating == null || !weekend.confidence) {
     return null;
   }
 
   return {
-    river: {
-      riverId: result.river.riverId,
-      scoreEligibility: result.river.scoreEligibility,
-      scoreEligibilityReason: result.river.scoreEligibilityReason,
-      conditionZoneId: conditionZoneIdForRiver(result.river),
-      corridorId: result.river.corridorId,
-      corridorLabel: result.river.corridorLabel,
-      continuityStatus: result.river.continuityStatus,
-      slug: result.river.slug,
-      name: result.river.name,
-      reach: result.river.reach,
-      state: result.river.state,
-      region: result.river.region,
-      latitude: result.river.latitude,
-      longitude: result.river.longitude,
-      distanceLabel: result.river.logistics?.distanceLabel ?? '',
-      estimatedPaddleTime: result.river.logistics?.estimatedPaddleTime ?? '',
-      difficulty: result.river.profile.difficulty,
-      routeType: result.river.routeType ?? 'recreational',
-      putIn: result.river.putIn,
-      takeOut: result.river.takeOut,
-      accessPoints: result.river.accessPoints,
-      segmentEdges: result.river.segmentEdges,
-      logistics: serializeSummaryLogistics(result.river.logistics),
-    },
+    river: river ?? serializeSummaryRiver(result.river),
     winterValidUntil: result.winterValidUntil,
     current: {
       score: result.score,
@@ -212,13 +206,16 @@ function gaugeProviderBadge(result: RiverScoreResult): RiverSummaryApiItem['sour
 }
 
 export function serializeDetailResult(result: RiverScoreResult): RiverDetailApiResult {
-  result = applyRouteAccessDetail(result, Date.parse(result.generatedAt));
+  return detailFromCheckedResult(applyRouteAccessDetail(result, Date.parse(result.generatedAt)));
+}
+
+function detailFromCheckedResult(result: RiverScoreResult, zone?: string): RiverDetailApiResult {
   return {
     river: {
       riverId: result.river.riverId,
       scoreEligibility: result.river.scoreEligibility,
       scoreEligibilityReason: result.river.scoreEligibilityReason,
-      conditionZoneId: conditionZoneIdForRiver(result.river),
+      conditionZoneId: zone ?? conditionZoneIdForRiver(result.river),
       corridorId: result.river.corridorId,
       corridorLabel: result.river.corridorLabel,
       continuityStatus: result.river.continuityStatus,

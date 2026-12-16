@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scoreRiverCondition } from './scoring';
-import { serializeDetailResult, serializePlanningRoute, serializeSummaryResult, serializeRiverGroupResult, serializeWeekendSummaryResult } from './api-contract';
+import { serializeSnapshotRow, serializeDetailResult, serializePlanningRoute, serializeSummaryResult, serializeRiverGroupResult, serializeWeekendSummaryResult } from './api-contract';
 import type { GaugeReading, River, WeatherSnapshot } from './types';
 
 it('includes machine-readable forecast dates in weekend summaries', () => {
@@ -8,6 +8,24 @@ it('includes machine-readable forecast dates in weekend summaries', () => {
   expect(serializeWeekendSummaryResult(result)?.weekend).toMatchObject({
     forecastStartDate: '2026-05-16', forecastEndDate: '2026-05-17',
   });
+});
+
+it('matches independent projections at publication time without mutating inputs', () => {
+  const now = new Date('2026-05-10T12:00:00Z');
+  const generatedAt = '2026-05-11T12:00:00.000Z';
+  for (const slug of [baseRiver.slug, 'kickapoo-river-rockton-la-farge']) {
+    for (const forecast of [weather, null]) {
+      const input = scoreRiverCondition({ river: { ...baseRiver, slug }, gauge, weather: forecast, now });
+      const original = JSON.stringify(input);
+      const expected = { ...input, generatedAt };
+      const row = serializeSnapshotRow(input, generatedAt);
+      expect(row.summary).toStrictEqual(serializeSummaryResult(expected));
+      expect(row.weekend).toStrictEqual(serializeWeekendSummaryResult(expected));
+      expect(row.detail).toStrictEqual(serializeDetailResult(expected));
+      if (row.weekend) expect(row.weekend.river).toBe(row.summary.river);
+      expect(JSON.stringify(input)).toBe(original);
+    }
+  }
 });
 
 const baseRiver: River = {
