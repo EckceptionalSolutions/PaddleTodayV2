@@ -7,7 +7,7 @@ import { assembleMobileRoutes } from '@paddletoday/api-contract';
 import { serializeSummaryResult } from '../../lib/api-contract';
 import { scoreRiverCondition } from '../../lib/scoring';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 async function request(path: string) {
   const response = { writeHead: vi.fn(), end: vi.fn() };
   await handleMobileDiscovery(response as unknown as ServerResponse, 'mobile-test', true, new URL(path, 'http://localhost'));
@@ -15,6 +15,29 @@ async function request(path: string) {
 }
 
 describe('mobile discovery endpoints', () => {
+  it.each(['summary', 'weekend'])('shares the %s deadline between storage and live scoring', async kind => {
+    vi.useFakeTimers();
+    const delayedMiss = () => new Promise<null>(resolve => setTimeout(() => resolve(null), 5_000));
+    vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockImplementation(delayedMiss);
+    vi.spyOn(snapshots, 'getStoredWeekendSummarySnapshot').mockImplementation(delayedMiss);
+    const live = vi.spyOn(rivers, 'getAllRiverScores').mockReturnValue(new Promise(() => {}));
+    const pending = request('/api/mobile/' + kind + '.json');
+    await vi.advanceTimersByTimeAsync(8_999);
+    expect(live).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await pending).toMatchObject({ status: 503, payload: { error: 'snapshot_unavailable' } });
+  });
+
+  it('does not start live scoring after a stalled snapshot exhausted the deadline', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockReturnValue(new Promise(() => {}));
+    const live = vi.spyOn(rivers, 'getAllRiverScores').mockReturnValue(new Promise(() => {}));
+    const pending = request('/api/mobile/summary.json');
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect((await pending).status).toBe(503);
+    expect(live).not.toHaveBeenCalled();
+  });
+
   it('returns source times for Saved through catalog assembly without growing broad mobile boards', async () => {
     const river = rivers.listRivers().find(route => route.scoreEligibility !== 'planning')!;
     const item = serializeSummaryResult(scoreRiverCondition({ river, gauge: null, weather: null }));
