@@ -678,14 +678,25 @@ export type RoutePhotoSize = 'card' | 'hero';
 export function sizedPhotoUri(path: string, size?: RoutePhotoSize) {
   if (!size) return resolveApiUrl(path);
   if (/^\/gallery\/fallbacks\/river-fallback-(?:wide|stream)\.jpg$/.test(path)) return resolveApiUrl(path.replace(/\.jpg$/, `-${size}.webp`));
-  if (path.startsWith('/gallery/') && !path.includes('?') && !path.includes('#')) return resolveApiUrl(path + '?imageSize=' + size);
+  // The static site ignores imageSize. Use the existing build artifacts directly.
+  if (/^\/gallery\/(?!fallbacks\/|variants\/)[^?#]+\.(?:jpe?g|png|webp)$/i.test(path)) {
+    return resolveApiUrl('/gallery/variants/' + size + '/' + path.slice('/gallery/'.length) + '.webp');
+  }
+  if (path.startsWith('/gallery/')) return resolveApiUrl(path);
   const url = new URL(resolveApiUrl(path));
-  if (path.startsWith('/gallery/')) url.searchParams.set('imageSize', size);
-  else if (url.searchParams.has('width') && (url.hostname === 'www.nps.gov' ||
+  if (url.searchParams.has('width') && (url.hostname === 'www.nps.gov' ||
     (url.hostname === 'commons.wikimedia.org' && url.pathname.startsWith('/wiki/Special:Redirect/file/')))) {
     url.searchParams.set('width', String(size === 'card' ? 640 : 1280));
   }
   return url.toString();
+}
+
+// The build skips a variant when encoding it would increase file size.
+export function originalGalleryUri(uri: string) {
+  const prefix = resolveApiUrl('/gallery/variants/');
+  if (!uri.startsWith(prefix)) return uri;
+  const match = /^(?:hero|card)\/([^?#]+)\.webp$/.exec(uri.slice(prefix.length));
+  return match ? resolveApiUrl('/gallery/' + match[1]) : uri;
 }
 
 export function routePhotoForRiver(river: PhotoRiver, size?: RoutePhotoSize) {
