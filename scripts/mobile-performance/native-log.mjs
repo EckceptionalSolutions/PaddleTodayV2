@@ -1,25 +1,14 @@
 import { createInterface } from 'node:readline';
 import { reportPerformance } from './report.mjs';
+import { collectNativeRuns } from './native-runs.mjs';
 
-const [platform, device, build] = process.argv.slice(2);
-if (!['ios', 'android'].includes(platform) || ![device, build].every(v => v && /^[\w.-]+$/.test(v))) {
-  throw Error('Supply platform, non-identifying device profile and build label.');
+const [platform, device, build, cache = 'unspecified'] = process.argv.slice(2);
+if (!['cold', 'warm', 'unspecified'].includes(cache) || !['ios', 'android'].includes(platform) || ![device, build].every(v => v && /^[\w.-]+$/.test(v))) {
+  throw Error('Supply platform, non-identifying device profile and build label. Optional cache profile must be cold or warm.');
 }
-const samples = { home: [], detail: [], access: [], scrollFrameMean: [], scrollFrameMax: [] };
-for await (const line of createInterface({ input: process.stdin })) {
-  const marker = line.match(/\[paddle-timing\][^{]*(\{[^}]+\})/);
-  if (!marker) continue;
-  const row = JSON.parse(marker[1]);
-  if (row.platform !== platform || !Object.hasOwn(samples, row.metric) || !(row.ms > 0 && Number.isFinite(row.ms))) {
-    throw Error('Unexpected native timing. Use one device and build per capture.');
-  }
-  samples[row.metric].push(row.ms);
-}
-for (const [name, values] of Object.entries(samples)) {
-  if (values.length < 5) throw Error('Require at least five samples of ' + name);
-}
+const samples = await collectNativeRuns(createInterface({ input: process.stdin }), platform);
 reportPerformance({
-  suite: 'native-v1-' + platform + '-' + device, metadata: { platform, device, build }, samples,
+  suite: 'native-v2-' + platform + '-' + device + '-' + cache, metadata: { platform, device, build, cache }, samples,
   limits: { home: [1.3, 300], detail: [1.3, 150], access: [1.3, 150], scrollFrameMean: [1.2, 4], scrollFrameMax: [1.3, 12] },
-  output: '.local/mobile-performance/' + platform + '-' + device + '-' + build + '.json',
+  output: '.local/mobile-performance/' + platform + '-' + device + '-' + build + '-' + cache + '.json',
 });
