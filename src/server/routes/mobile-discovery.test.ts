@@ -1,5 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { catalogTransfer } from '../../lib/mobile-discovery';
+import { catalogBlockRequest, restoreCatalog } from '../../../packages/api-client/src/catalog-transfer';
 import { handleMobileDiscovery } from './mobile-discovery';
 import * as snapshots from '../../lib/river-snapshots';
 import * as rivers from '../../lib/rivers';
@@ -15,6 +17,29 @@ async function request(path: string) {
 }
 
 describe('mobile discovery endpoints', () => {
+  it('replaces only changed catalog blocks and detects access corrections and removals', async () => {
+    const path = '/api/mobile/catalog.json?state=Minnesota';
+    const { payload: first } = await request(path + '&blocks=v1');
+    const { payload: legacy } = await request(path);
+    expect(legacy.blockHashesV1).toBeUndefined();
+    expect(first.rivers).toEqual(legacy.rivers);
+    expect(first.rivers.length).toBeGreaterThan(128);
+    const known = catalogBlockRequest(first);
+    const { payload: unchanged } = await request(path + '&blocks=' + known);
+    expect(unchanged.blocksV1.every((v: unknown) => v === null)).toBe(true);
+    expect(restoreCatalog(unchanged, first)?.rivers).toEqual(first.rivers);
+    const current = structuredClone(legacy);
+    current.rivers[72].putIn = { name: 'Updated access', latitude: 46, longitude: -93 };
+    current.catalogRevision = 'corrected';
+    current.groupCounts = { updated: 1 };
+    const patch = catalogTransfer(current, known);
+    expect('blocksV1' in patch && patch.blocksV1.filter(Boolean)).toHaveLength(1);
+    expect(restoreCatalog(patch, first)).toMatchObject(current);
+    current.rivers.splice(90, 1);
+    current.scope.returnedRoutes--;
+    expect(restoreCatalog(catalogTransfer(current, known), first)).toMatchObject(current);
+    expect(catalogTransfer(current, 'v1.invalid')).toEqual(current);
+  });
   it('preserves every Explore field on a compact round trip without changing legacy output', async () => {
     vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
     const path = '/api/mobile/explore.json?state=Minnesota';

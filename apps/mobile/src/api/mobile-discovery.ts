@@ -13,7 +13,8 @@ export function mobileScopeKey(scope: MobileRouteScope = {}) {
 export function catalogOptions(scope: MobileRouteScope) {
   return {
     queryKey: ['mobile-route-catalog', mobileScopeKey(scope)],
-    queryFn: ({ signal }: { signal: AbortSignal }) => apiClient.getMobileCatalog(scope, { signal }),
+    queryFn: ({ signal, client, queryKey }: { signal: AbortSignal; client: QueryClient; queryKey: readonly unknown[] }) =>
+      apiClient.getMobileCatalog(scope, { signal, previous: client.getQueryData<MobileRouteCatalogResponse>(queryKey) }),
     staleTime: 24 * 60 * 60 * 1000,
     retry: false,
   };

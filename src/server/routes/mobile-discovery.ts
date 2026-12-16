@@ -6,7 +6,7 @@ import type { MobileSearchEntry, MobileRouteScope, RiverSummaryApiItem } from '@
 import { getAllRiverScores, listRivers } from '../../lib/rivers';
 import { serializeSummaryRiver, serializeSummaryResult, serializeWeekendSummaryResult } from '../../lib/api-contract';
 import { createExploreCatalogBuilder } from '../../lib/explore-catalog';
-import { compactMobileBoardCondition, compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../lib/mobile-discovery';
+import { catalogTransfer, compactMobileBoardCondition, compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../lib/mobile-discovery';
 import { getStoredRiverSummarySnapshot, getStoredWeekendSummarySnapshot } from '../../lib/river-snapshots';
 import { sendJson } from '../http';
 import { riverDataDeadline } from '../server-runtime';
@@ -97,7 +97,9 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
   if (kind === 'catalog') {
     const selected = selectedIndexes ? selectedIndexes.map(index => metadata.rivers[index])
       : metadata.rivers.filter(river => mobileRouteMatches(river, scope));
-    return sendJson(response, 200, catalogFor(selected), includeBody, 'public, max-age=300, s-maxage=600, stale-while-revalidate=1800');
+    const blocks = url.searchParams.get('blocks');
+    return sendJson(response, 200, catalogTransfer(catalogFor(selected), blocks), includeBody,
+      blocks ? 'private, no-cache' : 'public, max-age=300, s-maxage=600, stale-while-revalidate=1800');
   }
   const { scoredSlugs } = metadata;
   if (kind === 'weekend') {
