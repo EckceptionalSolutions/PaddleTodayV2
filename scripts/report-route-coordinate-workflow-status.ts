@@ -1,11 +1,14 @@
 import { readEvidence } from './lib/coordinate-evidence';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { rivers } from '../src/data/rivers';
+import { routeInventory } from '../src/data/rivers';
+import { listRivers } from '../src/lib/rivers';
+import { routeCoordinateReviewReleases } from '../src/data/route-coordinate-review-releases';
+import { checkCoordinateHolds, expectedCoordinateHolds } from './lib/coordinate-holds';
 import { coordinateWithheldRouteSlugs } from '../src/data/generated/withheld-route-slugs';
 import { routeAccessReviewHolds } from '../src/data/route-access-review-holds';
 
-type AuditReport = { generatedAt: string; routeCount: number; endpointCount: number; bySeverity: Record<string, number> };
+type AuditReport = { generatedAt: string; routeCount: number; endpointCount: number; bySeverity: Record<string, number>; endpoints: Array<{ routeId: string; severity: string }> };
 type SuggestionReport = { generatedAt: string; count: number; autoApplyEligibleCount: number; items: Array<{ routeId: string }> };
 type OsmReport = { generatedAt: string; itemCount: number; queriedItemCount: number; remainingItemCount: number; complete: boolean; failedBatches?: unknown[] };
 type AuthoritativeReport = { generatedAt: string; itemCount: number; providers: Array<{ id: string; name: string; state: string; inventoryFeatureCount: number; matchedEndpointCount: number }> };
@@ -31,12 +34,13 @@ async function main() {
     readJson<GeometryManifest>('public/data/canonical-river-geometries.json'),
   ]);
   const withheld = new Set<string>(coordinateWithheldRouteSlugs);
-  const unresolvedRoutes = new Set([
-    ...suggestions.items.map((item) => item.routeId),
-    ...Object.keys(routeAccessReviewHolds),
-  ]);
-  const missingFromHold = [...unresolvedRoutes].filter((routeId) => !withheld.has(routeId)).sort();
-  const staleHolds = [...withheld].filter((routeId) => !unresolvedRoutes.has(routeId)).sort();
+  const { expected, released } = expectedCoordinateHolds({
+    suggestions: suggestions.items, manual: routeAccessReviewHolds,
+    reviewed: routeCoordinateReviewReleases, inventory: routeInventory,
+  });
+  const published = new Set(listRivers().map(route => route.slug));
+  const failureCount = audit.endpoints.filter(row => row.severity === 'failure').length;
+  if (failureCount !== (audit.bySeverity.failure ?? 0)) throw new Error('Audit failure totals do not match endpoint evidence.');
   const report = {
     generatedAt: new Date().toISOString(),
     audit: {
@@ -47,12 +51,12 @@ async function main() {
     },
     triage: {
       reviewItemCount: suggestions.count,
-      unresolvedRouteCount: unresolvedRoutes.size,
+      suggestionsGeneratedAt: suggestions.generatedAt,
+      reviewedReleasesApplied: released,
+      unresolvedRouteCount: expected.length,
       withheldRouteCount: withheld.size,
-      publicRouteCount: rivers.filter((route) => !withheld.has(route.id)).length,
-      holdCoveragePasses: missingFromHold.length === 0 && staleHolds.length === 0,
-      missingFromHold,
-      staleHolds,
+      publicRouteCount: published.size,
+      ...checkCoordinateHolds(expected, withheld, published, audit.endpoints),
     },
     evidence: {
       osm: {
@@ -94,7 +98,10 @@ async function main() {
   await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`);
   console.log(`Generated ${path.relative(root, outputPath)}.`);
   console.log(JSON.stringify({
-    failures: audit.bySeverity.failure ?? 0,
+    failures: failureCount,
+    failedRoutes: report.triage.failedRouteCount,
+    failedRoutesWithheld: report.triage.failedRoutesWithheld,
+    publishedFailures: report.triage.publishedFailures.length,
     reviewItems: suggestions.count,
     withheldRoutes: withheld.size,
     osmCoverage: `${osm.queriedItemCount}/${osm.itemCount}`,
