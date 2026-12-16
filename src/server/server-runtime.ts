@@ -39,6 +39,18 @@ export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, lab
   }
 }
 
+// Leave three seconds of the mobile client's 12s for network transit and JSON.
+// Use one budget for the snapshot read and any live fallback. A timed-out
+// request must not start a second expensive operation.
+export function riverDataDeadline() {
+  const end = performance.now() + 9_000;
+  return async function withinDeadline<T>(start: () => Promise<T>, label: string) {
+    const remaining = Math.ceil(end - performance.now());
+    if (remaining <= 0) throw new Error(`${label} skipped after river data deadline`);
+    return withTimeout(start(), remaining, label);
+  };
+}
+
 export function createRequestId(): string {
   return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }

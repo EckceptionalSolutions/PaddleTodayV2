@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import type { ApiRequest } from '../http';
 import { sendJson } from '../http';
-import { withTimeout } from '../server-runtime';
+import { riverDataDeadline } from '../server-runtime';
 import {
   serializeDetailResult,
   serializeRiverGroupResult,
@@ -30,9 +30,6 @@ import { apiBuildRevision } from '../build-revision';
 import { DETAIL_BATCH_FORMAT } from '../../lib/snapshot-detail-batches';
 import { HISTORY_BUCKET_LAYOUT } from '../../lib/history-buckets';
 
-const LIVE_SCORE_TIMEOUT_MS = 12_000;
-// Leave time for the response body within the mobile client's 12-second deadline.
-const PLANNING_WEATHER_TIMEOUT_MS = 9_000;
 const LIVE_SUMMARY_CACHE_CONTROL = 'public, max-age=60, s-maxage=180, stale-while-revalidate=600';
 const ROUTE_DETAIL_CACHE_CONTROL = 'public, max-age=120, s-maxage=600, stale-while-revalidate=1800';
 const ROUTE_HISTORY_CACHE_CONTROL = 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600';
@@ -94,7 +91,8 @@ export function handleRiverCatalog(response: ServerResponse, requestId: string, 
 }
 
 export async function handleExploreCatalog(response: ServerResponse, requestId: string, includeBody: boolean) {
-  const snapshot = await getStoredRiverSummarySnapshot({ allowStale: true }).catch(() => null);
+  const read = riverDataDeadline();
+  const snapshot = await read(() => getStoredRiverSummarySnapshot({ allowStale: true }), 'getStoredRiverSummarySnapshot').catch(() => null);
   exploreBuilder ??= createExploreCatalogBuilder(listRivers());
   const catalog = exploreBuilder(snapshot?.rivers ?? EMPTY_SCORES);
   return sendJson(response, 200, {
@@ -108,14 +106,15 @@ export async function handleExploreCatalog(response: ServerResponse, requestId: 
 }
 
 export async function handleRiverSummary(response: ServerResponse, requestId: string, includeBody: boolean, params = new URLSearchParams()) {
+  const read = riverDataDeadline();
   let nearby;
   if (params.has('latitude') || params.has('longitude') || params.has('radiusMiles')) {
     try { nearby = parseMobileScope(params); }
     catch { return sendJson(response, 400, { requestId, error: 'invalid_scope' }, includeBody, 'no-store'); }
   }
-  const snapshot = await getStoredRiverSummarySnapshot({ allowStale: true }).catch(() => null);
+  const snapshot = await read(() => getStoredRiverSummarySnapshot({ allowStale: true }), 'getStoredRiverSummarySnapshot').catch(() => null);
   const generatedAt = snapshot?.generatedAt ?? new Date().toISOString();
-  const allRivers = snapshot?.rivers ?? (await withTimeout(getAllRiverScores(), LIVE_SCORE_TIMEOUT_MS, 'river summary scoring')).map((result) => serializeSummaryResult({
+  const allRivers = snapshot?.rivers ?? (await read(() => getAllRiverScores(), 'river summary scoring')).map((result) => serializeSummaryResult({
     ...result,
     generatedAt,
   }));
@@ -133,7 +132,8 @@ export async function handleRiverSummary(response: ServerResponse, requestId: st
 }
 
 export async function handleWeekendSummary(response: ServerResponse, requestId: string, includeBody: boolean) {
-  const snapshot = await getStoredWeekendSummarySnapshot({ allowStale: true }).catch(() => null);
+  const read = riverDataDeadline();
+  const snapshot = await read(() => getStoredWeekendSummarySnapshot({ allowStale: true }), 'getStoredWeekendSummarySnapshot').catch(() => null);
   if (snapshot) {
     return sendJson(response, 200, {
       requestId,
@@ -148,7 +148,7 @@ export async function handleWeekendSummary(response: ServerResponse, requestId: 
   }
 
   const generatedAt = new Date().toISOString();
-  const results = await withTimeout(getAllRiverScores(), LIVE_SCORE_TIMEOUT_MS, 'weekend summary scoring');
+  const results = await read(() => getAllRiverScores(), 'weekend summary scoring');
   const rivers = results
     .map((result) => serializeWeekendSummaryResult({
       ...result,
@@ -175,6 +175,7 @@ export async function handleRiverDetail(
   slug: string,
   snapshotOnly = false,
 ) {
+  const read = riverDataDeadline();
   const publicRiver = getRiverBySlug(slug);
   if (!publicRiver) {
     return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody);
@@ -184,7 +185,7 @@ export async function handleRiverDetail(
   const groupCounts = group && { [group.riverId]: group.routeCount };
 
   if (publicRiver.scoreEligibility === 'planning') {
-    const weather = await withTimeout(getRiverWeather(slug), PLANNING_WEATHER_TIMEOUT_MS, `planning route weather for ${slug}`).catch(() => null);
+    const weather = await read(() => getRiverWeather(slug), `planning route weather for ${slug}`).catch(() => null);
     // A late forecast can still populate the weather cache for the next request.
     return sendJson(response, 200, {
       requestId,
@@ -198,7 +199,7 @@ export async function handleRiverDetail(
 
   let snapshot: Awaited<ReturnType<typeof getStoredRiverDetailSnapshot>> = null;
   try {
-    snapshot = await getStoredRiverDetailSnapshot(slug, { allowStale: true });
+    snapshot = await read(() => getStoredRiverDetailSnapshot(slug, { allowStale: true }), 'getStoredRiverDetailSnapshot');
   } catch (error) {
     console.error('[snapshots] detail read failed', {
       requestId,
@@ -234,7 +235,7 @@ export async function handleRiverDetail(
 
   let result: Awaited<ReturnType<typeof getRiverScore>>;
   try {
-    result = await withTimeout(getRiverScore(slug), LIVE_SCORE_TIMEOUT_MS, `river detail scoring for ${slug}`);
+    result = await read(() => getRiverScore(slug), `river detail scoring for ${slug}`);
   } catch (error) {
     if (snapshot) {
       console.warn('[snapshots] live retry failed; serving stored offline detail', {
@@ -304,13 +305,14 @@ export async function handleRiverHistory(
 }
 
 export async function handleRiverGroup(response: ServerResponse, requestId: string, includeBody: boolean, riverId: string) {
+  const read = riverDataDeadline();
   const group = getRiverGroupById(riverId);
   if (!group) {
     return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody);
   }
   const planningRoutes = group.routes.filter((route) => route.scoreEligibility === 'planning');
   const snapshot = planningRoutes.length < group.routes.length
-    ? await getStoredRiverGroupSnapshot(riverId, { allowStale: true }).catch(() => null)
+    ? await read(() => getStoredRiverGroupSnapshot(riverId, { allowStale: true }), 'getStoredRiverGroupSnapshot').catch(() => null)
     : null;
   let result = snapshot?.result;
   if (result && planningRoutes.length) {
@@ -338,7 +340,7 @@ export async function handleRiverGroup(response: ServerResponse, requestId: stri
     }, includeBody, ROUTE_DETAIL_CACHE_CONTROL);
   }
 
-  const results = await withTimeout(getRiverGroupScores(riverId), LIVE_SCORE_TIMEOUT_MS, `river group scoring for ${riverId}`);
+  const results = await read(() => getRiverGroupScores(riverId), `river group scoring for ${riverId}`);
   if (!results && planningRoutes.length === 0) {
     return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody);
   }

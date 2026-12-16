@@ -1,10 +1,38 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it, vi } from 'vitest';
 import { handleRiverCatalog, handleRiverDetail } from './public-rivers';
+import * as rivers from '../../lib/rivers';
 import * as snapshots from '../../lib/river-snapshots';
 import { serializeDetailResult } from '../../lib/api-contract';
 import { scoreRiverCondition } from '../../lib/scoring';
 import { listScoredRivers, listRivers } from '../../lib/rivers';
+
+it('returns the stored offline detail when live scoring uses the remaining request time', async () => {
+  vi.useFakeTimers();
+  try {
+    const river = listScoredRivers()[0];
+    const result = serializeDetailResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+    vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockImplementation(async () => {
+      await new Promise(resolve => setTimeout(resolve, 3_000));
+      return { result, generatedAt: result.generatedAt, snapshotStatus: 'fresh' as const, snapshotAgeSeconds: 30 };
+    });
+    const live = vi.spyOn(rivers, 'getRiverScore').mockReturnValue(new Promise(() => {}));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const response = { writeHead: vi.fn(), end: vi.fn() };
+    const pending = handleRiverDetail(response as unknown as ServerResponse, 'slow-live', true, river.slug);
+    await vi.advanceTimersByTimeAsync(8_999);
+    expect(live).toHaveBeenCalledOnce();
+    expect(response.end).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(JSON.parse(response.end.mock.calls[0][0].toString())).toMatchObject({
+      snapshotAgeSeconds: 30, result: { liveData: { overall: 'offline' } },
+    });
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});
 
 it('lists every public route, including New York and planning routes, without presenting conditions', () => {
   const response = { writeHead: vi.fn(), end: vi.fn() };

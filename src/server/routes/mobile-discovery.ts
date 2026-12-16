@@ -9,7 +9,7 @@ import { createExploreCatalogBuilder } from '../../lib/explore-catalog';
 import { compactMobileBoardCondition, compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../lib/mobile-discovery';
 import { getStoredRiverSummarySnapshot, getStoredWeekendSummarySnapshot } from '../../lib/river-snapshots';
 import { sendJson } from '../http';
-import { withTimeout } from '../server-runtime';
+import { riverDataDeadline } from '../server-runtime';
 
 let catalog: ReturnType<typeof createMobileCatalog> | undefined;
 let exploreBuilder: ReturnType<typeof createExploreCatalogBuilder> | undefined;
@@ -18,16 +18,16 @@ const eligibleByDiscovery = new WeakMap<RiverSummaryApiItem[], RiverSummaryApiIt
 const EMPTY_SCORES: RiverSummaryApiItem[] = [];
 const CONDITIONS_CACHE = 'public, max-age=60, s-maxage=180, stale-while-revalidate=600';
 
-async function liveSummaryFallback() {
+async function liveSummaryFallback(read: ReturnType<typeof riverDataDeadline>) {
   const generatedAt = new Date().toISOString();
-  const scores = await withTimeout(getAllRiverScores(), 12_000, 'mobile summary scoring');
+  const scores = await read(() => getAllRiverScores(), 'mobile summary scoring');
   const rivers = scores.map(result => serializeSummaryResult({ ...result, generatedAt }));
   return { generatedAt, snapshotStatus: 'live' as const, snapshotAgeSeconds: 0, rivers };
 }
 
-async function liveWeekendFallback() {
+async function liveWeekendFallback(read: ReturnType<typeof riverDataDeadline>) {
   const generatedAt = new Date().toISOString();
-  const scores = await withTimeout(getAllRiverScores(), 12_000, 'mobile weekend scoring');
+  const scores = await read(() => getAllRiverScores(), 'mobile weekend scoring');
   const rivers = scores.map(result => serializeWeekendSummaryResult({ ...result, generatedAt }))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
   return { generatedAt, snapshotStatus: 'live' as const, snapshotAgeSeconds: 0,
@@ -47,6 +47,7 @@ function createMobileCatalog() {
 }
 
 export async function handleMobileDiscovery(response: ServerResponse, requestId: string, includeBody: boolean, url: URL) {
+  const read = riverDataDeadline();
   const kind = url.pathname.match(/^\/api\/mobile\/(catalog|summary|explore|weekend|search-index)\.json$/)?.[1];
   if (!kind) return sendJson(response, 404, { requestId, error: 'not_found' }, includeBody, 'no-store');
   let scope: MobileRouteScope;
@@ -59,7 +60,7 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
     return sendJson(response, 409, { requestId, error: 'catalog_changed', message: 'Refresh the route catalog.' }, includeBody, 'no-store');
   }
   if (kind === 'search-index') {
-    const snapshot = await getStoredRiverSummarySnapshot({ allowStale: true }).catch(() => null);
+    const snapshot = await read(() => getStoredRiverSummarySnapshot({ allowStale: true }), 'getStoredRiverSummarySnapshot').catch(() => null);
     exploreBuilder ??= createExploreCatalogBuilder(listRivers());
     const discovery = exploreBuilder(snapshot?.rivers ?? EMPTY_SCORES);
     if (searchIndex?.source !== discovery.rivers) {
@@ -100,8 +101,8 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
   }
   const { scoredSlugs } = metadata;
   if (kind === 'weekend') {
-    const stored = await getStoredWeekendSummarySnapshot({ allowStale: true }).catch(() => null);
-    const snapshot = stored ?? await liveWeekendFallback().catch(() => null);
+    const stored = await read(() => getStoredWeekendSummarySnapshot({ allowStale: true }), 'getStoredWeekendSummarySnapshot').catch(() => null);
+    const snapshot = stored ?? await liveWeekendFallback(read).catch(() => null);
     // Only a stored forecast or freshly evaluated source data can supply calls.
     if (!snapshot) return sendJson(response, 503, { requestId, error: 'snapshot_unavailable' }, includeBody, 'no-store');
     const selectedRoutes: typeof snapshot.rivers = [];
@@ -150,8 +151,8 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
       scope: mobileScopeMetadata(scope, rivers.length, forecastCount),
     }, includeBody, CONDITIONS_CACHE);
   }
-  const stored = await getStoredRiverSummarySnapshot({ allowStale: true }).catch(() => null);
-  const snapshot = stored ?? (kind === 'summary' ? await liveSummaryFallback().catch(() => null) : null);
+  const stored = await read(() => getStoredRiverSummarySnapshot({ allowStale: true }), 'getStoredRiverSummarySnapshot').catch(() => null);
+  const snapshot = stored ?? (kind === 'summary' ? await liveSummaryFallback(read).catch(() => null) : null);
   if (kind === 'summary' && !snapshot) {
     return sendJson(response, 503, { requestId, error: 'snapshot_unavailable' }, includeBody, 'no-store');
   }
