@@ -31,6 +31,8 @@ import { DETAIL_BATCH_FORMAT } from '../../lib/snapshot-detail-batches';
 import { HISTORY_BUCKET_LAYOUT } from '../../lib/history-buckets';
 
 const LIVE_SCORE_TIMEOUT_MS = 12_000;
+// Leave time for the response body within the mobile client's 12-second deadline.
+const PLANNING_WEATHER_TIMEOUT_MS = 9_000;
 const LIVE_SUMMARY_CACHE_CONTROL = 'public, max-age=60, s-maxage=180, stale-while-revalidate=600';
 const ROUTE_DETAIL_CACHE_CONTROL = 'public, max-age=120, s-maxage=600, stale-while-revalidate=1800';
 const ROUTE_HISTORY_CACHE_CONTROL = 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600';
@@ -182,7 +184,8 @@ export async function handleRiverDetail(
   const groupCounts = group && { [group.riverId]: group.routeCount };
 
   if (publicRiver.scoreEligibility === 'planning') {
-    const weather = await withTimeout(getRiverWeather(slug), LIVE_SCORE_TIMEOUT_MS, `planning route weather for ${slug}`).catch(() => null);
+    const weather = await withTimeout(getRiverWeather(slug), PLANNING_WEATHER_TIMEOUT_MS, `planning route weather for ${slug}`).catch(() => null);
+    // A late forecast can still populate the weather cache for the next request.
     return sendJson(response, 200, {
       requestId,
       groupCounts,
@@ -190,7 +193,7 @@ export async function handleRiverDetail(
       snapshotStatus: 'live',
       snapshotAgeSeconds: 0,
       result: serializePlanningRoute(publicRiver, weather),
-    }, includeBody, ROUTE_DETAIL_CACHE_CONTROL);
+    }, includeBody, weather ? ROUTE_DETAIL_CACHE_CONTROL : 'no-store');
   }
 
   let snapshot: Awaited<ReturnType<typeof getStoredRiverDetailSnapshot>> = null;

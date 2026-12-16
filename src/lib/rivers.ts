@@ -21,7 +21,7 @@ import { riverGroupName } from './river-group-name';
 
 const GAUGE_CACHE_TTL_MS = 5 * 60 * 1000;
 const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000;
-// Two rain attempts plus backoff must fit inside the planning detail's 12s deadline.
+// Both rain attempts plus backoff must fit inside the planning weather deadline.
 const PLANNING_RAIN_ATTEMPT_MS = 3_000;
 const STALE_WHILE_ERROR_MS = 30 * 60 * 1000;
 const INFERRED_RIVER_SPLIT_DISTANCE_MILES = 150;
