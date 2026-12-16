@@ -81,7 +81,7 @@ try {
   const origin = `http://127.0.0.1:${server.address().port}`;
   const env = { ...process.env, EXPO_PUBLIC_API_BASE_URL: origin, EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1' };
   console.log(`Building mobile web checks into ${output}`);
-  await run(require.resolve('expo/bin/cli'), ['export', '--platform', 'web', '--output-dir', output], mobile, env);
+  await run(require.resolve('expo/bin/cli', { paths: [mobile] }), ['export', '--platform', 'web', '--output-dir', output], mobile, env);
   console.log(`Testing the exported app at ${origin}`);
   await run(require.resolve('@playwright/test/cli'), ['test', '--config=playwright.mobile.config.ts', ...process.argv.slice(2)], repository,
     { ...env, MOBILE_WEB_BASE_URL: origin, MOBILE_WEB_EXPORT_CHECK: '1' });

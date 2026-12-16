@@ -717,10 +717,6 @@ export function routePhotoForRiver(river: PhotoRiver, size?: RoutePhotoSize) {
   };
 }
 
-export function photoForRiver(river: PhotoRiver, size?: RoutePhotoSize) {
-  return routePhotoForRiver(river, size).uri;
-}
-
 export function illustrativePhotoForRiver(river: PhotoRiver, size?: RoutePhotoSize) {
   let hash = 0;
   for (const character of river.slug) hash = (hash * 31 + character.charCodeAt(0)) % placeholderImages.length;
