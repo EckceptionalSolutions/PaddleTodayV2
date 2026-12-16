@@ -21,6 +21,8 @@ export function shouldLogRequest(pathname: string, statusCode: number): boolean 
   return pathname === '/' || pathname.startsWith('/api/') || pathname.startsWith('/health') || statusCode >= 400;
 }
 
+export class RiverDataTimeoutError extends Error {}
+
 export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
   try {
@@ -28,7 +30,7 @@ export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, lab
       promise,
       new Promise<never>((_resolve, reject) => {
         timeoutId = setTimeout(() => {
-          reject(new Error(`${label} timed out after ${timeoutMs}ms`));
+          reject(new RiverDataTimeoutError(`${label} timed out after ${timeoutMs}ms`));
         }, timeoutMs);
       }),
     ]);
@@ -46,7 +48,7 @@ export function riverDataDeadline() {
   const end = performance.now() + 9_000;
   return async function withinDeadline<T>(start: () => Promise<T>, label: string) {
     const remaining = Math.ceil(end - performance.now());
-    if (remaining <= 0) throw new Error(`${label} skipped after river data deadline`);
+    if (remaining <= 0) throw new RiverDataTimeoutError(`${label} skipped after river data deadline`);
     return withTimeout(start(), remaining, label);
   };
 }

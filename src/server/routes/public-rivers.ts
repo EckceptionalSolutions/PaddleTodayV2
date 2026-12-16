@@ -1,7 +1,8 @@
 import type { ServerResponse } from 'node:http';
 import type { ApiRequest } from '../http';
 import { sendJson } from '../http';
-import { riverDataDeadline } from '../server-runtime';
+import { riverDataDeadline, RiverDataTimeoutError } from '../server-runtime';
+import { scoreRiverCondition } from '../../lib/scoring';
 import {
   serializeDetailResult,
   serializeRiverGroupResult,
@@ -12,6 +13,7 @@ import {
 } from '../../lib/api-contract';
 import { DAILY_HISTORY_SUMMARY_MODE, getRiverHistory } from '../../lib/history';
 import {
+  getCachedRiverDetailFallback,
   getStoredRiverDetailSnapshot,
   getStoredRiverGroupSnapshot,
   getStoredRiverSummarySnapshot,
@@ -251,6 +253,21 @@ export async function handleRiverDetail(
         snapshotAgeSeconds: snapshot.snapshotAgeSeconds,
         result: snapshot.result,
       }, includeBody, ROUTE_DETAIL_CACHE_CONTROL);
+    }
+    if (error instanceof RiverDataTimeoutError) {
+      // No further I/O. The original read can still fill the cache for a retry.
+      const cached = getCachedRiverDetailFallback(slug);
+      console.warn('[snapshots] detail deadline fallback', { source: cached ? 'summary' : 'offline' });
+      if (cached) {
+        return sendJson(response, 200, { requestId, groupCounts, ...cached }, includeBody, 'no-store');
+      }
+      const offline = scoreRiverCondition({ river: publicRiver, gauge: null, weather: null });
+      return sendJson(response, 200, {
+        requestId,
+        groupCounts,
+        generatedAt: offline.generatedAt,
+        result: serializeDetailResult(offline),
+      }, includeBody, 'no-store');
     }
     throw error;
   }
