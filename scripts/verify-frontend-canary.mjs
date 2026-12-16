@@ -1,3 +1,4 @@
+import { verifyFrontendRevision } from './lib/frontend-revision.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -10,7 +11,7 @@ assert.ok(origin.protocol === 'https:' || (origin.protocol === 'http:' && ['loca
 assert.ok(!origin.username && !origin.password && origin.pathname === '/' && !origin.search && !origin.hash);
 const report = { checkedAt: new Date().toISOString(), origin: origin.origin, checks: [] };
 async function get(path, status, options = {}) {
-  const response = await fetch(origin.origin + path, { ...options, redirect: 'manual', signal: AbortSignal.timeout(30000) });
+  const response = await fetch(origin.origin + path, { ...options, redirect: 'manual', signal: options.signal ?? AbortSignal.timeout(30000) });
   assert.equal(response.status, status, `${options.method || 'GET'} ${path}`);
   if (process.env.FRONTEND_DEPLOYMENT_STAGE === 'canary' && (status === 200 || path.startsWith('/api/'))) {
     assert.match(response.headers.get('x-robots-tag') || '', /noindex/);
@@ -42,10 +43,6 @@ try {
   }
   const association = await get('/.well-known/apple-app-site-association', 200);
   assert.match(association.headers.get('content-type') || '', /application\/json/); assert.ok((await association.json()).applinks);
-  const release = await (await get('/.well-known/paddletoday-frontend-release.json', 200)).json();
-  assert.equal(release.format, 'PaddleTodayFrontendRelease');
-  if (process.env.EXPECTED_FRONTEND_REVISION) assert.equal(release.sourceRevision, process.env.EXPECTED_FRONTEND_REVISION);
-  report.frontendRevision = release.sourceRevision;
   const legacy = await get('/gallery/fallbacks/river-fallback-wide.jpg', 302, { method: 'HEAD' });
   assert.equal(legacy.headers.get('location'), 'https://paddletoday.blob.core.windows.net/web-assets/legacy/gallery/fallbacks/river-fallback-wide.jpg');
   for (const path of ['/api/account', '/api/trips']) {
@@ -73,6 +70,8 @@ try {
     const refusal = await get(path, 404);
     assert.equal((await refusal.json()).error, 'not_found');
   }
+  report.revisionObservations = [];
+  report.frontendRevision = await verifyFrontendRevision(get, process.env.EXPECTED_FRONTEND_REVISION, report.revisionObservations);
   report.status = 'passed';
 } catch (error) { report.status = 'failed'; report.error = error.message; process.exitCode = 1; }
 const output = process.env.FRONTEND_CANARY_REPORT || '.local/frontend-hosting/canary-verification.json';

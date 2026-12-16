@@ -58,6 +58,7 @@ on:
       - 'scripts/verify-authenticated-frontend.mjs'
       - 'infra/verification/authenticated-frontend.mjs'
       - 'scripts/verify-frontend-canary.mjs'
+      - 'scripts/lib/frontend-revision.mjs'
       - 'scripts/verify-www-redirect.mjs'
       - 'infra/cloudflare/**'
       - '.github/workflows/azure-static-web-apps.yml'
