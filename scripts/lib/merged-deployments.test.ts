@@ -78,6 +78,8 @@ describe('merged publication handoff', () => {
   it.each([
     ['src/server/routes/admin.ts', [api]],
     ['scripts/lib/api-package.mjs', [api]],
+    ['scripts/stage-api-upload.mjs', [api]],
+    ['scripts/lib/api-upload.mjs', [api]],
     ['scripts/lib/cloudflare-frontend.mjs', [frontend]],
     ['src/server/river-snapshot.ts', [worker]],
     ['.dockerignore', [worker]],
