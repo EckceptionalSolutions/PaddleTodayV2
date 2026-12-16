@@ -3,7 +3,10 @@ import { installMobileBoardFixtures } from './mobile-board-fixtures';
 
 for (const path of ['/', '/explore', '/weekend']) {
   test(`cached routes remain usable while retrying a failed refresh on ${path}`, async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+    await page.addInitScript(() => {
+      localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+      localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 46.78, longitude: -92.1, label: 'Duluth', source: 'search' }));
+    });
     await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline' } }));
     let mode: 'success' | 'offline' | 'pending' = 'success';
     let pending: Route | null = null;
@@ -20,7 +23,7 @@ for (const path of ['/', '/explore', '/weekend']) {
       } else if (mode === 'offline') {
         await route.fulfill({ status: 503, json: { error: 'offline' } });
       } else {
-        await fulfillMobile(route, { json: { rivers: [] } });
+        await fulfillMobile(route, { json: { generatedAt: new Date().toISOString(), rivers: [] } });
       }
     });
     await page.goto(path);
@@ -47,6 +50,13 @@ for (const path of ['/', '/explore', '/weekend']) {
     mode = 'offline';
     await page.reload();
     await expect(page.getByText('Could not refresh', { exact: true })).toBeVisible();
+    // A failed refresh used to evict the last successful board on the next write.
+    await expect.poll(() => page.evaluate(key => {
+      const cache = JSON.parse(localStorage.getItem('paddletoday-mobile-query-cache') || 'null');
+      return cache?.clientState.queries.find((q: { queryKey: string[] }) => q.queryKey[0] === key)?.state.data.snapshotStatus;
+    }, queryKey)).toBe('stale');
+    await page.reload();
+    await expect(page.getByText('Could not refresh', { exact: true })).toBeVisible();
     mode = 'pending';
     const retry = page.getByRole('button', { name: 'Retry refresh', exact: true });
     await retry.click();
@@ -60,7 +70,7 @@ for (const path of ['/', '/explore', '/weekend']) {
       await expect(retry).toHaveAttribute('aria-busy', 'true');
     }
     expect(retryRequests).toBe(1);
-    await fulfillMobile(pending!, { json: { rivers: [] } });
+    await fulfillMobile(pending!, { json: { generatedAt: new Date().toISOString(), rivers: [] } });
     await expect(page.getByText('Could not refresh', { exact: true })).toBeHidden();
   });
 }

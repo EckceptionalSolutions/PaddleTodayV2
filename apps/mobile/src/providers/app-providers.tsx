@@ -14,7 +14,8 @@ import { SavedRiversProvider } from './saved-rivers-provider';
 import { StoredLocationProvider } from '../hooks/use-stored-location';
 import { queryCacheBuster } from '../lib/query-cache';
 import { registerRouteCatalog } from '../lib/deferred-route-catalog';
-import { createRouteQueryPersister, shouldPersistRouteQuery } from '../lib/query-persister';
+import { createRouteQueryPersister } from '../lib/query-persister';
+import { shouldDehydrateRouteQuery } from '../lib/query-cache-serializer';
 import { refreshFreshnessClock } from '../hooks/use-freshness-clock';
 import { createConnectivityMonitor } from '../lib/connectivity';
 import { deactivateAccountLocalData, flushAccountBackup, registerAccountBackupAuthProvider } from '../lib/account-backup';
@@ -148,7 +149,7 @@ export function AppProviders({ children }: PropsWithChildren) {
         // full day offline; the API snapshot SLA is two hours.
         maxAge: SNAPSHOT_MAX_AGE_MS,
         dehydrateOptions: {
-          shouldDehydrateQuery: shouldPersistRouteQuery,
+          shouldDehydrateQuery: shouldDehydrateRouteQuery,
           shouldDehydrateMutation: () => false,
         },
       }}

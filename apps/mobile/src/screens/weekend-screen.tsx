@@ -166,6 +166,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
       <AppRefreshNotice
         isError={weekendQuery.isRefetchError}
         isStale={weekendQuery.data?.snapshotStatus === 'stale'}
+        generatedAt={weekendQuery.data?.generatedAt}
         dataUpdatedAt={weekendQuery.dataUpdatedAt}
         retrying={weekendQuery.isFetching}
         onRetry={() => void weekendQuery.refetch()}

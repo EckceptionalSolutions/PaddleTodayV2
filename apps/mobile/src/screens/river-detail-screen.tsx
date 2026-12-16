@@ -400,6 +400,7 @@ export default function RiverDetailScreen() {
           isError={detailQuery.isError}
           isStale={detailQuery.data?.snapshotStatus === 'stale'}
           retrying={detailQuery.isFetching}
+          generatedAt={detailQuery.data?.generatedAt}
           dataUpdatedAt={detailQuery.dataUpdatedAt}
           label="Showing the last available route details. Check current conditions before launching."
           actionLabel="Retry route details"

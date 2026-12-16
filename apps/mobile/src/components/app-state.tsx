@@ -72,6 +72,7 @@ export function AppRefreshNotice({
   actionLabel = 'Retry refresh',
   isError,
   isStale = false,
+  generatedAt,
   dataUpdatedAt,
   retrying = false,
   onRetry,
@@ -80,12 +81,14 @@ export function AppRefreshNotice({
   actionLabel?: string;
   isError: boolean;
   isStale?: boolean;
+  generatedAt?: string | null;
   dataUpdatedAt?: number;
   retrying?: boolean;
   onRetry: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
+  const asOf = generatedAt && Date.parse(generatedAt);
   if (!isError && !isStale) {
     return null;
   }
@@ -95,7 +98,8 @@ export function AppRefreshNotice({
       <View style={styles.refreshNoticeCopy}>
         <Text style={styles.refreshNoticeTitle}>{isError ? 'Could not refresh' : 'Update needed'}</Text>
         <Text style={styles.refreshNoticeBody}>
-          {label} {!isStale && dataUpdatedAt ? `Updated ${formatRelativeTime(dataUpdatedAt)}.` : ''}
+          {label} {asOf && asOf <= Date.now() ? `Snapshot from ${new Date(asOf).toLocaleString()}.`
+            : !isStale && dataUpdatedAt ? `Updated ${formatRelativeTime(dataUpdatedAt)}.` : ''}
         </Text>
       </View>
       <AppButton label={isError ? 'Retry' : 'Refresh'} accessibilityLabel={isError ? actionLabel : 'Refresh cached conditions'} onPress={onRetry} busy={retrying} busyLabel={isError ? 'Retrying…' : 'Refreshing…'} />

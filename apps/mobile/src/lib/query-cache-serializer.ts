@@ -5,7 +5,7 @@ export const MAX_CACHE_BYTES = 8 * 1024 * 1024;
 export const MAX_CACHED_QUERIES = 20;
 const publicQueryKeys = new Set([
   'mobile-route-catalog', 'mobile-summary-catalog', 'mobile-search-index',
-  'river-summary', 'weekend-summary', 'river-detail', 'river-group',
+  'river-summary', 'weekend-summary', 'river-detail', 'river-group', 'river-explore-catalog',
   'river-geometry', 'river-history', 'river-community',
 ]);
 
@@ -21,6 +21,43 @@ export function isHomeBoard(query: { queryKey: readonly unknown[] }) {
 
 export function shouldPersistRouteQuery(query: { queryKey: readonly unknown[]; state: { status: string } }) {
   return query.state.status === 'success' && publicQueryKeys.has(String(query.queryKey[0]));
+}
+
+type Candidate = { queryKey: readonly unknown[]; state: Pick<RouteQuery['state'], 'status' | 'data' | 'dataUpdatedAt' | 'error'> };
+const recoverable = new Set(['river-summary', 'weekend-summary', 'river-detail', 'river-group', 'river-explore-catalog']);
+
+export function shouldDehydrateRouteQuery(query: Candidate) {
+  const { status, data, dataUpdatedAt, error } = query.state;
+  // Keep a local Explore view for restart without serializing the national map.
+  if (query.queryKey[0] === 'river-explore-catalog' &&
+      (!data || typeof data !== 'object' || !('rivers' in data) || !Array.isArray(data.rivers) || data.rivers.length > 400)) return false;
+  if (shouldPersistRouteQuery(query)) return true;
+  if (status !== 'error' || !recoverable.has(String(query.queryKey[0])) ||
+      !(dataUpdatedAt > 0) || !data || typeof data !== 'object' || !('generatedAt' in data) ||
+      typeof data.generatedAt !== 'string' || !Number.isFinite(Date.parse(data.generatedAt))) return false;
+  const code = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+  return code === undefined ? error instanceof TypeError :
+    code === 0 || code === 408 || code === 429 || (typeof code === 'number' && code >= 500 && code < 600);
+}
+
+// A failed refresh leaves the last successful response in memory. Persist only
+// that response and its original timestamps. Never store exception details.
+const staleCopies = new WeakMap<object, object>();
+function savedSnapshot(query: RouteQuery): RouteQuery {
+  if (query.state.status === 'success') return query;
+  const { data, dataUpdatedAt, dataUpdateCount } = query.state;
+  // Preserve identity across subsequent cache writes, as for a successful snapshot.
+  const source = data as object;
+  const stale = staleCopies.get(source) ?? { ...source, snapshotStatus: 'stale' };
+  staleCopies.set(source, stale);
+  return {
+    queryKey: query.queryKey, queryHash: query.queryHash,
+    state: {
+      data: stale, dataUpdatedAt, dataUpdateCount,
+      status: 'success', isInvalidated: true, fetchStatus: 'idle', fetchMeta: null,
+      error: null, errorUpdatedAt: 0, errorUpdateCount: 0, fetchFailureReason: null, fetchFailureCount: 0,
+    },
+  };
 }
 
 export function utf8Bytes(value: string) {
@@ -61,8 +98,10 @@ export function createRouteCacheSerializer() {
     const catalogQueries: RouteQuery[] = [];
     const entries: Entry[] = [], positions: number[] = [], catalogRows: string[] = [];
     const queries = [...client.clientState.queries]
-      .filter(shouldPersistRouteQuery)
+      .filter(shouldDehydrateRouteQuery)
+      .map(savedSnapshot)
       .sort((left, right) => right.state.dataUpdatedAt - left.state.dataUpdatedAt);
+    const latestExplore = queries.find(query => query.queryKey[0] === 'river-explore-catalog');
     const latestBoards = new Set([queries.find(isHomeBoard), queries.find(query => query.queryKey[0] === 'weekend-summary')]);
     queries.sort((left, right) => Number(latestBoards.has(right)) - Number(latestBoards.has(left)));
     let homeSelected = false;
@@ -70,6 +109,7 @@ export function createRouteCacheSerializer() {
     const retained = new Set<string>();
     const skippedThisWrite = new Set<string>();
     for (const query of queries) {
+      if (query.queryKey[0] === 'river-explore-catalog' && query !== latestExplore) continue;
       if (selected.length + catalogRows.length >= MAX_CACHED_QUERIES) break;
       const previous = cached.get(query.queryHash);
       const data = query.state.data;
