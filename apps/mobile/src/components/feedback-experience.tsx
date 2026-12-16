@@ -9,7 +9,7 @@ import { captureAppException } from '../lib/observability';
 import { evaluateFeedbackPrompt } from '../lib/feedback-prompt';
 
 export function FeedbackExperience({ pathname }: { pathname: string }) {
-  const [request, setRequest] = useState<FeedbackFormRequest | null>(null);
+  const [request, setRequest] = useState<FeedbackFormRequest | null>();
   const evaluationRunning = useRef(false);
   const revision = useRef(0);
   const currentRequest = useRef(request);
@@ -70,6 +70,9 @@ export function FeedbackExperience({ pathname }: { pathname: string }) {
     }
   }
 
+  // Keep the listener ready from launch. Mount the form and its mutation
+  // observer on the first request and preserve the close lifecycle thereafter.
+  if (request === undefined) return null;
   return (
     <FeedbackSheet
       visible={Boolean(request)}

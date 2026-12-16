@@ -29,7 +29,7 @@ test('eligible automatic feedback still opens and can be dismissed without sendi
   await dialog.getByRole('button', { name: 'Send private feedback', exact: true }).press('Space');
   await expect(message).toHaveValue('Keep my draft while I check the choices.');
   await dialog.getByRole('button', { name: 'Back', exact: true }).press('Space');
-  await dialog.getByRole('button', { name: 'Not now', exact: true }).press('Space');
+  await dialog.getByRole('button', { name: 'Maybe later', exact: true }).press('Space');
   await expect(dialog.getByRole('heading', { name: 'Discard feedback draft?', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
   await expect(message).toHaveValue('Keep my draft while I check the choices.');

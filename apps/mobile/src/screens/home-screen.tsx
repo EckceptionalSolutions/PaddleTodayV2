@@ -1,6 +1,6 @@
 import { nativeTiming } from '../lib/native-timing';
 import { stateAbbreviation } from '../lib/state-labels';
-import { RouteSearchModal } from '../components/route-search-modal';
+import { HomeRouteSearch } from '../components/home-route-search';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import {
   formatRouteSegmentLabel,
@@ -25,7 +25,6 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouteSearch } from '../api/route-search';
 import { useRiverSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
@@ -82,17 +81,14 @@ const modeLabels: Record<BoardMode, string> = {
 
 export default function HomeScreen() {
   const isFocused = useIsFocused();
-  const [searchOpen, setSearchOpen] = useState(false);
   const { location } = useStoredLocation();
   const summaryQuery = useRiverSummaryQuery(isFocused && Boolean(location));
   const board = useBoardQueryState(summaryQuery);
-  return <HomeContent summaryQuery={board} searchOpen={searchOpen} setSearchOpen={setSearchOpen} />;
+  return <HomeContent summaryQuery={board} />;
 }
 
-const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSearchOpen }: {
+const HomeContent = memo(function HomeContent({ summaryQuery }: {
   summaryQuery: ReturnType<typeof useBoardQueryState<ReturnType<typeof useRiverSummaryQuery>>>;
-  searchOpen: boolean;
-  setSearchOpen: (open: boolean) => void;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -107,8 +103,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
   const includeColdWaterTrips = coldWaterOuting === outing;
   useFocusEffect(useCallback(() => () => setColdWaterOuting(null), []));
   const [mode, setMode] = useState<BoardMode>('best');
-  const [routeQuery, setRouteQuery] = useState('');
-  const [locationSearchOpen, setLocationSearchOpen] = useState(false);
+  // Before the first open, skip modal hooks and query observers. After that,
+  // keep the native modal mounted for dismissal animations and focus return.
+  const [searchOpen, setSearchOpen] = useState<boolean>();
+  const [locationSearchOpen, setLocationSearchOpen] = useState<boolean>();
   const [modeSaveError, setModeSaveError] = useState(false);
   const modeChosen = useRef(false);
   const modeWrites = useRef(Promise.resolve());
@@ -116,7 +114,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
 
   const rivers = summaryQuery.data?.rivers ?? [];
   const focused = useIsFocused();
-  const search = useRouteSearch(focused && searchOpen, routeQuery, 'home', summaryQuery.data?.states);
   const routeCounts = useMemo(() => summaryQuery.data?.groupCounts
     ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts]);
   const nearbyPicks = useMemo(
@@ -321,44 +318,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
           />
         </>}
       </View>
-      <RouteSearchModal
-        visible={searchOpen}
-        query={routeQuery}
-        results={search.results}
-        loadingDetails={search.loadingDetails}
-        loading={search.loading}
-        error={search.error ? 'Route search could not refresh. Try again to check the full catalog.' : undefined}
-        onRetry={() => void search.retry()}
-        states={search.states}
-        topInset={Math.max(insets.top, 0)}
-        bottomInset={bottomContentInset}
-        onChange={setRouteQuery}
-        onClose={() => {
-          setSearchOpen(false);
-          setRouteQuery('');
-        }}
-        onOpenRiver={({ entry, details, routeCount }) => {
-          setSearchOpen(false);
-          if (routeCount > 1) {
-            router.push({ pathname: '/river-hub/[riverId]', params: { riverId: details?.river.riverId ?? entry.group } });
-          } else router.push({ pathname: '/river/[slug]', params: { slug: entry.slug } });
-        }}
-        onExplore={() => {
-          setSearchOpen(false);
-          setRouteQuery('');
-          router.push('/explore');
-        }}
-        onRequestRoute={() => {
-          setSearchOpen(false);
-          router.push({ pathname: '/request-route', params: { name: routeQuery.trim() } });
-        }}
-        onExploreState={(state) => {
-          setSearchOpen(false);
-          setRouteQuery('');
-          router.push({ pathname: '/explore', params: { state, intentKey: Date.now().toString() } });
-        }}
-      />
-      <ManualLocationModal
+      {searchOpen !== undefined && <HomeRouteSearch visible={searchOpen} focused={focused}
+        states={summaryQuery.data?.states} topInset={Math.max(insets.top, 0)}
+        bottomInset={bottomContentInset} onClose={() => setSearchOpen(false)} />}
+      {locationSearchOpen !== undefined && <ManualLocationModal
         visible={locationSearchOpen}
         onDismiss={() => {
           cancelLocationRequest();
@@ -366,7 +329,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery, searchOpen, setSea
         }}
         onSearch={searchLocations}
         onSelect={selectPlanningLocation}
-      />
+      />}
     </ScrollView>
   );
 

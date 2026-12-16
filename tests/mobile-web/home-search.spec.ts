@@ -21,6 +21,12 @@ test('Today route search opens by keyboard, clears queries, and opens a result',
   const dialog = page.getByRole('dialog');
   const search = dialog.getByRole('textbox', { name: 'Search rivers and routes', exact: true });
   await expect(search).toBeFocused();
+  await search.fill('abandoned search');
+  await dialog.getByRole('button', { name: 'Close route search' }).click();
+  await expect(dialog).toBeHidden();
+  await open.click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
   await search.fill('unmatched QA route');
   await expect(dialog.getByText('No route found', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Open Explore map', exact: true })).toBeVisible();
