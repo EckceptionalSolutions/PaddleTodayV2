@@ -35,16 +35,25 @@ export function buildExploreMapPoints(
       const segments = new Set(results.filter(route => route.selectedSegment).map(route => route.river.slug));
       individual = allMatchingRoutes.filter(route => groups.has(riverGroupKeyForRoute(route)) || segments.has(route.river.slug));
     }
-    return individual.flatMap((route): ExploreMapPoint[] => {
-      if (seen.has(route.river.slug)) return [];
+    const points: ExploreMapPoint[] = [];
+    for (const route of individual) {
+      if (seen.has(route.river.slug)) continue;
       seen.add(route.river.slug);
-      const decision = mapDecision(route);
       const shape = routeMapShape(route);
+      // Each shape belongs to a single immutable route metadata object and
+      // segment. Keep only its latest badge, independent of distance or sort.
+      const previous = shape.marker;
+      if (previous && previous.score === route.score && previous.rating === route.rating &&
+          previous.readiness === route.readiness?.status) {
+        points.push(previous.point);
+        continue;
+      }
       const { span } = shape;
       if (shape.center === undefined) shape.center = coverageAnchorForRoute(route, span);
       const center = shape.center;
-      if (!center) return [];
-      return [{
+      if (!center) continue;
+      const decision = mapDecision(route);
+      const point: ExploreMapPoint = {
         id: `route:${route.river.slug}`,
         routeSlug: route.river.slug,
         routeSlugs: [route.river.slug],
@@ -58,8 +67,11 @@ export function buildExploreMapPoints(
         routeCount: 1,
         spanSegments: span && span.length >= 2 ? [span] : [],
         meta: [route.river.reach, decision.description].filter(Boolean).join(' - '),
-      }];
-    });
+      };
+      shape.marker = { score: route.score, rating: route.rating, readiness: route.readiness?.status, point };
+      points.push(point);
+    }
+    return points;
   }
   const routesByRiver = new Map<string, ExploreRiver[]>();
   const routesBySlug = new Map<string, ExploreRiver>();
@@ -133,6 +145,12 @@ export function routeSpanCoordinatesForRiver(river: RiverSummaryApiItem): MapCoo
 interface RouteShape {
   span: MapCoordinate[] | null;
   center?: MapCoordinate | null;
+  marker?: {
+    score: ExploreRiver['score'];
+    rating: ExploreRiver['rating'];
+    readiness: ExploreRiver['readiness']['status'] | undefined;
+    point: ExploreMapPoint;
+  };
 }
 
 interface CachedShapes {
