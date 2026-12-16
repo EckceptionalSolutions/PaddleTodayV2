@@ -4,7 +4,6 @@ import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
-import { AppRefreshNotice } from '../components/app-state';
 import { ExploreSearchBar } from '../components/explore-controls';
 import { ActiveFilterStrip, type ExploreFilters } from '../components/explore-filter-sheet';
 import { RiverCard } from '../components/river-card';
@@ -23,13 +22,10 @@ export function ExploreListView({
   callRecovery,
   activeFilterCount,
   bottomInset,
-  dataUpdatedAt,
   filters,
   searchQuery,
   onSearchSubmit,
-  isRefetchError,
-  isStale,
-  retrying,
+  refreshNotice,
   groupedResults,
   resultLabel,
   routeCounts,
@@ -38,7 +34,6 @@ export function ExploreListView({
   onOpenRoute,
   onPrepareRoute,
   onOpenRiverRoutes,
-  onRetry,
   onSearchChange,
   onToggleSaved,
   onViewModeChange,
@@ -50,13 +45,10 @@ export function ExploreListView({
   activeFilterCount: number;
   locationReady: boolean;
   bottomInset: number;
-  dataUpdatedAt?: number;
   filters: ExploreFilters;
   searchQuery: string;
   onSearchSubmit: () => void;
-  isRefetchError: boolean;
-  isStale: boolean;
-  retrying: boolean;
+  refreshNotice: ReactNode;
   groupedResults: ExploreRiver[];
   resultLabel: string;
   routeCounts: ReadonlyMap<string, number>;
@@ -65,7 +57,6 @@ export function ExploreListView({
   onOpenRoute: (route: ExploreRiver) => void;
   onPrepareRoute: (route: ExploreRiver) => void;
   onOpenRiverRoutes: (route: ExploreRiver) => void;
-  onRetry: () => void;
   onSearchChange: (query: string) => void;
   onToggleSaved: (river: RiverSummaryApiItem) => void;
   onViewModeChange: (mode: 'map' | 'list') => void;
@@ -101,13 +92,7 @@ export function ExploreListView({
           <View style={styles.exploreListHeader}>
             {preferenceNotice}
             <LocationStorageNotice />
-            <AppRefreshNotice
-              isError={isRefetchError}
-              isStale={isStale}
-              retrying={retrying}
-              dataUpdatedAt={dataUpdatedAt}
-              onRetry={onRetry}
-            />
+            {refreshNotice}
             <View style={styles.exploreListTitleRow}>
               <View style={styles.exploreListTitleCopy}>
                 <Text accessibilityRole="header" style={styles.exploreListTitle}>Explore routes</Text>

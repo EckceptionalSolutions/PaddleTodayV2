@@ -28,7 +28,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { riverDetailQueryOptions, useRiverSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
-import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
+import { AppLoadingState } from '../components/app-state';
+import { boardPlaceholder, BoardRefreshNotice, refreshBoard } from '../components/board-state';
 import { ManualLocationModal } from '../components/manual-location-modal';
 import { AppButton } from '../components/app-button';
 import { decisionColors } from '../components/rating-pill';
@@ -36,7 +37,6 @@ import { SaveToggleButton } from '../components/save-toggle-button';
 import { useStoredLocation } from '../hooks/use-stored-location';
 import { trackAppEvent } from '../lib/observability';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
-import { requestFailureMessage } from '../lib/request-failure';
 import { formatTravelTime } from '../lib/location';
 import { normalizeApiText } from '../lib/format';
 import { routeDecisionPresentation } from '../lib/map-decision';
@@ -190,21 +190,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
     return <AppLoadingState title="Checking your starting point" body="Looking for a saved location for Today." />;
   }
 
-  if (location && summaryQuery.isPending && !summaryQuery.data) {
-    return (
-      <AppLoadingState title="Loading today’s routes" body="Checking river conditions." />
-    );
-  }
-
-  if (location && summaryQuery.isError && !summaryQuery.data) {
-    return (
-      <AppErrorState
-        title="Today’s routes did not load"
-        body={requestFailureMessage(summaryQuery.error)}
-        retrying={summaryQuery.isFetching}
-        onRetry={() => summaryQuery.refetch()}
-      />
-    );
+  if (location) {
+    const placeholder = boardPlaceholder(summaryQuery, 'Loading today’s routes', 'Checking river conditions.', 'Today’s routes did not load');
+    if (placeholder) return placeholder;
   }
 
   const sortControl = <RouteSort mode={mode} saveError={modeSaveError}
@@ -229,20 +217,13 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           colors={[colors.accent]}
           progressBackgroundColor={colors.surfaceStrong}
           refreshing={summaryQuery.isRefetching}
-          onRefresh={() => summaryQuery.refetch()}
+          onRefresh={() => refreshBoard(summaryQuery)}
         /> : undefined}
     >
       <View style={styles.headerStack}>
         <LocationStorageNotice />
         {location ? (
-          <AppRefreshNotice
-            isError={summaryQuery.isRefetchError}
-            isStale={summaryQuery.data?.snapshotStatus === 'stale'}
-            generatedAt={summaryQuery.data?.generatedAt}
-            dataUpdatedAt={summaryQuery.dataUpdatedAt}
-            retrying={summaryQuery.isFetching}
-            onRetry={() => void summaryQuery.refetch()}
-          />
+          <BoardRefreshNotice query={summaryQuery} />
         ) : null}
         {location ? <>
           <MotionReveal key={headline?.river.slug ?? 'no-headline'} reducedMotion={reducedMotion}>

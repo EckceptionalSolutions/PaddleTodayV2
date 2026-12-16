@@ -5,7 +5,6 @@ import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRiverGeometryQuery } from '../api/queries';
-import { AppRefreshNotice } from '../components/app-state';
 import { ExploreSearchBar } from '../components/explore-controls';
 import {
   ActiveFilterStrip,
@@ -61,11 +60,7 @@ export function FullScreenExploreMap({
   topInset,
   userLocation,
   routeCounts,
-  isRefetchError,
-  isStale,
-  retrying,
-  dataUpdatedAt,
-  onRetry,
+  refreshNotice,
   onFilterPress,
   onFocusNearest,
   onContributePhotos,
@@ -96,11 +91,7 @@ export function FullScreenExploreMap({
   topInset: number;
   userLocation: StoredLocation | null;
   routeCounts: ReadonlyMap<string, number>;
-  isRefetchError: boolean;
-  isStale: boolean;
-  retrying: boolean;
-  dataUpdatedAt?: number;
-  onRetry: () => void;
+  refreshNotice: ReactNode;
   onFilterPress: () => void;
   onFocusNearest: () => void;
   onContributePhotos: (slug: string) => void;
@@ -192,13 +183,10 @@ export function FullScreenExploreMap({
         callRecovery={callRecovery}
         activeFilterCount={activeFilterCount}
         bottomInset={bottomInset}
-        dataUpdatedAt={dataUpdatedAt}
         filters={filters}
         searchQuery={searchQuery}
         onSearchSubmit={onSearchSubmit}
-        isRefetchError={isRefetchError}
-        isStale={isStale}
-        retrying={retrying}
+        refreshNotice={refreshNotice}
         groupedResults={groupedResults}
         resultLabel={resultLabel}
         routeCounts={routeCounts}
@@ -208,7 +196,6 @@ export function FullScreenExploreMap({
         onOpenRoute={onOpenRoute}
         onPrepareRoute={onPrepareRoute}
         onOpenRiverRoutes={onOpenRiverRoutes}
-        onRetry={onRetry}
         onToggleSaved={onToggleSaved}
         onViewModeChange={onViewModeChange}
         isSaved={isSaved}
@@ -282,13 +269,7 @@ export function FullScreenExploreMap({
       <View onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={[styles.fullMapTopControls, { paddingTop: topInset + spacing.md }]}>
         {preferenceNotice}
         <LocationStorageNotice />
-        <AppRefreshNotice
-          isError={isRefetchError}
-          isStale={isStale}
-          retrying={retrying}
-          dataUpdatedAt={dataUpdatedAt}
-          onRetry={onRetry}
-        />
+        {refreshNotice}
         <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
         <View style={styles.mapUnderSearchRow}>
           <Pressable
