@@ -51,6 +51,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from '../river-detail/styles';
 import { verdictIconForDecision, DecisionSummary, PlanningStatusCard } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
+import { cachedRoutePreview } from '../river-detail/route-preview';
 import { RouteDetailLoadingState, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
@@ -157,6 +158,9 @@ export default function RiverDetailScreen() {
   const riverId = detail?.river.riverId;
   const detailCounts = detailQuery.data?.groupCounts;
   const queryClient = useQueryClient();
+  const preview = useMemo(() => detailQuery.isPending && !detail
+    ? cachedRoutePreview(queryClient, slug, [riverQueryKeys.summary[0], riverQueryKeys.explore[0], riverQueryKeys.weekend[0]])
+    : undefined, [queryClient, slug, detailQuery.isPending, detail]);
   const knownSiblingCount = useMemo(() => {
     if (!riverId) return null;
     const count = detailCounts?.[riverId] ?? summaryQuery.data?.groupCounts?.[riverId];
@@ -257,7 +261,7 @@ export default function RiverDetailScreen() {
 
   if (detailQuery.isPending && !detail) {
     return (
-      <RouteDetailLoadingState river={summaryRoute?.river} bottomInset={bottomContentInset} />
+      <RouteDetailLoadingState river={preview ?? summaryRoute?.river} bottomInset={bottomContentInset} />
     );
   }
 

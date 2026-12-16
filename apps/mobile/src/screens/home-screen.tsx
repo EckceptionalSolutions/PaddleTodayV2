@@ -25,7 +25,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRiverSummaryQuery } from '../api/queries';
+import { useQueryClient } from '@tanstack/react-query';
+import { riverDetailQueryOptions, useRiverSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
 import { ManualLocationModal } from '../components/manual-location-modal';
@@ -94,6 +95,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
@@ -335,6 +337,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
 
   function openBoardRoute(river: BoardItem) {
     nativeTiming?.start('detail', river.river.slug);
+    void queryClient.prefetchQuery(riverDetailQueryOptions(river.river.slug));
     router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug, source: 'today' } });
   }
 
