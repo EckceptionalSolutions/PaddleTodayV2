@@ -23,7 +23,7 @@ test('feedback choices and store chooser stay reachable on a short screen', asyn
   await google.scrollIntoViewIfNeeded();
   await expect(google).toBeInViewport({ ratio: 0.99 });
   await page.screenshot({ path: `tmp/feedback-short-${page.viewportSize()!.width}.png` });
-  const close = dialog.getByRole('button', { name: 'Not now', exact: true });
+  const close = dialog.getByRole('button', { name: 'Maybe later', exact: true });
   await close.scrollIntoViewIfNeeded();
   await expect(close).toBeInViewport({ ratio: 0.99 });
   await close.click();
