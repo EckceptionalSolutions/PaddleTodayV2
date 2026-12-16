@@ -1,4 +1,5 @@
 import { decisionDayKey, decisionVisit, webDecisionEvents } from '@paddletoday/api-contract';
+import { aiReferral } from '../lib/ai-referrals';
 import { EMBED_REFERRAL_STORAGE_KEY, resolveEmbedReferral, embedReferralProperties } from '../lib/embed-referrals';
 
 const ANALYTICS_EVENT_ATTRIBUTE = 'data-analytics-event';
@@ -86,6 +87,7 @@ window.addEventListener('pagehide', () => {
 const outcomeEvents = new Set(webDecisionEvents);
 const allowedEvents = new Set([
   ...outcomeEvents,
+  "AI referral",
   "Dismiss app download",
   "Download route share card",
   "Edit location",
@@ -142,6 +144,9 @@ function openedSharedRoute() {
 }
 
 const sharedRoute = openedSharedRoute();
+const aiEntry = analyticsAllowed && publicPath
+  ? aiReferral(location.search, document.referrer, performance.getEntriesByType?.('navigation')[0]?.type)
+  : null;
 
 function referralProperties(name) {
   if (sharedRoute && sharedRouteEvents.has(name)) return { share_source: 'share_card' };
@@ -158,6 +163,7 @@ const dimensions = {
 };
 
 function eventData(name, properties) {
+  if (name === 'AI referral') return aiEntry;
   const data = referralProperties(name);
   if (routeSlug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(routeSlug)) data.route = routeSlug;
   for (const [key, values] of Object.entries(dimensions)) {
@@ -172,6 +178,7 @@ function eventData(name, properties) {
 window.paddleTelemetry = (type, payload) => {
   if (!analyticsAllowed || !publicPath || !allowsAnalytics() || type !== 'event') return null;
   if (payload.name && !allowedEvents.has(payload.name)) return null;
+  if (payload.name === 'AI referral' && !aiEntry) return null;
   if (payload.name === 'Open route directions') {
     // Only validated referral tags. Never serialize the map URL or selected access points.
     return { website: payload.website, hostname: location.hostname, url: '/rivers/', name: payload.name, data: referralProperties(payload.name) };
@@ -270,4 +277,5 @@ document.addEventListener('submit', (event) => {
 });
 
 enqueueEvent(null);
+if (aiEntry) trackEvent('AI referral');
 if (analyticsAllowed) void loadReferral().catch(() => {});

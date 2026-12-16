@@ -13,11 +13,12 @@ const ref = 'utm_campaign=route-embed&utm_medium=referral&utm_source=sample-club
 const fixture = require('../tests/mobile-web/fixtures/route-detail.json');
 const dayKey = 'paddletoday:decision-day:v1';
 const cases = [
+  '/rivers/' + slug + '/?utm_source=chatgpt.com&place=Duluth',
   '/explore/?searchVersion=1&scope=nearby&distance=50&lat=46.781234&lng=-92.123456&place=Duluth',
   '/rivers/' + slug + '/?start=2026-12-12T09:00&end=2026-12-12T14:00&timeZone=America/Chicago&' + ref,
   '/?' + ref.replace('sample-club', 'private-secret-941'),
   '/?' + ref.replace(slug, 'private-secret-941'),
-  '/trips/?guest=1',
+  '/trips/?guest=1&utm_source=chatgpt.com',
 ];
 
 (async () => {
@@ -77,6 +78,13 @@ const cases = [
         assert.deepEqual(outcome.data, {});
         assert.ok(posts.some(({ body }) => body.payload.name === 'Open route map'));
         assert.ok(posts.some(({ body }) => !body.payload.name && body.payload.url === pathName));
+        const ai = posts.filter(({ body }) => body.payload.name === 'AI referral');
+        if (input.includes('utm_source=chatgpt.com')) {
+          assert.equal(ai.length, 1);
+          assert.equal(ai[0].body.payload.url, pathName);
+          assert.deepEqual(ai[0].body.payload.data, { ai_source: 'chatgpt', ai_signal: 'utm', platform: 'web' });
+          assert.doesNotMatch(JSON.stringify(posts), /chatgpt\.com|utm_source/i);
+        } else assert.equal(ai.length, 0);
         if (input.includes('utm_source=private-secret-941')) {
           const referral = posts.find(({ body }) => body.payload.name === 'Route card referral')?.body.payload.data;
           assert.equal(referral?.embed_partner, 'unattributed');
