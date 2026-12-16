@@ -8,7 +8,14 @@ test('Today route search opens by keyboard, clears queries, and opens a result',
     localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.08, longitude: -93.2, label: 'Test city', source: 'search' }));
   });
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline' } }));
-  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: fixture }));
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let detailRequests = 0;
+  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', async route => {
+    detailRequests++;
+    await held;
+    await route.fulfill({ json: fixture });
+  });
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/{summary,explore}.json**', (route) => fulfillMobile(route, { json: { rivers: [{
     ...fixture.result, summary: { cardText: 'Local QA fixture', shortExplanation: 'Conditions withheld', rawSignalLine: '', gaugeNow: '', confidenceText: '', freshnessText: '', primaryFactor: '', secondaryFactor: '' },
@@ -37,6 +44,17 @@ test('Today route search opens by keyboard, clears queries, and opens a result',
   await dialog.getByRole('button', { name: `View Rice Creek: ${fixture.result.river.reach}`, exact: true }).press('Space');
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/river\/rice-creek-peltier-to-long-lake/);
+  try {
+    await expect(page.getByTestId('route-preview')).toContainText('15.2 mi');
+    await expect(page.getByText('Loading current conditions…')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show Access section' })).toHaveCount(0);
+    await expect.poll(() => detailRequests).toBe(1);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toBeVisible();
+  await expect(page.getByTestId('route-preview')).toHaveCount(0);
+  expect(detailRequests).toBe(1);
 });
 
 test('Today searches accented names and keeps other rivers after grouping many matching reaches', async ({ page }) => {

@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { riverDetailQueryOptions } from '../api/queries';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useRouteSearch } from '../api/route-search';
@@ -12,6 +14,7 @@ export function HomeRouteSearch({ visible, focused, states, topInset, bottomInse
   onClose: () => void;
 }) {
   const router = useRouter();
+  const client = useQueryClient();
   const [routeQuery, setRouteQuery] = useState('');
   const search = useRouteSearch(focused && visible, routeQuery, 'home', states);
   return (
@@ -35,7 +38,10 @@ export function HomeRouteSearch({ visible, focused, states, topInset, bottomInse
         onClose();
         if (routeCount > 1) {
           router.push({ pathname: '/river-hub/[riverId]', params: { riverId: details?.river.riverId ?? entry.group } });
-        } else router.push({ pathname: '/river/[slug]', params: { slug: entry.slug } });
+        } else {
+          void client.prefetchQuery(riverDetailQueryOptions(entry.slug));
+          router.push({ pathname: '/river/[slug]', params: { slug: entry.slug } });
+        }
       }}
       onExplore={() => {
         onClose();

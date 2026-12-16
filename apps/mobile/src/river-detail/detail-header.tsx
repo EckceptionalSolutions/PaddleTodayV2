@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { compactPaddleTime } from '../lib/route-facts';
-import { type RiverDetailApiResult, type RiverSummaryApiItem } from '@paddletoday/api-contract';
+import type { RoutePreview } from './route-preview';
+import { type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,7 @@ export function routePhotoHeight(height: number) {
 }
 
 export function RouteDetailLoadingState({ river, bottomInset }: {
-  river?: RiverSummaryApiItem['river'];
+  river?: RoutePreview;
   bottomInset: number;
 }) {
   const { colors } = useAppTheme();
@@ -32,7 +33,9 @@ export function RouteDetailLoadingState({ river, bottomInset }: {
               <Text style={styles.emptyText} accessibilityLiveRegion="polite">Loading current conditions…</Text>
             </View>
           </View>
-          <View style={[styles.loadingPlaceholder, { height: 42 }]} />
+          {river ? <Text style={styles.routeMetaLine} testID="route-preview">
+            {[river.state, compactRouteDistanceLabel(river.distanceLabel), compactHeroPaddleTime(river.estimatedPaddleTime)].filter(Boolean).join(' · ')}
+          </Text> : <View style={[styles.loadingPlaceholder, { height: 42 }]} />}
         </View>
         <View style={[styles.loadingPlaceholder, { height: 110 }]} />
         <View style={[styles.loadingPlaceholder, { height: 180 }]} />
