@@ -42,7 +42,7 @@ import { conditionZoneIdForRiver } from './condition-zones';
 import { isScoreEligible } from '../data/route-publication';
 import { corridorForSlug } from '../data/route-corridors';
 import { prepareSnapshotWriter, publishDetails } from './snapshot-order';
-import { forgetCache, remember } from './server-cache';
+import { forgetCache, peekCachedOnError, remember } from './server-cache';
 import { detailFromSummaryItem, normalizeSummarySnapshotItem, winneboujouAccess } from './snapshot-summary-fallback';
 import type { RiverScoreResult } from './types';
 import { buildDetailBatches, detailBucketForSlug, isRiverDetailBatch, DETAIL_BATCH_FORMAT,
@@ -310,6 +310,15 @@ export async function getStoredRiverDetailSnapshot(
     return (await snapshotStorage().readJson<RiverDetailSnapshot>(detailBlobName(slug)))
       ?? (options.publication ? null : readSummaryDetailFallback(slug));
   });
+  return projectDetailSnapshot(snapshot, options);
+}
+
+export function getCachedRiverDetailFallback(slug: string) {
+  const summary = peekCachedOnError<RiverSummarySnapshot>('snapshot', 'snapshot:summary');
+  return projectDetailSnapshot(detailFromStoredSummary(summary, slug), { allowStale: true });
+}
+
+function projectDetailSnapshot(snapshot: RiverDetailSnapshot | null, options: StoredSnapshotReadOptions) {
   const metadata = snapshot ? storedSnapshotMetadata(snapshot) : null;
   if (!snapshot || !metadata || !isCurrentScoreSnapshot(snapshot.result.river) || (metadata.snapshotStatus === 'stale' && !options.allowStale)) {
     return null;
@@ -388,13 +397,12 @@ export async function getStoredRiverGroupSnapshot(
 }
 
 async function readSummaryDetailFallback(slug: string): Promise<RiverDetailSnapshot | null> {
-  const summary = await readStoredOrLocalSummary();
-  const item = summary?.rivers.find((river) => river.river.slug === slug && isCurrentScoreSnapshot(river.river));
-  if (!summary || !item) {
-    return null;
-  }
+  return detailFromStoredSummary(await readStoredOrLocalSummary(), slug);
+}
 
-  return item ? { generatedAt: summary.generatedAt, result: detailFromSummaryItem(item) } : null;
+function detailFromStoredSummary(summary: RiverSummarySnapshot | null | undefined, slug: string): RiverDetailSnapshot | null {
+  const item = summary?.rivers.find((river) => river.river.slug === slug && isCurrentScoreSnapshot(river.river));
+  return summary && item ? { generatedAt: summary.generatedAt, result: detailFromSummaryItem(item) } : null;
 }
 
 async function readSummaryWeekendFallback(): Promise<WeekendSummarySnapshot | null> {

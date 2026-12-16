@@ -26,6 +26,12 @@ let cacheMisses = 0;
 let staleHits = 0;
 let loadErrors = 0;
 
+// A caller that has run out of time cannot wait for an in-flight refresh.
+export function peekCachedOnError<T>(namespace: string, key: string): T | undefined {
+  const entry = buckets.get(namespace)?.cache.get(key);
+  return entry && entry.staleUntil > Date.now() ? entry.value as T : undefined;
+}
+
 export async function remember<T>(options: CacheOptions<T>): Promise<T> {
   const namespace = options.namespace ?? options.maxEntriesPrefix ?? 'default';
   let bucket = buckets.get(namespace);

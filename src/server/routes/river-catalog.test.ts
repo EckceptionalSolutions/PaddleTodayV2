@@ -3,9 +3,54 @@ import { expect, it, vi } from 'vitest';
 import { handleRiverCatalog, handleRiverDetail } from './public-rivers';
 import * as rivers from '../../lib/rivers';
 import * as snapshots from '../../lib/river-snapshots';
-import { serializeDetailResult } from '../../lib/api-contract';
+import { serializeDetailResult, serializeSummaryResult } from '../../lib/api-contract';
+import { forgetCache, remember } from '../../lib/server-cache';
 import { scoreRiverCondition } from '../../lib/scoring';
 import { listScoredRivers, listRivers } from '../../lib/rivers';
+
+it.each(['summary', 'expired', 'cold', 'snapshot-only'] as const)(
+  'bounds a stalled detail read without inventing fresh conditions (%s)', async mode => {
+    vi.useFakeTimers();
+    forgetCache('snapshot:summary');
+    try {
+      const river = listScoredRivers()[0];
+      const generatedAt = new Date(Date.now() - 3 * 3_600_000).toISOString();
+      if (mode !== 'cold') {
+        const row = serializeSummaryResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+        await remember({
+          namespace: 'snapshot', key: 'snapshot:summary', ttlMs: mode === 'expired' ? 1_000 : 45_000,
+          load: async () => ({ generatedAt, rivers: [{ ...row, generatedAt }] }),
+        });
+      }
+      vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockReturnValue(new Promise(() => {}));
+      const live = vi.spyOn(rivers, 'getRiverScore').mockReturnValue(new Promise(() => {}));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const response = { writeHead: vi.fn(), end: vi.fn() };
+      const pending = handleRiverDetail(response as unknown as ServerResponse, 'slow-store', true,
+        river.slug, mode === 'snapshot-only').catch(error => error);
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(await pending).not.toBeInstanceOf(Error);
+      expect(live).not.toHaveBeenCalled();
+      expect(response.writeHead).toHaveBeenCalledWith(mode === 'snapshot-only' ? 503 : 200,
+        expect.objectContaining({ 'cache-control': 'no-store' }));
+      const body = JSON.parse(response.end.mock.calls[0][0].toString());
+      if (mode === 'snapshot-only') {
+        expect(body.error).toBe('snapshot_unavailable');
+      } else if (mode === 'summary') {
+        expect(body).toMatchObject({ generatedAt, snapshotStatus: 'stale', snapshotAgeSeconds: 10_809,
+          result: { generatedAt, river: { slug: river.slug } } });
+      } else {
+        expect(body.snapshotStatus).toBeUndefined();
+        expect(body.result).toMatchObject({ river: { slug: river.slug }, liveData: { overall: 'offline' }, rating: 'No-go' });
+        expect(body.result.readiness.status).not.toBe('ready');
+      }
+    } finally {
+      forgetCache('snapshot:summary');
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  },
+);
 
 it('returns the stored offline detail when live scoring uses the remaining request time', async () => {
   vi.useFakeTimers();
