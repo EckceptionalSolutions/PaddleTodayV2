@@ -2,6 +2,30 @@ import { test, expect, type Route } from '@playwright/test';
 import { installMobileBoardFixtures } from './mobile-board-fixtures';
 
 for (const path of ['/', '/explore', '/weekend']) {
+  test(`an uncached offline board can reconnect on ${path}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+      localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 46.78, longitude: -92.1, label: 'Duluth', source: 'search' }));
+    });
+    await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+    const fulfillMobile = await installMobileBoardFixtures(page);
+    let requests = 0;
+    const endpoint = path === '/weekend' ? 'weekend' : path === '/explore' ? 'explore' : 'summary';
+    await page.route('**/api/mobile/' + endpoint + '.json**', async route => {
+      requests++;
+      await fulfillMobile(route, { json: { generatedAt: new Date().toISOString(), rivers: [] } });
+    });
+    await page.goto(path);
+    const offline = page.getByText('Routes unavailable offline', { exact: true });
+    await expect(offline).toBeVisible();
+    expect(requests).toBe(0);
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }));
+    await page.getByRole('button', { name: 'Check connection', exact: true }).click();
+    await expect.poll(() => requests).toBe(1);
+    await expect(offline).toBeHidden();
+  });
+
   test(`cached routes remain usable while retrying a failed refresh on ${path}`, async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('paddletoday:welcome-completed:v1', '1');

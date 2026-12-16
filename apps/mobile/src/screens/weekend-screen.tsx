@@ -22,12 +22,12 @@ import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWeekendSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
-import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
+import { AppLoadingState } from '../components/app-state';
+import { boardPlaceholder, BoardRefreshNotice, refreshBoard } from '../components/board-state';
 import { RoutePlotMap, type RoutePlotPoint } from '../components/route-plot-map';
 import { SectionCard } from '../components/section-card';
 import { WeekendRiverCard } from '../components/weekend-river-card';
 import { useStoredLocation } from '../hooks/use-stored-location';
-import { requestFailureMessage } from '../lib/request-failure';
 import { formatTravelTime } from '../lib/location';
 import { androidBottomInset } from '../lib/safe-area';
 import { radioKeyboardProps, tabKeyboardProps } from '../lib/selection-keyboard';
@@ -125,21 +125,10 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     });
   }
 
-  if (status === 'loading' || (distanceHydrated && weekendQuery.isPending && !weekendQuery.data)) {
-    return (
-      <AppLoadingState title="Loading weekend routes" body="Checking the weekend outlook." />
-    );
-  }
-
-  if (weekendQuery.isError && !weekendQuery.data) {
-    return (
-      <AppErrorState
-        title="Weekend outlook did not load"
-        body={requestFailureMessage(weekendQuery.error)}
-        retrying={weekendQuery.isFetching}
-        onRetry={() => weekendQuery.refetch()}
-      />
-    );
+  if (status === 'loading') return <AppLoadingState title="Loading weekend routes" body="Checking the weekend outlook." />;
+  if (distanceHydrated || weekendQuery.isError) {
+    const placeholder = boardPlaceholder(weekendQuery, 'Loading weekend routes', 'Checking the weekend outlook.', 'Weekend outlook did not load');
+    if (placeholder) return placeholder;
   }
 
   return (
@@ -158,19 +147,12 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
           colors={[colors.accent]}
           progressBackgroundColor={colors.surfaceStrong}
           refreshing={weekendQuery.isRefetching}
-          onRefresh={() => weekendQuery.refetch()}
+          onRefresh={() => refreshBoard(weekendQuery)}
         />
       }
     >
       <LocationStorageNotice />
-      <AppRefreshNotice
-        isError={weekendQuery.isRefetchError}
-        isStale={weekendQuery.data?.snapshotStatus === 'stale'}
-        generatedAt={weekendQuery.data?.generatedAt}
-        dataUpdatedAt={weekendQuery.dataUpdatedAt}
-        retrying={weekendQuery.isFetching}
-        onRetry={() => void weekendQuery.refetch()}
-      />
+      <BoardRefreshNotice query={weekendQuery} />
       <View style={styles.hero}>
         <Text accessibilityRole="header" style={styles.title}>{isStale ? 'Saved weekend outlook' : 'Plan the weekend'}</Text>
         {weekendQuery.data?.label ? <Text style={styles.subtitle}>{weekendQuery.data.label}</Text> : null}

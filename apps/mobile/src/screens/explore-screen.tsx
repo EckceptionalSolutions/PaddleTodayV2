@@ -16,7 +16,8 @@ import {
   riverQueryKeys,
   useExploreCatalogQuery,
 } from '../api/queries';
-import { AppErrorState, AppLoadingState } from '../components/app-state';
+import { AppLoadingState } from '../components/app-state';
+import { boardPlaceholder, BoardRefreshNotice } from '../components/board-state';
 import { AppButton } from '../components/app-button';
 import {
   ExploreFilterSheet,
@@ -27,7 +28,6 @@ import {
 } from '../components/explore-filter-sheet';
 import { useExploreSearch } from '../hooks/use-explore-search';
 import { useStoredLocation } from '../hooks/use-stored-location';
-import { requestFailureMessage } from '../lib/request-failure';
 import { androidBottomInset } from '../lib/safe-area';
 import {
   EXPLORE_PREFERENCES_STORAGE_KEY,
@@ -272,21 +272,10 @@ export default function ExploreScreen() {
     }
   }, [results, selectedSlug]);
 
-  if (status === 'loading' || (preferencesHydrated && navigationFiltersApplied && summaryQuery.isPending && !summaryQuery.data)) {
-    return (
-      <AppLoadingState title="Loading explore map" body="Loading routes and filters." />
-    );
-  }
-
-  if (summaryQuery.isError && !summaryQuery.data) {
-    return (
-      <AppErrorState
-        title="Explore did not load"
-        body={requestFailureMessage(summaryQuery.error)}
-        retrying={summaryQuery.isFetching}
-        onRetry={() => summaryQuery.refetch()}
-      />
-    );
+  if (status === 'loading') return <AppLoadingState title="Loading explore map" body="Loading routes and filters." />;
+  if ((preferencesHydrated && navigationFiltersApplied) || summaryQuery.isError) {
+    const placeholder = boardPlaceholder(summaryQuery, 'Loading explore map', 'Loading routes and filters.', 'Explore did not load');
+    if (placeholder) return placeholder;
   }
 
   const filterModal = (
@@ -343,11 +332,7 @@ export default function ExploreScreen() {
         topInset={insets.top}
         userLocation={location}
         routeCounts={routeCounts}
-        isRefetchError={summaryQuery.isRefetchError}
-        isStale={summaryQuery.data?.snapshotStatus === 'stale'}
-        retrying={summaryQuery.isFetching}
-        dataUpdatedAt={summaryQuery.dataUpdatedAt}
-        onRetry={() => void summaryQuery.refetch()}
+        refreshNotice={<BoardRefreshNotice query={summaryQuery} />}
         onFilterPress={() => { preferencesChanged.current = true; applySearch(); setFiltersOpen(true); }}
         onContributePhotos={(slug) => {
           trackAppEvent('route_photo_contribution_started', { slug, source: 'explore_tray' });
