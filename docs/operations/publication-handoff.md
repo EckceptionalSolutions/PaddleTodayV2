@@ -10,6 +10,12 @@ After dispatch the handoff saves a source-indexed copy of its manifest and check
 
 Check the handoff status first. `no-deployment-needed` completes publication without component runs. For `deployments-requested`, a green handoff confirms dispatch. Only `deployment-workflows-succeeded` in a result confirms every requested deployment succeeded. A check can record `waiting` while other components finish. A failed or cancelled component fails the check. Component timeouts still apply. There is no separate 65-minute observer alarm for queued runs or a missed check.
 
+## Reusing a full test run
+
+When the merged revision is still the tip of main, the handoff passes the gate run ID to website and API deployment. Compare the tree in the auto-merge job name with `git rev-parse 'HEAD^{tree}'` in the pinned checkout. The [verifier](../../scripts/lib/verified-gate.mjs) checks GitHub's same-repository PR run and job results, including the full gatekeeper step. It never executes PR artifacts.
+
+Only an exact tree match with successful full tests can replace the broad deployment test suite. If main moved, the job ran only guide checks, or evidence is missing, deployment runs its usual tests. API package checks, builds, canary, deployment and smoke verification remain independent. Omit `gate_run_id` on a manual dispatch to run the broad tests again.
+
 ## Evidence and recovery
 
 - `publication-handoff` records the merged PR, target source, component baselines, selection reasons, and requested or reused run IDs. A partial or unknown dispatch outcome is retained if a request fails.

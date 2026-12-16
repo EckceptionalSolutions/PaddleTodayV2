@@ -55,6 +55,7 @@ describe('merged publication handoff', () => {
     const f = fixture(), result = await f.invoke();
     expect(result.status).toBe('deployments-requested'); expect(result.runIds).toEqual([901, 902, 903]);
     expect(f.writes.every(w => w.body.ref === 'main' && w.body.inputs.source_revision === merged)).toBe(true);
+    expect(f.writes.map(w => w.body.inputs.gate_run_id)).toEqual(['100', '100', undefined]);
     expect(f.reads).toContain(`/commits/${tested}/pulls?per_page=100&page=1`);
     expect(f.reads).toContain('/graphql'); expect(result.mergeRevision).toBe(merged);
   });
@@ -121,6 +122,7 @@ describe('merged publication handoff', () => {
     const f = fixture({ baseline: true, newer: true }); const result = await f.invoke();
     expect(result.sourceRevision).toBe(newer); expect(f.reads).toContain(`/compare/${old}...${newer}`);
     expect(f.writes.every(w => w.body.inputs.source_revision === newer)).toBe(true);
+    expect(f.writes.every(w => !w.body.inputs.gate_run_id)).toBe(true);
   });
   it('includes old paths of renamed files and safely handles truncated comparison lists', async () => {
     for (const files of [[{ filename: 'docs/archived.ts', previous_filename: 'src/data/old.ts' }], Array.from({ length: 300 }, (_, i) => ({ filename: `docs/audits/${i}.json` }))]) {
@@ -147,6 +149,13 @@ describe('merged publication handoff', () => {
       const steps = Object.values(config.jobs).flatMap((job: any) => job.steps);
       const sourceCheckout = steps.find((s: any) => s.uses?.startsWith('actions/checkout@') && s.with?.ref === '${{ env.SOURCE_REVISION }}');
       expect(sourceCheckout).toBeDefined();
+      if (file !== 'azure-container-apps-snapshot-worker.yml') {
+        expect(config.on.workflow_dispatch.inputs.gate_run_id.type).toBe('string');
+        const prior = steps.find((step: any) => step.id === 'prior');
+        expect(prior.run).toBe('node scripts/lib/verified-gate.mjs');
+        expect(steps.find((step: any) => ['npm test', 'npm run test:api'].includes(step.run))?.if)
+          .toContain("steps.prior.outputs.reuse != 'true'");
+      }
       if (file === 'azure-container-apps-snapshot-worker.yml') {
         expect(sourceCheckout.with.path).toBe('snapshot-source');
         expect(source).toContain('--tag "$tag" snapshot-source');
