@@ -4,7 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
 import { notifySavedRoutesChanged } from './account-storage-events';
 import { accountLocalStateIsActive, activateAccountLocalState, deactivateAccountLocalState, grantGuestImportConsent, markGuestMigrationRecoveryAcknowledged } from './account-local-state';
-import { applyTripDraftBackup, listTripDrafts, tripDraftKey } from './trip-drafts';
+import { applyTripDraftBackup, listTripDrafts, tripDraftKey } from './trip-draft-storage';
 import { apiClient } from '../api/client';
 import { setAccountBackupStatus } from './account-status';
 

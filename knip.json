@@ -1,105 +1,87 @@
 {
-  "ignoreDependencies": [
-    "astro"
-  ],
   "vitest": false,
   "workspaces": {
     ".": {
-      "ignoreDependencies": [
-        "@paddletoday/api-contract"
-      ],
       "entry": [
-        "astro.config.mjs",
-        "scripts/**/*.{mjs,ts}",
-        "src/**/*.astro",
-        "src/scripts/**/*.{js,mjs}",
-        "src/server/**/*.ts"
+        "astro.config.mjs!",
+        "scripts/**/*.{mjs,ts}!",
+        "src/**/*.astro!",
+        "src/scripts/**/*.{js,mjs}!",
+        "src/server/**/*.ts!",
+        "src/**/*.test-fixture.ts!"
       ],
       "project": [
-        "astro.config.mjs",
-        "scripts/**/*.{mjs,ts}",
-        "src/**/*.astro",
-        "src/**/*.{js,mjs,ts,tsx}"
+        "astro.config.mjs!",
+        "scripts/**/*.{mjs,ts}!",
+        "src/**/*.astro!",
+        "src/**/*.{js,mjs,ts,tsx}!"
+      ],
+      "ignoreDependencies": [
+        "@firebase/app",
+        "expo"
       ]
     },
     "apps/mobile": {
-      "ignoreDependencies": [
-        "@expo/vector-icons",
-        "@expo/ngrok",
-        "@paddletoday/api-client",
-        "@paddletoday/api-contract",
-        "@paddletoday/design-tokens",
-        "@paddletoday/geo",
-        "@paddletoday/trip-pack",
-        "@react-native-firebase/analytics",
-        "@react-native-firebase/app",
-        "@react-native-firebase/crashlytics",
-        "@react-native-async-storage/async-storage",
-        "@react-navigation/native",
-        "@sentry/react-native",
-        "@tanstack/query-async-storage-persister",
-        "@tanstack/react-query",
-        "@tanstack/react-query-persist-client",
-        "expo-image-manipulator",
-        "expo-image-picker",
-        "expo-location",
-        "expo-notifications",
-        "expo-status-bar",
-        "expo-build-properties",
-        "expo-dev-client",
-        "expo-store-review",
-        "react-native-maps",
-        "react-native-worklets"
-      ],
       "entry": [
-        "app.config.js",
-        "app.json",
-        "app/**/*.{js,jsx,ts,tsx}"
+        "app.config.js!",
+        "app/**/*.{js,jsx,ts,tsx}!",
+        "index.js!",
+        "plugins/**/*.js!",
+        "src/**/*.{android,ios,web,native}.{js,jsx,ts,tsx}!"
       ],
       "project": [
-        "app.config.js",
-        "app.json",
-        "app/**/*.{js,jsx,ts,tsx}",
-        "src/**/*.{js,jsx,ts,tsx}",
-        "expo-env.d.ts"
+        "app.config.js!",
+        "app/**/*.{js,jsx,ts,tsx}!",
+        "src/**/*.{js,jsx,ts,tsx}!",
+        "expo-env.d.ts!",
+        "index.js!",
+        "plugins/**/*.js!"
+      ],
+      "ignoreDependencies": [
+        "@expo/ngrok",
+        "expo-build-properties",
+        "expo-dev-client"
       ]
     },
     "packages/api-client": {
       "entry": [
-        "src/index.ts",
-        "vitest.config.ts"
+        "src/index.ts!"
       ],
       "project": [
-        "src/**/*.{ts,tsx}",
-        "vitest.config.ts"
+        "src/**/*.{ts,tsx}!"
       ]
     },
     "packages/api-contract": {
       "entry": [
-        "src/index.ts"
+        "src/index.ts!"
       ],
       "project": [
-        "src/**/*.{ts,tsx}"
+        "src/**/*.{ts,tsx}!"
       ]
     },
     "packages/geo": {
       "entry": [
-        "src/index.ts",
-        "vitest.config.ts"
+        "src/index.ts!"
       ],
       "project": [
-        "src/**/*.{ts,tsx}",
-        "vitest.config.ts"
+        "src/**/*.{ts,tsx}!"
       ]
     },
     "packages/trip-pack": {
       "entry": [
-        "src/index.ts",
-        "vitest.config.ts"
+        "src/index.ts!"
       ],
       "project": [
-        "src/**/*.{ts,tsx}",
-        "vitest.config.ts"
+        "src/**/*.{ts,tsx}!"
+      ]
+    },
+    "packages/design-tokens": {
+      "entry": [
+        "src/index.js!",
+        "src/index.d.ts!"
+      ],
+      "project": [
+        "src/**/*.{ts,js}!"
       ]
     }
   }

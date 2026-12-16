@@ -26,7 +26,7 @@ vi.mock('../api/client', () => ({ apiClient: api }));
 vi.mock('./account-storage-events', () => ({ notifySavedRoutesChanged: vi.fn() }));
 vi.mock('./account-local-state', () => ({ activateAccountLocalState: local.activate, deactivateAccountLocalState: local.deactivate,
   accountLocalStateIsActive: local.active, grantGuestImportConsent: local.consent, markGuestMigrationRecoveryAcknowledged: local.acknowledge }));
-vi.mock('./trip-drafts', () => ({ listTripDrafts: async () => ({ records: [], unreadable: 0 }), tripDraftKey: vi.fn() }));
+vi.mock('./trip-draft-storage', () => ({ listTripDrafts: async () => ({ records: [], unreadable: 0 }), tripDraftKey: vi.fn() }));
 
 import { deactivateAccountLocalData, flushAccountBackup, lastSuccessfulSyncKey, prepareAccountLocalData, registerAccountBackupAuthProvider, requestAccountBackup, syncAccountBackup } from './account-backup';
 
