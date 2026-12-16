@@ -42,7 +42,7 @@ import {
   drawerCollapsedHeight,
   type MapSheetSnap,
 } from '../components/explore-route-drawer';
-import type { RoutePlotMapHandle } from '../components/route-plot-map';
+import type { RoutePlotMapHandle, RoutePlotPoint } from '../components/route-plot-map';
 import { ExploreRouteMap } from '../components/explore-route-map';
 import { RiverCard } from '../components/river-card';
 import { useExploreSearch } from '../hooks/use-explore-search';
@@ -574,10 +574,15 @@ function FullScreenExploreMap({
     () => points.find((point) => point.routeSlugs.includes(selectedSlug ?? ''))?.id ?? null,
     [points, selectedSlug]
   );
-  const selectedCanonicalSpan = useMemo(
-    () => (selectedRiver ? endpointSnappedRouteCoordinates(selectedGeometryQuery.data, routeSpanCoordinatesForRiver(selectedRiver)) ?? routeSpanCoordinatesForRiver(selectedRiver) : null),
-    [selectedGeometryQuery.data, selectedRiver]
-  );
+  const selectMapPoint = useCallback((point: RoutePlotPoint) => {
+    if (!selectedSlug) setSheetSnap('half');
+    onSelectSlug(points.find(candidate => candidate.id === point.id)?.routeSlug ?? null);
+  }, [onSelectSlug, points, selectedSlug]);
+  const selectedCanonicalSpan = useMemo(() => {
+    if (!selectedRiver) return null;
+    const span = routeSpanCoordinatesForRiver(selectedRiver);
+    return endpointSnappedRouteCoordinates(selectedGeometryQuery.data, span) ?? span;
+  }, [selectedGeometryQuery.data, selectedRiver]);
   const canonicalSpans = useMemo(
     () => (selectedMapPointId && selectedCanonicalSpan ? new Map([[selectedMapPointId, selectedCanonicalSpan]]) : undefined),
     [selectedCanonicalSpan, selectedMapPointId]
@@ -679,21 +684,18 @@ function FullScreenExploreMap({
   return (
     <View style={styles.fullMapScreen} onLayout={event => setMapFrameHeight(Math.round(event.nativeEvent.layout.height))}>
       {results.length > 0 ? (
-          <ExploreRouteMap
-            mapRef={mapRef}
-            viewportMemory={viewportMemory}
-            cameraContext={cameraContext}
-            selectedSlug={selectedSlug}
-            hasFilters={hasCustomFilters}
-            points={points}
-            selectedId={selectedMapPointId}
-            canonicalSpans={canonicalSpans}
-            selectedFocusBottomInset={selectedRiver ? sheetHeightValue(sheetSnap, mapFrameHeight, collapsedHeight) + bottomInset : 0}
+        <ExploreRouteMap
+          mapRef={mapRef}
+          viewportMemory={viewportMemory}
+          cameraContext={cameraContext}
+          selectedSlug={selectedSlug}
+          hasFilters={hasCustomFilters}
+          points={points}
+          selectedId={selectedMapPointId}
+          canonicalSpans={canonicalSpans}
+          selectedFocusBottomInset={selectedRiver ? sheetHeightValue(sheetSnap, mapFrameHeight, collapsedHeight) + bottomInset : 0}
           userLocation={userLocation}
-            onSelectPoint={(point) => {
-            if (!selectedSlug) setSheetSnap('half');
-            onSelectSlug(points.find((candidate) => candidate.id === point.id)?.routeSlug ?? null);
-          }}
+          onSelectPoint={selectMapPoint}
           height={mapHeight}
           showFooter={false}
           fullBleed

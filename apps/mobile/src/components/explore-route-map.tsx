@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { exploreCameraAction, restoreExploreViewport, type ExploreCameraState, type ExploreViewportSnapshot } from '../lib/explore-camera';
 import type { MapViewport } from '../lib/map-viewport';
 import { RoutePlotMap, type RoutePlotMapHandle } from './route-plot-map';
@@ -14,7 +14,7 @@ type ExploreRouteMapProps = ComponentProps<typeof RoutePlotMap> & {
 
 // This component lives exactly as long as the map, while its viewport memory
 // belongs to Explore and survives List or an empty-result view.
-export function ExploreRouteMap({ mapRef, viewportMemory, cameraContext, selectedSlug, hasFilters, ...mapProps }: ExploreRouteMapProps) {
+export const ExploreRouteMap = memo(function ExploreRouteMap({ mapRef, viewportMemory, cameraContext, selectedSlug, hasFilters, ...mapProps }: ExploreRouteMapProps) {
   const isFocused = useIsFocused();
   const [ready, setReady] = useState(false);
   const [initialViewport] = useState(() => restoreExploreViewport(viewportMemory.current, cameraContext));
@@ -44,4 +44,4 @@ export function ExploreRouteMap({ mapRef, viewportMemory, cameraContext, selecte
   }, [cameraContext, hasFilters, hasLocation, isFocused, mapRef, ready, selectedSlug]);
 
   return <RoutePlotMap {...mapProps} ref={mapRef} initialViewport={initialViewport} onViewportChange={rememberViewport} onReady={onReady} />;
-}
+});

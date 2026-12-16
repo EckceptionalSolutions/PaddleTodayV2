@@ -14,6 +14,26 @@ function route(slug: string, riverId: string, zone: string, score = 80): Explore
 }
 
 describe('Explore map grouping', () => {
+  it('reuses unchanged individual markers and refreshes calls and corrected metadata', () => {
+    const input = route('first', 'river', 'zone');
+    const plot = (value: ExploreRiver) => {
+      const list = [value];
+      return buildExploreMapPoints(list, new Map(), list, true)[0];
+    };
+    const point = plot(input);
+    expect(plot({ ...input, distanceMiles: 40, travelLabel: '1 hour' })).toBe(point);
+    const scored = plot({ ...input, score: 98 });
+    expect(scored).not.toBe(point);
+    expect(scored.score).toBe(98);
+    const withheld = plot({ ...input, score: 98, readiness: { ...input.readiness, status: 'withheld' } });
+    expect(withheld.score).toBeNull();
+    expect(withheld.markerAccessibilityLabel).not.toContain('98');
+    expect(plot(input)).toMatchObject({ score: 80 });
+    const changed = plot({ ...input, river: { ...input.river, name: 'Changed' } });
+    expect(changed.label).toBe('Changed');
+    expect(changed).not.toBe(point);
+  });
+
   it('keeps the Thiensville marker without drawing a substitute line near the dam', () => {
     const river = route('milwaukee-river-thiensville-badger-meter', 'milwaukee', 'zone');
     expect(routeSpanCoordinatesForRiver(river)).toBeNull();
