@@ -1,3 +1,4 @@
+import { readEvidence } from './lib/coordinate-evidence';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { rivers } from '../src/data/rivers';
@@ -23,7 +24,7 @@ async function main() {
     readJson<AuditReport>('docs/route-coordinate-river-audit.json'),
     readJson<SuggestionReport>('docs/route-coordinate-suggestions.json'),
     readJson<OsmReport>('docs/route-coordinate-osm-evidence.json'),
-    readJson<AuthoritativeReport>('docs/route-coordinate-authoritative-evidence.json'),
+    readEvidence<AuthoritativeReport>(),
     readJson<RegistryReport>('src/data/generated/route-access-registry.json'),
     readJson<HistoryReport>('docs/route-coordinate-auto-corrections.json'),
     readJson<ValidationReport>('docs/route-coordinate-auto-validation.json'),

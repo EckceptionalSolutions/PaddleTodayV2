@@ -1,3 +1,4 @@
+import { optionalEvidence } from './lib/coordinate-evidence';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { rivers } from '../src/data/rivers';
@@ -253,7 +254,6 @@ const root = process.cwd();
 const reportPath = path.join(root, 'docs', 'route-coordinate-river-audit.json');
 const registryPath = path.join(root, 'src', 'data', 'generated', 'route-access-registry.json');
 const osmEvidencePath = path.join(root, 'docs', 'route-coordinate-osm-evidence.json');
-const authoritativeEvidencePath = path.join(root, 'docs', 'route-coordinate-authoritative-evidence.json');
 const candidateHydrographyPath = path.join(root, 'docs', 'route-coordinate-candidate-hydrography.json');
 const autoValidationPath = path.join(root, 'docs', 'route-coordinate-auto-validation.json');
 const reviewGeometryRoot = path.join(root, 'node_modules', '.cache', 'route-coordinate-review-geometries', 'routes');
@@ -873,8 +873,7 @@ async function main() {
   ]);
   let osmEvidence: OsmEvidence = {};
   try { osmEvidence = JSON.parse(await readFile(osmEvidencePath, 'utf8')) as OsmEvidence; } catch { /* optional evidence */ }
-  let authoritativeEvidence: AuthoritativeEvidence = {};
-  try { authoritativeEvidence = JSON.parse(await readFile(authoritativeEvidencePath, 'utf8')) as AuthoritativeEvidence; } catch { /* optional evidence */ }
+  const authoritativeEvidence: AuthoritativeEvidence = optionalEvidence<AuthoritativeEvidence>() ?? {};
   let candidateHydrographyEvidence: CandidateHydrographyEvidence = {};
   try { candidateHydrographyEvidence = JSON.parse(await readFile(candidateHydrographyPath, 'utf8')) as CandidateHydrographyEvidence; } catch { /* optional evidence */ }
   let autoValidation: AutoValidation = {};

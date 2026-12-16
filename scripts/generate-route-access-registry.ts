@@ -1,3 +1,4 @@
+import { optionalEvidence } from './lib/coordinate-evidence';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { routeInventory } from '../src/data/rivers';
@@ -100,7 +101,6 @@ const auditArg = process.argv.find((arg) => arg.startsWith('--audit='));
 const auditPath = auditArg
   ? path.resolve(root, auditArg.slice('--audit='.length))
   : path.join(root, 'docs', 'route-coordinate-river-audit.json');
-const authoritativePath = path.join(root, 'docs', 'route-coordinate-authoritative-evidence.json');
 const routeControlsPath = path.join(root, 'src', 'data', 'route-access-official-map-controls.json');
 const outputPath = path.join(root, 'src', 'data', 'generated', 'route-access-registry.json');
 
@@ -200,8 +200,7 @@ async function main() {
     if (auditArg) throw new Error(`Cannot read requested audit ${auditPath}: ${String(error)}`);
     // The registry is still useful before the coordinate audit has been run.
   }
-  let authoritative: AuthoritativeEvidence = {};
-  try { authoritative = JSON.parse(await readFile(authoritativePath, 'utf8')) as AuthoritativeEvidence; } catch { /* optional provider evidence */ }
+  const authoritative: AuthoritativeEvidence = optionalEvidence<AuthoritativeEvidence>() ?? {};
   const authoritativeByRouteAndName = new Map<string, NonNullable<AuthoritativeEvidence['items']>[number]['candidates']>();
   const addAuthoritativeCandidate = (routeId: string, endpointName: string, candidate: AuthoritativeCandidate) => {
     const key = `${routeId}:${normalize(endpointName)}`;
