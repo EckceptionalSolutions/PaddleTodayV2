@@ -101,12 +101,12 @@ jobs:
     steps:
       - name: Validate pinned source revision
         run: '[[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]] || { echo "Expected a full source commit SHA"; exit 1; }'
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_REVISION }}
 
       - name: Checkout trusted deployment controls
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           path: .deployment-control
@@ -121,7 +121,7 @@ jobs:
             infra/verification/authenticated-frontend.mjs
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22.12.0'
           cache: npm
@@ -184,7 +184,7 @@ jobs:
 
       - name: Sign in to Azure for asset publishing
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_existing_assets
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
@@ -279,7 +279,7 @@ jobs:
           node .deployment-control/scripts/cloudflare-hosting-control.mjs verify-versions
           echo 'Exact release verified through the Cloudflare API. Public CDN checks run separately from an allowed client; GitHub runners receive an existing bot challenge.'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontend-production-evidence

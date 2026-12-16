@@ -69,12 +69,12 @@ jobs:
     steps:
       - name: Validate pinned source revision
         run: '[[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]] || { echo "Expected a full source commit SHA"; exit 1; }'
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_REVISION }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22.12.0'
           cache: npm
@@ -116,7 +116,7 @@ jobs:
         run: node scripts/verify-api-package.mjs deploy-package
 
       - name: Azure login for API history configuration
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
