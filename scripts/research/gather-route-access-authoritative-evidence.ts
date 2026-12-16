@@ -1,3 +1,4 @@
+import { encodeEvidence, evidencePath as outputPath } from '../lib/coordinate-evidence';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { accessNamesAgree } from '../lib/access-name-match';
@@ -76,7 +77,6 @@ const auditArg = process.argv.find((arg) => arg.startsWith('--audit='));
 const auditPath = auditArg
   ? path.resolve(root, auditArg.slice('--audit='.length))
   : path.join(root, 'docs', 'route-coordinate-river-audit.json');
-const outputPath = path.join(root, 'docs', 'route-coordinate-authoritative-evidence.json');
 const officialMapControlsPath = path.join(root, 'src', 'data', 'route-access-official-map-controls.json');
 const cacheDir = path.join(root, 'node_modules', '.cache', 'route-coordinate-authoritative-evidence');
 const candidateRadiusFeet = 5 * FEET_PER_MILE;
@@ -342,7 +342,7 @@ async function main() {
     })));
   const items = [...inventoryItems, ...officialMapItems];
 
-  await writeFile(outputPath, `${JSON.stringify({
+  await writeFile(outputPath, encodeEvidence({
     generatedAt: new Date().toISOString(),
     auditGeneratedAt: audit.generatedAt,
     providers: [
@@ -374,7 +374,7 @@ async function main() {
     ],
     itemCount: items.length,
     items,
-  }, null, 2)}\n`);
+  }));
   console.log(`Generated ${path.relative(root, outputPath)} with ${providers.length + officialMapControls.providers.length} authoritative source(s) covering ${items.length} endpoint-source pair(s).`);
   for (const [index, provider] of providers.entries()) {
     console.log(`${provider.state}: ${inventories[index]!.features.length} official access records.`);

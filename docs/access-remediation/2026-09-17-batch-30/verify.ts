@@ -1,4 +1,5 @@
 // Run from the repository root: node node_modules/tsx/dist/cli.mjs docs/access-remediation/2026-09-17-batch-30/verify.ts
+import { readEvidence } from '../../../scripts/lib/coordinate-evidence';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { listAllRiversForAudit, listRivers } from '../../../src/lib/rivers';
@@ -83,7 +84,7 @@ assert.equal(farmFieldControl.latitude, 43.5013198);
 assert.equal(farmFieldControl.longitude, -96.7504983);
 assert.equal(farmFieldProvider.coordinateRole, 'authoritative-access-anchor');
 
-const authoritativeEvidence = JSON.parse(readFileSync('docs/route-coordinate-authoritative-evidence.json', 'utf8')) as {
+const authoritativeEvidence = readEvidence() as {
   items: Array<{ routeId: string; endpoint: string; candidates: Array<Point & { featureId: string; coordinateRole: string; uncertaintyFeet: number }> }>;
 };
 for (const [routeId, endpoint] of [

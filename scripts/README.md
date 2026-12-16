@@ -30,6 +30,14 @@ Run commands from the repository root. Prefer the npm names in [package.json](..
 | Do access, time, outfitter and Explore listings agree? | `audit-gpx-downloads.ts`, `audit-paddle-estimates.ts`, `audit-river-outfitters.ts`, `check-explore-coverage.mjs` |
 | How are route discovery and outreach performing? | `audit-search-console-urls.mjs`, `report-starter-campaign.ts`, `npm run routes:report:corridor-funnel` |
 
+### Coordinate evidence
+
+The [authoritative provider report](../docs/route-coordinate-authoritative-evidence.json.gz) contains the complete JSON compressed with gzip. The [reader](lib/coordinate-evidence.ts) handles decompression for registry, suggestion and status commands. Older audit records refer to the uncompressed filename. Use a gzip reader or run this from the root for a local copy without fetching providers.
+
+```sh
+node -e "const fs=require('node:fs');fs.mkdirSync('tmp',{recursive:true});fs.writeFileSync('tmp/coordinate-evidence.json',require('node:zlib').gunzipSync(fs.readFileSync('docs/route-coordinate-authoritative-evidence.json.gz')),{flag:'wx'})"
+```
+
 ## Benchmarks and historical work
 
 The geometry cache and runtime benchmarks accept an output filename. The API package and browser bundle measurements take the build directory first. The Explore profiler needs a local site. Check both photo benchmarks for fixed report paths before replaying them.
