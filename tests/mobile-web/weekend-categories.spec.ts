@@ -111,6 +111,34 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
   });
 }
 
+test('Weekend keeps scrolling forecasts below the status bar', async ({ page }) => {
+  const top = 47;
+  await page.setViewportSize({ width: 390, height: 844 });
+  const device = await page.context().newCDPSession(page);
+  await device.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const rivers = [weekendRoute('First Creek', 'Good'), weekendRoute('Second Creek', 'Fair'), weekendRoute('Last Creek', 'No-go')];
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/weekend.json**', route => fulfill(route, { json: { generatedAt: rivers[0].generatedAt, rivers } }));
+  await page.goto('/weekend');
+  const title = page.getByRole('heading', { name: 'Plan the weekend' });
+  await expect(title).toBeInViewport();
+  await expect.poll(async () => (await title.boundingBox())!.y).toBeGreaterThanOrEqual(top);
+
+  const first = page.getByRole('button', { name: /^First Creek,/ });
+  await expect(first).toBeInViewport();
+  // Stop with the first card straddling the top edge of the list.
+  await page.mouse.move(180, 350);
+  await page.mouse.wheel(0, Math.round((await first.boundingBox())!.y) + 60);
+  await expect(title).not.toBeInViewport();
+  await expect(first).toBeInViewport();
+  const hitsCard = (y: number) => first.evaluate((card, y) => card.contains(document.elementFromPoint(180, y)), y);
+  expect(await hitsCard(top + 5)).toBe(true);
+  expect(await hitsCard(top - 5)).toBe(false);
+  await page.mouse.wheel(0, -1200);
+  await expect(title).toBeInViewport({ ratio: 1 });
+});
+
 test('Weekend mounts a window of a long shortlist and can scroll through all categories', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   const rivers = Array.from({ length: 15 }, (_, index) => {

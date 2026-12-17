@@ -250,16 +250,10 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   );
 
   return (
-    <>
+    // Keep the status bar outside the scrolling viewport, including during pull-to-refresh.
+    <View style={[styles.screen, { paddingTop: Math.max(insets.top, 0) }]}>
       <FlatList
-        style={styles.screen}
-        contentContainerStyle={[
-          styles.content,
-          {
-            paddingTop: spacing.md + insets.top,
-            paddingBottom: spacing.xl + bottomContentInset,
-          },
-        ]}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + bottomContentInset }]}
         refreshControl={
           <RefreshControl
             tintColor={colors.accent}
@@ -295,7 +289,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
         subtitle="Enter a city or ZIP code to plan weekend routes and estimate drive times."
         onDismiss={() => { cancelLocationRequest(); setLocationSearchOpen(false); }}
         onSearch={searchLocations} onSelect={selectPlanningLocation} />
-    </>
+    </View>
   );
 });
 
