@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 import { listRivers } from './rivers';
 import { isRouteGeometryHeld } from './route-geometry-review-holds.js';
+import { routeOutlineNotice } from '../../apps/mobile/src/lib/route-outline';
 
 const assetPath = path.join(process.cwd(), 'public', 'data', 'canonical-river-geometries.json');
 const routeAssetDir = path.join(process.cwd(), 'public', 'data', 'canonical-river-geometries', 'routes');
@@ -21,6 +22,12 @@ function distanceMiles(left: [number, number], right: [number, number]) {
 }
 
 describe('canonical river geometry asset', () => {
+  it('suppresses mobile geometry requests only for public routes without a published outline', () => {
+    const manifest = JSON.parse(readFileSync(assetPath, 'utf8'));
+    const disabled = listRivers().filter(route => routeOutlineNotice(route.slug)).map(route => route.id);
+    expect(disabled.sort()).toEqual([...manifest.unmatchedRouteIds].sort());
+  });
+
   it('reports current file-backed coverage without hiding missing traces or discarding legacy assets', () => {
     const manifest = JSON.parse(readFileSync(assetPath, 'utf8'));
     const publicIds = new Set(listRivers().map(route => route.id));

@@ -5,10 +5,12 @@ import { readFileSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 
 // Keep the real HTTP cache. Playwright route interception would disable it.
-test('visiting Thiensville retires both old tracks only after the API confirms the line hold', async ({ page }, testInfo) => {
-  const slug = 'milwaukee-river-thiensville-badger-meter';
+for (const [slug, pair] of [
+  ['milwaukee-river-thiensville-badger-meter', 'putin=thiensville-village-park-launch&takeout=badger-meter-river-park-launch'],
+  ['big-fork-river-highway-1-highway-6-south', 'putin=highway-1-carry-in&takeout=highway-6-south'],
+] as const) test(`visiting ${slug} retires both old tracks only after the API confirms the line hold`, async ({ page }, testInfo) => {
   const base = '/api/rivers/' + slug + '/trip.gpx';
-  const paths = [base, base + '?putin=thiensville-village-park-launch&takeout=badger-meter-river-park-launch'];
+  const paths = [base, base + '?' + pair];
   const root = resolve('dist');
   const hits: string[] = [];
   let refusal = '';

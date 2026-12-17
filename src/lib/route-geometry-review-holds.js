@@ -8,6 +8,11 @@ export const routeGeometryReviewHolds = new Map([
   ...Object.entries(roughCreekHolds),
   ...Object.entries(bruneauHolds),
   ...Object.entries(garvinsFallsHolds),
+  // Removed from the catalog assets, but older deployments can still serve these flowlines.
+  ['jump-south-fork-little-falls-big-falls', 'The old track does not confirm a landing at Big Falls. Do not follow it. The route outline and GPX are unavailable.'],
+  ['big-fork-river-highway-1-highway-6-south', 'The old track does not show the complete Muldoon and Little American Falls portages. Do not follow it. The route outline and GPX are unavailable.'],
+  ['brule-river-sauna-bath-highway-61', 'The old track does not show a verified portage around Devil’s Kettle. Do not follow it. The route outline and GPX are unavailable.'],
+  ['pigeon-river-old-highway-61-highway-61', 'The old track does not show a verified portage around High Falls. Do not follow it. The route outline and GPX are unavailable.'],
   ['androscoggin-river-hanover-mexico', 'This trip is withdrawn. The old line omits required transfers at Rumford Falls. Do not follow the old route.'],
   ['androscoggin-river-mexico-rumford', 'This trip is withdrawn. The old line omits required transfers at Rumford Falls. Do not follow the old route.'],
   ['androscoggin-river-turner-durham', 'This trip is withdrawn. The old line omits required transfers at Gulf Island, Deer Rips and Lewiston Falls. Do not follow the old route.'],

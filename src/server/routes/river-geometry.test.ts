@@ -6,9 +6,15 @@ vi.mock('node:fs/promises', () => ({ readFile: vi.fn(), readdir: vi.fn() }));
 afterEach(() => { vi.resetModules(); vi.resetAllMocks(); vi.useRealTimers(); });
 
 describe('geometry file inventory', () => {
-  it('withholds a known incomplete line even if an old deployment retains its asset', async () => {
+  it.each([
+    'cahaba-river-old-overton-highway-280',
+    'jump-south-fork-little-falls-big-falls',
+    'big-fork-river-highway-1-highway-6-south',
+    'brule-river-sauna-bath-highway-61',
+    'pigeon-river-old-highway-61-highway-61',
+  ])('withholds %s even if an old deployment retains its asset', async slug => {
     const { loadRouteGeometry } = await import('./river-geometry');
-    expect(await loadRouteGeometry('cahaba-river-old-overton-highway-280')).toBeNull();
+    expect(await loadRouteGeometry(slug)).toBeNull();
     expect(readFile).not.toHaveBeenCalled();
     expect(readdir).not.toHaveBeenCalled();
   });
