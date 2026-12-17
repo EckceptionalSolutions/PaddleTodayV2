@@ -3,7 +3,7 @@ import { desktopBoardFixture } from '../visual/desktop-board-fixtures';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 import { test, expect } from '@playwright/test';
 
-test('Today can page through routes from a chosen city after GPS is denied', async ({ page }) => {
+test('Today separates nearby routes from a chosen city after GPS is denied', async ({ page }) => {
   const discoveryRequests: URL[] = [];
   page.on('request', req => {
     const url = new URL(req.url());
@@ -41,20 +41,19 @@ test('Today can page through routes from a chosen city after GPS is denied', asy
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'City, state, or ZIP code', exact: true }).fill('Circle Pines');
   await dialog.getByRole('button', { name: 'Use this location', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Recommended, Rice Creek/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Next river' }).press('Enter');
-  await expect(page.getByRole('button', { name: /^View conditions for Second river/ })).toBeInViewport({ ratio: 0.98 });
-  await expect(page.getByRole('button', { name: /^Closest, Second river/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^View conditions for Rice Creek/ }).getByText('Best Today')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^View conditions for Second river/ }).getByText('Closest')).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Next river' })).toHaveCount(0);
 });
 
-test('Today features a winter Watch before opt-in and keeps its warning after opt-in', async ({ page }) => {
+test('Today explains a winter Watch before opt-in and keeps its warning after opt-in', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const board = desktopBoardFixture('cautious', new Date());
   const row = board.rivers[0];
   row.winter = { code: 'water', reason: 'Cold-water exposure at 54°F. A capsize can cause cold shock.',
     cap: 74, exclude: true, allowColdWaterTrip: true };
   const secondRiver = structuredClone(row);
-  secondRiver.river = { ...row.river, name: 'Second river', riverId: 'second-river', slug: 'second-river' };
+  secondRiver.river = { ...row.river, name: 'Rum River', riverId: 'rum-river', slug: 'rum-river' };
   secondRiver.score--;
   board.rivers.push(secondRiver);
   board.riverCount = 2;
@@ -64,7 +63,15 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   }, row.river);
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/summary.json**', route => fulfillMobile(route, { json: board }));
+  await page.route('**/gallery/**', route => route.fulfill({ path: route.request().url().includes('rum-river')
+    ? 'public/gallery/river-groups/rum-river/rum-river-princeton.webp' : 'public/gallery/rice-creek-peltier-to-long-lake/rice-creek-1.jpg' }));
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  const summaryTitle = page.getByRole('heading', { name: 'No recommended trips nearby today' });
+  await expect(summaryTitle).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Rivers to watch')).toBeInViewport();
+  await expect(page.getByText(/No Paddle calls|Best Today|More trips today/)).toHaveCount(0);
+  await expect(page.getByText(/Cold water is a concern/)).toBeVisible();
   const option = page.getByRole('checkbox', { name: 'Include cold-water trips' });
   const hero = page.getByRole('button', { name: /^View conditions for Rice Creek/ });
   await expect(option).not.toBeChecked();
@@ -73,6 +80,8 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await page.screenshot({ path: 'tmp/today-watch.png' });
   await page.setViewportSize({ width: 320, height: 568 });
   await expect(page.getByRole('button', { name: 'Search for a river or route' })).toBeInViewport({ ratio: 1 });
+  await expect(summaryTitle).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Check Weekend' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'tmp/today-watch-320.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   const shortcuts = page.getByRole('button', { name: 'Find a different trip' });
@@ -80,27 +89,26 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await expect(page.getByRole('button', { name: 'Camping', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Paddle now', exact: true })).toHaveCount(0);
   await shortcuts.click();
-  await expect(hero.getByText('Watch closely', { exact: true })).toBeVisible();
-  const reports = page.getByRole('button', { name: /^Conditions only, Second river/ });
-  await reports.click();
-  const second = page.getByRole('button', { name: /^View conditions for Second river/ });
+  await expect(hero.getByText('Watch', { exact: true })).toBeVisible();
+  await expect(hero).toHaveAccessibleName(/Conditions only/);
+  const next = page.getByRole('button', { name: 'Next river' });
+  await next.click();
+  const second = page.getByRole('button', { name: /^View conditions for Rum River/ });
   await expect(second.getByText(row.winter.reason)).toBeInViewport();
   await page.getByRole('button', { name: 'Previous river' }).click();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Watch routes$/ })).toHaveCount(1);
   await expect(page.getByRole('button', { name: '2 Watch routes', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check Weekend', exact: true })).toBeVisible();
-  await expect(page.getByText('Sort today’s routes')).toHaveCount(0);
-  await expect(page.getByText('Nothing here yet')).toHaveCount(0);
+  await expect(page.getByLabel('0 Recommended routes')).toBeVisible();
   await option.click();
   await expect(option).toBeChecked();
-  await expect(reports).toHaveCount(0);
+  await expect(summaryTitle).toBeVisible();
+  await expect(hero).toHaveAccessibleName(/Watch report/);
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
-  await page.getByRole('button', { name: /^Watch report, Second river/ }).click();
+  await next.click();
   await expect(second.getByText(row.winter.reason)).toBeInViewport();
   await option.click();
-  await expect(page.getByRole('button', { name: /^Watch report,/ })).toHaveCount(0);
-  await expect(reports).toHaveAttribute('aria-pressed', 'false');
+  await expect(hero).toHaveAccessibleName(/Conditions only/);
   await expect(hero).toBeInViewport();
   const now = new Date().toISOString();
   await page.clock.setFixedTime(new Date(now));

@@ -36,13 +36,10 @@ for (const path of ['/', '/explore']) {
     }
     await page.goto(path);
     if (path === '/') {
-      const first = page.getByRole('button', { name: /^Recommended, Rice Creek/ });
-      const next = page.getByRole('button', { name: /^Closest, Second river/ });
+      await expect(page.getByText('Best Today')).toBeVisible();
+      const next = page.getByRole('button', { name: /^View conditions for Second river/ });
       await next.press('Enter');
-      await expect(next).toHaveAttribute('aria-pressed', 'true');
-      await first.press('Space');
-      await expect(first).toHaveAttribute('aria-pressed', 'true');
-      await expect(next).toHaveAttribute('aria-pressed', 'false');
+      await expect(page).toHaveURL(/\/river\/second/);
     } else {
       const list = page.getByRole('tab', { name: 'list view', exact: true });
       await list.press('Enter');

@@ -40,7 +40,7 @@ export function todaySlides(nearby: NearbyRiverPick[], includeColdWater: boolean
     for (let i = 0; i < 5; i++) {
       if (!add(label, reports, () => true)) break;
     }
-    return slides;
+    return { slides, recommendedCount: paddles.length };
   }
 
   const first = add('Recommended', paddles, () => true)!;
@@ -54,5 +54,5 @@ export function todaySlides(nearby: NearbyRiverPick[], includeColdWater: boolean
   add('Highest rated', paddles, row => row.score === highest);
   add('Quick float', paddles, quickFloat);
   add('Camping', paddles, row => hasCampingSupport(row.river.logistics?.campingClassification));
-  return slides;
+  return { slides, recommendedCount: paddles.length };
 }
