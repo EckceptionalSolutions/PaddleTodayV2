@@ -234,6 +234,8 @@ The report covers acquisition quality, Search Console queries/pages, GA4 first o
 
 Each GA4 request must report its property time zone in [ResponseMetaData.timeZone](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData). The report checks all six sections against `METRICS_TIME_ZONE` (default `America/Chicago`), including the previous week and retention cohort. Named aliases such as `US/Central` are accepted. A matching UTC offset alone cannot establish that two reporting weeks align.
 
+The hosted weekly job sets `METRICS_TIME_ZONE=Etc/GMT+5` to match the GA4 property. That means UTC−05:00 year-round. Use the same setting for local reruns. Check the product analytics time zone in the report before comparing manual web counts, especially for older reports generated in Chicago time. Search Console uses its own reporting dates.
+
 If a zone is missing, invalid or different, the affected section shows an error in Data readiness. Its counts remain unknown. Other verified sections and web results remain available. If every mobile section fails, mobile analytics are unavailable. Check the property reporting time zone and the configured reporting week before rerunning or reconciling counts. Leave the gap open until both agree. The report omits the provider's raw zone and error details.
 
 The mobile event query requests all tracked event names in one page. If GA4 [reports sampling](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData) or its [row count](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/RunReportResponse) disagrees with the page length, leave mobile event comparisons open. Check Data readiness and obtain a complete, unsampled report for the same week before reconciling. Threshold eligibility alone can occur with every row present. Missing names remain unknown, and an explicit zero remains zero in a valid response.
@@ -253,7 +255,7 @@ For independent review, record only aggregate counts in a local JSON file. Use t
   "mode": "dashboard",
   "startDate": "2026-11-29",
   "endDate": "2026-12-05",
-  "timezone": "America/Chicago",
+  "timezone": "Etc/GMT+5",
   "rows": [
     {"platform": "web", "event": "Open route directions", "count": 4}
   ]

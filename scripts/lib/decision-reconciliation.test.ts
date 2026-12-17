@@ -51,6 +51,7 @@ it.each([
   ['America/Chicago', '2026-11-29', '2026-12-05', '2026-12-06T06:00:00Z'],
   ['America/Chicago', '2026-03-08', '2026-03-14', '2026-03-15T05:00:00Z'],
   ['America/Chicago', '2026-11-01', '2026-11-07', '2026-11-08T06:00:00Z'],
+  ['Etc/GMT+5', '2026-11-01', '2026-11-07', '2026-11-08T05:00:00Z'],
   ['Asia/Kathmandu', '2026-11-29', '2026-12-05', '2026-12-05T18:15:00Z'],
 ])('requires the last local day to finish in %s for the week of %s', (zone, startDate, endDate, close) => {
   const period = { current: { startDate, endDate }, timezone: zone };

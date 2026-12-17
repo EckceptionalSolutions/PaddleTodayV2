@@ -165,6 +165,20 @@ it('accepts IANA aliases across DST boundaries and a configured zone other than 
   }
 });
 
+it('uses the fixed GA4 calendar for the whole week and rejects a regional zone with the same winter offset', async () => {
+  const zone = 'Etc/GMT+5';
+  vi.stubEnv('METRICS_TIME_ZONE', zone);
+  const { report, urls, adoption } = await dashboard({date:'2026-11-11', defaultZone:zone});
+  expect(adoption.period.timezone).toBe(zone);
+  expect(report.sources.firebase.status).toBe('ready');
+  const params = urls.find(url => url.searchParams.get('type') === 'event')!.searchParams;
+  expect(params.get('timezone')).toBe(zone);
+  expect(Number(params.get('startAt'))).toBe(Date.parse('2026-11-01T05:00:00Z'));
+  expect(Number(params.get('endAt'))).toBe(Date.parse('2026-11-08T05:00:00Z') - 1);
+  const mismatch = await dashboard({defaultZone:'America/New_York'});
+  expect(mismatch.report.sources.firebase.status).toBe('error');
+});
+
 it('reports a sanitized provider outage if no section has a verified reporting zone', async () => {
   const { report, markdown, adoption } = await dashboard({defaultZone:'private-provider-zone'});
   expect(report.sources.firebase).toMatchObject({status:'error'});
