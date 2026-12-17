@@ -30,7 +30,6 @@ import { useStoredLocation } from '../hooks/use-stored-location';
 import { trackAppEvent } from '../lib/observability';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { normalizeApiText } from '../lib/format';
-import { routeDecisionPresentation } from '../lib/map-decision';
 import { type ExploreIntentId } from '../lib/explore-intents';
 import { androidBottomInset } from '../lib/safe-area';
 import {
@@ -84,15 +83,20 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   );
   const snapshotRoutes = location ? nearbyPicks : rivers;
 
-  const snapshot = useMemo(() => buildBoardSnapshot(snapshotRoutes), [snapshotRoutes]);
+  const { slides, recommendedCount } = useMemo(
+    () => todaySlides(nearbyPicks, includeColdWaterTrips), [nearbyPicks, includeColdWaterTrips]
+  );
+  // Count every eligible route before the carousel groups them by river and category.
+  const snapshot = useMemo(() => {
+    const board = buildBoardSnapshot(snapshotRoutes);
+    return { ...board, paddleable: recommendedCount, unavailable: board.unavailable + board.paddleable - recommendedCount };
+  }, [snapshotRoutes, recommendedCount]);
   const snapshotContext = location
     ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${location.label}`
     : 'Across available routes';
-  const slides = useMemo(() => todaySlides(nearbyPicks, includeColdWaterTrips), [nearbyPicks, includeColdWaterTrips]);
   const headline = slides[0]?.route;
-  const featuredWatch = headline != null && routeDecisionPresentation(headline).call === 'watch';
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
-  const showNextSteps = snapshotRoutes.length > 0 && (featuredWatch || !headline);
+  const showNextSteps = snapshotRoutes.length > 0 && !headline;
   const emptyHeadline = useMemo(
     () => !headline && snapshotRoutes.length ? emptyBoardHeadline(snapshot, snapshotRoutes) : undefined,
     [headline, snapshot, snapshotRoutes]
@@ -133,11 +137,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   return (
     <ScrollView
       onScrollBeginDrag={nativeTiming?.scroll}
-      style={styles.screen}
+      style={[styles.screen, { marginTop: Math.max(insets.top, 0) }]}
       contentContainerStyle={[
         styles.listContent,
         {
-          paddingTop: spacing.md + Math.max(insets.top, 0),
           paddingBottom: spacing.xl + TAB_BAR_SAFE_SPACE + bottomContentInset,
         },
       ]}
@@ -158,7 +161,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           <BoardRefreshNotice query={summaryQuery} />
         ) : null}
         {location ? <>
-          <MotionReveal key={headline?.river.slug ?? 'no-headline'} reducedMotion={reducedMotion}>
+          <MotionReveal testID="today-board" key={headline?.river.slug ?? 'no-headline'} reducedMotion={reducedMotion}>
             <BoardHero
               emptyHeadline={emptyHeadline}
               refreshNotice={summaryQuery.isRefetchError || summaryQuery.data?.snapshotStatus === 'stale'}
@@ -168,6 +171,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
               onOpen={openBoardRoute}
               onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
               onSetLocation={() => setLocationSearchOpen(true)}
+              onWeekend={() => router.push('/weekend')}
               onSearch={() => setSearchOpen(true)}
             />
           </MotionReveal>
@@ -245,6 +249,7 @@ function BoardHero({
   onOpen,
   onOpenStatus,
   onSetLocation,
+  onWeekend,
   onSearch,
 }: {
   refreshNotice: boolean;
@@ -255,35 +260,64 @@ function BoardHero({
   onOpen: (river: NearbyRiverPick) => void;
   onOpenStatus: (intent: ExploreIntentId) => void;
   onSetLocation: () => void;
+  onWeekend: () => void;
   onSearch: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
   const hasCalls = snapshot.paddleable + snapshot.watch + snapshot.skip > 0;
+  const watchOnly = slides.length > 0 && snapshot.paddleable === 0;
 
   return (
     <View style={styles.heroShell}>
-      <View style={styles.heroTitleRow}>
-        <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
-        <AppButton label="Search" accessibilityLabel="Search for a river or route" icon="magnify" variant="secondary" onPress={onSearch} />
-      </View>
-      {emptyHeadline && (!refreshNotice || snapshot.skip > 0) && <Text style={styles.freshness}>{emptyHeadline.reason}</Text>}
-      {slides.length > 0 && <TodayPager slides={slides} onOpen={onOpen} />}
-      <View style={styles.snapshotSummary}>
-        <View style={styles.snapshotContextRow}>
-          <Text style={styles.snapshotContext}>{snapshotContext}</Text>
-          <AppButton label="Change" accessibilityLabel="Change planning location" variant="secondary" onPress={onSetLocation} />
+      <View>
+        <View style={styles.heroTitleRow}>
+          <Text accessibilityRole="header" style={styles.appName}>Today</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route"
+            style={styles.searchButton} onPress={onSearch}>
+            <MaterialCommunityIcons name="magnify" size={26} color={colors.text} />
+          </Pressable>
         </View>
-        {slides.length > 0 && snapshot.paddleable === 0 && <Text style={styles.snapshotNote}>No Paddle calls nearby today</Text>}
-        {(hasCalls || snapshot.unavailable > 0) && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Change planning location"
+          accessibilityHint={snapshotContext} onPress={onSetLocation} style={styles.snapshotContextRow}>
+          <MaterialCommunityIcons name="map-marker-outline" size={17} color={colors.accent} />
+          <Text style={styles.snapshotContext}>{snapshotContext}</Text>
+          <MaterialCommunityIcons name="chevron-down" size={17} color={colors.accent} />
+        </Pressable>
+      </View>
+      {emptyHeadline && <View style={styles.emptySummary}>
+        <Text accessibilityRole="header" style={styles.emptyTitle}>{emptyHeadline.title}</Text>
+        {(!refreshNotice || snapshot.skip > 0) && <Text style={styles.emptyText}>{emptyHeadline.reason}</Text>}
+      </View>}
+      {watchOnly && <View style={styles.watchPanel}>
+        <MaterialCommunityIcons name="alert-outline" size={23} color={colors.fair} />
+        <Text accessibilityRole="header" style={styles.watchTitle}>No recommended trips nearby{'\u00a0'}today</Text>
+        <Text style={styles.watchReason}>{watchExplanation(slides)}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Check Weekend" style={styles.weekendLink} onPress={onWeekend}>
+          <Text style={styles.weekendLabel}>Check Weekend</Text>
+          <MaterialCommunityIcons name="chevron-right" size={19} color={colors.accentDeep} />
+        </Pressable>
+      </View>}
+      {slides.length > 0 && <TodayPager slides={slides} onOpen={onOpen} />}
+      {(hasCalls || snapshot.unavailable > 0) && (
+        <View style={styles.snapshotSummary}>
+          <Text accessibilityRole="header" style={styles.snapshotTitle}>All nearby routes</Text>
           <View style={styles.snapshotRow}>
-            <SnapshotPill label="Paddle" value={hasCalls ? snapshot.paddleable : null} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
+            <SnapshotPill label="Recommended" value={hasCalls ? snapshot.paddleable : null} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
             <SnapshotPill label="Watch" value={hasCalls ? snapshot.watch : null} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />
             <SnapshotPill label="Skip" value={hasCalls ? snapshot.skip : null} tone={styles.snapshotNoGo} onPress={() => onOpenStatus('skip')} />
           </View>
-        )}
-      </View>
+        </View>
+      )}
     </View>
   );
+}
+
+function watchExplanation(slides: TodaySlide[]) {
+  const codes = slides.map(({ route }) => route.winter?.code);
+  if (codes.includes('possible-ice')) return 'Possible ice on nearby rivers. Check access before you go.';
+  if (codes.includes('water') || codes.includes('cold-water')) return 'Cold water is a concern on nearby rivers.';
+  return 'Conditions need a closer look before you plan a trip.';
 }
 
 function FirstLocationSetup({
@@ -419,22 +453,22 @@ function OutOfRangeState({
 function SnapshotPill({ label, value, tone, onPress }: { label: string; value: number | null; tone: object; onPress: () => void }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const muted = !value && styles.snapshotMuted;
+  const tile = [styles.snapshotPill, tone];
   const description = value === null ? `${label} count unavailable` : `${value} ${label} ${value === 1 ? 'route' : 'routes'}`;
   const content = (
     <View style={styles.snapshotCopy}>
-      <Text style={[styles.snapshotValue, muted]}>{value ?? '—'}</Text>
-      <Text style={[styles.snapshotLabel, muted]}>{label}</Text>
+      <Text style={styles.snapshotValue}>{value ?? '—'}</Text>
+      <Text style={styles.snapshotLabel}>{label}</Text>
     </View>
   );
   if (!value) {
-    return <View style={styles.snapshotPill} accessible accessibilityRole="text" accessibilityLabel={description}>{content}</View>;
+    return <View style={tile} accessible accessibilityRole="text" accessibilityLabel={description}>{content}</View>;
   }
   return (
-    <Pressable style={[styles.snapshotPill, tone]} onPress={onPress} android_ripple={foregroundRipple}
+    <Pressable style={tile} onPress={onPress} android_ripple={foregroundRipple}
       accessibilityRole="button" accessibilityLabel={description} accessibilityHint={`Show ${label.toLowerCase()} routes in Explore.`}>
       {content}
-      <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={17} />
+      <MaterialCommunityIcons style={styles.snapshotArrow} name="chevron-right" color={colors.textMuted} size={17} />
     </Pressable>
   );
 }
@@ -461,13 +495,16 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   headerStack: {
     gap: spacing.sm,
   },
-  heroShell: {
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
+  heroShell: { gap: spacing.md },
+  emptySummary: { gap: spacing.xs },
+  watchPanel: {
+    backgroundColor: colors.fairSoft, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.warningBorder,
+    padding: spacing.md, paddingBottom: spacing.xs, gap: spacing.xs,
   },
+  watchTitle: { color: colors.text, fontSize: 22, lineHeight: 27, fontWeight: '800' },
+  watchReason: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  weekendLink: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  weekendLabel: { color: colors.accentDeep, fontSize: 15, fontWeight: '800' },
   locationSetup: {
     alignItems: 'center',
     backgroundColor: colors.surfaceStrong,
@@ -524,53 +561,19 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  heroTitleRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
-  },
+  heroTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   appName: { flex: 1, color: colors.text, fontSize: 28, lineHeight: 33, fontWeight: '900' },
-  freshness: { color: colors.textMuted, fontSize: 14, paddingHorizontal: spacing.md, lineHeight: 20 },
-  snapshotSummary: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  snapshotContext: {
-    flexGrow: 1,
-    flexBasis: 140,
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  snapshotContextRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  snapshotNote: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  snapshotRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  snapshotPill: {
-    flex: 1,
-    minWidth: 0,
-    borderRadius: radius.md,
-    paddingHorizontal: 6,
-    paddingVertical: spacing.sm,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: 'rgba(21, 49, 43, 0.08)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 2,
-  },
-  snapshotCopy: { flexShrink: 1 },
-  snapshotMuted: { color: colors.textMuted },
+  snapshotSummary: { gap: spacing.sm, paddingBottom: spacing.sm },
+  snapshotTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  snapshotContext: { flexShrink: 1, color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+  snapshotContextRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: spacing.xs },
+  snapshotRow: { flexDirection: 'row', gap: spacing.sm },
+  snapshotPill: { flex: 1, minWidth: 0, borderRadius: radius.md, padding: spacing.sm, minHeight: 52 },
+  snapshotArrow: { position: 'absolute', top: spacing.sm, right: spacing.xs },
+  snapshotCopy: { gap: 2 },
   snapshotStrong: {
+    flex: 1.55,
     backgroundColor: colors.strongSoft,
   },
   snapshotFair: {
@@ -586,9 +589,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   snapshotLabel: {
     color: colors.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
   exploreActions: { gap: spacing.sm },
   coldWaterOption: { gap: spacing.xs },

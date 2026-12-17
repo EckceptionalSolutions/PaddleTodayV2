@@ -19,10 +19,10 @@ test('Today distinguishes unavailable calls from zero counts and keeps the revie
   }] } }));
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Review routes without a call' })).toBeVisible();
-  for (const label of ['Paddle', 'Watch', 'Skip']) {
+  for (const label of ['Recommended', 'Watch', 'Skip']) {
     await expect(page.getByLabel(label + ' count unavailable', { exact: true })).toContainText('—');
   }
-  await expect(page.getByRole('button', { name: /^0 (Paddle|Watch|Skip|No call) routes$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^0 (Recommended|Watch|Skip|No call) routes$/ })).toHaveCount(0);
 });
 
 for (const scenario of ['skip', 'unavailable'] as const) {
@@ -45,9 +45,9 @@ for (const scenario of ['skip', 'unavailable'] as const) {
 }
 
 for (const [scenario, active, intent] of [
-  ['fresh', 'Paddle', 'clean-now'], ['cautious', 'Watch', 'watch'], ['skip', 'Skip', 'skip'],
+  ['fresh', 'Recommended', 'clean-now'], ['cautious', 'Watch', 'watch'], ['skip', 'Skip', 'skip'],
 ] as const) {
-  test(`Today keeps Paddle, Watch and Skip in order with only ${active} available`, async ({ page }) => {
+  test(`Today keeps Recommended, Watch and Skip in order with only ${active} available`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 320, height: 568 });
     const board = desktopBoardFixture(scenario === 'skip' ? 'cautious' : scenario, new Date());
@@ -59,9 +59,15 @@ for (const [scenario, active, intent] of [
     await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: board }));
     await page.goto('/');
     const link = page.getByRole('button', { name: '1 ' + active + ' route', exact: true });
+    if (scenario === 'cautious') {
+      await expect(page.getByRole('heading', { name: 'No recommended trips nearby today' })).toBeInViewport();
+      await expect(page.getByText('Rivers to watch')).toBeInViewport();
+      await expect(page.getByText(/Possible ice|Cold water is a concern/)).toHaveCount(0);
+    }
+    await link.scrollIntoViewIfNeeded();
     await expect(link).toBeInViewport({ ratio: 1 });
 
-    for (const label of ['Paddle', 'Watch', 'Skip']) {
+    for (const label of ['Recommended', 'Watch', 'Skip']) {
       const cell = label === active ? link : page.getByLabel('0 ' + label + ' routes', { exact: true });
       await expect(cell).toBeInViewport({ ratio: 1 });
       if (label !== active) {
@@ -70,12 +76,12 @@ for (const [scenario, active, intent] of [
       }
     }
     // Sample the whole row in the same frame, even during the Today entrance animation.
-    const boxes = await page.getByLabel(/^[01] (Paddle|Watch|Skip) routes?$/).evaluateAll(nodes =>
+    const boxes = await page.getByLabel(/^[01] (Recommended|Watch|Skip) routes?$/).evaluateAll(nodes =>
       nodes.map(node => {
         const { x, y } = node.getBoundingClientRect();
         return { x, y, label: node.getAttribute('aria-label')!.split(' ')[1] };
       }).sort((a, b) => a.x - b.x));
-    expect(boxes.map(box => box.label)).toEqual(['Paddle', 'Watch', 'Skip']);
+    expect(boxes.map(box => box.label)).toEqual(['Recommended', 'Watch', 'Skip']);
     expect(new Set(boxes.map(box => box.y)).size).toBe(1);
     await link.press('Enter');
     await expect(page).toHaveURL(new RegExp('/explore.*intent=' + intent));

@@ -196,7 +196,9 @@ describe('Today swipe choices', () => {
     const rows = [first, ...middles, highest, close, camp, quick, anotherReach, sameName];
     for (const board of [rows, [...rows].reverse()]) {
       const before = board.slice();
-      expect(todaySlides(board, false).map(s => [s.label, s.route.river.name])).toEqual([
+      const { slides, recommendedCount } = todaySlides(board, false);
+      expect(recommendedCount).toBe(board.length);
+      expect(slides.map(s => [s.label, s.route.river.name])).toEqual([
         ['Recommended', 'First'], ['Closest', 'Close'], ['Highest rated', 'Highest'],
         ['Quick float', 'Quick'], ['Camping', 'Camp'],
       ]);
@@ -215,9 +217,9 @@ describe('Today swipe choices', () => {
     rapids.river.estimatedPaddleTime = '1 hr';
     const uncertain = pick('Uncertain', 63, 82);
     uncertain.river.estimatedPaddleTime = '2 hr or more';
-    expect(todaySlides([first, remaining, hard, rapids, uncertain], false).map(s => s.label))
+    expect(todaySlides([first, remaining, hard, rapids, uncertain], false).slides.map(s => s.label))
       .toEqual(['Recommended', 'Next closest']);
-    expect(todaySlides([first], false)).toEqual([{ label: 'Recommended', route: first }]);
+    expect(todaySlides([first], false).slides).toEqual([{ label: 'Recommended', route: first }]);
   });
 
   it('never promotes an excluded, expired, stale, Watch or Skip route into a trip category', () => {
@@ -231,9 +233,11 @@ describe('Today swipe choices', () => {
       { ...row, rating: 'No-go' as const },
       { ...row, river: { ...row.river, scoreEligibility: 'planning' as const } },
     ];
-    expect(todaySlides(withheld, false, 5)).toEqual([]);
-    expect(todaySlides([first, winter, watch, ...withheld], false, 5)).toEqual([{ label: 'Recommended', route: first }]);
-    expect(todaySlides([winter], false, 5)).toEqual([{ label: 'Conditions only', route: winter }]);
-    expect(todaySlides([winter], true, 5)).toEqual([{ label: 'Watch report', route: winter }]);
+    expect(todaySlides(withheld, false, 5)).toEqual({ slides: [], recommendedCount: 0 });
+    expect(todaySlides([first, winter, watch, ...withheld], false, 5)).toEqual({
+      slides: [{ label: 'Recommended', route: first }], recommendedCount: 1,
+    });
+    expect(todaySlides([winter], false, 5).slides).toEqual([{ label: 'Conditions only', route: winter }]);
+    expect(todaySlides([winter], true, 5).slides).toEqual([{ label: 'Watch report', route: winter }]);
   });
 });
