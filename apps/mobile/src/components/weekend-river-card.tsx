@@ -8,6 +8,8 @@ import { foregroundRipple, radius, spacing, type AppColors } from '../theme/toke
 import { useThemedStyles } from '../theme/theme-provider';
 import { SaveToggleButton } from './save-toggle-button';
 
+const offlinePhoto = require('../../assets/images/welcome-river.jpg');
+
 export function WeekendRiverCard({
   river,
   travelLabel,
@@ -25,7 +27,7 @@ export function WeekendRiverCard({
 }) {
   const styles = useThemedStyles(createStyles);
   const riskExplanation = cardRiskExplanation(river);
-  const { photo, unavailable, onError } = useRoutePhoto(river.river);
+  const segment = routeSegmentSummary(river.river);
 
   return (
     <Pressable
@@ -36,25 +38,13 @@ export function WeekendRiverCard({
       accessibilityLabel={`${river.river.name}, ${river.river.reach}, ${isStale ? 'saved forecast, update needed, ' : ''}${callForRating(river.weekend.rating, 'weekend')}, score ${river.weekend.score}`}
       accessibilityHint="Opens the weekend route details."
     >
-      <ImageBackground
-        source={unavailable ? undefined : { uri: photo.uri }}
-        resizeMethod="resize"
-        fadeDuration={0}
-        onError={onError}
-        style={unavailable ? undefined : styles.media}
-        imageStyle={styles.mediaImage}
-      >
-        <View style={[styles.mediaOverlay, unavailable ? styles.mediaOverlayPlaceholder : null]}>
-          <View style={[styles.scoreBlock, isStale && styles.savedScore]}>
-            <Text style={[styles.callLabel, isStale && styles.savedScoreText]}>{isStale ? 'Saved' : callForRating(river.weekend.rating, 'weekend', true)}</Text>
-            <Text style={[styles.score, isStale && styles.savedScoreText]}>{river.weekend.score}</Text>
-          </View>
-          <View style={styles.actions}>
-            {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
-          </View>
+      <WeekendPhoto river={river.river}>
+        <View style={[styles.scoreBlock, isStale && styles.savedScore]}>
+          <Text style={[styles.callLabel, isStale && styles.savedScoreText]}>{isStale ? 'Saved' : callForRating(river.weekend.rating, 'weekend', true)}</Text>
+          <Text style={[styles.score, isStale && styles.savedScoreText]}>{river.weekend.score}</Text>
         </View>
-      </ImageBackground>
-      {!unavailable && photo.isPlaceholder ? <Text style={styles.illustrativeLabel}>Illustrative photo</Text> : null}
+        {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
+      </WeekendPhoto>
 
       {isStale ? <View style={styles.savedNotice}>
         <Text style={styles.savedNoticeTitle}>Saved forecast · update needed</Text>
@@ -67,9 +57,9 @@ export function WeekendRiverCard({
             <Text style={styles.name}>{river.river.name}</Text>
           </View>
           <Text style={styles.reach}>{river.river.reach}</Text>
-          {routeSegmentSummary(river.river) ? (
+          {segment ? (
             <Text style={styles.segmentLabel} numberOfLines={1}>
-              {formatRouteSegmentLabel(routeSegmentSummary(river.river), null)}
+              {formatRouteSegmentLabel(segment, null)}
             </Text>
           ) : null}
           {!riskExplanation ? <Text style={styles.summary}>{normalizeApiText(river.weekend.summary)}</Text> : null}
@@ -98,8 +88,31 @@ export function WeekendRiverCard({
   );
 }
 
+// A late fallback must not resize a row that FlatList already measured.
+// Keep photo retries local so they do not rebuild the facts and forecast.
+function WeekendPhoto({ river, children }: { river: WeekendSummaryApiItem['river']; children: React.ReactNode }) {
+  const styles = useThemedStyles(createStyles);
+  const { photo, unavailable, onError } = useRoutePhoto(river);
+  return (
+    <ImageBackground
+      source={unavailable ? offlinePhoto : { uri: photo.uri }}
+      resizeMethod="resize"
+      fadeDuration={0}
+      onError={unavailable ? undefined : onError}
+      style={styles.media}
+    >
+      {children}
+      {unavailable || photo.isPlaceholder ? <Text style={styles.illustrativeLabel}>Illustrative photo</Text> : null}
+    </ImageBackground>
+  );
+}
+
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  illustrativeLabel: { color: colors.textMuted, fontSize: 11, paddingHorizontal: spacing.md },
+  illustrativeLabel: {
+    position: 'absolute', left: spacing.sm, bottom: spacing.sm,
+    color: colors.text, backgroundColor: colors.surfaceStrong, fontSize: 11,
+    paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.sm,
+  },
   savedScore: { backgroundColor: colors.canvasMuted },
   savedScoreText: { color: colors.textMuted },
   savedNotice: { marginHorizontal: spacing.md, padding: spacing.sm, gap: 4, borderRadius: radius.sm, backgroundColor: colors.canvasMuted },
@@ -115,21 +128,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   media: {
     height: 142,
-  },
-  mediaImage: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-  },
-  mediaOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(12, 22, 19, 0.24)',
+    backgroundColor: colors.canvasMuted,
     padding: spacing.md,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: spacing.md,
   },
-  mediaOverlayPlaceholder: { flex: 0, paddingBottom: 0, backgroundColor: 'transparent' },
   header: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -165,11 +169,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: spacing.sm,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
   },
   name: {
     flex: 1,

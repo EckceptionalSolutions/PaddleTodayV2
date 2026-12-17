@@ -1,27 +1,49 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
-export function useReducedMotion() {
-  // Avoid starting motion before the device preference has been read.
-  const [reduced, setReduced] = useState(true);
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const update = () => setReduced(query.matches);
-      update();
-      query.addEventListener('change', update);
-      return () => query.removeEventListener('change', update);
+// Virtualized cards share one preference read and one native subscription.
+const listeners = new Set<() => void>();
+let reduced = true;
+let stop: (() => void) | undefined;
+
+function update(value: boolean) {
+  if (value === reduced) return;
+  reduced = value;
+  for (const notify of listeners) notify();
+}
+
+function observeMotion() {
+  if (Platform.OS === 'web') {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const change = () => update(query.matches);
+    query.addEventListener('change', change);
+    change();
+    return () => query.removeEventListener('change', change);
+  }
+  let pending = true;
+  const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', value => {
+    pending = false;
+    update(value);
+  });
+  void AccessibilityInfo.isReduceMotionEnabled().then(value => {
+    if (pending) update(value);
+  }).catch(() => { /* Keep the conservative no-motion default. */ });
+  return () => { pending = false; subscription.remove(); };
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  stop ??= observeMotion();
+  return () => {
+    listeners.delete(notify);
+    if (!listeners.size) {
+      stop?.();
+      stop = undefined;
+      reduced = true;
     }
-    let active = true;
-    let changed = false;
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', value => {
-      changed = true;
-      setReduced(value);
-    });
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => {
-      if (active && !changed) setReduced(value);
-    }).catch(() => { /* Keep the conservative no-motion default. */ });
-    return () => { active = false; subscription.remove(); };
-  }, []);
-  return reduced;
+  };
+}
+
+export function useReducedMotion() {
+  return useSyncExternalStore(subscribe, () => reduced, () => true);
 }
