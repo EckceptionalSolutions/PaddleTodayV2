@@ -7,7 +7,10 @@ import {
   type RiverDetailApiResult,
   type RiverGeometryResponse,
 } from '@paddletoday/api-contract';
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
+import { canShowNativeMap } from '../lib/native-map-availability';
+import { AccessPreview } from './access-preview';
 import { RoutePlotMap, type RoutePlotPoint, type RouteSpanCoordinate } from '../components/route-plot-map';
 import { endpointSnappedRouteCoordinates } from '../lib/river-geometry';
 
@@ -31,15 +34,21 @@ export const DetailAccessMap = memo(function DetailAccessMap({ detail, putIn, ta
   takeOut?: RiverAccessPoint;
   snap: ReturnType<typeof accessSpanResolver>;
 }) {
+  const [interactive, setInteractive] = useState(false);
+  const preview = Platform.OS === 'android' && !interactive && canShowNativeMap();
   const points = useMemo(() => buildDetailRoutePoints(detail, putIn, takeOut), [detail, putIn, takeOut]);
-  const background = useMemo(() => fullRouteSpanCoordinates(detail), [detail]);
+  const background = useMemo(() => preview ? null : fullRouteSpanCoordinates(detail), [preview, detail]);
   const canonical = useMemo(() => snap('background', background), [snap, background]);
   const selectedSpans = useMemo(() => {
-    const span = snap('selection', selectedSegmentSpanCoordinates(putIn, takeOut));
+    // Only the published, snapped segment can be drawn in the preview.
+    const span = snap('selection', points.find(point => point.id === 'put-in')?.spanCoordinates ?? null);
     return span ? new Map([['put-in', span]]) : undefined;
-  }, [snap, putIn, takeOut]);
+  }, [snap, points]);
   if (!points.length) return null;
-  return <RoutePlotMap onNativeReady={nativeTiming && (() => nativeTiming?.finish('access', detail.river.slug))}
+  if (preview) {
+    return <AccessPreview points={points} span={selectedSpans?.get('put-in')} onOpen={() => setInteractive(true)} />;
+  }
+  return <RoutePlotMap onNativeReady={Platform.OS !== 'android' && nativeTiming ? (() => nativeTiming?.finish('access', detail.river.slug)) : undefined}
     points={points} selectedId={points[0].id} backgroundSpanCoordinates={canonical ?? background}
     canonicalSpans={selectedSpans} height={220} showFooter={false} markerMode="pin" />;
 });
