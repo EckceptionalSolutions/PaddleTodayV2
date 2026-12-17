@@ -47,7 +47,7 @@ import {
   callLabelForDecision,
 } from '@paddletoday/api-contract';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
-import { isRouteGeometryHeld, routeGeometryReviewHolds, thiensvilleSlug } from '../lib/route-geometry-review-holds.js';
+import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../lib/route-geometry-review-holds.js';
 import { refreshLegacyGpx } from './legacy-gpx-cache';
 import { getBrowserApiClient } from './browser-api-client.js';
 import { createSubmissionCooldown } from './submission-cooldown.js';
@@ -72,10 +72,12 @@ if (!slug) {
 // A guest link can disable the planner without invalidating the cache warning.
 void refreshWinneboujouGpx(slug);
 const gpxHold = root.querySelector('[data-gpx-hold]');
-if (gpxHold && slug === thiensvilleSlug && isRouteGeometryHeld(slug)) {
-  // Retire only the two historical URLs, regardless of the current selection.
+if (gpxHold && isRouteGeometryHeld(slug)) {
+  // Use only the published default pair, never guest link parameters.
   const path = '/api/rivers/' + slug + '/trip.gpx';
-  void refreshLegacyGpx([path, path + '?putin=thiensville-village-park-launch&takeout=badger-meter-river-park-launch'], gpxHold, 'held');
+  const { putInId, takeOutId } = root.dataset;
+  const paths = putInId && takeOutId ? [path, tripGpxPath(slug, putInId, takeOutId)] : [path];
+  void refreshLegacyGpx(paths, gpxHold, 'held');
 }
 
 const detailMap = root.querySelector('[data-detail-map]');

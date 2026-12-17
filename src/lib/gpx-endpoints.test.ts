@@ -9,6 +9,10 @@ import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
   ['milwaukee-river-thiensville-badger-meter', false],
+  ['jump-south-fork-little-falls-big-falls', false],
+  ['big-fork-river-highway-1-highway-6-south', false],
+  ['brule-river-sauna-bath-highway-61', false],
+  ['pigeon-river-old-highway-61-highway-61', false],
   ['st-john-river-fort-kent-van-buren', false],
   ['kennebec-river-gardiner-bath', false],
   ['saint-croix-river-calais-robbinston', false],

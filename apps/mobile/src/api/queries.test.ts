@@ -115,14 +115,16 @@ describe('Explore-to-detail request lifecycle', () => {
   });
 });
 
-it('hides persisted Thiensville geometry and leaves other cached outlines available', () => {
+it('hides persisted geometry for missing and withdrawn outlines while keeping verified ones', () => {
   const cache = client();
-  for (const slug of ['milwaukee-river-thiensville-badger-meter', 'milwaukee-river-newburg-fredonia']) {
+  const available = 'milwaukee-river-newburg-fredonia';
+  for (const slug of ['milwaukee-river-thiensville-badger-meter', 'big-fork-river-highway-1-highway-6-south',
+    'flagstaff-lake-eustis-bigelow', available]) {
     const stale = { routeId: slug, geometry: { type: 'LineString', coordinates: [[-87.97892, 43.23073], [-87.982837, 43.229974]] } };
     cache.setQueryData(riverQueryKeys.geometry(slug), stale);
     const options = riverGeometryQueryOptions(slug);
     const observer = new QueryObserver(cache, options);
-    const held = slug === 'milwaukee-river-thiensville-badger-meter';
+    const held = slug !== available;
     expect(options.enabled).toBe(!held);
     expect(observer.getCurrentResult().data).toEqual(held ? undefined : stale);
     observer.destroy();

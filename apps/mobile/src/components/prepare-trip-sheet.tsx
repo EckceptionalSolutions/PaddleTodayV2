@@ -7,6 +7,7 @@ import type { RiverDetailApiResult, RiverRouteAccessPoint, RiverAccessPoint } fr
 import { encodeSharedTripPlan, routeSelectionFacts } from '@paddletoday/api-contract';
 import { buildFloatPlanMessage, type TripPlanInput } from '@paddletoday/trip-pack';
 import { resolveApiUrl, resolveWebUrl } from '../lib/api-base-url';
+import { routeOutlineNotice } from '../lib/route-outline';
 import { openExternalUrl } from '../lib/external-links';
 import { useTripDraft } from '../hooks/use-trip-draft';
 import { localTripTime as localInput, parseTripTime as parseLocal } from '../lib/trip-time';
@@ -56,7 +57,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   const [calendarPending, setCalendarPending] = useState(false);
   const calendarRequest = useRef<AbortController | null>(null);
   const [verifiedGpxUrl, setVerifiedGpxUrl] = useState<string | null>(null);
-  const gpxUrl = putIn?.id && takeOut?.id && hasCoordinates(putIn) && hasCoordinates(takeOut)
+  const gpxUrl = !routeOutlineNotice(detail.river.slug) && putIn?.id && takeOut?.id && hasCoordinates(putIn) && hasCoordinates(takeOut)
     ? resolveApiUrl(tripGpxPath(detail.river.slug, putIn.id, takeOut.id))
     : null;
   const [gpxPending, setGpxPending] = useState(false);

@@ -1,9 +1,32 @@
 // Older servers and persisted queries can still supply a withdrawn trace.
 // Keep facility markers, but suppress both the trace and straight-line substitutes.
 const notices = new Map([
+  ['jump-south-fork-little-falls-big-falls', 'The old track does not confirm a landing at Big Falls. Do not follow it. The route outline and GPX are unavailable.'],
+  ['big-fork-river-highway-1-highway-6-south', 'The old track does not show the complete Muldoon and Little American Falls portages. Do not follow it. The route outline and GPX are unavailable.'],
+  ['brule-river-sauna-bath-highway-61', 'The old track does not show a verified portage around Devil’s Kettle. Do not follow it. The route outline and GPX are unavailable.'],
+  ['pigeon-river-old-highway-61-highway-61', 'The old track does not show a verified portage around High Falls. Do not follow it. The route outline and GPX are unavailable.'],
   ['milwaukee-river-thiensville-badger-meter', 'Do not follow the old outline near Thiensville Dam. Confirm the launch below the dam before entering the water.'],
   ['penobscot-river-lincoln-howland', 'Route outline withdrawn. Verify the mandatory West Enfield Dam portage and re-entry before launching.'],
   ['cahaba-river-old-overton-highway-280', 'Route outline withdrawn. Verify the Highway 280 landing upstream of the dam before launching.'],
 ]);
+
+// No published outline exists for these lake trips. Retrying a download cannot provide one.
+for (const slug of [
+  'chamberlain-lake-dacf-remote-loop',
+  'chesuncook-lake-t3r12-remote-loop',
+  'lake-onawa-difw-access-loop',
+  'lake-george-skowhegan-access-loop',
+  'moosehead-lake-rockwood-greenville',
+  'moosehead-lake-greenville-beaver-cove',
+  'moosehead-lake-beaver-cove-t1r14',
+  'moosehead-lake-t1r14-days-academy',
+  'moosehead-lake-days-academy-big-w',
+  'flagstaff-lake-eustis-bigelow',
+  'flagstaff-lake-bigelow-dead-river',
+  'flagstaff-lake-dead-river-t3r4',
+  'flagstaff-lake-t3r4-dead-river',
+]) {
+  notices.set(slug, 'No verified route outline or GPX is available for this lake trip. The map shows access points only.');
+}
 
 export const routeOutlineNotice = (slug: string) => notices.get(slug);
