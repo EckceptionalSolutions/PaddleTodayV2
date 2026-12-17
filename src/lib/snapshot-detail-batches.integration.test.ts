@@ -6,6 +6,8 @@ import { listScoredRivers } from './rivers';
 import { scoreRiverCondition } from './scoring';
 import { serializeDetailResult } from './api-contract';
 import { forgetCache, getCacheStats } from './server-cache';
+import { alertCatalog, readAlertCommit } from './alert-publication';
+import { alertSnapshotIneligibility } from './alert-policy';
 
 const NOW = new Date('2026-11-04T12:00:00Z');
 const results = listScoredRivers().slice(0, 100).map(river => scoreRiverCondition({ river, gauge: null, weather: null }));
@@ -90,6 +92,34 @@ describe('batched snapshot writer and compatible readers', () => {
     expect(result?.generatedAt).toBe(NOW.toISOString());
     expect(result?.result.river.slug).toBe(slug);
     expect(reads.some(name => name.includes('/details/'))).toBe(false);
+  });
+
+  it('validates published alert fields before projecting expired winter evidence', async () => {
+    const { river } = results[0];
+    const { slug, gaugeSource } = river;
+    await captureRiverSnapshots({ results: [results[0]], generatedAt: NOW.toISOString(), detailLayout: DETAIL_BATCH_FORMAT });
+    const summary = store.get('river-snapshots/summary.json');
+    const catalog = alertCatalog([river]);
+    summary.catalog = { revision: catalog.revision, scoredRoutes: 1 };
+    const bucket = String(detailBucketForSlug(slug)).padStart(2, '0');
+    const detail = store.get(`river-snapshots/detail-buckets-v1/${bucket}.json`).results[0];
+    detail.gauge = { sourceId: gaugeSource.id, unit: gaugeSource.unit };
+    for (const row of [summary.rivers[0], detail]) {
+      row.winterValidUntil = new Date(+NOW + 60_000).toISOString();
+      row.liveData.overall = 'live';
+      row.readiness.status = 'ready';
+    }
+    const read = () => readAlertCommit({
+      async readJsonWithEtag<T>() { return { value: summary as T, etag: 'v1' }; },
+    }, 'summary.json', catalog);
+    const commit = await read();
+    vi.setSystemTime(+NOW + 60_000);
+    const snapshot = await getStoredRiverDetailSnapshot(slug, { commit });
+    expect(snapshot?.result.liveData.overall).toBe('degraded');
+    expect(alertSnapshotIneligibility(snapshot, new Date())).toBe('winter_expired');
+    // A changed summary must still fail against the cached detail, even after expiry.
+    summary.rivers[0].score++;
+    expect(await getStoredRiverDetailSnapshot(slug, { commit: await read() })).toBeNull();
   });
 
   it('keeps the stale-data boundary and degrades readiness after two hours', async () => {

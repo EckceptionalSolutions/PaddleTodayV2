@@ -281,7 +281,7 @@ async function readLocalSummaryFallback(): Promise<RiverSummarySnapshot | null> 
 
 export async function getStoredRiverDetailSnapshot(
   slug: string,
-  options: StoredSnapshotReadOptions & { publication?: Pick<RiverSummarySnapshot, 'generatedAt' | 'detailLayout'> } = {},
+  options: StoredSnapshotReadOptions & { commit?: Pick<Awaited<ReturnType<typeof readAlertCommit>>, 'publication' | 'matches'> } = {},
 ): Promise<StoredSnapshot<RiverDetailSnapshot> | null> {
   const route = getRiverBySlug(slug);
   if (!route || !isScoreEligible(route)) {
@@ -290,9 +290,10 @@ export async function getStoredRiverDetailSnapshot(
 
   // A worker has already read the authoritative summary. Reuse its layout,
   // isolate the detail cache per commit and never synthesize a missing detail.
-  const key = options.publication ? `alert-detail:${options.publication.generatedAt}:${slug}` : `detail:${slug}`;
+  const publication = options.commit?.publication;
+  const key = publication ? `alert-detail:${publication.generatedAt}:${slug}` : `detail:${slug}`;
   const snapshot = await readCachedSnapshot(key, async () => {
-    const summary = options.publication ?? await readStoredOrLocalSummary();
+    const summary = publication ?? await readStoredOrLocalSummary();
     if (summary?.detailLayout === DETAIL_BATCH_FORMAT) {
       const bucket = detailBucketForSlug(slug);
       const batch = await readCachedSnapshot<RiverDetailBatch>(`detail-bucket:${bucket}:${summary.generatedAt}`,
@@ -303,11 +304,14 @@ export async function getStoredRiverDetailSnapshot(
         && Date.parse(batch.generatedAt) >= Date.parse(summary.generatedAt)
         ? batch.results.find(item => item.river.slug === slug) : null;
       if (batch && result) return { generatedAt: batch.generatedAt, result };
-      return options.publication ? null : readSummaryDetailFallback(slug);
+      return publication ? null : readSummaryDetailFallback(slug);
     }
     return (await snapshotStorage().readJson<RiverDetailSnapshot>(detailBlobName(slug)))
-      ?? (options.publication ? null : readSummaryDetailFallback(slug));
+      ?? (publication ? null : readSummaryDetailFallback(slug));
   });
+  // Compare the stored fields on every read. Expiry can change readiness and
+  // live status during projection without invalidating the publication.
+  if (snapshot && options.commit && !options.commit.matches(slug, snapshot)) return null;
   return projectDetailSnapshot(snapshot, options);
 }
 
