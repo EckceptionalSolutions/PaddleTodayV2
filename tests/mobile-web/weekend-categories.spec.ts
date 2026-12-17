@@ -139,3 +139,29 @@ test('Weekend mounts a window of a long shortlist and can scroll through all cat
   await page.mouse.wheel(0, -20000);
   await expect(page.getByText('Plan the weekend')).toBeInViewport();
 });
+
+test('Weekend photo failures keep the next card in place', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const rivers = [weekendRoute('Rice Creek', 'Good'), weekendRoute('Second Creek', 'Fair')];
+  rivers[0].river.slug = fixture.result.river.slug;
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/weekend.json**', route => fulfill(route, { json: { generatedAt: rivers[0].generatedAt, rivers } }));
+  let fail!: () => void;
+  const pending = new Promise<void>(resolve => { fail = resolve; });
+  await page.route('**/gallery/**', async route => {
+    await pending;
+    await route.abort();
+  });
+  await page.goto('/weekend', { waitUntil: 'domcontentloaded' });
+  const first = page.getByRole('button', { name: /^Rice Creek,.*score/ });
+  const second = page.getByRole('button', { name: /^Second Creek,.*score/ });
+  await expect(second).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await second.boundingBox();
+  await expect(first.getByText('Illustrative photo')).toHaveCount(0);
+  fail();
+  await expect(first.getByText('Illustrative photo')).toBeVisible();
+  await expect.poll(() => first.locator('img').evaluateAll(images => images.some(image =>
+    image.src.includes('welcome-river') && image.complete && image.naturalWidth > 0))).toBe(true);
+  expect((await second.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+});

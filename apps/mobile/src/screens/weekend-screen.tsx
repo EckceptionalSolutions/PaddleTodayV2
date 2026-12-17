@@ -272,8 +272,11 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
         data={rows}
         keyExtractor={item => item.river.river.slug}
         initialNumToRender={3}
-        maxToRenderPerBatch={2}
-        windowSize={5}
+        // Prepare variable-height photo cards farther ahead of a native fling.
+        // Spread the same throughput across smaller commits on the UI thread.
+        maxToRenderPerBatch={Platform.OS === 'web' ? 2 : 1}
+        updateCellsBatchingPeriod={Platform.OS === 'web' ? 50 : 25}
+        windowSize={Platform.OS === 'web' ? 5 : 9}
         ListHeaderComponent={header}
         renderItem={({ item, index }) => (
           <View style={styles.list}>
