@@ -61,6 +61,8 @@ jobs:
 
       - name: Build weekly product report
         env:
+          # GA4 property calendar, fixed UTC-05:00 even during daylight saving time.
+          METRICS_TIME_ZONE: "Etc/GMT+5"
           GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
           METRICS_PAGE_URL: ${{ inputs.page_url }}
           METRICS_PAGE_START: ${{ inputs.page_start }}

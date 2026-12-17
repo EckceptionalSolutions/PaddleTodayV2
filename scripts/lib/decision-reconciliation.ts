@@ -30,7 +30,7 @@ export function reconcileDecisions(weekly: unknown, input: unknown) {
   if (typeof rawPeriod?.timezone !== 'string') throw Error('The report must declare its timezone.');
   const { sources, period } = adoptionFromWeekly(weekly);
   if (startDate !== period.startDate || endDate !== period.endDate || timezone !== period.timezone ||
-      typeof timezone !== 'string' || !/^[A-Za-z_]+(?:\/[A-Za-z_+-]+)*$/.test(timezone) ||
+      typeof timezone !== 'string' || !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*$/.test(timezone) ||
       new Date(period.startDate).getUTCDay() !== 0 ||
       Date.parse(period.endDate) - Date.parse(period.startDate) !== 6 * 86_400_000) {
     throw Error('Counts must cover the same complete reporting week and timezone.');
