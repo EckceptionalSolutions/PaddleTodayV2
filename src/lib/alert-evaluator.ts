@@ -79,9 +79,9 @@ async function evaluateOnce(args: EvaluationOptions) {
     const catalogHeld = isLatest && commit?.knownUnscored?.has(alert.riverSlug);
     if (catalogHeld) stats.catalogHeld++;
     if (!catalogHeld && !snapshots.has(alert.riverSlug)) {
-      const detail = commit && isLatest ? getStoredRiverDetailSnapshot(alert.riverSlug, { publication: commit.publication }) : Promise.resolve(null);
+      const detail = commit && isLatest ? getStoredRiverDetailSnapshot(alert.riverSlug, { commit }) : Promise.resolve(null);
       snapshots.set(alert.riverSlug, detail.catch(() => null).then(snapshot => {
-        if (!snapshot || !commit?.matches(alert.riverSlug, snapshot)) {
+        if (!snapshot) {
           console.error('[alerts] snapshot unavailable');
           stats.snapshotFailures++;
           return null;

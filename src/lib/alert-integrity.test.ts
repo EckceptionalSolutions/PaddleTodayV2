@@ -148,7 +148,8 @@ describe('durable threshold crossing reservations', () => {
         snapshot.result.rating = 'Fair';
         snapshot.result.readiness.status = 'verify';
       }
-      vi.mocked(getStoredRiverDetailSnapshot).mockResolvedValue(snapshot);
+      vi.mocked(getStoredRiverDetailSnapshot).mockImplementation(async (slug, options) =>
+        options?.commit?.matches(slug, snapshot) ? snapshot : null);
       return evaluateRiverAlerts({ now: readAt });
     }
     return { run, alert, post, dispose: () => rm(dir, { recursive: true, force: true }) };
