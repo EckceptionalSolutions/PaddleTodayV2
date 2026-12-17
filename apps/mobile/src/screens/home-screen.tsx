@@ -1,19 +1,15 @@
 import { nativeTiming } from '../lib/native-timing';
-import { stateAbbreviation } from '../lib/state-labels';
+import { TodayPager } from '../components/today-pager';
+import { todaySlides, type TodaySlide } from '../lib/today-slides';
 import { HomeRouteSearch } from '../components/home-route-search';
 import { LocationStorageNotice } from '../components/location-storage-notice';
-import {
-  type RiverSummaryApiItem,
-} from '@paddletoday/api-contract';
+import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FlatList,
-  ImageBackground,
   Platform,
   Pressable,
   RefreshControl,
@@ -30,31 +26,20 @@ import { AppLoadingState } from '../components/app-state';
 import { boardPlaceholder, BoardRefreshNotice, refreshBoard } from '../components/board-state';
 import { ManualLocationModal } from '../components/manual-location-modal';
 import { AppButton } from '../components/app-button';
-import { decisionColors } from '../components/rating-pill';
-import { SaveToggleButton } from '../components/save-toggle-button';
 import { useStoredLocation } from '../hooks/use-stored-location';
 import { trackAppEvent } from '../lib/observability';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
-import { formatTravelTime } from '../lib/location';
 import { normalizeApiText } from '../lib/format';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { type ExploreIntentId } from '../lib/explore-intents';
-import { useRoutePhoto } from '../hooks/use-route-photo';
-import { buildRouteGroupMeta, routeGroupMetaForRoute, uniqueRoutesByRiver } from '../lib/route-groups';
 import { androidBottomInset } from '../lib/safe-area';
-import { isRecord, parseJson } from '../lib/storage';
 import {
   buildBoardSnapshot,
   HOME_NEARBY_DISTANCE_MILES,
-  selectHomeRanking,
-  type BoardMode,
-  eligibleTodayPick,
-  currentWatch,
   nearbyBoardRoutes,
   selectSkipExample,
   type NearbyRiverPick,
 } from '../lib/ranking';
-import { useSavedRivers } from '../providers/saved-rivers-provider';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { MotionReveal } from '../components/motion-reveal';
@@ -62,22 +47,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 const ANDROID_NAV_CONTROL_MIN_INSET = 40;
 const TAB_BAR_SAFE_SPACE = 72;
-const ALTERNATIVE_WIDTH = 244;
-
 type BoardItem = RiverSummaryApiItem | NearbyRiverPick;
-
-interface BoardPreferences {
-  mode: BoardMode;
-}
-
-const BOARD_PREFERENCES_STORAGE_KEY = 'paddletoday:board-preferences';
-
-const modeLabels: Record<BoardMode, string> = {
-  best: 'Recommended',
-  closest: 'Closest',
-  score: 'Score ranking',
-  certain: 'Evidence first',
-};
 
 export default function HomeScreen() {
   const isFocused = useIsFocused();
@@ -98,54 +68,31 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   const insets = useSafeAreaInsets();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
-  const { isSaved, toggleSavedRiver } = useSavedRivers();
   const [coldWaterOuting, setColdWaterOuting] = useState<string | null>(null);
   const outing = [location?.latitude, location?.longitude, summaryQuery.data?.generatedAt?.slice(0, 10)].join('/');
   const includeColdWaterTrips = coldWaterOuting === outing;
   useFocusEffect(useCallback(() => () => setColdWaterOuting(null), []));
-  const [mode, setMode] = useState<BoardMode>('best');
   // Before the first open, skip modal hooks and query observers. After that,
   // keep the native modal mounted for dismissal animations and focus return.
   const [searchOpen, setSearchOpen] = useState<boolean>();
   const [locationSearchOpen, setLocationSearchOpen] = useState<boolean>();
-  const [modeSaveError, setModeSaveError] = useState(false);
-  const modeChosen = useRef(false);
-  const modeWrites = useRef(Promise.resolve());
-  const modeWriteVersion = useRef(0);
-
   const rivers = summaryQuery.data?.rivers ?? [];
   const focused = useIsFocused();
-  const routeCounts = useMemo(() => summaryQuery.data?.groupCounts
-    ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts]);
   const nearbyPicks = useMemo(
     () => (location ? nearbyBoardRoutes(rivers, location) : []),
     [rivers, location]
   );
   const snapshotRoutes = location ? nearbyPicks : rivers;
 
-  const scopedRoutes = useMemo(() => snapshotRoutes.filter(row => eligibleTodayPick(row, includeColdWaterTrips)), [snapshotRoutes, includeColdWaterTrips]);
   const snapshot = useMemo(() => buildBoardSnapshot(snapshotRoutes), [snapshotRoutes]);
   const snapshotContext = location
     ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${location.label}`
     : 'Across available routes';
-  const { picks, headline } = useMemo(
-    () => selectHomeRanking(scopedRoutes, snapshotRoutes, mode),
-    [scopedRoutes, snapshotRoutes, mode]
-  );
+  const slides = useMemo(() => todaySlides(nearbyPicks, includeColdWaterTrips), [nearbyPicks, includeColdWaterTrips]);
+  const headline = slides[0]?.route;
   const featuredWatch = headline != null && routeDecisionPresentation(headline).call === 'watch';
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
   const showNextSteps = snapshotRoutes.length > 0 && (featuredWatch || !headline);
-  // Keep winter exclusions out of trip suggestions. When only Watch reports
-  // remain, let people compare conditions without opting in to cold-water trips.
-  const reportsOnly = featuredWatch && !scopedRoutes.length;
-  const moreRoutes = useMemo(() => {
-    const now = Date.now();
-    const candidates = reportsOnly
-      ? selectHomeRanking(snapshotRoutes.filter(row => currentWatch(row, now)), [], mode).picks
-      : picks;
-    const others = candidates.filter(row => row.river.slug !== headline?.river.slug);
-    return uniqueRoutesByRiver(others).slice(0, 10);
-  }, [picks, reportsOnly, snapshotRoutes, headline, mode]);
   const emptyHeadline = useMemo(
     () => !headline && snapshotRoutes.length ? emptyBoardHeadline(snapshot, snapshotRoutes) : undefined,
     [headline, snapshot, snapshotRoutes]
@@ -174,26 +121,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
     return () => cancelAnimationFrame(frame);
   }, [focused, location, status, summaryQuery, headline]);
 
-  useEffect(() => {
-    let active = true;
-    void AsyncStorage.getItem(BOARD_PREFERENCES_STORAGE_KEY).then(raw => {
-      const parsed = parseJson(raw);
-      if (active && !modeChosen.current && isBoardPreferences(parsed)) setMode(parsed.mode);
-    }).catch(() => { /* Keep defaults without overwriting the stored choice. */ });
-    return () => { active = false; modeWriteVersion.current++; };
-  }, []);
-
-  function chooseMode(nextMode: BoardMode) {
-    modeChosen.current = true;
-    setMode(nextMode);
-    setModeSaveError(false);
-    const version = ++modeWriteVersion.current;
-    modeWrites.current = modeWrites.current.then(async () => {
-      try { await AsyncStorage.setItem(BOARD_PREFERENCES_STORAGE_KEY, JSON.stringify({ mode: nextMode })); }
-      catch { if (version === modeWriteVersion.current) setModeSaveError(true); }
-    });
-  }
-
   if (status === 'loading') {
     return <AppLoadingState title="Checking your starting point" body="Looking for a saved location for Today." />;
   }
@@ -202,9 +129,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
     const placeholder = boardPlaceholder(summaryQuery, 'Loading today’s routes', 'Checking river conditions.', 'Today’s routes did not load');
     if (placeholder) return placeholder;
   }
-
-  const sortControl = <RouteSort mode={mode} saveError={modeSaveError}
-    onRetrySave={() => chooseMode(mode)} onChange={chooseMode} />;
 
   return (
     <ScrollView
@@ -238,39 +162,15 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
             <BoardHero
               emptyHeadline={emptyHeadline}
               refreshNotice={summaryQuery.isRefetchError || summaryQuery.data?.snapshotStatus === 'stale'}
-              headline={headline}
+              slides={slides}
               snapshot={snapshot}
               snapshotContext={snapshotContext}
-              saved={headline ? isSaved(headline.river.slug) : false}
-              onToggleSaved={
-                headline
-                  ? () => void toggleSavedRiver(toSavedRiver(headline))
-                  : undefined
-              }
-              onOpen={
-                headline
-                  ? () => openBoardRoute(headline)
-                  : undefined
-              }
+              onOpen={openBoardRoute}
               onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
               onSetLocation={() => setLocationSearchOpen(true)}
               onSearch={() => setSearchOpen(true)}
             />
           </MotionReveal>
-          {moreRoutes.length > 0 && (
-            <RiverCarousel
-              key={reportsOnly ? 'reports' : 'trips'}
-              reportsOnly={reportsOnly}
-              mode={mode}
-              rivers={moreRoutes}
-              routeCounts={routeCounts}
-              isSaved={isSaved}
-              onToggleSaved={(river) => void toggleSavedRiver(toSavedRiver(river))}
-              onOpen={openBoardRoute}
-            >
-              {sortControl}
-            </RiverCarousel>
-          )}
           {showNextSteps && (
             <View style={styles.zeroReadyActions}>
               <AppButton label="Check Weekend" variant={snapshot.watch ? 'secondary' : 'primary'} onPress={() => router.push('/weekend')} />
@@ -288,10 +188,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           {snapshotRoutes.some(row => row.winterValidUntil || row.winter) && (
             <View style={styles.coldWaterOption}>
               <Pressable accessibilityRole="checkbox" aria-checked={includeColdWaterTrips} accessibilityState={{ checked: includeColdWaterTrips }}
-                accessibilityLabel="Include cold-water trips" style={styles.modeTab}
+                accessibilityLabel="Include cold-water trips" style={styles.coldWaterToggle}
                 onPress={() => setColdWaterOuting(includeColdWaterTrips ? null : outing)}>
                 <MaterialCommunityIcons name={includeColdWaterTrips ? 'checkbox-marked' : 'checkbox-blank-outline'} size={20} color={colors.accent} />
-                <Text style={styles.modeTabText}>Include cold-water trips</Text>
+                <Text style={styles.coldWaterToggleText}>Include cold-water trips</Text>
               </Pressable>
               <Text style={styles.optionNote}>Changes trip suggestions only. Watch warnings stay visible.</Text>
             </View>
@@ -339,11 +239,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
 function BoardHero({
   emptyHeadline,
   refreshNotice,
-  headline,
+  slides,
   snapshot,
   snapshotContext,
-  saved,
-  onToggleSaved,
   onOpen,
   onOpenStatus,
   onSetLocation,
@@ -351,72 +249,31 @@ function BoardHero({
 }: {
   refreshNotice: boolean;
   emptyHeadline?: { title: string; reason: string };
-  headline: BoardItem | null;
+  slides: TodaySlide[];
   snapshot: ReturnType<typeof buildBoardSnapshot>;
   snapshotContext: string;
-  saved: boolean;
-  onToggleSaved?: () => void;
-  onOpen?: () => void;
+  onOpen: (river: NearbyRiverPick) => void;
   onOpenStatus: (intent: ExploreIntentId) => void;
   onSetLocation: () => void;
   onSearch: () => void;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const image = useRoutePhoto(headline?.river ?? { slug: 'fallback' }, 'hero');
-
-  const decision = headline && routeDecisionPresentation(headline);
-  const badge = headline && decision && decisionColors(headline.rating, decision.readiness, colors);
-  const watch = decision?.call === 'watch';
   const hasCalls = snapshot.paddleable + snapshot.watch + snapshot.skip > 0;
-  const reason = headline && normalizeApiText(headline.winter?.reason || (watch && headline.readiness?.reason) || headline.summary.shortExplanation);
 
   return (
     <View style={styles.heroShell}>
-      <ImageBackground source={image.unavailable ? undefined : { uri: image.photo.uri }} onError={image.onError} style={[styles.heroImage, !headline && styles.heroImageEmpty]} imageStyle={styles.heroImageRadius}>
-        <View style={[styles.heroOverlay, !headline && styles.heroOverlayEmpty]}>
-          <View>
-            <View style={styles.heroTitleRow}>
-              <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
-              <AppButton label="Search" accessibilityLabel="Search for a river or route" icon="magnify" variant="secondary" onPress={onSearch} />
-            </View>
-            {emptyHeadline && (!refreshNotice || snapshot.skip > 0) && <Text style={styles.freshness}>{emptyHeadline.reason}</Text>}
-          </View>
-
-          {headline && decision && badge ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`View conditions for ${headline.river.name}: ${headline.river.reach}. ${decision.label}. ${decision.scoreLabel}. ${reason}`}
-              onLayout={nativeTiming && (() => nativeTiming?.finish('home'))}
-              style={styles.heroContent} onPress={onOpen} android_ripple={foregroundRipple}>
-              <View style={styles.heroScoreRow}>
-                <View style={[styles.scoreOrb, { backgroundColor: badge.backgroundColor }]}>
-                  <Text style={[styles.heroVerdictText, { color: badge.textColor }]}>
-                    {decision.label}
-                  </Text>
-                  <Text style={[styles.heroVerdictMeta, { color: badge.textColor }]}>{decision.scoreLabel}</Text>
-                </View>
-                {onToggleSaved ? <SaveToggleButton routeSlug={headline.river.slug} routeLabel={`${headline.river.name}: ${headline.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
-              </View>
-              <View style={styles.headlineCopy}>
-                <View style={styles.headlineRow}>
-                  <Text style={styles.headlineName}>{headline.river.name}</Text>
-                  <MaterialCommunityIcons name="chevron-right" color={colors.onImage} size={26} />
-                </View>
-                <Text style={styles.headlineReach} numberOfLines={2}>
-                  {routeReachWithState(headline)}{isNearbyPick(headline) ? ` · ${formatTravelTime(headline.travelMinutes)}` : ''}
-                </Text>
-                {watch || headline.winter?.reason ? <Text style={styles.headlineText}>{reason}</Text> : null}
-              </View>
-            </Pressable>
-          ) : null}
-        </View>
-      </ImageBackground>
-
+      <View style={styles.heroTitleRow}>
+        <Text accessibilityRole="header" style={styles.appName}>{emptyHeadline?.title ?? 'Today'}</Text>
+        <AppButton label="Search" accessibilityLabel="Search for a river or route" icon="magnify" variant="secondary" onPress={onSearch} />
+      </View>
+      {emptyHeadline && (!refreshNotice || snapshot.skip > 0) && <Text style={styles.freshness}>{emptyHeadline.reason}</Text>}
+      {slides.length > 0 && <TodayPager slides={slides} onOpen={onOpen} />}
       <View style={styles.snapshotSummary}>
         <View style={styles.snapshotContextRow}>
           <Text style={styles.snapshotContext}>{snapshotContext}</Text>
           <AppButton label="Change" accessibilityLabel="Change planning location" variant="secondary" onPress={onSetLocation} />
         </View>
-        {watch && snapshot.paddleable === 0 && <Text style={styles.snapshotNote}>No Paddle calls nearby today</Text>}
+        {slides.length > 0 && snapshot.paddleable === 0 && <Text style={styles.snapshotNote}>No Paddle calls nearby today</Text>}
         {(hasCalls || snapshot.unavailable > 0) && (
           <View style={styles.snapshotRow}>
             <SnapshotPill label="Paddle" value={hasCalls ? snapshot.paddleable : null} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
@@ -479,120 +336,6 @@ function FirstLocationSetup({
   );
 }
 
-function RiverCarousel({
-  reportsOnly,
-  mode,
-  rivers,
-  routeCounts,
-  isSaved,
-  onToggleSaved,
-  onOpen,
-  children,
-}: {
-  reportsOnly: boolean;
-  mode: BoardMode;
-  rivers: BoardItem[];
-  routeCounts: ReadonlyMap<string, number>;
-  isSaved: (slug: string) => boolean;
-  onToggleSaved: (river: BoardItem) => void;
-  onOpen: (river: BoardItem) => void;
-  children: ReactNode;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const [expanded, setExpanded] = useState(false);
-  const { colors } = useAppTheme();
-  const title = reportsOnly ? 'More Watch reports' : 'More nearby routes';
-  return (
-    <View style={styles.todayCallsSection}>
-      <Pressable accessibilityRole="button" accessibilityLabel={title + ' (' + rivers.length + ')'}
-        accessibilityState={{ expanded }} aria-expanded={expanded}
-        onPress={() => setExpanded(value => !value)} style={styles.disclosure} android_ripple={foregroundRipple}>
-        <MaterialCommunityIcons name="cards-outline" size={20} color={colors.accent} />
-        <Text style={styles.disclosureTitle}>{title} ({rivers.length})</Text>
-        <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.accent} />
-      </Pressable>
-      {expanded && <>
-        {reportsOnly && <Text style={styles.emptyText}>Conditions only. These routes are excluded from trip suggestions.</Text>}
-        {children}
-        <FlatList
-          key={mode}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.carouselTrack}
-          data={rivers}
-          keyExtractor={river => river.river.slug}
-          initialNumToRender={2}
-          maxToRenderPerBatch={2}
-          windowSize={3}
-          testID="nearby-carousel"
-          directionalLockEnabled
-          snapToInterval={ALTERNATIVE_WIDTH + spacing.md}
-          decelerationRate="fast"
-          renderItem={({ item: river }) => (
-            <RiverImageCard
-              river={river}
-              routeCount={routeGroupMetaForRoute(river, routeCounts).routeCount}
-              saved={isSaved(river.river.slug)}
-              onToggleSaved={() => onToggleSaved(river)}
-              onOpen={() => onOpen(river)}
-            />
-          )}
-        />
-      </>}
-    </View>
-  );
-}
-
-function RiverImageCard({
-  river,
-  routeCount,
-  saved,
-  onToggleSaved,
-  onOpen,
-}: {
-  river: BoardItem;
-  routeCount: number;
-  saved: boolean;
-  onToggleSaved: () => void;
-  onOpen: () => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const image = useRoutePhoto(river.river);
-  const decision = routeDecisionPresentation(river);
-  const warning = river.winter?.reason || (decision.call === 'watch' && (river.readiness?.reason || river.summary.shortExplanation));
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`View ${river.river.name}: ${river.river.reach}. ${decision.label}. ${warning || decision.scoreLabel}`} style={styles.imageCard} onPress={onOpen} android_ripple={foregroundRipple}>
-      <View style={styles.cardHeading}>
-        <Text style={styles.imageCardTitle}>{river.river.name}</Text>
-        <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
-      </View>
-      <ImageBackground
-        source={image.unavailable ? undefined : { uri: image.photo.uri }}
-        onError={image.onError}
-        style={styles.imageCardMedia}
-        imageStyle={styles.imageCardImage}
-      >
-        <View style={styles.imageCardOverlay}>
-          <View style={styles.imageCardTop}>
-            <View style={styles.imageScore}>
-              <Text style={styles.imageVerdictText}>{decision.label}</Text>
-              <Text style={styles.imageScoreLabel}>{decision.scoreLabel}</Text>
-            </View>
-          </View>
-        </View>
-      </ImageBackground>
-      <View style={styles.imageCardBody}>
-        <Text style={styles.imageCardMeta}>{routeReachWithState(river)}</Text>
-        <Text style={styles.imageCardSegment}>
-          {[isNearbyPick(river) ? formatTravelTime(river.travelMinutes) : null, distanceLabelForRiver(river),
-            routeCount > 1 ? `${routeCount} routes` : null].filter(Boolean).join(' · ')}
-        </Text>
-        {warning ? <Text style={styles.imageCardReason}>{normalizeApiText(warning)}</Text> : null}
-      </View>
-    </Pressable>
-  );
-}
-
 function ExploreActionStrip({ hasPaddle, onOpenIntent }: {
   hasPaddle: boolean;
   onOpenIntent: (intent: ExploreIntentId) => void;
@@ -642,55 +385,6 @@ function ExploreActionChip({
       <MaterialCommunityIcons name={icon} color={colors.accent} size={16} />
       <Text style={styles.exploreActionText}>{label}</Text>
     </Pressable>
-  );
-}
-
-function RouteSort({ mode, onChange, saveError, onRetrySave }: {
-  mode: BoardMode;
-  onChange: (mode: BoardMode) => void;
-  saveError: boolean;
-  onRetrySave: () => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const [expanded, setExpanded] = useState(false);
-  const trigger = useRef<View>(null);
-  const { colors } = useAppTheme();
-  return (
-    <View style={styles.todayCallsSection}>
-      <View style={styles.sortHeading}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>Sort by</Text>
-        <Pressable ref={trigger} accessibilityRole="button" accessibilityLabel={`Sort routes: ${modeLabels[mode]}`}
-          accessibilityState={{ expanded }} aria-expanded={expanded} style={styles.modeTab}
-          onPress={() => setExpanded(value => !value)}>
-          <Text style={styles.modeTabText}>{modeLabels[mode]}</Text>
-          <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.textMuted} size={18} />
-        </Pressable>
-      </View>
-      {expanded && <View style={styles.modeTabs}>
-        {(['best', 'closest', 'score', 'certain'] as const).map((item) => {
-          const active = item === mode;
-          return (
-            <Pressable key={item} style={[styles.modeTab, active && styles.modeTabActive]}
-              accessibilityRole="button" accessibilityState={{ selected: active }} aria-pressed={active}
-              onPress={() => {
-                onChange(item);
-                setExpanded(false);
-                if (Platform.OS === 'web') trigger.current?.focus();
-              }}
-              android_ripple={foregroundRipple}
-            >
-              <Text style={[styles.modeTabText, active ? styles.modeTabTextActive : null]}>
-                {modeLabels[item]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>}
-      {saveError ? <>
-        <Text style={styles.emptyText} accessibilityLiveRegion="polite">Your sort is applied, but could not be saved on this device.</Text>
-        <AppButton label="Retry saving sort" variant="secondary" onPress={onRetrySave} />
-      </> : null}
-    </View>
   );
 }
 
@@ -745,41 +439,6 @@ function SnapshotPill({ label, value, tone, onPress }: { label: string; value: n
   );
 }
 
-function toSavedRiver(river: BoardItem) {
-  return {
-    slug: river.river.slug,
-    riverId: river.river.riverId,
-    name: river.river.name,
-    reach: river.river.reach,
-  };
-}
-
-function routeReachWithState(river: BoardItem | RiverSummaryApiItem) {
-  return [river.river.reach, stateAbbreviation(river.river.state)].filter(Boolean).join(' - ');
-}
-
-
-
-function isNearbyPick(river: BoardItem): river is NearbyRiverPick {
-  return 'travelMinutes' in river;
-}
-
-function distanceLabelForRiver(river: BoardItem) {
-  if (!isNearbyPick(river)) {
-    return river.river.region;
-  }
-
-  return `${river.distanceMiles.toFixed(river.distanceMiles < 10 ? 1 : 0)} mi away`;
-}
-
-function isBoardPreferences(value: unknown): value is BoardPreferences {
-  return isRecord(value) && isBoardMode(value.mode);
-}
-
-function isBoardMode(value: unknown): value is BoardMode {
-  return value === 'best' || value === 'closest' || value === 'score' || value === 'certain';
-}
-
 function emptyBoardHeadline(snapshot: ReturnType<typeof buildBoardSnapshot>, routes: BoardItem[]) {
   if (snapshot.skip && !snapshot.watch && !snapshot.paddleable) {
     const example = selectSkipExample(routes);
@@ -808,7 +467,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
-    gap: spacing.md,
   },
   locationSetup: {
     alignItems: 'center',
@@ -866,93 +524,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  heroImage: {
-    minHeight: 220,
-    backgroundColor: colors.canvasMuted,
+  heroTitleRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
   },
-  heroImageEmpty: {
-    minHeight: 110,
-  },
-  heroImageRadius: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-  },
-  heroOverlay: {
-    minHeight: 220,
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    padding: spacing.md,
-    // Keeps the faintest hero text above 5:1 even over a white photo.
-    backgroundColor: colors.photoScrim,
-  },
-  heroOverlayEmpty: {
-    minHeight: 110,
-    justifyContent: 'center',
-  },
-  heroTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  appName: {
-    flex: 1,
-    color: colors.onImage,
-    fontSize: 34,
-    lineHeight: 38,
-    fontWeight: '900',
-  },
-  freshness: {
-    color: 'rgba(255, 255, 255, 0.82)',
-    fontSize: 12,
-    marginTop: 2,
-    fontWeight: '700',
-  },
-  heroContent: {
-    gap: spacing.md,
-  },
-  heroScoreRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  scoreOrb: {
-    minWidth: 132,
-    minHeight: 60,
-    borderRadius: 19,
-    backgroundColor: colors.surfaceOverlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  heroVerdictText: {
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  heroVerdictMeta: {
-    fontSize: 10,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  headlineCopy: {
-    gap: 4,
-  },
-  headlineRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  headlineName: {
-    flex: 1,
-    color: colors.onImage,
-    fontSize: 28,
-    lineHeight: 32,
-    fontWeight: '900',
-  },
-  headlineReach: {
-    color: 'rgba(255, 255, 255, 0.86)',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  headlineText: {
-    color: colors.onImage,
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '700',
-  },
+  appName: { flex: 1, color: colors.text, fontSize: 28, lineHeight: 33, fontWeight: '900' },
+  freshness: { color: colors.textMuted, fontSize: 14, paddingHorizontal: spacing.md, lineHeight: 20 },
   snapshotSummary: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
@@ -1046,12 +623,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  modeTabs: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  modeTab: {
+  coldWaterToggle: {
     minHeight: 44,
     borderRadius: radius.pill,
     alignItems: 'center',
@@ -1063,126 +635,10 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  modeTabActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  modeTabText: {
+  coldWaterToggleText: {
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '800',
-  },
-  modeTabTextActive: {
-    color: colors.onAccent,
-  },
-  todayCallsSection: {
-    gap: spacing.sm,
-  },
-  sortHeading: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  disclosure: {
-    minHeight: 48, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center',
-    gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceStrong,
-    borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
-  },
-  disclosureTitle: { flex: 1, color: colors.text, fontWeight: '800', fontSize: 15 },
-  sectionTitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  carouselTrack: {
-    gap: spacing.md,
-    paddingRight: spacing.md,
-  },
-  imageCard: {
-    width: ALTERNATIVE_WIDTH,
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  imageCardMedia: {
-    minHeight: 80,
-    backgroundColor: colors.canvasMuted,
-  },
-  imageCardImage: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-  },
-  imageCardOverlay: {
-    flex: 1,
-    justifyContent: 'space-between',
-    padding: spacing.md,
-    backgroundColor: 'rgba(12, 22, 19, 0.28)',
-  },
-  imageCardTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  imageScore: {
-    minWidth: 112,
-    minHeight: 48,
-    borderRadius: 15,
-    backgroundColor: colors.surfaceOverlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  imageVerdictText: {
-    color: colors.accentDeep,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  imageScoreLabel: {
-    color: colors.accentDeep,
-    fontSize: 9,
-    lineHeight: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.1,
-  },
-  cardHeading: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  imageCardTitle: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 21,
-    lineHeight: 25,
-    fontWeight: '900',
-  },
-  imageCardMeta: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  imageCardSegment: {
-    color: colors.accentDeep,
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  imageCardBody: {
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  imageCardReason: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '700',
   },
   outOfRangeCard: {
     backgroundColor: colors.surfaceStrong,

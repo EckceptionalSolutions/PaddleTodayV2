@@ -65,7 +65,7 @@ function compareBestNow(left: RiverSummaryApiItem, right: RiverSummaryApiItem) {
   return bestNowRank(right) - bestNowRank(left) || compareScoreThenConfidence(left, right);
 }
 
-function compareHomeBest(left: RiverSummaryApiItem, right: RiverSummaryApiItem) {
+export function compareHomeBest(left: RiverSummaryApiItem, right: RiverSummaryApiItem) {
   return compareBestNow(left, right) || compareNearbyOrder(left, right);
 }
 

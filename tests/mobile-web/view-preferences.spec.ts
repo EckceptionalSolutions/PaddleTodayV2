@@ -36,19 +36,13 @@ for (const path of ['/', '/explore']) {
     }
     await page.goto(path);
     if (path === '/') {
-      await page.getByRole('button', { name: /^More nearby routes/ }).click();
-      const sort = page.getByRole('button', { name: /^Sort routes:/ });
-      await sort.press('Enter');
-      const score = page.getByRole('button', { name: 'Score ranking', exact: true });
-      await score.press('Space');
-      await expect(sort).toHaveAccessibleName('Sort routes: Score ranking');
-      await sort.press('Enter');
-      const evidence = page.getByRole('button', { name: 'Evidence first', exact: true });
-      await evidence.press('Space');
-      await expect(sort).toHaveAccessibleName('Sort routes: Evidence first');
-      await sort.press('Enter');
-      await expect(evidence).toHaveAttribute('aria-pressed', 'true');
-      await expect(score).toHaveAttribute('aria-pressed', 'false');
+      const first = page.getByRole('button', { name: /^Recommended, Rice Creek/ });
+      const next = page.getByRole('button', { name: /^Closest, Second river/ });
+      await next.press('Enter');
+      await expect(next).toHaveAttribute('aria-pressed', 'true');
+      await first.press('Space');
+      await expect(first).toHaveAttribute('aria-pressed', 'true');
+      await expect(next).toHaveAttribute('aria-pressed', 'false');
     } else {
       const list = page.getByRole('tab', { name: 'list view', exact: true });
       await list.press('Enter');

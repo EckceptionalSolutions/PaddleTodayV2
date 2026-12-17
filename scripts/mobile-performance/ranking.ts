@@ -1,5 +1,6 @@
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import assert from 'node:assert/strict';
+import { todaySlides } from '../../apps/mobile/src/lib/today-slides';
 import { rivers, location } from './fixture';
 import { nearbyBoardRoutes, eligibleTodayPick, selectHomeRanking, buildBoardSnapshot, selectSkipExample } from '../../apps/mobile/src/lib/ranking';
 
@@ -12,7 +13,7 @@ for (let batch = 0; batch < 12; batch++) {
   for (let j = 0; j < 30; j++) {
     const nearby = nearbyBoardRoutes(source, location);
     buildBoardSnapshot(nearby);
-    selectHomeRanking(nearby.filter(row => eligibleTodayPick(row)), nearby, 'best');
+    todaySlides(nearby, false);
     selectSkipExample(nearby);
   }
   if (batch >= 3) boardTimes.push((performance.now() - start) / 30);
