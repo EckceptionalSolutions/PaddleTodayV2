@@ -103,35 +103,27 @@ test('updates the open sheet and Today controls when switching between themes', 
   await page.screenshot({ path: 'tmp/appearance-dark-today.png' });
 
   const paddle = page.getByRole('button', { name: /^\d+ Paddle routes?$/ });
-  await page.getByRole('button', { name: /^More nearby routes/ }).click();
-  const sort = page.getByRole('button', { name: /^Sort routes:/ });
-  await sort.click();
-  const recommended = page.getByRole('button', { name: 'Recommended', exact: true });
-  const score = page.getByRole('button', { name: 'Score ranking', exact: true });
+  const recommended = page.getByRole('button', { name: /^Recommended, Rice Creek/ });
+  const next = page.getByRole('button', { name: /^Closest, Second river/ });
   await page.getByRole('button', { name: 'Find a different trip' }).click();
   const plan = page.getByRole('button', { name: 'Full day', exact: true });
   await expect(paddle).toHaveCSS('background-color', 'rgb(35, 62, 49)');
-  await expect(recommended).toHaveCSS('background-color', 'rgb(131, 207, 174)');
+  await expect(recommended.locator('div').first()).toHaveCSS('background-color', 'rgb(131, 207, 174)');
 
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await expect(paddle).toHaveCSS('background-color', 'rgb(224, 239, 233)');
   await expect(paddle.getByText('Paddle', { exact: true })).toHaveCSS('color', 'rgb(31, 42, 36)');
-  await expect(recommended).toHaveCSS('background-color', 'rgb(47, 107, 89)');
-  await expect(recommended.getByText('Recommended')).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(score).toHaveCSS('background-color', 'rgb(251, 248, 241)');
+  await expect(recommended.locator('div').first()).toHaveCSS('background-color', 'rgb(47, 107, 89)');
   await expect(plan).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(plan.getByText('Full day')).toHaveCSS('color', 'rgb(31, 42, 36)');
 
   await page.setViewportSize({ width: 320, height: 844 });
-  const evidence = page.getByRole('button', { name: 'Evidence first', exact: true });
-  await evidence.scrollIntoViewIfNeeded();
   await expect(recommended).toBeInViewport({ ratio: 1 });
-  await expect(evidence).toBeInViewport({ ratio: 1 });
-  await score.click();
-  await expect(sort).toHaveAccessibleName('Sort routes: Score ranking');
-  await sort.click();
-  await expect(score).toHaveCSS('background-color', 'rgb(47, 107, 89)');
-  await expect(recommended).toHaveCSS('background-color', 'rgb(251, 248, 241)');
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await next.click();
+  await expect(next).toHaveAttribute('aria-pressed', 'true');
+  await expect(next.locator('div').first()).toHaveCSS('background-color', 'rgb(47, 107, 89)');
+  await expect(recommended).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a preference read failure falls back to the device and allows a new choice', async ({ page }) => {

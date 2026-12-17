@@ -3,7 +3,7 @@ import { desktopBoardFixture } from '../visual/desktop-board-fixtures';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 import { test, expect } from '@playwright/test';
 
-test('Today can sort routes from a chosen city after GPS is denied', async ({ page }) => {
+test('Today can page through routes from a chosen city after GPS is denied', async ({ page }) => {
   const discoveryRequests: URL[] = [];
   page.on('request', req => {
     const url = new URL(req.url());
@@ -41,19 +41,10 @@ test('Today can sort routes from a chosen city after GPS is denied', async ({ pa
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'City, state, or ZIP code', exact: true }).fill('Circle Pines');
   await dialog.getByRole('button', { name: 'Use this location', exact: true }).click();
-  await page.getByRole('button', { name: /^More nearby routes/ }).click();
-  const sort = page.getByRole('button', { name: /^Sort routes:/ });
-  await expect(sort).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByText('Second river', { exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('button', { name: 'Closest', exact: true })).toHaveCount(0);
-  await sort.press('Enter');
-  await expect(sort).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('button', { name: 'Recommended', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Evidence first', exact: true }).press('Space');
-  await expect(sort).toHaveAccessibleName('Sort routes: Evidence first');
-  await expect(sort).toBeFocused();
-  await expect(sort).toHaveAttribute('aria-expanded', 'false');
-  await page.screenshot({ path: `tmp/today-sort-recovery-${page.viewportSize()!.width}.png` });
+  await expect(page.getByRole('button', { name: /^Recommended, Rice Creek/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Next river' }).press('Enter');
+  await expect(page.getByRole('button', { name: /^View conditions for Second river/ })).toBeInViewport({ ratio: 0.98 });
+  await expect(page.getByRole('button', { name: /^Closest, Second river/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Today features a winter Watch before opt-in and keeps its warning after opt-in', async ({ page }) => {
@@ -90,11 +81,11 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await expect(page.getByRole('button', { name: 'Paddle now', exact: true })).toHaveCount(0);
   await shortcuts.click();
   await expect(hero.getByText('Watch closely', { exact: true })).toBeVisible();
-  const reports = page.getByRole('button', { name: 'More Watch reports (1)' });
+  const reports = page.getByRole('button', { name: /^Conditions only, Second river/ });
   await reports.click();
-  await expect(page.getByText(/Conditions only\. These routes/)).toBeVisible();
-  await expect(page.getByTestId('nearby-carousel').getByText(row.winter.reason)).toBeVisible();
-  await reports.click();
+  const second = page.getByRole('button', { name: /^View conditions for Second river/ });
+  await expect(second.getByText(row.winter.reason)).toBeInViewport();
+  await page.getByRole('button', { name: 'Previous river' }).click();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
   await expect(page.getByRole('button', { name: /Watch routes$/ })).toHaveCount(1);
   await expect(page.getByRole('button', { name: '2 Watch routes', exact: true })).toBeVisible();
@@ -104,11 +95,13 @@ test('Today features a winter Watch before opt-in and keeps its warning after op
   await option.click();
   await expect(option).toBeChecked();
   await expect(reports).toHaveCount(0);
-  await page.getByRole('button', { name: /^More nearby routes/ }).click();
   await expect(hero.getByText(row.winter.reason)).toBeVisible();
-  await expect(page.getByRole('button', { name: /^View Second river:/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Watch report, Second river/ }).click();
+  await expect(second.getByText(row.winter.reason)).toBeInViewport();
   await option.click();
-  await expect(page.getByRole('button', { name: /^View Second river:/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Watch report,/ })).toHaveCount(0);
+  await expect(reports).toHaveAttribute('aria-pressed', 'false');
+  await expect(hero).toBeInViewport();
   const now = new Date().toISOString();
   await page.clock.setFixedTime(new Date(now));
   await page.route('**/api/rivers/' + row.river.slug + '.json**', route => route.fulfill({ json: {

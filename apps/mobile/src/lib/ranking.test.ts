@@ -1,3 +1,4 @@
+import { todaySlides } from './today-slides';
 import { compareTodayCertainty, compareTodayScore, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { describe, expect, it } from 'vitest';
 import { nearbyBoardRoutes, selectSkipExample, eligibleTodayPick, HOME_NEARBY_DISTANCE_MILES, selectBestNowPicks, selectNearbyPicks, selectHomeRanking, selectWatchForConditions } from './ranking';
@@ -171,4 +172,68 @@ it('keeps distant and invalid rows out of the nearby board without restricting u
   const far = route('distant', 40);
   expect(nearbyBoardRoutes([far, route('invalid', NaN)], city)).toEqual([]);
   expect(selectBestNowPicks([far], city)[0].river.slug).toBe('distant');
+});
+
+describe('Today swipe choices', () => {
+  function pick(name: string, miles: number, score: number) {
+    const item = route(name, 0);
+    item.river = { ...item.river, name, riverId: name, estimatedPaddleTime: '4 hr' };
+    return { ...item, score, distanceMiles: miles, travelMinutes: miles * 2, effectiveScore: score };
+  }
+  const first = pick('First', 10, 95);
+  const close = pick('Close', 2, 80);
+  const highest = pick('Highest', 95, 99);
+
+  it('finds categories beyond the former shortlist and excludes repeated names and river groups', () => {
+    const quick = pick('Quick', 30, 74);
+    quick.river.estimatedPaddleTime = '2 to 3 hr';
+    const camp = pick('Camp', 60, 75);
+    camp.river.logistics = { campingClassification: 'nearby_basecamp' };
+    const anotherReach = pick('Other reach', 1, 83);
+    anotherReach.river.riverId = first.river.riverId;
+    const sameName = pick(' First ', 1, 83);
+    const middles = Array.from({ length: 40 }, (_, i) => pick('Middle ' + i, 15, 86));
+    const rows = [first, ...middles, highest, close, camp, quick, anotherReach, sameName];
+    for (const board of [rows, [...rows].reverse()]) {
+      const before = board.slice();
+      expect(todaySlides(board, false).map(s => [s.label, s.route.river.name])).toEqual([
+        ['Recommended', 'First'], ['Closest', 'Close'], ['Highest rated', 'Highest'],
+        ['Quick float', 'Quick'], ['Camping', 'Camp'],
+      ]);
+      expect(board).toEqual(before);
+    }
+  });
+
+  it('omits duplicate winners, unsupported camping and uncertain quick floats', () => {
+    const remaining = pick('Farther', 42, 85);
+    remaining.river.logistics = { campingClassification: 'unknown' };
+    const hard = pick('Hard', 50, 80);
+    hard.river.difficulty = 'hard';
+    hard.river.estimatedPaddleTime = '2 hr';
+    const rapids = pick('Rapids', 60, 82);
+    rapids.river.routeType = 'whitewater';
+    rapids.river.estimatedPaddleTime = '1 hr';
+    const uncertain = pick('Uncertain', 63, 82);
+    uncertain.river.estimatedPaddleTime = '2 hr or more';
+    expect(todaySlides([first, remaining, hard, rapids, uncertain], false).map(s => s.label))
+      .toEqual(['Recommended', 'Next closest']);
+    expect(todaySlides([first], false)).toEqual([{ label: 'Recommended', route: first }]);
+  });
+
+  it('never promotes an excluded, expired, stale, Watch or Skip route into a trip category', () => {
+    const row = pick('Risk', 1, 100);
+    const watch = { ...row, rating: 'Fair' as const };
+    const winter = { ...watch, winter: { code: 'water' as const, reason: 'Cold', cap: 74 as const,
+      exclude: true, allowColdWaterTrip: true as const } };
+    const withheld = [
+      { ...row, liveData: { ...row.liveData, overall: 'degraded' as const } },
+      { ...watch, winterValidUntil: new Date(5).toISOString() },
+      { ...row, rating: 'No-go' as const },
+      { ...row, river: { ...row.river, scoreEligibility: 'planning' as const } },
+    ];
+    expect(todaySlides(withheld, false, 5)).toEqual([]);
+    expect(todaySlides([first, winter, watch, ...withheld], false, 5)).toEqual([{ label: 'Recommended', route: first }]);
+    expect(todaySlides([winter], false, 5)).toEqual([{ label: 'Conditions only', route: winter }]);
+    expect(todaySlides([winter], true, 5)).toEqual([{ label: 'Watch report', route: winter }]);
+  });
 });
