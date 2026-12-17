@@ -758,6 +758,7 @@ export function renderMarkdown(report: {
   period: {
     current: { startDate: string; endDate: string };
     previous: { startDate: string; endDate: string };
+    timezone?: string;
     note: string;
   };
   sources: Record<string, SourceResult<any>>;
@@ -774,6 +775,7 @@ export function renderMarkdown(report: {
     "",
     `**Period:** ${report.period.current.startDate} through ${report.period.current.endDate} (previous: ${report.period.previous.startDate} through ${report.period.previous.endDate})`,
     "",
+    ...(report.period.timezone ? [`**Product analytics time zone:** ${report.period.timezone}`, ""] : []),
     report.period.note,
     "",
     "## Decision summary",

@@ -156,7 +156,9 @@ it.each([null, {}, {timeZone:''}, {timeZone:'CST'}, {timeZone:' America/Chicago 
 it('accepts IANA aliases across DST boundaries and a configured zone other than Chicago', async () => {
   for (const [configured,reported] of [['America/Chicago','US/Central'], ['US/Pacific','America/Los_Angeles']]) {
     vi.stubEnv('METRICS_TIME_ZONE',configured);
-    const { adoption, report } = await dashboard({date:'2026-03-18',defaultZone:reported});
+    const { adoption, report, markdown } = await dashboard({date:'2026-03-18',defaultZone:reported});
+    expect(markdown).toContain(`**Product analytics time zone:** ${configured}`);
+    expect(markdown).not.toContain(reported);
     expect(adoption.actions.directionsOpens).toEqual({mobile:2,web:4});
     expect(report.sources.firebase).toMatchObject({value:{coverage:{current:'ready',previous:'ready',
       events:'partial',installs:'ready',acquisition:'ready',retention:'ready'}}});
