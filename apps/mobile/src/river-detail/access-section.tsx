@@ -9,7 +9,8 @@ import {
   type RiverDetailApiResult,
 } from '@paddletoday/api-contract';
 import { useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { nativeTiming } from '../lib/native-timing';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { RouteDirectionActions } from '../components/route-direction-actions';
 import { SectionCard } from '../components/section-card';
 import { normalizeApiText } from '../lib/format';
@@ -57,6 +58,7 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
     <View
       onLayout={(event) => {
         sectionContentYRef.current = event.nativeEvent.layout.y;
+        if (Platform.OS === 'android') nativeTiming?.finish('access', riverSlug);
       }}
     >
       <SectionCard
@@ -65,7 +67,7 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
       >
         {needsReview ? reviewAccess : (
           <>
-            <DetailAccessMap detail={detail} putIn={selectedPutIn} takeOut={selectedTakeOut} snap={snapAccessSpan} />
+            <DetailAccessMap key={riverSlug} detail={detail} putIn={selectedPutIn} takeOut={selectedTakeOut} snap={snapAccessSpan} />
             <View style={styles.accessBlock}>
               <AccessPlanner
                 detail={detail}

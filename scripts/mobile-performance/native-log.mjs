@@ -8,7 +8,7 @@ if (!['cold', 'warm', 'unspecified'].includes(cache) || !['ios', 'android'].incl
 }
 const samples = await collectNativeRuns(createInterface({ input: process.stdin }), platform);
 reportPerformance({
-  suite: 'native-v2-' + platform + '-' + device + '-' + cache, metadata: { platform, device, build, cache }, samples,
+  suite: (platform === 'android' ? 'native-v3-' : 'native-v2-') + platform + '-' + device + '-' + cache, metadata: { platform, device, build, cache }, samples,
   limits: { home: [1.3, 300], detail: [1.3, 150], access: [1.3, 150], scrollFrameMean: [1.2, 4], scrollFrameMax: [1.3, 12] },
   output: '.local/mobile-performance/' + platform + '-' + device + '-' + build + '-' + cache + '.json',
 });
