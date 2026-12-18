@@ -58,8 +58,9 @@ async function main() {
       : { pageUrl, startDate, endDate, performance: googleToken, inspection: googleToken };
   }
 
-  const [firebase, searchConsole, umami, operations] = await Promise.all([
+  const [firebase, mobileActivation, searchConsole, umami, operations] = await Promise.all([
     loadFirebaseAnalytics(googleToken, windows),
+    loadMobileActivation(googleToken, windows.current),
     loadSearchConsole(googleToken, windows),
     loadUmami(windows),
     loadOperations(),
@@ -75,7 +76,7 @@ async function main() {
       previous: windowJson(windows.previous),
       note: "Uses the latest completed Sunday-Saturday week so delayed Search Console data can settle.",
     },
-    sources: { firebase, searchConsole, umami, operations },
+    sources: { firebase, mobileActivation, searchConsole, umami, operations },
     ...(exactPage && { exactPage }),
   };
   const markdown = renderMarkdown(report);
@@ -261,14 +262,59 @@ function visitors(payload: unknown) {
   return observedCount(typeof raw === "object" && raw ? (raw as {value?: unknown}).value : raw);
 }
 
+function analyticsPropertyId() {
+  return process.env.GOOGLE_ANALYTICS_PROPERTY_ID?.trim() ||
+    process.env.FIREBASE_GA4_PROPERTY_ID?.trim() || "538058487";
+}
+
+const activationEvents = [
+  "first_open", "first_route_opened_after_welcome", "route_opened",
+  "saved_river_toggled", "route_save_added", "directions_opened", "native_alert_create_succeeded",
+];
+
+// Filter on first session without requesting individual dates or identifiers.
+// Query overall reach separately because a user can upgrade during the week.
+export async function loadMobileActivation(token: SourceResult<string>, window: DateWindow) {
+  if (token.status !== "ready") return token.status === "error" ? failed(token.error) : pending(token.reason);
+  const accessToken = token.value;
+  const dates = Array.from({ length: 7 }, (_, day) =>
+    isoDate(new Date(window.start.getTime() + day * DAY_MS)).replaceAll("-", ""));
+  async function reach(byVersion: boolean) {
+    const { rows } = await runAnalyticsReport(accessToken, analyticsPropertyId(), {
+      dateRanges: [gaDateRange(window)],
+      dimensions: byVersion ? gaDimensions("platform", "appVersion", "eventName") : gaDimensions("eventName"),
+      metrics: gaMetrics("eventCount", "totalUsers"),
+      dimensionFilter: { andGroup: { expressions: [
+        inListFilter("firstSessionDate", dates),
+        inListFilter("platform", ["Android", "iOS"]),
+        inListFilter("eventName", activationEvents),
+      ] } },
+      limit: "1000",
+    }, verifyEventCounts);
+    const seen = new Set<string>();
+    return rows.map(({ dimensions: { platform, appVersion, eventName }, metrics }) => {
+      const key = JSON.stringify([platform, appVersion, eventName]);
+      if (seen.has(key) || !activationEvents.includes(eventName) || (!byVersion && (platform || appVersion)) ||
+          (byVersion && (!["Android", "iOS"].includes(platform) || !/^\d+(?:\.\d+){1,3}$/.test(appVersion)))) {
+        throw new AnalyticsCoverageError("Unrecognized or duplicate activation row.");
+      }
+      seen.add(key);
+      return { ...(byVersion && { platform, appVersion }), eventName,
+        events: observedCount(metrics.eventCount), users: observedCount(metrics.totalUsers) };
+    });
+  }
+  const { data, coverage, coverageReasons } = await sections({ overall: reach(false), byVersion: reach(true) });
+  for (const key of ["overall", "byVersion"] as const) {
+    checkCoverage(coverage, key, (data[key] ?? []).flatMap(row => [row.events, row.users]));
+  }
+  return ready({ ...data, coverage, coverageReasons });
+}
+
 export async function loadFirebaseAnalytics(
   token: SourceResult<string>,
   windows: ReturnType<typeof reportingWindows>,
 ): Promise<SourceResult<unknown>> {
-  const propertyId =
-    process.env.GOOGLE_ANALYTICS_PROPERTY_ID?.trim() ||
-    process.env.FIREBASE_GA4_PROPERTY_ID?.trim() ||
-    "538058487";
+  const propertyId = analyticsPropertyId();
   if (token.status !== "ready") {
     return token.status === "error"
       ? { status: "error", error: token.error }
@@ -400,7 +446,7 @@ function verifyAnalyticsTimeZone(payload: unknown) {
   if (property !== expected) throw new AnalyticsCoverageError("GA4 time zone differs from the reporting time zone.");
 }
 
-// Only the product event query expects the entire result set. Acquisition
+// Product and activation event queries expect the entire result set. Acquisition
 // deliberately requests a top ten, so its rowCount may exceed the page size.
 function verifyEventCounts(payload: unknown) {
   const sampling = readObject(payload, "metadata").samplingMetadatas;
@@ -812,6 +858,21 @@ export function renderMarkdown(report: {
     );
   } else {
     lines.push(`- Web product analytics: ${sourceMessage(umami)}`);
+  }
+
+  const activation = report.sources.mobileActivation;
+  if (activation?.status === "ready") {
+    const { overall = [], byVersion = [] } = activation.value;
+    lines.push("", "## Mobile users who first started this week", "",
+      "Only events during the same week are included. Each row counts its own users. People may appear in multiple rows or versions. Missing events are unknown.",
+      "", "The welcome event includes river hubs. Save toggles include removals. Neither counts as a confirmed route save.", "");
+    if (overall.length || byVersion.length) {
+      lines.push("| App | Event | Events | Users |", "| --- | --- | ---: | ---: |");
+      for (const row of [...overall, ...byVersion]) {
+        const app = row.platform ? `${row.platform} ${row.appVersion}` : "All versions";
+        lines.push(`| ${escapeCell(app)} | ${escapeCell(row.eventName)} | ${integer(row.events)} | ${integer(row.users)} |`);
+      }
+    } else lines.push("No verified activation rows. See Data readiness.");
   }
 
   lines.push("", "## Acquisition quality", "");
