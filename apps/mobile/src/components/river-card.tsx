@@ -49,7 +49,7 @@ export function RiverCard({
       onPress={onPress}
       onPressIn={onPressIn}
       accessibilityRole="button"
-      accessibilityLabel={`${routeCount > 1 ? 'Compare routes' : 'Open route'}: ${river.river.name}, ${river.river.reach}`}
+      accessibilityLabel={`${routeCount > 1 ? `See all ${routeCount} routes` : 'Open route'}: ${river.river.name}, ${river.river.reach}`}
       android_ripple={foregroundRipple}
     >
       <View style={styles.topRow}>

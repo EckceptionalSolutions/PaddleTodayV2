@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
-import { hasValidLocationCoordinates, type StoredLocation } from '../lib/location';
+import { needsDeviceFix, hasValidLocationCoordinates, type StoredLocation } from '../lib/location';
 import { createLocationRequest } from '../lib/location-request';
 import { locationCandidates } from '../lib/location-candidates';
 import { createLocationPersistence } from '../lib/location-persistence';
@@ -20,7 +21,8 @@ export interface LocationRequestResult {
 interface StoredLocationContextValue {
   location: StoredLocation | null;
   status: LocationStatus;
-  requestLocation: () => Promise<LocationRequestResult>;
+  requestLocation: (mode?: 'use' | 'preview' | 'refresh') => Promise<LocationRequestResult>;
+  useDeviceFix: (fix: StoredLocation) => void;
   searchLocations: (query: string) => Promise<StoredLocation[]>;
   selectPlanningLocation: (location: StoredLocation) => Promise<boolean>;
   clearLocation: () => Promise<void>;
@@ -37,6 +39,7 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
   const [status, setStatus] = useState<LocationStatus>('loading');
   const activeRequest = useRef<ReturnType<typeof createLocationRequest> | null>(null);
   const revision = useRef(0);
+  const deviceRequest = useRef<Promise<LocationRequestResult> | null>(null);
   const [storageState, setStorageState] = useState({ saving: false, error: false });
   const persistLocation = useMemo(() => createLocationPersistence(AsyncStorage, setStorageState), []);
   const retryLocationSave = useCallback(() => persistLocation(locationRef.current), [persistLocation]);
@@ -65,12 +68,14 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
     return () => {
       revision.current += 1;
       activeRequest.current?.cancel();
+      deviceRequest.current = null;
       activeRequest.current = null;
     };
   }, [hydrateLocation]);
 
   const beginRequest = useCallback(() => {
     activeRequest.current?.cancel();
+    deviceRequest.current = null;
     revision.current += 1;
     const request = createLocationRequest();
     activeRequest.current = request;
@@ -79,17 +84,36 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
   }, []);
 
   const cancelLocationRequest = useCallback(() => {
+    if (!activeRequest.current) return;
     activeRequest.current?.cancel();
+    deviceRequest.current = null;
     activeRequest.current = null;
     revision.current += 1;
     setStatus(locationRef.current ? 'ready' : 'idle');
   }, []);
 
-  const requestLocation = useCallback(async (): Promise<LocationRequestResult> => {
+  const useDeviceFix = useCallback((fix: StoredLocation) => {
+    if (fix.source !== 'device' || !hasValidLocationCoordinates(fix)) return;
+    cancelLocationRequest();
+    locationRef.current = fix;
+    setLocation(fix);
+    setStatus('ready');
+    const fixRevision = revision.current;
+    void persistLocation(fix);
+    void reverseGeocodeLabel(fix.latitude, fix.longitude).then(label => {
+      if (revision.current !== fixRevision || label === fix.label) return;
+      const named = { ...fix, label };
+      locationRef.current = named;
+      setLocation(named);
+      return persistLocation(named);
+    });
+  }, [cancelLocationRequest, persistLocation]);
+
+  const readDevice = useCallback(async (mode: 'use' | 'preview' | 'refresh'): Promise<LocationRequestResult> => {
     const request = beginRequest();
 
     try {
-      const permission = await request.run(Location.requestForegroundPermissionsAsync());
+      const permission = await request.run(mode === 'refresh' ? Location.getForegroundPermissionsAsync() : Location.requestForegroundPermissionsAsync());
       if (activeRequest.current !== request) return { location: null, permission: 'error', canAskAgain: true };
       if (permission.status !== 'granted') {
         setStatus('denied');
@@ -102,6 +126,8 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
 
       const reading = await request.run(Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
+        mayShowUserSettingsDialog: mode !== 'refresh',
+        ...(Platform.OS === 'web' ? { maximumAge: 0 } : {}), // Expo web otherwise permits an arbitrarily old fix.
       }));
       if (!hasValidLocationCoordinates(reading.coords)) throw new Error('Invalid device coordinates');
 
@@ -111,28 +137,20 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
         longitude: reading.coords.longitude,
         label: 'Current location',
         source: 'device',
+        fixedAt: reading.timestamp || Date.now(),
+        approximate: (reading.coords.accuracy ?? 0) > 1000,
       };
 
-      locationRef.current = nextLocation;
-      setLocation(nextLocation);
-      setStatus('ready');
-      const fixRevision = revision.current;
-      const saved = persistLocation(nextLocation);
-      void reverseGeocodeLabel(nextLocation.latitude, nextLocation.longitude).then(label => {
-        if (revision.current !== fixRevision || label === nextLocation.label) return;
-        const namedLocation = { ...nextLocation, label };
-        locationRef.current = namedLocation;
-        setLocation(namedLocation);
-        return persistLocation(namedLocation);
-      });
-      await saved;
+      if (needsDeviceFix(nextLocation)) throw new Error('Device returned an old location');
+      if (mode === 'preview') setStatus(locationRef.current ? 'ready' : 'idle');
+      else useDeviceFix(nextLocation);
       return {
         location: nextLocation,
         permission: 'granted',
         canAskAgain: permission.canAskAgain,
       };
     } catch {
-      if (activeRequest.current === request) setStatus(location ? 'ready' : 'error');
+      if (activeRequest.current === request) setStatus('error');
       return {
         location: null,
         permission: 'error',
@@ -142,7 +160,30 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
       request.finish();
       if (activeRequest.current === request) activeRequest.current = null;
     }
-  }, [beginRequest, location, persistLocation]);
+  }, [beginRequest, useDeviceFix]);
+
+  const requestLocation = useCallback<StoredLocationContextValue['requestLocation']>((mode = 'use') => {
+    if (deviceRequest.current) return deviceRequest.current;
+    const pending = readDevice(mode);
+    deviceRequest.current = pending;
+    void pending.finally(() => {
+      if (deviceRequest.current === pending) deviceRequest.current = null;
+    });
+    return pending;
+  }, [readDevice]);
+
+  useEffect(() => {
+    function refreshIfNeeded() {
+      if (!activeRequest.current && needsDeviceFix(locationRef.current) && AppState.currentState === 'active') {
+        void requestLocation('refresh');
+      }
+    }
+    refreshIfNeeded();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') refreshIfNeeded();
+    });
+    return () => listener.remove();
+  }, [location, requestLocation]);
 
   const searchLocations = useCallback(async (query: string): Promise<StoredLocation[]> => {
     const cleanQuery = query.trim();
@@ -178,6 +219,7 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
   const selectPlanningLocation = useCallback(async (candidate: StoredLocation) => {
     if (!isStoredLocation(candidate)) return false;
     activeRequest.current?.cancel();
+    deviceRequest.current = null;
     activeRequest.current = null;
     revision.current += 1;
     const next = { ...candidate, source: 'search' as const };
@@ -190,6 +232,7 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
 
   const clearLocation = useCallback(async () => {
     activeRequest.current?.cancel();
+    deviceRequest.current = null;
     activeRequest.current = null;
     revision.current += 1;
     locationRef.current = null;
@@ -199,8 +242,8 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
   }, [persistLocation]);
 
   const value = useMemo(
-    () => ({ location, status, requestLocation, searchLocations, selectPlanningLocation, clearLocation, cancelLocationRequest, storageState, retryLocationSave }),
-    [location, status, requestLocation, searchLocations, selectPlanningLocation, clearLocation, cancelLocationRequest, storageState, retryLocationSave]
+    () => ({ location, status, requestLocation, useDeviceFix, searchLocations, selectPlanningLocation, clearLocation, cancelLocationRequest, storageState, retryLocationSave }),
+    [location, status, requestLocation, useDeviceFix, searchLocations, selectPlanningLocation, clearLocation, cancelLocationRequest, storageState, retryLocationSave]
   );
 
   return createElement(StoredLocationContext.Provider, { value }, children);

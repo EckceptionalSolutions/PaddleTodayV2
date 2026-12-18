@@ -20,7 +20,7 @@ import { decisionColors } from './rating-pill';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
-export type MapSheetSnap = 'peek' | 'half' | 'full';
+export type MapSheetSnap = 'peek' | 'full';
 
 export interface ExploreDrawerRiver extends RiverSummaryApiItem {
   distanceMiles: number | null;
@@ -35,6 +35,9 @@ interface ExploreRouteDrawerProps {
   bottomInset?: number;
   availableHeight?: number;
   routeCount?: number;
+  outlineStatus: string | null;
+  collapsedHeight: number;
+  onMeasure: (height: number) => void;
   isSaved: (slug: string) => boolean;
   onClose: () => void;
   onOpenRoute: () => void;
@@ -50,6 +53,7 @@ export function ExploreRouteDrawer({
   bottomInset = 0,
   availableHeight,
   routeCount = 1,
+  outlineStatus, collapsedHeight, onMeasure,
   isSaved,
   onClose,
   onOpenRoute,
@@ -63,9 +67,7 @@ export function ExploreRouteDrawer({
   const saving = isUpdatingSavedRiver(selectedRiver.river.slug);
   const { height: windowHeight } = useWindowDimensions();
   const maxSheetHeight = Math.max(0, availableHeight ?? Math.round((windowHeight - bottomInset) * 0.86));
-  const compactLayout = maxSheetHeight < 480;
-  const collapsedHeight = drawerCollapsedHeight(maxSheetHeight, routeCount > 1 && Boolean(onOpenRiverRoutes) && !selectedRiver.selectedSegment);
-  const sheetGesture = useMapSheetPanResponder(sheetSnap, setSheetSnap, maxSheetHeight, collapsedHeight, onClose);
+  const sheetGesture = useMapSheetPanResponder(sheetSnap, setSheetSnap, maxSheetHeight, collapsedHeight);
   const selectedPutIn = selectedRiver.selectedSegment?.putIn ?? selectedRiver.river.putIn;
   const selectedDirectionsUrl = mapUrlForAccessPoint(selectedPutIn);
   const full = sheetSnap === 'full';
@@ -73,118 +75,55 @@ export function ExploreRouteDrawer({
   const tone = decisionColors(selectedRiver.rating, decision.readiness, colors);
   const segmentLabel = exploreSegmentLabel(selectedRiver.river, selectedRiver.selectedSegment ?? null);
   const photo = <RoutePhotoCard key={`photo:${selectedRiver.river.slug}`} river={selectedRiver.river} compact
-    height={full ? 86 : 78} onContributePhotos={() => onContributePhotos(selectedRiver.river.slug)} />;
+    height={86} onContributePhotos={() => onContributePhotos(selectedRiver.river.slug)} />;
 
   return (
     <Animated.View style={[styles.mapSheet, styles.fullMapSheet, sheetGesture.animatedStyle]}>
-      <View style={styles.mapSheetHandleWrap} collapsable={false} {...sheetGesture.panHandlers}>
-        <Pressable
-          style={styles.mapSheetHandleButton}
-          onPress={() => setSheetSnap(nextSheetSnap(sheetSnap))}
-          accessibilityRole="button"
-          accessibilityLabel={sheetSnap === 'full' ? 'Collapse route drawer' : 'Expand route drawer'}
-          accessibilityState={{ expanded: full }}
-          aria-expanded={full}
-        >
+      <View style={styles.preview} onLayout={event => { if (!full) onMeasure(Math.ceil(event.nativeEvent.layout.height) + 1); }}>
+        <View style={styles.mapSheetHandleWrap} collapsable={false} {...sheetGesture.panHandlers}>
           <View style={styles.mapSheetHandle} />
-        </Pressable>
-      </View>
-      <View style={styles.mapPreviewHeader}>
-        <View style={styles.mapPreviewDragRegion} collapsable={false} {...sheetGesture.panHandlers}>
-          <View style={[styles.mapPreviewScore, { backgroundColor: tone.backgroundColor }]}>
-            <Text style={[styles.mapPreviewScoreText, { color: tone.textColor }]} accessibilityLabel={decision.description} selectable={false}>{decision.score ?? '—'}</Text>
-          </View>
-          <View style={styles.mapPreviewCopy}>
-            <Text style={styles.mapPreviewLabel} selectable={false}>
-              {decision.label}
-            </Text>
-            <Text style={styles.mapPreviewTitle} numberOfLines={1} selectable={false}>
-              {selectedRiver.river.name}
-            </Text>
-          <Text style={styles.mapPreviewMeta} numberOfLines={1} selectable={false}>
-            {[selectedRiver.river.reach, selectedRiver.travelLabel].filter(Boolean).join(' - ')}
-          </Text>
-          {segmentLabel ? (
-            <Text style={styles.mapPreviewSegment} numberOfLines={1} selectable={false}>
-              {selectedRiver.selectedSegment
-                ? `${segmentLabel} · ${selectedRiver.selectedSegment.putIn.name} → ${selectedRiver.selectedSegment.takeOut.name}`
-                : segmentLabel}
-            </Text>
-          ) : null}
-          </View>
         </View>
-        <Pressable
-          style={styles.mapPreviewSave}
-          onPress={() => onToggleSaved(selectedRiver)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={isSaved(selectedRiver.river.slug) ? 'Remove saved route' : 'Save route'}
-          accessibilityHint={isSaved(selectedRiver.river.slug) ? 'Removes this route from Saved routes.' : 'Adds this route to Saved routes.'}
-          disabled={saving}
-          aria-busy={saving}
-          accessibilityState={{ selected: isSaved(selectedRiver.river.slug), disabled: saving, busy: saving }}
-        >
-          {saving ? <ActivityIndicator size="small" color={colors.accent} /> : <MaterialCommunityIcons
-            name={isSaved(selectedRiver.river.slug) ? 'bookmark' : 'bookmark-outline'}
-            color={colors.accent}
-            size={22}
-          />}
-        </Pressable>
-        <Pressable
-          style={styles.mapPreviewClose}
-          onPress={onClose}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Close route drawer"
-        >
-          <MaterialCommunityIcons name="close" color={colors.textMuted} size={21} />
-        </Pressable>
-      </View>
-      {!compactLayout ? photo : null}
-      <View style={styles.mapSheetActions}>
-        <View style={styles.mapSheetPrimaryActions}>
-          <Pressable
-            style={({ pressed }) => [styles.mapPreviewOpenButton, pressed ? { opacity: 0.75 } : null]}
-            onPress={onOpenRoute}
-            accessibilityRole="button"
-            accessibilityLabel={`Open route: ${selectedRiver.river.name}, ${selectedRiver.river.reach}`}
-          >
-            <Text style={styles.mapPreviewOpenText} numberOfLines={1}>Open route</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.mapDirectionsButton, selectedDirectionsUrl ? null : styles.mapDirectionsButtonDisabled]}
-            disabled={!selectedDirectionsUrl}
-            onPress={() => selectedDirectionsUrl ? void openExternalUrl(selectedDirectionsUrl, 'Directions') : undefined}
-            accessibilityRole="button"
-            accessibilityLabel={`Directions to ${selectedPutIn?.name ?? selectedRiver.river.name} put-in`}
-          >
-            <MaterialCommunityIcons name="directions" color={selectedDirectionsUrl ? colors.accent : colors.textMuted} size={18} />
-            <Text style={[styles.mapDirectionsText, selectedDirectionsUrl ? null : styles.mapDirectionsTextDisabled]} numberOfLines={1}>
-              Directions
-            </Text>
-          </Pressable>
+        <View style={styles.mapPreviewHeader}>
+          <View style={styles.mapPreviewDragRegion} collapsable={false} {...sheetGesture.panHandlers}>
+            <View style={[styles.mapPreviewScore, { backgroundColor: tone.backgroundColor }]}>
+              <Text style={[styles.mapPreviewScoreText, { color: tone.textColor }]} accessibilityLabel={decision.description} selectable={false}>{decision.score ?? '—'}</Text>
+            </View>
+            <View style={styles.mapPreviewCopy}>
+              <Text style={styles.mapPreviewLabel} selectable={false}>
+                {decision.label}
+              </Text>
+              <Text style={styles.mapPreviewTitle} numberOfLines={1} selectable={false}>
+                {selectedRiver.river.name}
+              </Text>
+            </View>
+          </View>
           <Pressable
             style={styles.mapSheetSnapButton}
-            onPress={() => setSheetSnap(nextSheetSnap(sheetSnap))}
+            onPress={() => setSheetSnap(full ? 'peek' : 'full')}
             accessibilityRole="button"
-            accessibilityLabel={sheetSnap === 'full' ? 'Collapse route drawer' : 'Expand route drawer'}
+            accessibilityLabel={full ? 'Collapse route drawer' : 'Expand route drawer'}
             accessibilityState={{ expanded: full }}
             aria-expanded={full}
           >
-            <MaterialCommunityIcons name={sheetSnap === 'full' ? 'chevron-down' : 'chevron-up'} color={colors.text} size={21} />
+            <MaterialCommunityIcons name={full ? 'chevron-down' : 'chevron-up'} color={colors.accent} size={20} />
+            <Text style={styles.snapLabel}>{full ? 'Map' : 'Details'}</Text>
+          </Pressable>
+          <Pressable
+            style={styles.mapPreviewClose}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close route drawer"
+          >
+            <MaterialCommunityIcons name="close" color={colors.textMuted} size={21} />
           </Pressable>
         </View>
-        {routeCount > 1 && onOpenRiverRoutes && !selectedRiver.selectedSegment ? (
-          <Pressable
-            style={styles.drawerCompareButton}
-            onPress={onOpenRiverRoutes}
-            accessibilityRole="button"
-            accessibilityLabel={`Compare ${routeCount} ${selectedRiver.river.name} routes`}
-          >
-            <MaterialCommunityIcons name="map-marker-path" color={colors.accent} size={18} />
-            <Text style={styles.drawerCompareText} numberOfLines={1}>Compare {routeCount} routes</Text>
-          </Pressable>
-        ) : null}
+        <View collapsable={false} {...sheetGesture.panHandlers}>
+          <Text style={styles.mapPreviewMeta} numberOfLines={2}>
+            {selectedRiver.selectedSegment ? `${selectedRiver.selectedSegment.putIn.name} → ${selectedRiver.selectedSegment.takeOut.name}` : selectedRiver.river.reach}
+          </Text>
+          {!full && <Text style={styles.mapPreviewReason} numberOfLines={1}>{drawerDecisionLine(selectedRiver)}</Text>}
+          {outlineStatus ? <Text accessibilityLiveRegion="polite" style={styles.mapPreviewMeta}>{outlineStatus}</Text> : null}
+        </View>
       </View>
       {full ? (
         <ScrollView
@@ -194,6 +133,58 @@ export function ExploreRouteDrawer({
           persistentScrollbar
           contentContainerStyle={[styles.drawerContent, { paddingBottom: spacing.sm + bottomInset }]}
         >
+          <View style={styles.mapSheetActions}>
+            <View style={styles.mapSheetPrimaryActions}>
+              <Pressable
+                style={({ pressed }) => [styles.mapPreviewOpenButton, pressed ? { opacity: 0.75 } : null]}
+                onPress={onOpenRoute}
+                accessibilityRole="button"
+                accessibilityLabel={`Open route: ${selectedRiver.river.name}, ${selectedRiver.river.reach}`}
+              >
+                <Text style={styles.mapPreviewOpenText} numberOfLines={1}>Open route</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.mapDirectionsButton, selectedDirectionsUrl ? null : styles.mapDirectionsButtonDisabled]}
+                disabled={!selectedDirectionsUrl}
+                onPress={() => selectedDirectionsUrl ? void openExternalUrl(selectedDirectionsUrl, 'Directions') : undefined}
+                accessibilityRole="button"
+                accessibilityLabel={`Directions to ${selectedPutIn?.name ?? selectedRiver.river.name} put-in`}
+              >
+                <MaterialCommunityIcons name="directions" color={selectedDirectionsUrl ? colors.accent : colors.textMuted} size={18} />
+                <Text style={[styles.mapDirectionsText, selectedDirectionsUrl ? null : styles.mapDirectionsTextDisabled]} numberOfLines={1}>
+                  Directions
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.mapPreviewSave}
+                onPress={() => onToggleSaved(selectedRiver)}
+                accessibilityRole="button"
+                accessibilityLabel={isSaved(selectedRiver.river.slug) ? 'Remove saved route' : 'Save route'}
+                accessibilityHint={isSaved(selectedRiver.river.slug) ? 'Removes this route from Saved routes.' : 'Adds this route to Saved routes.'}
+                disabled={saving}
+                aria-busy={saving}
+                accessibilityState={{ selected: isSaved(selectedRiver.river.slug), disabled: saving, busy: saving }}
+              >
+                {saving ? <ActivityIndicator size="small" color={colors.accent} /> : <MaterialCommunityIcons
+                  name={isSaved(selectedRiver.river.slug) ? 'bookmark' : 'bookmark-outline'}
+                  color={colors.accent}
+                  size={22}
+                />}
+              </Pressable>
+            </View>
+            {routeCount > 1 && onOpenRiverRoutes && !selectedRiver.selectedSegment ? (
+              <Pressable
+                style={styles.drawerCompareButton}
+                onPress={onOpenRiverRoutes}
+                accessibilityRole="button"
+                accessibilityLabel={`See all ${routeCount} ${selectedRiver.river.name} routes`}
+              >
+                <MaterialCommunityIcons name="map-marker-path" color={colors.accent} size={18} />
+                <Text style={styles.drawerCompareText} numberOfLines={1}>See all {routeCount} {selectedRiver.river.name} routes</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          {segmentLabel ? <Text style={styles.mapPreviewSegment}>{segmentLabel}</Text> : null}
           <Text style={styles.mapPreviewReason}>
             {drawerDecisionLine(selectedRiver)}
           </Text>
@@ -223,7 +214,7 @@ export function ExploreRouteDrawer({
             <DrawerDetailItem
               icon="waves"
               label="Difficulty"
-              value={capitalize(selectedRiver.river.difficulty)}
+              value={selectedRiver.river.difficulty ? capitalize(selectedRiver.river.difficulty) : 'Unknown'}
             />
           </View>
           <View style={styles.conditionChipRow}>
@@ -234,13 +225,9 @@ export function ExploreRouteDrawer({
               </View>
             ))}
           </View>
-          {compactLayout ? photo : null}
+          {photo}
         </ScrollView>
-      ) : (
-        <Text style={styles.mapPreviewReason} numberOfLines={2}>
-          {drawerDecisionLine(selectedRiver)}
-        </Text>
-      )}
+      ) : null}
     </Animated.View>
   );
 }
@@ -269,8 +256,7 @@ function useMapSheetPanResponder(
   sheetSnap: MapSheetSnap,
   setSheetSnap: Dispatch<SetStateAction<MapSheetSnap>>,
   maxSheetHeight: number,
-  collapsedHeight: number,
-  onClose: () => void
+  collapsedHeight: number
 ) {
   const reducedMotion = useReducedMotion();
   const animatedHeight = useSharedValue(sheetHeightValue(sheetSnap, maxSheetHeight, collapsedHeight));
@@ -300,11 +286,6 @@ function useMapSheetPanResponder(
         onPanResponderTerminationRequest: () => false,
         onPanResponderRelease: (_event, gestureState) => {
           const nextSnap = snapSheetAfterDrag(currentSnapRef.current, gestureState.dy);
-          if (!nextSnap) {
-            onClose();
-            return;
-          }
-
           const changed = currentSnapRef.current !== nextSnap;
           currentSnapRef.current = nextSnap;
           setSheetSnap(nextSnap);
@@ -320,7 +301,7 @@ function useMapSheetPanResponder(
           animatedHeight.value = reducedMotion ? target : withSpring(target, SHEET_SPRING);
         },
       }),
-    [animatedHeight, maxSheetHeight, collapsedHeight, onClose, setSheetSnap, reducedMotion]
+    [animatedHeight, maxSheetHeight, collapsedHeight, setSheetSnap, reducedMotion]
   );
 
   return { panHandlers: panResponder.panHandlers, animatedStyle };
@@ -329,37 +310,19 @@ function useMapSheetPanResponder(
 // The live preference hook owns reduced motion, including changes after launch.
 const SHEET_SPRING = { damping: 22, stiffness: 210, mass: 0.75, reduceMotion: ReduceMotion.Never };
 
-export function sheetHeightValue(value: MapSheetSnap, maxHeight = 510, collapsedHeight = 304) {
-  // Keep the expanded tray close to its content height. The previous 500pt
-  // cap left a large dead zone above the tab bar on phone-sized screens.
-  if (value === 'full') return Math.min(430, maxHeight);
-  return Math.min(maxHeight, collapsedHeight);
+export function sheetHeightValue(value: MapSheetSnap, maxHeight: number, collapsedHeight: number) {
+  const expanded = Math.max(430, collapsedHeight + 240);
+  return Math.min(maxHeight, value === 'full' ? expanded : collapsedHeight);
 }
 
-export function drawerCollapsedHeight(availableHeight: number, hasComparison: boolean) {
-  return (availableHeight < 480 ? 252 : 304) + (hasComparison ? 44 : 0);
-}
-
-function nextSheetSnap(value: MapSheetSnap): MapSheetSnap {
-  if (value === 'full') return 'half';
-  return 'full';
-}
-
-function snapSheetAfterDrag(value: MapSheetSnap, dragY: number): MapSheetSnap | null {
-  if (dragY < -48) {
-    return 'full';
-  }
-
-  if (dragY > 28) {
-    if (value === 'full') return 'half';
-    return null;
-  }
-
+export function snapSheetAfterDrag(value: MapSheetSnap, dragY: number): MapSheetSnap {
+  if (dragY < -28) return 'full';
+  if (dragY > 28) return 'peek';
   return value;
 }
 
 function clampSheetHeight(height: number, maxSheetHeight: number, collapsedHeight: number) {
-  return Math.min(sheetHeightValue('full', maxSheetHeight), Math.max(sheetHeightValue('peek', maxSheetHeight, collapsedHeight), height));
+  return Math.min(sheetHeightValue('full', maxSheetHeight, collapsedHeight), Math.max(sheetHeightValue('peek', maxSheetHeight, collapsedHeight), height));
 }
 
 function drawerDecisionLine(river: ExploreDrawerRiver) {
@@ -392,27 +355,16 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderTopWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
-    gap: 6,
+    overflow: 'hidden',
     shadowColor: '#000',
     shadowOpacity: 0.18,
     shadowRadius: 18,
     elevation: 16,
     zIndex: 20,
   },
-  mapSheetHandleWrap: {
-    alignItems: 'center',
-    paddingTop: 9,
-    paddingBottom: 8,
-    minHeight: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  mapSheetHandleButton: {
-    minWidth: 72,
-    minHeight: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  preview: { gap: 4, paddingBottom: 10, flexShrink: 0 },
+  mapSheetHandleWrap: { alignItems: 'center', paddingTop: 9, paddingBottom: 5 },
+  snapLabel: { fontSize: 12, fontWeight: '800', color: colors.accent },
   mapSheetHandle: {
     width: 42,
     height: 4,
@@ -567,7 +519,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: 8,
   },
   mapSheetSnapButton: {
-    width: 44,
+    minWidth: 62,
+    paddingHorizontal: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.canvasMuted,
     minHeight: 44,

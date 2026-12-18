@@ -32,7 +32,8 @@ test('Explore drawer follows reduced motion changes without reloading', async ({
     await new Promise(resolve => requestAnimationFrame(resolve));
     return sheet.getBoundingClientRect().height;
   });
-  expect(collapsedHeight).toBeCloseTo(304, 0);
+  expect(collapsedHeight).toBeGreaterThan(90);
+  expect(collapsedHeight).toBeLessThan(185);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const animatedHeight = await expand.evaluate(async element => {

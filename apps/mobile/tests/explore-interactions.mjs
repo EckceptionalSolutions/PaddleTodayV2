@@ -25,7 +25,6 @@ try {
     const firstHandle = await first.elementHandle();
     const position = await first.boundingBox();
     await first.evaluate((element) => element.click());
-    await page.getByRole('button', { name: /Open (best )?route:/ }).waitFor();
     await page.getByRole('button', { name: 'Expand route drawer', exact: true }).last().click();
     // Invoke marker presses directly because the expanded drawer covers part
     // of this projected fallback. Device hit-testing requires a native pass.

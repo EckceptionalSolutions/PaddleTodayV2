@@ -19,17 +19,15 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
   const styles = useThemedStyles(createStyles);
   const createMutation = useCreateAreaNotificationSubscriptionMutation();
   const updateMutation = useUpdateAreaNotificationSubscriptionMutation();
-  const { preferences, isHydrated, storageError, loadError, loadingPreferences, retryLoad, savePreferences, locationSync, retryLocationSync } = useAreaNotificationPreferences();
+  const { preferences, isHydrated, storageError, loadError, loadingPreferences, retryLoad, savePreferences } = useAreaNotificationPreferences();
   const [message, setMessage] = useState('');
   const [operationPending, setOperationPending] = useState(false);
   const operationInFlight = useRef(false);
   const promptTracked = useRef(false);
   const selectedLocation = location;
   const active = Boolean(preferences?.isActive);
-  const areaSyncPending = locationSync.status === 'pending' && locationSync.subscriptionId === preferences?.id;
-  const areaSyncFailed = locationSync.status === 'error' && locationSync.subscriptionId === preferences?.id
-    && locationSync.locationLabel === selectedLocation?.label && preferences?.locationLabel !== selectedLocation?.label;
-  const busy = operationPending || createMutation.isPending || updateMutation.isPending || areaSyncPending;
+  const [failedArea, setFailedArea] = useState<StoredLocation | null>(null);
+  const busy = operationPending || createMutation.isPending || updateMutation.isPending;
 
   useEffect(() => {
     if (isHydrated && !loadError && selectedLocation && !preferences?.isActive && !promptTracked.current) {
@@ -81,7 +79,7 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
     }
   }
 
-  async function update(patch: { todayEnabled?: boolean; weekendEnabled?: boolean; isActive?: boolean }) {
+  async function update(patch: { todayEnabled?: boolean; weekendEnabled?: boolean; isActive?: boolean }, area?: StoredLocation) {
     if (!preferences || operationInFlight.current) return;
     operationInFlight.current = true;
     setOperationPending(true);
@@ -91,11 +89,19 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
         subscriptionId: preferences.id,
         managementToken: preferences.managementToken,
         ...patch,
+        ...(area && { latitude: area.latitude, longitude: area.longitude, locationLabel: area.label }),
       });
       await rememberPreferences(areaNotificationPreferencesFromResponse(response));
+      if (area) {
+        setFailedArea(null);
+        setMessage('Alert area updated.');
+        trackAppEvent('area_notification_location_updated', { source: 'planning_location' });
+        return;
+      }
       setMessage(patch.isActive === false ? 'Nearby paddle alerts are off.' : 'Nearby alert settings updated.');
       trackAppEvent('area_notification_subscription_updated', patch.isActive === false ? { active: false } : patch);
     } catch (error) {
+      if (area) { setFailedArea(area); return; }
       setMessage(error instanceof PaddleTodayApiError ? error.message : 'Nearby alert settings could not be updated.');
     } finally {
       operationInFlight.current = false;
@@ -162,15 +168,18 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
             ].filter(Boolean).join(' ')}
           </Text>
         ) : null}
-            {active && areaSyncPending ? <Text accessibilityLiveRegion="polite" style={styles.message}>Updating your alert area…</Text> : null}
-            {active && areaSyncFailed ? (
-              <View style={styles.syncNotice}>
-                <Text accessibilityLiveRegion="polite" style={styles.message}>Could not update the alert area. Alerts still use {preferences?.locationLabel}.</Text>
-                <Pressable style={styles.button} accessibilityRole="button" accessibilityLabel="Retry alert area update" accessibilityState={{ disabled: busy }} disabled={busy} onPress={retryLocationSync}>
-                  <Text style={styles.buttonText}>Retry area update</Text>
-                </Pressable>
-              </View>
+        {active && selectedLocation ? (
+          <View style={styles.syncNotice}>
+            <Text style={styles.body}>Your alert area stays fixed when you travel.</Text>
+            {failedArea === selectedLocation ? (
+              <Text accessibilityLiveRegion="polite" style={styles.message}>Could not update the alert area. Alerts still use {preferences?.locationLabel}.</Text>
             ) : null}
+            <Pressable style={styles.button} accessibilityRole="button" disabled={busy}
+              accessibilityState={{ disabled: busy }} onPress={() => void update({}, selectedLocation)}>
+              <Text style={styles.buttonText}>{failedArea === selectedLocation ? 'Retry alert area update' : `Move alerts to ${selectedLocation.label}`}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {active && !preferences?.todayEnabled && !preferences?.weekendEnabled ? (
           <Text accessibilityLiveRegion="polite" style={styles.body}>Today and Weekend updates are both off. Turn on either one to receive nearby paddle alerts.</Text>
         ) : null}

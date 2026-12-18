@@ -55,7 +55,7 @@ function NotificationSettingsContent() {
           <View style={styles.locationCopy}>
             <Text style={styles.locationTitle}>Choose an alert area</Text>
             <Text style={styles.locationBody}>
-              Alerts use your planning location. Use this device or choose a city or ZIP without GPS access.
+              New alerts start at your planning location. Use this device or choose a city or ZIP without GPS access.
             </Text>
             <Pressable
               style={[styles.primaryButton, requestingLocation ? styles.buttonDisabled : null]}
@@ -110,7 +110,7 @@ function NotificationSettingsContent() {
 
       <ManualLocationModal
         visible={locationSearchOpen}
-        subtitle="Choose a planning location for nearby routes. Active alerts follow this location."
+        subtitle="Choose a planning location for nearby routes. You can move existing alerts separately."
         onDismiss={() => { cancelLocationRequest(); setLocationSearchOpen(false); }}
         onSearch={searchLocations}
         onSelect={selectPlanningLocation}

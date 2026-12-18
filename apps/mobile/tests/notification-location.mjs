@@ -8,7 +8,7 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
     await context.addInitScript(() => {
       localStorage.setItem('paddletoday:welcome-completed:v1', '1');
-      localStorage.setItem('paddletoday:area-notification-preferences', JSON.stringify({
+      if (!localStorage.getItem('paddletoday:area-notification-preferences')) localStorage.setItem('paddletoday:area-notification-preferences', JSON.stringify({
         id: 'test-subscription', managementToken: 'test-token', locationLabel: 'Old town',
         maxTravelMinutes: 120, todayEnabled: true, weekendEnabled: false, isActive: true,
       }));
@@ -36,6 +36,10 @@ try {
     await page.screenshot({ path: `apps/mobile/.expo/mobile-location-dialog-${width}.png` });
     await page.getByRole('button', { name: 'Use this location', exact: true }).click();
     await expect(input).toHaveCount(0);
+    const move = page.getByRole('button', { name: 'Move alerts to Milaca, Minnesota' });
+    await expect(move).toBeVisible();
+    expect(patches).toHaveLength(0);
+    await move.click();
     await expect(page.getByText('Could not update the alert area. Alerts still use Old town.', { exact: true })).toBeVisible();
     const errorBounds = await page.getByText('Could not update the alert area. Alerts still use Old town.', { exact: true }).boundingBox();
     expect(errorBounds.x + errorBounds.width).toBeLessThanOrEqual(width);

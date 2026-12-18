@@ -2,8 +2,8 @@ import { LocationStorageNotice } from '../components/location-storage-notice';
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from '@react-navigation/native';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRiverGeometryQuery } from '../api/queries';
 import { ExploreSearchBar } from '../components/explore-controls';
 import {
@@ -14,7 +14,6 @@ import {
 import {
   ExploreRouteDrawer,
   sheetHeightValue,
-  drawerCollapsedHeight,
   type MapSheetSnap,
 } from '../components/explore-route-drawer';
 import type { RoutePlotMapHandle, RoutePlotPoint } from '../components/route-plot-map';
@@ -28,7 +27,7 @@ import {
   type ExploreRiver,
 } from '../lib/explore-map-model';
 import type { ExploreViewportSnapshot } from '../lib/explore-camera';
-import { routeGroupMetaForRoute } from '../lib/route-groups';
+import { riverGroupKeyForRoute, routeGroupMetaForRoute } from '../lib/route-groups';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import {
@@ -47,7 +46,9 @@ export function FullScreenExploreMap({
   callRecovery,
   activeFilterCount,
   filters,
+  nationwide,
   searchQuery,
+  searchArea, onRemoveFilter,
   onSearchSubmit,
   viewMode,
   onViewModeChange,
@@ -55,14 +56,13 @@ export function FullScreenExploreMap({
   results,
   selectedRiver,
   selectedSlug,
-  status,
+  locationControl, previewControl, locateRequest, onLocated,
   bottomInset,
   topInset,
   userLocation,
   routeCounts,
   refreshNotice,
   onFilterPress,
-  onFocusNearest,
   onContributePhotos,
   onOpenRiverRoutes,
   onOpenRoute,
@@ -70,7 +70,6 @@ export function FullScreenExploreMap({
   onSearchChange,
   onSelectSlug,
   onToggleSaved,
-  onUseLocation,
   isSaved,
 }: {
   preferenceNotice: ReactNode;
@@ -78,7 +77,10 @@ export function FullScreenExploreMap({
   callRecovery: CallRecovery | null;
   activeFilterCount: number;
   filters: ExploreFilters;
+  nationwide: boolean;
   searchQuery: string;
+  searchArea: ReactNode;
+  onRemoveFilter: (key: keyof ExploreFilters) => void;
   onSearchSubmit: () => void;
   viewMode: 'map' | 'list';
   onViewModeChange: (mode: 'map' | 'list') => void;
@@ -86,14 +88,16 @@ export function FullScreenExploreMap({
   results: ExploreRiver[];
   selectedRiver: ExploreRiver | null;
   selectedSlug: string | null;
-  status: string;
+  locationControl: ReactNode;
+  previewControl: ReactNode;
+  locateRequest: number;
+  onLocated: () => void;
   bottomInset: number;
   topInset: number;
   userLocation: StoredLocation | null;
   routeCounts: ReadonlyMap<string, number>;
   refreshNotice: ReactNode;
   onFilterPress: () => void;
-  onFocusNearest: () => void;
   onContributePhotos: (slug: string) => void;
   onOpenRiverRoutes: (route: ExploreRiver) => void;
   onOpenRoute: (route: ExploreRiver) => void;
@@ -101,12 +105,13 @@ export function FullScreenExploreMap({
   onSearchChange: (query: string) => void;
   onSelectSlug: (slug: string | null) => void;
   onToggleSaved: (river: RiverSummaryApiItem) => void;
-  onUseLocation: () => void;
   isSaved: (slug: string) => boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const [sheetSnap, setSheetSnap] = useState<MapSheetSnap>('half');
+  const [sheetSnap, setSheetSnap] = useState<MapSheetSnap>('peek');
+  const [collapsedHeight, setCollapsedHeight] = useState(136);
+  const [dockHeight, setDockHeight] = useState(44);
   const [controlsHeight, setControlsHeight] = useState(topInset + 200);
   const [mapFrameHeight, setMapFrameHeight] = useState(mapHeight);
   const mapRef = useRef<RoutePlotMapHandle | null>(null);
@@ -123,7 +128,8 @@ export function FullScreenExploreMap({
   );
   const groupedResults = useMemo(() => dedupeExploreRoutes(results), [results]);
   const routeTotal = results.length + (results.length === 1 ? ' route' : ' routes');
-  const riverTotal = groupedResults.length + (groupedResults.length === 1 ? ' river' : ' rivers');
+  const riverCount = useMemo(() => new Set(groupedResults.map(riverGroupKeyForRoute)).size, [groupedResults]);
+  const riverTotal = riverCount + (riverCount === 1 ? ' river' : ' rivers');
   const resultLabel = callRecovery
     ? '0 ' + callRecovery.label + ' · ' + callRecovery.count + (callRecovery.count === 1 ? ' other route' : ' other routes')
     : callFilterLabel(filters.status) + ' · ' + routeTotal + ' · ' + riverTotal;
@@ -132,24 +138,32 @@ export function FullScreenExploreMap({
     [points, selectedSlug]
   );
   const selectMapPoint = useCallback((point: RoutePlotPoint) => {
-    if (!selectedSlug) setSheetSnap('half');
+    if (!selectedSlug) setSheetSnap('peek');
     onSelectSlug(points.find(candidate => candidate.id === point.id)?.routeSlug ?? null);
   }, [onSelectSlug, points, selectedSlug]);
   const selectedCanonicalSpan = useMemo(() => {
     if (!selectedRiver) return null;
     const span = routeSpanCoordinatesForRiver(selectedRiver);
-    return endpointSnappedRouteCoordinates(selectedGeometryQuery.data, span) ?? span;
+    return endpointSnappedRouteCoordinates(selectedGeometryQuery.data, span);
   }, [selectedGeometryQuery.data, selectedRiver]);
   const canonicalSpans = useMemo(
     () => (selectedMapPointId && selectedCanonicalSpan ? new Map([[selectedMapPointId, selectedCanonicalSpan]]) : undefined),
     [selectedCanonicalSpan, selectedMapPointId]
   );
-  const requesting = status === 'requesting';
-  const collapsedHeight = drawerCollapsedHeight(mapFrameHeight, selectedRouteCount > 1 && !selectedRiver?.selectedSegment);
-  const floatingControlBottom = (selectedRiver ? sheetHeightValue(sheetSnap, mapFrameHeight, collapsedHeight) : 0) + spacing.md;
+  const trayHeight = selectedRiver ? sheetHeightValue(sheetSnap, mapFrameHeight, collapsedHeight) : 0;
+  useEffect(() => {
+    if (!isFocused || !selectedSlug || viewMode !== 'map') return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (sheetSnap === 'full') setSheetSnap('peek');
+      else onSelectSlug(null);
+      return true;
+    });
+    return () => listener.remove();
+  }, [isFocused, selectedSlug, viewMode, sheetSnap, onSelectSlug]);
   const hasCustomFilters = countNonDefaultFilters(filters) > 0;
   const userOutOfRange = Boolean(userLocation && !hasCustomFilters && !callRecovery);
   const filterFocusSignature = [
+    nationwide,
     filters.query,
     filters.state,
     filters.difficulty,
@@ -162,17 +176,7 @@ export function FullScreenExploreMap({
     filters.camping,
     filters.sort,
   ].join('|');
-  const overlayTop = controlsHeight + spacing.md;
-
   const cameraContext = `${filterFocusSignature}|${userLocation?.latitude ?? ''}|${userLocation?.longitude ?? ''}`;
-
-  function focusOrigin() {
-    if (userLocation) {
-      mapRef.current?.focusUserArea();
-    }
-
-    onFocusNearest();
-  }
 
   if (viewMode === 'list') {
     return (
@@ -180,11 +184,14 @@ export function FullScreenExploreMap({
         locationReady={Boolean(userLocation)}
         preferenceNotice={preferenceNotice}
         scopeControl={scopeControl}
+        locationControl={<>{locationControl}{previewControl}</>}
         callRecovery={callRecovery}
         activeFilterCount={activeFilterCount}
         bottomInset={bottomInset}
         filters={filters}
         searchQuery={searchQuery}
+        searchArea={searchArea}
+        onRemoveFilter={onRemoveFilter}
         onSearchSubmit={onSearchSubmit}
         refreshNotice={refreshNotice}
         groupedResults={groupedResults}
@@ -203,75 +210,62 @@ export function FullScreenExploreMap({
     );
   }
 
-  const origin = userLocation?.source === 'search' ? userLocation.label : 'you';
-  const locationControl = (!userLocation ? (
-        <Pressable
-          style={[styles.fullMapLocationPrompt, results.length > 0 ? { bottom: floatingControlBottom } : { position: 'relative', right: undefined, alignSelf: 'center' }]}
-          disabled={requesting}
-          onPress={onUseLocation}
-          accessibilityRole="button"
-          accessibilityLabel={requesting ? 'Finding location' : status === 'denied' ? 'Location off' : 'Use location'}
-          accessibilityState={{ disabled: requesting, busy: requesting }}
-          aria-busy={requesting}
-        >
-          <MaterialCommunityIcons name="map-marker-radius-outline" color={colors.accent} size={18} />
-          <Text style={styles.fullMapLocationText}>
-            {requesting ? 'Finding location' : status === 'denied' ? 'Location off · Retry' : status === 'error' ? 'Location unavailable · Retry' : 'Use location'}
-          </Text>
-        </Pressable>
-      ) : (
-        <Pressable
-          style={[styles.fullMapLocationPrompt, results.length > 0 ? { bottom: floatingControlBottom } : { position: 'relative', right: undefined, alignSelf: 'center' }]}
-          onPress={focusOrigin}
-          disabled={requesting}
-          accessibilityRole="button"
-          accessibilityLabel={`Focus rivers near ${origin}`}
-          accessibilityState={{ disabled: requesting, busy: requesting }}
-          aria-busy={requesting}
-        >
-          <MaterialCommunityIcons name="crosshairs-gps" color={colors.accent} size={18} />
-          <Text style={styles.fullMapLocationText} numberOfLines={1}>Near {origin}</Text>
-        </Pressable>
-      ));
-
+  // A full-width Android ScrollView intercepts touches in the empty space
+  // beside buttons. Only add scrolling when the controls need it.
+  const controlsLimit = Math.max(60, mapFrameHeight - (selectedRiver ? 0 : dockHeight + 2 * spacing.md));
+  // Keep the same search input mounted when a partially typed query has
+  // zero matches. Let a tall empty state scroll in its own remaining space.
+  const remainingHeight = controlsLimit - controlsHeight - spacing.md;
+  const scrollControls = selectedRiver ? controlsHeight > controlsLimit : remainingHeight < 100;
+  const Controls = scrollControls ? ScrollView : View;
+  const EmptyPanel = scrollControls ? View : ScrollView;
   return (
     <View style={styles.fullMapScreen} onLayout={event => setMapFrameHeight(Math.round(event.nativeEvent.layout.height))}>
-      {results.length > 0 ? (
-        <ExploreRouteMap
+      <ExploreRouteMap
           mapRef={mapRef}
           viewportMemory={viewportMemory}
           cameraContext={cameraContext}
           selectedSlug={selectedSlug}
-          hasFilters={hasCustomFilters}
+          hasFilters={hasCustomFilters || nationwide}
           points={points}
           selectedId={selectedMapPointId}
           canonicalSpans={canonicalSpans}
-          selectedFocusBottomInset={selectedRiver ? sheetHeightValue(sheetSnap, mapFrameHeight, collapsedHeight) + bottomInset : 0}
+          exploreTopInset={controlsHeight}
+          locateRequest={locateRequest}
+          onLocated={onLocated}
+          selectedFocusBottomInset={selectedRiver ? trayHeight : dockHeight + spacing.md}
           userLocation={userLocation}
           onSelectPoint={selectMapPoint}
-          height={mapHeight}
+          height={mapFrameHeight}
           showFooter={false}
           fullBleed
           clusterMarkers
           declutterScores
-          dimUnselectedMarkers={false}
+          dimUnselectedMarkers
           refitOnPointChanges={false}
         />
-      ) : (
-        <ScrollView style={{ position: 'absolute', top: controlsHeight + spacing.md, bottom: 0, left: 0, right: 0, backgroundColor: colors.canvasMuted }}
-          contentContainerStyle={[styles.fullMapEmptyCanvas, { flexGrow: 1, paddingBottom: bottomInset + spacing.xl }]}>
-          <ExploreEmptyResults map callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
-          {userOutOfRange ? <Text style={styles.coverageBannerText}>Explore supported rivers or request a route near you.</Text> : null}
-          {locationControl}
-        </ScrollView>
-      )}
-
-      <View onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={[styles.fullMapTopControls, { paddingTop: topInset + spacing.md }]}>
+      <Controls style={[styles.fullMapTopControls, scrollControls && { maxHeight: controlsLimit }]}
+        {...(scrollControls ? { keyboardShouldPersistTaps: 'handled' as const } : { pointerEvents: 'box-none' as const })}>
+      <View pointerEvents="box-none" onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={{ paddingTop: topInset + spacing.md, gap: spacing.sm }}>
+        {selectedRiver ? <View pointerEvents="box-none" style={styles.selectionBar}>
+          <View style={styles.selectionLocation}>{locationControl}</View>
+          <Pressable style={styles.mapFab} accessibilityRole="button" accessibilityLabel="Center selected route"
+            onPress={() => {
+              setSheetSnap('peek');
+              requestAnimationFrame(() => mapRef.current?.focusSelected());
+            }}>
+            <MaterialCommunityIcons name="fit-to-screen-outline" color={colors.accent} size={21} />
+          </Pressable>
+          <Pressable style={styles.mapFab} accessibilityRole="button" accessibilityLabel="View list" onPress={() => onViewModeChange('list')}>
+            <MaterialCommunityIcons name="format-list-bulleted" color={colors.accent} size={21} />
+          </Pressable>
+        </View> : <>
         {preferenceNotice}
         <LocationStorageNotice />
         {refreshNotice}
         <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
-        <View style={styles.mapUnderSearchRow}>
+        {searchArea}
+        <View pointerEvents="box-none" style={styles.mapUnderSearchRow}>
           <Pressable
             style={[styles.mapFilterButton, activeFilterCount > 0 ? styles.mapFilterButtonActive : null]}
             onPress={onFilterPress}
@@ -299,45 +293,47 @@ export function FullScreenExploreMap({
             </Text>
           </View>
         </View>
-        <ActiveFilterStrip filters={filters} locationReady={Boolean(userLocation)} />
-        <View style={styles.filterActions}>
+        <ActiveFilterStrip filters={filters} onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
+        <View pointerEvents="box-none" style={styles.filterActions}>
           <ExploreViewToggle mode={viewMode} onChange={onViewModeChange} />
           {scopeControl}
         </View>
+        </>}
       </View>
-
-      {results.length > 0 ? <View style={[styles.mapOverlayActions, { top: overlayTop }]}>
-        {selectedRiver ? <Pressable
-          style={styles.mapFab}
-          onPress={() => mapRef.current?.focusSelected()}
-          accessibilityRole="button"
-          accessibilityLabel="Center selected route"
-        >
-          <MaterialCommunityIcons name="crosshairs" color={colors.accent} size={20} />
-        </Pressable> : null}
-        <Pressable
-          style={styles.mapFab}
-          onPress={() => mapRef.current?.focusAll()}
-          accessibilityRole="button"
-          accessibilityLabel="Show all rivers"
-        >
+      {!results.length && (
+        <EmptyPanel style={{ marginTop: spacing.md, maxHeight: scrollControls ? undefined : remainingHeight }}
+          {...(scrollControls ? {} : { keyboardShouldPersistTaps: 'handled' as const })}>
+          <View style={styles.fullMapEmptyCanvas}>
+            <ExploreEmptyResults map callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
+            {userOutOfRange ? <Text style={styles.coverageBannerText}>Explore supported rivers or request a route near you.</Text> : null}
+          </View>
+        </EmptyPanel>
+      )}
+      </Controls>
+      {!selectedRiver && <View pointerEvents="box-none" style={[styles.mapLocationDock, { bottom: spacing.md }]}
+        onLayout={event => setDockHeight(Math.round(event.nativeEvent.layout.height))}>
+        {results.length > 0 && <Pressable style={[styles.mapFab, { alignSelf: 'flex-end' }]}
+          onPress={() => mapRef.current?.focusAll()} accessibilityRole="button" accessibilityLabel="Show all rivers">
           <MaterialCommunityIcons name="map-marker-multiple" color={colors.accent} size={20} />
-        </Pressable>
-      </View> : null}
-
-      {results.length > 0 ? locationControl : null}
+        </Pressable>}
+        {previewControl}
+        {locationControl}
+      </View>}
 
       {selectedRiver ? (
         <ExploreRouteDrawer
           selectedRiver={selectedRiver}
           sheetSnap={sheetSnap}
+          collapsedHeight={collapsedHeight}
+          onMeasure={setCollapsedHeight}
+          outlineStatus={selectedCanonicalSpan ? null : selectedGeometryQuery.isFetching ? 'Loading route outline…' : 'Route outline unavailable'}
           setSheetSnap={setSheetSnap}
           bottomInset={bottomInset}
           availableHeight={mapFrameHeight}
           routeCount={selectedRouteCount}
           isSaved={isSaved}
           onClose={() => {
-            setSheetSnap('half');
+            setSheetSnap('peek');
             onSelectSlug(null);
           }}
           onOpenRoute={() => {

@@ -10,11 +10,13 @@ type ExploreRouteMapProps = ComponentProps<typeof RoutePlotMap> & {
   cameraContext: string;
   selectedSlug: string | null;
   hasFilters: boolean;
+  locateRequest: number;
+  onLocated: () => void;
 };
 
 // This component lives exactly as long as the map, while its viewport memory
 // belongs to Explore and survives List or an empty-result view.
-export const ExploreRouteMap = memo(function ExploreRouteMap({ mapRef, viewportMemory, cameraContext, selectedSlug, hasFilters, ...mapProps }: ExploreRouteMapProps) {
+export const ExploreRouteMap = memo(function ExploreRouteMap({ mapRef, viewportMemory, cameraContext, selectedSlug, hasFilters, locateRequest, onLocated, ...mapProps }: ExploreRouteMapProps) {
   const isFocused = useIsFocused();
   const [ready, setReady] = useState(false);
   const [initialViewport] = useState(() => restoreExploreViewport(viewportMemory.current, cameraContext));
@@ -35,13 +37,18 @@ export const ExploreRouteMap = memo(function ExploreRouteMap({ mapRef, viewportM
     if (!isFocused || !ready) return;
     const frame = requestAnimationFrame(() => {
       const next = { context: cameraContext, selectedSlug };
+      const changedSelection = selectedSlug && cameraState.current?.selectedSlug !== selectedSlug;
       const action = exploreCameraAction(cameraState.current, next, hasFilters, hasLocation);
       cameraState.current = next;
-      if (action === 'all') mapRef.current?.focusAll();
+      if (locateRequest && hasLocation) {
+        mapRef.current?.locate?.();
+        onLocated();
+      } else if (changedSelection) mapRef.current?.revealSelected?.();
+      else if (action === 'all') mapRef.current?.focusAll();
       else if (action === 'user') mapRef.current?.focusUserArea();
     });
     return () => cancelAnimationFrame(frame);
-  }, [cameraContext, hasFilters, hasLocation, isFocused, mapRef, ready, selectedSlug]);
+  }, [cameraContext, hasFilters, hasLocation, isFocused, mapRef, ready, selectedSlug, locateRequest, onLocated, mapProps.exploreTopInset, mapProps.selectedFocusBottomInset]);
 
   return <RoutePlotMap {...mapProps} ref={mapRef} initialViewport={initialViewport} onViewportChange={rememberViewport} onReady={onReady} />;
 });

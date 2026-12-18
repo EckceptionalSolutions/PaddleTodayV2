@@ -34,7 +34,8 @@ const confidenceRank = {
 export function applyExploreFilters(
   rivers: RiverSummaryApiItem[],
   filters: ExploreFilters,
-  location: { latitude: number; longitude: number } | null
+  location: { latitude: number; longitude: number } | null,
+  indexedMatches?: ReadonlySet<string>,
 ): ExploreRiver[] {
   const results: ExploreRiver[] = [];
   visitExploreMatches(rivers, filters, location, (river, miles, selectedSegment) => {
@@ -42,7 +43,7 @@ export function applyExploreFilters(
       ...river, distanceMiles: miles, selectedSegment,
       travelLabel: miles === null ? null : formatTravelTime(estimateDriveMinutes(miles)),
     });
-  });
+  }, indexedMatches);
   return results.sort((left, right) => compareExploreRivers(left, right, filters.sort));
 }
 
@@ -52,9 +53,10 @@ export function visitExploreMatches(
   filters: ExploreFilters,
   location: { latitude: number; longitude: number } | null,
   onMatch?: (river: RiverSummaryApiItem, miles: number | null, segment: RouteSegment | null) => void,
+  indexedMatches?: ReadonlySet<string>,
 ) {
   const query = normalizeSearchText(filters.query);
-  const distanceLimit = filters.distance === 'any' ? null : Number(filters.distance);
+  const distanceLimit = !location || filters.distance === 'any' ? null : Number(filters.distance);
   const segmentFilters = {
     paddleLength: filters.paddleLength === 'any' ? '' : filters.paddleLength,
     paddleTime: filters.paddleTime === 'any' || filters.paddleTime === 'full-day' ? '' : filters.paddleTime,
@@ -70,7 +72,7 @@ export function visitExploreMatches(
     if (!campingMatches(river.river.logistics?.campingClassification, filters.camping)) continue;
     if (filters.paddleTime === 'full-day'
       && !paddleTimeMatches(river.river.estimatedPaddleTime, filters.paddleTime, river.river.logistics?.campingClassification)) continue;
-    if (query && !searchBlob(river).includes(query)) continue;
+    if (query && !indexedMatches?.has(river.river.slug) && !searchBlob(river).includes(query)) continue;
 
     const miles = location && (onMatch || distanceLimit !== null)
       ? distanceMiles(location.latitude, location.longitude, river.river.latitude, river.river.longitude)
@@ -144,6 +146,9 @@ function searchBlob(river: RiverSummaryApiItem) {
     river.river.state,
     stateAbbreviation(river.river.state),
     river.river.region,
+    river.river.putIn?.name,
+    river.river.takeOut?.name,
+    ...(river.river.accessPoints ?? []).map(point => point.name),
     river.rating,
     river.gaugeBandLabel,
     river.summary.primaryFactor,

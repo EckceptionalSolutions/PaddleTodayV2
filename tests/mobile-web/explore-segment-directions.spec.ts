@@ -26,6 +26,10 @@ test('shortened Explore route directions target the selected launch', async ({ p
   }] } }));
   await page.goto('/explore?intent=quick-float');
   await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).press('Enter');
+  const expand = page.getByRole('button', { name: 'Expand route drawer', exact: true }).first();
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expand.press('Space');
+  await expect(page.getByRole('button', { name: 'Collapse route drawer', exact: true }).first()).toHaveAttribute('aria-expanded', 'true');
   const directions = page.getByRole('button', { name: `Directions to ${launch.name} put-in`, exact: true });
   await expect(directions).toBeVisible();
   await directions.press('Space');
@@ -33,10 +37,6 @@ test('shortened Explore route directions target the selected launch', async ({ p
   const url = await page.evaluate(() => (window as unknown as { openedDirections: string[] }).openedDirections[0]);
   expect(new URL(url).searchParams.get('query')).toBe(`${launch.latitude},${launch.longitude}`);
   expect(new URL(url).searchParams.get('query')).not.toBe(`${start.latitude},${start.longitude}`);
-  const expand = page.getByRole('button', { name: 'Expand route drawer', exact: true }).first();
-  await expect(expand).toHaveAttribute('aria-expanded', 'false');
-  await expand.press('Space');
-  await expect(page.getByRole('button', { name: 'Collapse route drawer', exact: true }).first()).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByText('Selected distance', { exact: true })).toBeVisible();
   await expect(page.getByText('3.0 mi', { exact: true })).toBeVisible();
   await expect(page.getByText('Selected paddle time', { exact: true })).toBeVisible();

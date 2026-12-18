@@ -99,6 +99,7 @@ test('opening a legacy detail from Explore reuses its catalog count across reach
   await page.route('**/api/river-groups/**', route => { groupRequests++; return route.fulfill({ status: 404, json: {} }); });
   await page.goto('/explore?intent=no-call');
   await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).first().press('Enter');
+  await page.getByRole('button', { name: 'Expand route drawer' }).click();
   await page.getByRole('button', { name: 'Open route: ' + river.name + ', ' + river.reach }).first().click();
   await expect(page.getByRole('button', { name: 'Compare 2 routes on ' + river.name })).toBeVisible();
   expect(groupRequests).toBe(0);

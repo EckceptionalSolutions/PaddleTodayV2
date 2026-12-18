@@ -12,6 +12,11 @@ test('Explore matches accents and repeated spaces without changing the typed que
     summary: { gaugeNow: 'Check source', shortExplanation: 'QA fixture.' },
     liveData: { overall: 'stale', summary: 'Check current conditions.' },
   })) } }));
+  await page.route('**/api/mobile/search-index.json', route => route.fulfill({ json: {
+    catalogRevision: 'mobile-browser-fixture',
+    entries: [{ slug: 'search-0', name: 'Cañon Creek', reach: 'Peltier Lake to Long Lake', state: 'Minnesota',
+      region: 'Metro', group: 'search-0', access: 'Peltier Lake', terms: 'Old Mill Run', score: 80 }],
+  } }));
   await page.goto('/explore?intent=best-nearby');
   const input = page.getByRole('textbox', { name: 'Search routes', exact: true });
   await expect(page.getByRole('button', { name: /^Cañon Creek,.*Call unavailable/ })).toBeVisible();
@@ -19,4 +24,15 @@ test('Explore matches accents and repeated spaces without changing the typed que
   await expect(page.getByRole('button', { name: /^Cañon Creek,.*Call unavailable/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Other Creek,/ })).toHaveCount(0);
   await expect(input).toHaveValue('  CANON   creek ');
+  await input.fill('Missing creek');
+  await expect(page.getByText('No routes on this map')).toBeVisible();
+  await expect(input).toBeFocused();
+  await input.fill('Old Mill Run');
+  await expect(page.getByText('All calls · 1 route · 1 river')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Cañon Creek,/ })).toBeVisible();
+  await input.fill('Peltier Lake');
+  await expect(page.getByText('All calls · 2 routes · 2 rivers')).toBeVisible();
+  await input.fill('Cedar Rapids');
+  await page.getByRole('button', { name: /Search around.*Cedar Rapids/ }).click();
+  await expect(page.getByRole('textbox', { name: 'City, state, or ZIP code' })).toHaveValue('Cedar Rapids');
 });

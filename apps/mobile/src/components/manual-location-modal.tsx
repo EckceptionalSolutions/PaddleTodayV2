@@ -2,6 +2,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStoredLocation } from '../hooks/use-stored-location';
+import { openDeviceSettings } from '../lib/external-links';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import type { StoredLocation } from '../lib/location';
 import { AppButton } from './app-button';
@@ -13,14 +15,19 @@ export function ManualLocationModal({
   onDismiss,
   onSearch,
   onSelect,
+  initialQuery = '',
+  onDeviceSelected,
   subtitle = 'Enter a city or ZIP code to rank nearby routes.',
 }: {
   visible: boolean;
+  initialQuery?: string;
+  onDeviceSelected?: () => void;
   subtitle?: string;
   onDismiss: () => void;
   onSearch: (query: string) => Promise<StoredLocation[]>;
   onSelect: (location: StoredLocation) => Promise<boolean>;
 }) {
+  const { requestLocation, status, location } = useStoredLocation();
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const [query, setQuery] = useState('');
@@ -34,13 +41,13 @@ export function ManualLocationModal({
   useEffect(() => {
     submission.current = null;
     if (visible) {
-      setQuery('');
+      setQuery(initialQuery);
       setMessage('');
       setSubmitting(false);
       setCandidates([]);
     }
     return () => { submission.current = null; };
-  }, [visible]);
+  }, [visible, initialQuery]);
 
   async function submitLocation() {
     if (!query.trim() || submission.current) return;
@@ -101,6 +108,19 @@ export function ManualLocationModal({
               <MaterialCommunityIcons name="close" color={colors.textMuted} size={22} />
             </Pressable>
           </View>
+          <AppButton label="Use my current location" icon="crosshairs-gps" variant="secondary"
+            busy={status === 'requesting' && !submitting} busyLabel="Finding location…" disabled={submitting}
+            hint="Switch planning to this device. Your saved alert area stays the same."
+            onPress={() => {
+              setMessage('');
+              void requestLocation().then(result => {
+                if (result.location) { onDeviceSelected?.(); onDismiss(); }
+                else setMessage(result.permission === 'denied' ? 'Location access is off. Choose a city or allow access in Settings.'
+                  : 'Location unavailable. Retry or choose a city.');
+              });
+            }} />
+          {status === 'denied' && Platform.OS !== 'web' ? <AppButton label="Open settings" variant="secondary" onPress={() => void openDeviceSettings()} /> : null}
+          {location?.source === 'search' ? <Text style={styles.locationModalSubtitle}>Planning from {location.label}. Using your device replaces this city.</Text> : null}
           <View style={styles.locationModalInputRow}>
             <MaterialCommunityIcons name="map-marker-outline" color={colors.accent} size={19} />
             <TextInput

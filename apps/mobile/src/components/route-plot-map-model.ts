@@ -64,7 +64,13 @@ export function markerAccessibilityLabelForPoint(point: RoutePlotPoint, selected
   return [point.label, markerDescriptionForPoint(point, selected)].filter(Boolean).join(', ');
 }
 
-export function nativeMarkerLabelsForPoint(point: RoutePlotPoint, selected: boolean, _platform: string) {
+export function nativeMarkerLabelsForPoint(point: RoutePlotPoint, selected: boolean, platform: string, preview = false) {
+  if (preview) {
+    const accessibilityLabel = markerAccessibilityLabelForPoint(point, selected);
+    return platform === 'android'
+      ? { identifier: `explore-preview:${point.id}`, accessibilityLabel }
+      : { accessibilityLabel };
+  }
   // The Android bridge binds accessibilityLabel to the SDK's native title and
   // renders the short visual title and description with wrapping native views.
   return { title: point.label, description: markerDescriptionForPoint(point, selected), accessibilityLabel: markerAccessibilityLabelForPoint(point, selected) };

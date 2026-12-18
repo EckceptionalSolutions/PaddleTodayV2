@@ -5,6 +5,8 @@ export interface RoutePlotMapHandle {
   focusSelected: () => void;
   focusAll: () => void;
   focusUserArea: () => void;
+  locate?: () => void;
+  revealSelected?: () => void;
 }
 
 export interface RoutePlotMapProps {
@@ -32,6 +34,7 @@ export interface RoutePlotMapProps {
   fitToSelectedOnReady?: boolean;
   focusOnSelect?: boolean;
   selectedFocusBottomInset?: number;
+  exploreTopInset?: number;
   refitOnPointChanges?: boolean;
   clusterMarkers?: boolean;
   declutterScores?: boolean;

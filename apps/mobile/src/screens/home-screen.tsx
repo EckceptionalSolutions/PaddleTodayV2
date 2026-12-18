@@ -2,6 +2,7 @@ import { nativeTiming } from '../lib/native-timing';
 import { TodayPager } from '../components/today-pager';
 import { todaySlides, type TodaySlide } from '../lib/today-slides';
 import { HomeRouteSearch } from '../components/home-route-search';
+import { locationDescription } from '../lib/location';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -92,7 +93,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
     return { ...board, paddleable: recommendedCount, unavailable: board.unavailable + board.paddleable - recommendedCount };
   }, [snapshotRoutes, recommendedCount]);
   const snapshotContext = location
-    ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${location.label}`
+    ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${locationDescription(location, status)}`
     : 'Across available routes';
   const headline = slides[0]?.route;
   const locationOutOfRange = Boolean(location && summaryQuery.data && nearbyPicks.length === 0);
@@ -152,7 +153,10 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           colors={[colors.accent]}
           progressBackgroundColor={colors.surfaceStrong}
           refreshing={summaryQuery.isRefetching}
-          onRefresh={() => refreshBoard(summaryQuery)}
+          onRefresh={() => {
+            if (location.source === 'device') void requestLocation('refresh');
+            refreshBoard(summaryQuery);
+          }}
         /> : undefined}
     >
       <View style={styles.headerStack}>

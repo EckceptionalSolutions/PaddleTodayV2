@@ -60,6 +60,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   fitToSelectedOnReady = false,
   focusOnSelect = false,
   selectedFocusBottomInset = 0,
+  exploreTopInset,
   refitOnPointChanges = true,
   clusterMarkers = false,
   declutterScores = false,
@@ -148,6 +149,41 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   selectPointRef.current = selectPoint;
   const handleSelectPoint = useCallback((point: RoutePlotPoint) => selectPointRef.current(point), []);
 
+  const explore = exploreTopInset !== undefined;
+  // The access chain is useful for framing. Draw only a snapped river outline
+  // on Explore, even when fetching that outline fails.
+  const drawableSpans = !explore || (selectedId && canonicalSpans?.has(selectedId)) ? selectedSpans : [];
+  const endpoints = explore && selectedId ? selectedPoint?.spanSegments?.[0] : undefined;
+  // Always leave a positive camera viewport on short or rotated screens.
+  const insetScale = Math.min(1, Math.max(0, height - 100) / Math.max(1, (exploreTopInset ?? 0) + selectedFocusBottomInset));
+  const explorePadding = {
+    top: 24 + Math.round((exploreTopInset ?? 0) * insetScale),
+    bottom: 24 + Math.round(selectedFocusBottomInset * insetScale),
+    left: 32, right: 32,
+  };
+
+  function locate() {
+    if (!nativeUserLocation) return;
+    const latitudeDelta = 0.16;
+    const offset = (explorePadding.top - explorePadding.bottom) / (2 * Math.max(1, height));
+    mapRef.current?.animateToRegion({
+      latitude: nativeUserLocation.latitude + offset * latitudeDelta,
+      longitude: nativeUserLocation.longitude, latitudeDelta, longitudeDelta: latitudeDelta * mapWidth / Math.max(1, height),
+    }, 260);
+  }
+
+  function revealSelected() {
+    if (!selectedPoint || !explore) return;
+    // Keep the current zoom and neighboring targets stable for ordinary taps.
+    const y = (0.5 + (regionDelta.latitude - selectedPoint.latitude) / regionDelta.latitudeDelta) * height;
+    const dy = Math.min(height - explorePadding.bottom, Math.max(explorePadding.top, y)) - y;
+    if (Math.abs(dy) < 1) return;
+    mapRef.current?.animateCamera({ center: {
+      latitude: regionDelta.latitude + dy * regionDelta.latitudeDelta / Math.max(1, height),
+      longitude: regionDelta.longitude,
+    } }, { duration: 220 });
+  }
+
   function focusSelected() {
     if (!nativeMaps || !selectedPoint) {
       return;
@@ -157,7 +193,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     if (selectedCoordinates.length >= 2) {
       mapRef.current?.fitToCoordinates?.(selectedCoordinates, {
         animated: true,
-        edgePadding: mapEdgePadding(height, showFooter, 'selected', selectedFocusBottomInset),
+        edgePadding: explore ? explorePadding : mapEdgePadding(height, showFooter, 'selected', selectedFocusBottomInset),
       });
       return;
     }
@@ -182,7 +218,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     if (pointCoordinates.length >= 2) {
       mapRef.current?.fitToCoordinates?.(pointCoordinates, {
         animated: true,
-        edgePadding: mapEdgePadding(height, showFooter, 'selected', selectedFocusBottomInset),
+        edgePadding: explore ? explorePadding : mapEdgePadding(height, showFooter, 'selected', selectedFocusBottomInset),
       });
       return;
     }
@@ -200,13 +236,13 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
       ...visiblePoints.flatMap((point) => routeSpanSegments(point, canonicalSpans).flat()),
     ];
 
-    if (userLocation && Number.isFinite(userLocation.latitude) && Number.isFinite(userLocation.longitude)) {
+    if (!explore && userLocation && Number.isFinite(userLocation.latitude) && Number.isFinite(userLocation.longitude)) {
       coordinates.push({ latitude: userLocation.latitude, longitude: userLocation.longitude });
     }
 
     mapRef.current?.fitToCoordinates?.(coordinates, {
       animated: true,
-      edgePadding: mapEdgePadding(height, showFooter, 'all', 0, fitToAllEdgePadding),
+      edgePadding: explore ? explorePadding : mapEdgePadding(height, showFooter, 'all', 0, fitToAllEdgePadding),
     });
   }
 
@@ -242,11 +278,11 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 
     mapRef.current?.fitToCoordinates?.(coordinates, {
       animated: true,
-      edgePadding: mapEdgePadding(height, showFooter, 'user'),
+      edgePadding: explore ? explorePadding : mapEdgePadding(height, showFooter, 'user'),
     });
   }
 
-  useImperativeHandle(ref, () => ({ focusSelected, focusAll, focusUserArea }), [canonicalSpans, fitToAllEdgePadding, height, selectedFocusBottomInset, selectedPoint, nativeMaps, visiblePoints, userLocation, showFooter]);
+  useImperativeHandle(ref, () => ({ focusSelected, focusAll, focusUserArea, locate, revealSelected }), [exploreTopInset, regionDelta, mapWidth, canonicalSpans, fitToAllEdgePadding, height, selectedFocusBottomInset, selectedPoint, nativeMaps, visiblePoints, userLocation, showFooter]);
 
   useEffect(() => {
     if (!nativeMaps) onReady?.();
@@ -287,7 +323,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     return () => clearTimeout(timeout);
   }, [fitToSelectedOnReady, height, nativeMaps, pointSignature, selectedId, selectedPoint, showFooter]);
 
-  if (nativeMaps && visiblePoints.length > 0) {
+  if (nativeMaps && (explore || visiblePoints.length > 0)) {
     const MapView = nativeMaps.default;
     const Marker = nativeMaps.Marker;
     const Polyline = nativeMaps.Polyline;
@@ -365,7 +401,12 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
             />
           ))}
 
-          {selectedSpans.map((span, index) => span.length >= 2 ? (
+          {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => (
+              <Marker key={index ? 'takeout' : 'launch'} coordinate={coordinate}
+                pinColor={index ? '#c54d21' : '#15734b'} zIndex={7}
+                title={index ? 'Take-out' : 'Put-in'} accessibilityLabel={index ? 'Take-out' : 'Put-in'} />
+          )) : null}
+          {drawableSpans.map((span, index) => span.length >= 2 ? (
             <Polyline
               key={`selected-span-${index}`}
               coordinates={span}
@@ -404,6 +445,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
               <NativeScoreMarker
                 key={point.id}
                 point={point}
+                preview={explore}
                 selected={selected}
                 dimmed={dimmed}
                 showScore={showScore}
@@ -471,7 +513,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
         {backgroundSpans.map((span, index) => (
           <ProjectedRouteSpan key={`background-span-${index}`} coordinates={span} bounds={bounds} tone="background" />
         ))}
-        {selectedSpans.map((span, index) => (
+        {drawableSpans.map((span, index) => (
           span.length >= 2
             ? <ProjectedRouteSpan key={`selected-span-${index}`} coordinates={span} bounds={bounds} tone="selected" />
             : null
@@ -531,8 +573,9 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 // Keep native snapshot tracking local to the markers whose appearance changed.
 // Switching between selected routes should not re-snapshot the entire map.
 const NativeScoreMarker = memo(function NativeScoreMarker({
-  point, selected, dimmed, showScore, onSelect,
+  point, selected, dimmed, showScore, onSelect, preview,
 }: {
+  preview: boolean;
   point: RoutePlotPoint;
   selected: boolean;
   dimmed: boolean;
@@ -566,7 +609,7 @@ const NativeScoreMarker = memo(function NativeScoreMarker({
   if (image !== undefined) {
     return <Marker
       coordinate={{ latitude: point.latitude, longitude: point.longitude }}
-      {...nativeMarkerLabelsForPoint(point, false, Platform.OS)}
+      {...nativeMarkerLabelsForPoint(point, false, Platform.OS, preview)}
       image={image}
       opacity={dimmed ? 0.58 : 1}
       anchor={{ x: 0.5, y: 0.5 }}
@@ -580,7 +623,7 @@ const NativeScoreMarker = memo(function NativeScoreMarker({
     <Marker
       ref={markerRef}
       coordinate={{ latitude: point.latitude, longitude: point.longitude }}
-      {...nativeMarkerLabelsForPoint(point, selected, Platform.OS)}
+      {...nativeMarkerLabelsForPoint(point, selected, Platform.OS, preview)}
       onPress={() => onSelect(point)}
       zIndex={selected ? 10 : showScore ? 3 : 1}
       anchor={{ x: 0.5, y: 0.5 }}
@@ -601,7 +644,7 @@ const NativeScoreMarker = memo(function NativeScoreMarker({
           selected ? styles.nativeMarkerSelectedTone : null,
           isMapCluster(point) ? styles.nativeClusterMarker : null,
         ]} collapsable={false}>
-          {showScore ? <Text style={styles.nativeMarkerText} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit>{markerTextForPoint(point)}</Text> : null}
+          {showScore ? <Text style={styles.nativeMarkerText} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit={!preview || !selected}>{markerTextForPoint(point)}</Text> : null}
         </View>
       </View>
     </Marker>

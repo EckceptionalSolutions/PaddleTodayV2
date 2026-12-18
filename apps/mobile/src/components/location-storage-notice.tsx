@@ -7,9 +7,13 @@ import { AppButton } from './app-button';
 
 export function LocationStorageNotice() {
   const styles = useThemedStyles(createStyles);
-  const { location, storageState, retryLocationSave } = useStoredLocation();
+  const { location, status, storageState, retryLocationSave } = useStoredLocation();
   const focused = useIsFocused();
-  if (!focused || !storageState.error) return null;
+  if (!focused) return null;
+  if (!storageState.error) return location?.source === 'device' && (status === 'denied' || status === 'error')
+    ? <View style={styles.notice}><Text accessibilityLiveRegion="polite" style={styles.message}>
+        {status === 'denied' ? 'Location access is off.' : 'Location unavailable.'} Using your last known area. Retry or choose a city.
+      </Text></View> : null;
   return <View style={styles.notice}>
     <Text accessibilityLiveRegion="polite" style={styles.message}>{location
       ? `${location.label} is in use, but could not be saved on this device. It may be lost after restarting.`
