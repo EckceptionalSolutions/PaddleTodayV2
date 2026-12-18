@@ -79,7 +79,7 @@ export function ExploreRouteDrawer({
 
   return (
     <Animated.View style={[styles.mapSheet, styles.fullMapSheet, sheetGesture.animatedStyle]}>
-      <View style={styles.preview} onLayout={event => onMeasure(Math.ceil(event.nativeEvent.layout.height) + 1)}>
+      <View style={styles.preview} onLayout={event => { if (!full) onMeasure(Math.ceil(event.nativeEvent.layout.height) + 1); }}>
         <View style={styles.mapSheetHandleWrap} collapsable={false} {...sheetGesture.panHandlers}>
           <View style={styles.mapSheetHandle} />
         </View>
@@ -121,7 +121,7 @@ export function ExploreRouteDrawer({
           <Text style={styles.mapPreviewMeta} numberOfLines={2}>
             {selectedRiver.selectedSegment ? `${selectedRiver.selectedSegment.putIn.name} → ${selectedRiver.selectedSegment.takeOut.name}` : selectedRiver.river.reach}
           </Text>
-          <Text style={styles.mapPreviewReason} numberOfLines={1}>{drawerDecisionLine(selectedRiver)}</Text>
+          {!full && <Text style={styles.mapPreviewReason} numberOfLines={1}>{drawerDecisionLine(selectedRiver)}</Text>}
           {outlineStatus ? <Text accessibilityLiveRegion="polite" style={styles.mapPreviewMeta}>{outlineStatus}</Text> : null}
         </View>
       </View>

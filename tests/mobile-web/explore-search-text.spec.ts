@@ -26,6 +26,7 @@ test('Explore matches accents and repeated spaces without changing the typed que
   await expect(input).toHaveValue('  CANON   creek ');
   await input.fill('Missing creek');
   await expect(page.getByText('No routes on this map')).toBeVisible();
+  await expect(input).toBeFocused();
   await input.fill('Old Mill Run');
   await expect(page.getByText('All calls · 1 route · 1 river')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Cañon Creek,/ })).toBeVisible();

@@ -178,8 +178,10 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     const y = (0.5 + (regionDelta.latitude - selectedPoint.latitude) / regionDelta.latitudeDelta) * height;
     const dy = Math.min(height - explorePadding.bottom, Math.max(explorePadding.top, y)) - y;
     if (Math.abs(dy) < 1) return;
-    mapRef.current?.animateToRegion({ ...regionDelta,
-      latitude: regionDelta.latitude + dy * regionDelta.latitudeDelta / Math.max(1, height) }, 220);
+    mapRef.current?.animateCamera({ center: {
+      latitude: regionDelta.latitude + dy * regionDelta.latitudeDelta / Math.max(1, height),
+      longitude: regionDelta.longitude,
+    } }, { duration: 220 });
   }
 
   function focusSelected() {
@@ -642,7 +644,7 @@ const NativeScoreMarker = memo(function NativeScoreMarker({
           selected ? styles.nativeMarkerSelectedTone : null,
           isMapCluster(point) ? styles.nativeClusterMarker : null,
         ]} collapsable={false}>
-          {showScore ? <Text style={styles.nativeMarkerText} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit>{markerTextForPoint(point)}</Text> : null}
+          {showScore ? <Text style={styles.nativeMarkerText} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit={!preview || !selected}>{markerTextForPoint(point)}</Text> : null}
         </View>
       </View>
     </Marker>

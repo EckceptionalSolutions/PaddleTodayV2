@@ -210,6 +210,15 @@ export function FullScreenExploreMap({
     );
   }
 
+  // A full-width Android ScrollView intercepts touches in the empty space
+  // beside buttons. Only add scrolling when the controls need it.
+  const controlsLimit = Math.max(60, mapFrameHeight - (selectedRiver ? 0 : dockHeight + 2 * spacing.md));
+  // Keep the same search input mounted when a partially typed query has
+  // zero matches. Let a tall empty state scroll in its own remaining space.
+  const remainingHeight = controlsLimit - controlsHeight - spacing.md;
+  const scrollControls = selectedRiver ? controlsHeight > controlsLimit : remainingHeight < 100;
+  const Controls = scrollControls ? ScrollView : View;
+  const EmptyPanel = scrollControls ? View : ScrollView;
   return (
     <View style={styles.fullMapScreen} onLayout={event => setMapFrameHeight(Math.round(event.nativeEvent.layout.height))}>
       <ExploreRouteMap
@@ -235,11 +244,10 @@ export function FullScreenExploreMap({
           dimUnselectedMarkers
           refitOnPointChanges={false}
         />
-      <ScrollView style={[styles.fullMapTopControls, {
-        maxHeight: Math.max(60, mapFrameHeight - (selectedRiver ? 0 : dockHeight + 2 * spacing.md)),
-      }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
-      <View onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={{ paddingTop: topInset + spacing.md, gap: spacing.sm }}>
-        {selectedRiver ? <View style={styles.selectionBar}>
+      <Controls style={[styles.fullMapTopControls, scrollControls && { maxHeight: controlsLimit }]}
+        {...(scrollControls ? { keyboardShouldPersistTaps: 'handled' as const } : { pointerEvents: 'box-none' as const })}>
+      <View pointerEvents="box-none" onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={{ paddingTop: topInset + spacing.md, gap: spacing.sm }}>
+        {selectedRiver ? <View pointerEvents="box-none" style={styles.selectionBar}>
           <View style={styles.selectionLocation}>{locationControl}</View>
           <Pressable style={styles.mapFab} accessibilityRole="button" accessibilityLabel="Center selected route"
             onPress={() => {
@@ -257,7 +265,7 @@ export function FullScreenExploreMap({
         {refreshNotice}
         <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
         {searchArea}
-        <View style={styles.mapUnderSearchRow}>
+        <View pointerEvents="box-none" style={styles.mapUnderSearchRow}>
           <Pressable
             style={[styles.mapFilterButton, activeFilterCount > 0 ? styles.mapFilterButtonActive : null]}
             onPress={onFilterPress}
@@ -286,19 +294,22 @@ export function FullScreenExploreMap({
           </View>
         </View>
         <ActiveFilterStrip filters={filters} onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
-        <View style={styles.filterActions}>
+        <View pointerEvents="box-none" style={styles.filterActions}>
           <ExploreViewToggle mode={viewMode} onChange={onViewModeChange} />
           {scopeControl}
         </View>
         </>}
       </View>
       {!results.length && (
-        <View style={[styles.fullMapEmptyCanvas, { marginTop: spacing.md }]}>
-          <ExploreEmptyResults map callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
-          {userOutOfRange ? <Text style={styles.coverageBannerText}>Explore supported rivers or request a route near you.</Text> : null}
-        </View>
+        <EmptyPanel style={{ marginTop: spacing.md, maxHeight: scrollControls ? undefined : remainingHeight }}
+          {...(scrollControls ? {} : { keyboardShouldPersistTaps: 'handled' as const })}>
+          <View style={styles.fullMapEmptyCanvas}>
+            <ExploreEmptyResults map callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
+            {userOutOfRange ? <Text style={styles.coverageBannerText}>Explore supported rivers or request a route near you.</Text> : null}
+          </View>
+        </EmptyPanel>
       )}
-      </ScrollView>
+      </Controls>
       {!selectedRiver && <View pointerEvents="box-none" style={[styles.mapLocationDock, { bottom: spacing.md }]}
         onLayout={event => setDockHeight(Math.round(event.nativeEvent.layout.height))}>
         {results.length > 0 && <Pressable style={[styles.mapFab, { alignSelf: 'flex-end' }]}
