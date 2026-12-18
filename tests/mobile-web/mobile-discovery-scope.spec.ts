@@ -55,7 +55,7 @@ for (const distance of ['any', '100', 'missing'] as const) {
     await expect(page.getByRole('button', { name: /^Open route: Wisconsin Border,/ })).toBeVisible();
     if (distance === 'missing') {
       await expect(page.getByRole('button', { name: /^Open route: Distant Canyon,/ })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Use location' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Locate me' })).toBeVisible();
       await expect(page.getByText('Within 50 mi')).toHaveCount(0);
       return;
     }

@@ -332,20 +332,21 @@ export default function ExploreScreen() {
 
   const requesting = status === 'requesting';
   const origin = location ? locationDescription(location, status) : 'Choose city';
+  const locateLabel = requesting ? 'Finding location' : status === 'denied' ? 'Location off · Retry'
+    : status === 'error' ? 'Location unavailable · Retry' : 'Locate me';
+  const compactLocator = selectedRiver && viewMode === 'map' && locateLabel === 'Locate me';
   const locationControl = (
     <View style={styles.locationRow}>
       <Pressable style={styles.originButton} accessibilityRole="button"
         accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerQuery('')}>
-        <Text numberOfLines={1} style={styles.fullMapLocationText}>{origin}</Text>
+        <Text numberOfLines={2} style={styles.fullMapLocationText}>{origin}</Text>
         <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={18} />
       </Pressable>
       <Pressable style={styles.locateButton} disabled={requesting} onPress={() => void locate()}
         accessibilityRole="button" accessibilityState={{ disabled: requesting, busy: requesting }} aria-busy={requesting}
-        accessibilityLabel={requesting ? 'Finding location' : location ? 'Locate me' : status === 'denied' ? 'Location off' : 'Use location'}>
+        accessibilityLabel={locateLabel}>
         <MaterialCommunityIcons name="crosshairs-gps" color={colors.accent} size={19} />
-        <Text style={styles.fullMapLocationText} numberOfLines={1}>
-          {requesting ? 'Finding location' : status === 'denied' ? 'Location off · Retry' : status === 'error' ? 'Location unavailable · Retry' : 'Locate me'}
-        </Text>
+        {!compactLocator && <Text style={styles.fullMapLocationText} numberOfLines={2}>{locateLabel}</Text>}
       </Pressable>
     </View>
   );

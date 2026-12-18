@@ -72,7 +72,7 @@ test('Explore has one location prompt with pending and failed retry states', asy
   }] } }));
   await page.goto('/explore');
   await expect(page.getByRole('button', { name: /^Focus (nearest rivers|rivers near)/ })).toHaveCount(0);
-  const focus = page.getByRole('button', { name: 'Use location', exact: true });
+  const focus = page.getByRole('button', { name: 'Locate me', exact: true });
   await focus.press('Space');
   const finding = page.getByRole('button', { name: 'Finding location', exact: true });
   await expect(finding).toBeDisabled();
@@ -81,8 +81,9 @@ test('Explore has one location prompt with pending and failed retry states', asy
   await expect.poll(() => page.evaluate(() => (window as unknown as { gpsCalls: number }).gpsCalls)).toBe(1);
   await page.evaluate(() => (window as unknown as { failGps: () => void }).failGps());
   await expect(page.getByText('Location unavailable · Retry', { exact: true })).toBeVisible();
-  await expect(focus).toBeEnabled();
-  await page.getByRole('button', { name: 'Use location', exact: true }).press('Space');
+  const retry = page.getByRole('button', { name: 'Location unavailable · Retry', exact: true });
+  await expect(retry).toBeEnabled();
+  await retry.press('Space');
   await expect.poll(() => page.evaluate(() => (window as unknown as { gpsCalls: number }).gpsCalls)).toBe(2);
   await page.evaluate(() => (window as unknown as { failGps: () => void }).failGps());
 });
