@@ -30,8 +30,8 @@ export function boardPlaceholder(query: Board, loading: string, body: string, er
   }
 }
 
-export function BoardRefreshNotice({ query }: { query: Board }) {
-  return <AppRefreshNotice isError={query.isRefetchError}
+export function BoardRefreshNotice({ query, compact }: { query: Board; compact?: boolean }) {
+  return <AppRefreshNotice compact={compact} isError={query.isRefetchError}
     isStale={query.data?.snapshotStatus === 'stale'} generatedAt={query.data?.generatedAt}
     dataUpdatedAt={query.dataUpdatedAt} retrying={query.isFetching} onRetry={() => refreshBoard(query)} />;
 }

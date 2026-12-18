@@ -70,6 +70,7 @@ export function AppErrorState({
 export function AppRefreshNotice({
   label = 'Showing the last available update.',
   actionLabel = 'Retry refresh',
+  compact = false,
   isError,
   isStale = false,
   generatedAt,
@@ -79,6 +80,7 @@ export function AppRefreshNotice({
 }: {
   label?: string;
   actionLabel?: string;
+  compact?: boolean;
   isError: boolean;
   isStale?: boolean;
   generatedAt?: string | null;
@@ -91,6 +93,13 @@ export function AppRefreshNotice({
   const asOf = generatedAt && Date.parse(generatedAt);
   if (!isError && !isStale) {
     return null;
+  }
+
+  if (compact) {
+    return <AppButton variant="secondary" icon="alert-circle-outline" style={styles.compactRefresh}
+      label={isError ? 'Refresh failed · Retry' : 'Update needed · Refresh'}
+      hint={asOf && asOf <= Date.now() ? `Snapshot from ${new Date(asOf).toLocaleString()}` : label}
+      onPress={onRetry} busy={retrying} busyLabel="Refreshing conditions…" />;
   }
 
   return (
@@ -152,6 +161,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.xs,
   },
+  compactRefresh: { backgroundColor: colors.fairSoft, borderColor: colors.warningBorder },
   refreshNotice: {
     borderRadius: radius.md,
     backgroundColor: colors.fairSoft,

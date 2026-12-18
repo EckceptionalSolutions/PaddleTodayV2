@@ -439,7 +439,7 @@ export default function ExploreScreen() {
         topInset={insets.top}
         userLocation={preview ?? location}
         routeCounts={routeCounts}
-        refreshNotice={<BoardRefreshNotice query={summaryQuery} />}
+        refreshNotice={<BoardRefreshNotice query={summaryQuery} compact={Boolean(selectedRiver && viewMode === 'map')} />}
         onFilterPress={() => { preferencesChanged.current = true; applySearch(); setFiltersOpen(true); }}
         onContributePhotos={(slug) => {
           trackAppEvent('route_photo_contribution_started', { slug, source: 'explore_tray' });

@@ -250,6 +250,7 @@ export function FullScreenExploreMap({
       <Controls style={[styles.fullMapTopControls, scrollControls && { maxHeight: controlsLimit }]}
         {...(scrollControls ? { keyboardShouldPersistTaps: 'handled' as const } : { pointerEvents: 'box-none' as const })}>
       <View pointerEvents="box-none" onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={{ paddingTop: topInset + spacing.md, gap: spacing.sm }}>
+        {selectedRiver && refreshNotice}
         {selectedRiver ? <View pointerEvents="box-none" style={styles.selectionBar}>
           <View style={styles.selectionLocation}>{locationControl}</View>
           <Pressable style={styles.mapFab} accessibilityRole="button" accessibilityLabel="Center selected route"
