@@ -37,8 +37,17 @@ export function needsDeviceFix(location: StoredLocation | null, now = Date.now()
 }
 
 export function locationDescription(location: StoredLocation, status: string) {
-  if (location.source !== 'device') return location.label;
-  const prefix = status === 'denied' || status === 'error' || needsDeviceFix(location)
-    ? 'Last known' : location.approximate ? 'Approximate' : 'Device';
-  return `${location.label} · ${prefix}`;
+  return location.source === 'device' ? `${location.label} · ${deviceFixDescription(location, status)}` : location.label;
+}
+
+export function deviceFixDescription(location: StoredLocation, status: string) {
+  const stale = status === 'denied' || status === 'error' || needsDeviceFix(location);
+  const source = stale ? (location.approximate ? 'Last known, approximate' : 'Last known')
+    : location.approximate ? 'Approximate' : 'Device';
+  const fixedAt = location.fixedAt;
+  if (!fixedAt || !Number.isFinite(fixedAt) || fixedAt > Date.now()) return source;
+  const fix = new Date(fixedAt);
+  const time = fix.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const day = fix.toDateString() === new Date().toDateString() ? '' : fix.toLocaleDateString() + ' ';
+  return `${source} · ${day}${time}`;
 }

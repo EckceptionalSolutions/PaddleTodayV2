@@ -33,7 +33,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import {
   type CallRecovery,
   callFilterLabel,
-  filterButtonLabel,
+  filterButtonLabel, ResetExploreFilters,
   ExploreEmptyResults,
   ExploreViewToggle,
 } from './result-controls';
@@ -48,7 +48,7 @@ export function FullScreenExploreMap({
   filters,
   nationwide,
   searchQuery,
-  searchArea, onRemoveFilter,
+  searchArea, onRemoveFilter, onResetFilters, hasRadius,
   onSearchSubmit,
   viewMode,
   onViewModeChange,
@@ -80,6 +80,8 @@ export function FullScreenExploreMap({
   nationwide: boolean;
   searchQuery: string;
   searchArea: ReactNode;
+  onResetFilters: () => void;
+  hasRadius: boolean;
   onRemoveFilter: (key: keyof ExploreFilters) => void;
   onSearchSubmit: () => void;
   viewMode: 'map' | 'list';
@@ -138,9 +140,9 @@ export function FullScreenExploreMap({
     [points, selectedSlug]
   );
   const selectMapPoint = useCallback((point: RoutePlotPoint) => {
-    if (!selectedSlug) setSheetSnap('peek');
+    setSheetSnap('peek');
     onSelectSlug(points.find(candidate => candidate.id === point.id)?.routeSlug ?? null);
-  }, [onSelectSlug, points, selectedSlug]);
+  }, [onSelectSlug, points]);
   const selectedCanonicalSpan = useMemo(() => {
     if (!selectedRiver) return null;
     const span = routeSpanCoordinatesForRiver(selectedRiver);
@@ -192,6 +194,7 @@ export function FullScreenExploreMap({
         searchQuery={searchQuery}
         searchArea={searchArea}
         onRemoveFilter={onRemoveFilter}
+        onResetFilters={onResetFilters}
         onSearchSubmit={onSearchSubmit}
         refreshNotice={refreshNotice}
         groupedResults={groupedResults}
@@ -265,38 +268,32 @@ export function FullScreenExploreMap({
         {refreshNotice}
         <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
         {searchArea}
-        <View pointerEvents="box-none" style={styles.mapUnderSearchRow}>
-          <Pressable
-            style={[styles.mapFilterButton, activeFilterCount > 0 ? styles.mapFilterButtonActive : null]}
-            onPress={onFilterPress}
-            accessibilityRole="button"
-            accessibilityLabel={filterButtonLabel(activeFilterCount)}
-          >
-            <MaterialCommunityIcons
-              name="tune-variant"
-              color={activeFilterCount > 0 ? colors.onAccent : colors.accent}
-              size={19}
-            />
-            <Text style={[styles.mapFilterButtonText, activeFilterCount > 0 ? styles.mapFilterButtonTextActive : null]}>
-              Filters
-            </Text>
-            {activeFilterCount > 0 ? (
-              <View style={styles.mapFilterCount}>
+        <View style={styles.mapToolbar}>
+          <View style={styles.mapUnderSearchRow}>
+            <Pressable
+              style={[styles.mapFilterButton, activeFilterCount > 0 && styles.mapFilterButtonActive]}
+              onPress={onFilterPress} accessibilityRole="button" accessibilityLabel={filterButtonLabel(activeFilterCount)}>
+              <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={17} />
+              <Text style={[styles.mapFilterButtonText, activeFilterCount > 0 && styles.mapFilterButtonTextActive]}>Filters</Text>
+              {activeFilterCount > 0 && <View style={styles.mapFilterCount}>
                 <Text style={styles.mapFilterCountText}>{activeFilterCount}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-          <View style={styles.mapStatusChip}>
-            <Text style={styles.mapStatusChipText} accessibilityLiveRegion="polite"
-              accessibilityHint="Nearby map locations cluster together. Tap a cluster to zoom in.">
-              {resultLabel}
-            </Text>
+              </View>}
+            </Pressable>
+            {scopeControl}
+            <ExploreViewToggle compact mode={viewMode} onChange={onViewModeChange} />
           </View>
-        </View>
-        <ActiveFilterStrip filters={filters} onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
-        <View pointerEvents="box-none" style={styles.filterActions}>
-          <ExploreViewToggle mode={viewMode} onChange={onViewModeChange} />
-          {scopeControl}
+          <View style={styles.mapSummary}>
+            <Pressable style={styles.mapStatusChip} disabled={filters.status === 'any'}
+              accessibilityRole={filters.status === 'any' ? 'text' : 'button'}
+              accessibilityLabel={filters.status === 'any' ? resultLabel : `${resultLabel}. Show all calls`}
+              onPress={() => onRemoveFilter('status')}>
+              <Text style={styles.mapStatusChipText} accessibilityLiveRegion="polite">{resultLabel}</Text>
+              {filters.status !== 'any' && <MaterialCommunityIcons name="close" size={15} color={colors.accent} />}
+            </Pressable>
+            {activeFilterCount > 0 && <ResetExploreFilters onReset={onResetFilters} />}
+          </View>
+          <ActiveFilterStrip filters={{ ...filters, status: 'any', distance: hasRadius ? 'any' : filters.distance }}
+            onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
         </View>
         </>}
       </View>

@@ -39,7 +39,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   points,
   onReady,
   onNativeReady,
-  initialViewport,
+  initialViewport, onPanDrag,
   onViewportChange,
   selectedId,
   userLocation,
@@ -157,7 +157,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   // Always leave a positive camera viewport on short or rotated screens.
   const insetScale = Math.min(1, Math.max(0, height - 100) / Math.max(1, (exploreTopInset ?? 0) + selectedFocusBottomInset));
   const explorePadding = {
-    top: 24 + Math.round((exploreTopInset ?? 0) * insetScale),
+    top: (selectedId ? 48 : 24) + Math.round((exploreTopInset ?? 0) * insetScale),
     bottom: 24 + Math.round(selectedFocusBottomInset * insetScale),
     left: 32, right: 32,
   };
@@ -170,18 +170,6 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
       latitude: nativeUserLocation.latitude + offset * latitudeDelta,
       longitude: nativeUserLocation.longitude, latitudeDelta, longitudeDelta: latitudeDelta * mapWidth / Math.max(1, height),
     }, 260);
-  }
-
-  function revealSelected() {
-    if (!selectedPoint || !explore) return;
-    // Keep the current zoom and neighboring targets stable for ordinary taps.
-    const y = (0.5 + (regionDelta.latitude - selectedPoint.latitude) / regionDelta.latitudeDelta) * height;
-    const dy = Math.min(height - explorePadding.bottom, Math.max(explorePadding.top, y)) - y;
-    if (Math.abs(dy) < 1) return;
-    mapRef.current?.animateCamera({ center: {
-      latitude: regionDelta.latitude + dy * regionDelta.latitudeDelta / Math.max(1, height),
-      longitude: regionDelta.longitude,
-    } }, { duration: 220 });
   }
 
   function focusSelected() {
@@ -282,7 +270,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     });
   }
 
-  useImperativeHandle(ref, () => ({ focusSelected, focusAll, focusUserArea, locate, revealSelected }), [exploreTopInset, regionDelta, mapWidth, canonicalSpans, fitToAllEdgePadding, height, selectedFocusBottomInset, selectedPoint, nativeMaps, visiblePoints, userLocation, showFooter]);
+  useImperativeHandle(ref, () => ({ focusSelected, focusAll, focusUserArea, locate }), [exploreTopInset, regionDelta, mapWidth, canonicalSpans, fitToAllEdgePadding, height, selectedFocusBottomInset, selectedPoint, nativeMaps, visiblePoints, userLocation, showFooter]);
 
   useEffect(() => {
     if (!nativeMaps) onReady?.();
@@ -349,6 +337,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
           initialRegion={initialRegion}
           onMapReady={handleNativeMapReady}
           moveOnMarkerPress={false}
+          onPanDrag={onPanDrag}
           // Region-based screen placement assumes a north-up, flat map.
           rotateEnabled={interactive && !declutterScores}
           pitchEnabled={interactive && !declutterScores}

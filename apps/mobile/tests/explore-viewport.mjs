@@ -29,11 +29,12 @@ function Harness() {
   const [visible, setVisible] = useState(true);
   const [context, setContext] = useState('Minnesota');
   const [selected, setSelected] = useState(null);
+  const [outline, setOutline] = useState(false);
   const [location, setLocation] = useState(null);
   const [locateRequest, setLocateRequest] = useState(0);
-  window.changeMap = { setLocateRequest, setVisible, setContext, setSelected, setLocation };
+  window.changeMap = { setOutline, setLocateRequest, setVisible, setContext, setSelected, setLocation };
   return <>{visible ? <ExploreRouteMap mapRef={mapRef} viewportMemory={memory}
-    cameraContext={context} selectedSlug={selected} hasFilters={!location}
+    cameraContext={context} selectedSlug={selected} selectedId={selected} canonicalSpans={outline ? new Map([[selected, []]]) : undefined} hasFilters={!location}
     locateRequest={locateRequest} onLocated={() => setLocateRequest(0)} points={[]} userLocation={location} /> : <div>List or empty results</div>}</>;
 }
 createRoot(document.getElementById('root')).render(<Harness />);`;
@@ -61,19 +62,20 @@ try {
   const region = { latitude: 45.2, longitude: -93.1, latitudeDelta: 0.1, longitudeDelta: 0.07 };
   await page.evaluate(region => window.currentMapProps.onViewportChange(region), region);
   await page.evaluate(() => window.changeMap.setSelected('route-a'));
+  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'selected']);
   await page.evaluate(() => window.changeMap.setSelected(null));
   await page.evaluate(() => window.changeMap.setVisible(false));
   await expect(page.getByTestId('map')).toHaveCount(0);
   await page.evaluate(() => window.changeMap.setVisible(true));
   await expect.poll(() => page.evaluate(() => window.mapMounts)).toEqual([null, region]);
   await page.waitForTimeout(80);
-  expect(await page.evaluate(() => window.cameraCalls)).toEqual(['all']);
+  expect(await page.evaluate(() => window.cameraCalls)).toEqual(['all', 'selected']);
 
   // List changes to a different search must not restore the old search's map.
   await page.evaluate(() => window.changeMap.setVisible(false));
   await expect(page.getByTestId('map')).toHaveCount(0);
   await page.evaluate(() => { window.changeMap.setContext('Wisconsin'); window.changeMap.setVisible(true); });
-  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all']);
+  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'selected', 'all']);
   expect(await page.evaluate(() => window.mapMounts.at(-1))).toBeNull();
 
   // When an empty search is cleared, the remembered context is useful again.
@@ -82,19 +84,29 @@ try {
   await page.evaluate(() => { window.changeMap.setContext('Minnesota'); window.changeMap.setVisible(true); });
   await expect.poll(() => page.evaluate(() => window.mapMounts.at(-1))).toEqual(region);
   await page.waitForTimeout(80);
-  expect(await page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all']);
+  expect(await page.evaluate(() => window.cameraCalls)).toEqual(['all', 'selected', 'all']);
   await page.evaluate(() => {
     window.changeMap.setLocation({ latitude: 44, longitude: -92, label: 'New area' });
     window.changeMap.setContext('new-location');
   });
-  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all', 'user']);
+  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'selected', 'all', 'user']);
   await page.evaluate(() => window.changeMap.setLocateRequest(1));
-  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all', 'user', 'locate']);
+  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'selected', 'all', 'user', 'locate']);
   await page.evaluate(() => {
     window.changeMap.setLocation({ latitude: 41.97, longitude: -91.66, label: 'Cedar Rapids' });
     window.changeMap.setContext('Iowa');
     window.changeMap.setLocateRequest(2);
   });
-  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all', 'user', 'locate', 'locate']);
-  console.log('PASS: initial fit, Map/List restoration without refit, changed filters, empty recovery, selection preservation, and new location intent');
+  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'selected', 'all', 'user', 'locate', 'locate']);
+  await page.evaluate(() => window.changeMap.setSelected('palo'));
+  await expect.poll(() => page.evaluate(() => window.cameraCalls.at(-1))).toBe('selected');
+  await page.evaluate(() => window.changeMap.setOutline(true));
+  const fits = () => page.evaluate(() => window.cameraCalls.filter(action => action === 'selected').length);
+  await expect.poll(fits).toBe(3);
+  await page.evaluate(() => { window.changeMap.setOutline(false); window.changeMap.setSelected('other'); });
+  await expect.poll(fits).toBe(4);
+  await page.evaluate(() => { window.currentMapProps.onPanDrag(); window.changeMap.setOutline(true); });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await fits()).toBe(4);
+  console.log('PASS: initial fit, Map/List restoration without refit, changed filters, empty recovery, selection preservation, new location intent, automatic route fit, and manual pan protection');
 } finally { await browser.close(); }

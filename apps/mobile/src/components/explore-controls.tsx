@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
@@ -52,7 +52,7 @@ export function ExploreSearchBar({
       {query.trim() ? (
         <Pressable
           style={styles.clearSearch}
-          onPress={() => { onQueryChange(''); inputRef.current?.focus(); }}
+          onPress={() => { inputRef.current?.blur(); Keyboard.dismiss(); onQueryChange(''); }}
           accessibilityRole="button"
           accessibilityLabel="Clear search"
         >

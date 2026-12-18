@@ -101,15 +101,6 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     locate() {
       if (userLocation) frame(boundsWithLocation(null, userLocation));
     },
-    revealSelected() {
-      if (!selectedPoint) return;
-      const perPixel = (bounds.maxLat - bounds.minLat) / Math.max(1, height);
-      const y = (bounds.maxLat - selectedPoint.latitude) / perPixel;
-      const offset = (Math.min(height - selectedFocusBottomInset - 24, Math.max((exploreTopInset ?? 0) + 24, y)) - y) * perPixel;
-      if (height > (exploreTopInset ?? 0) + selectedFocusBottomInset + 48 && offset) {
-        move({ ...bounds, minLat: bounds.minLat + offset, maxLat: bounds.maxLat + offset });
-      }
-    },
   }));
   useEffect(() => { onReady?.(); }, [onReady]);
 

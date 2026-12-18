@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasValidLocationCoordinates, needsDeviceFix, DEVICE_FIX_MAX_AGE } from './location';
+import { deviceFixDescription, locationDescription, hasValidLocationCoordinates, needsDeviceFix, DEVICE_FIX_MAX_AGE } from './location';
 
 describe('location coordinate validation', () => {
   it.each([
@@ -30,4 +30,16 @@ it('refreshes only old device fixes, including legacy device fixes without a tim
   expect(needsDeviceFix({ ...device, fixedAt: now + 1 }, now)).toBe(true);
   expect(needsDeviceFix({ ...device, source: 'search' })).toBe(false);
   expect(needsDeviceFix(null)).toBe(false);
+});
+
+it('shows time and accuracy for device fixes and leaves planning cities alone', () => {
+  const fixedAt = Date.now() - 60_000;
+  const device = { latitude: 45, longitude: -93, label: 'Minneapolis', source: 'device' as const, fixedAt };
+  const clock = new Date(fixedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  expect(locationDescription(device, 'ready')).toContain('Minneapolis · Device · ');
+  expect(deviceFixDescription(device, 'ready')).toContain(clock);
+  expect(deviceFixDescription({ ...device, approximate: true }, 'ready')).toContain('Approximate');
+  expect(deviceFixDescription({ ...device, approximate: true }, 'error')).toContain('Last known, approximate');
+  expect(deviceFixDescription({ ...device, fixedAt: undefined }, 'ready')).toBe('Last known');
+  expect(locationDescription({ ...device, source: 'search' }, 'ready')).toBe('Minneapolis');
 });

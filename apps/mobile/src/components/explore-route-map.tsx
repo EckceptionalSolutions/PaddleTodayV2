@@ -32,6 +32,9 @@ export const ExploreRouteMap = memo(function ExploreRouteMap({ mapRef, viewportM
     if (copy) viewportMemory.current = { context: cameraContext, viewport: copy };
   }, [cameraContext, viewportMemory]);
   const hasLocation = Boolean(mapProps.userLocation);
+  const hasOutline = Boolean(mapProps.selectedId && mapProps.canonicalSpans?.has(mapProps.selectedId));
+  const pendingOutline = useRef<string | null>(null);
+  const onPanDrag = useCallback(() => { pendingOutline.current = null; }, []);
 
   useEffect(() => {
     if (!isFocused || !ready) return;
@@ -40,15 +43,20 @@ export const ExploreRouteMap = memo(function ExploreRouteMap({ mapRef, viewportM
       const changedSelection = selectedSlug && cameraState.current?.selectedSlug !== selectedSlug;
       const action = exploreCameraAction(cameraState.current, next, hasFilters, hasLocation);
       cameraState.current = next;
+      if (!selectedSlug || locateRequest) pendingOutline.current = null;
       if (locateRequest && hasLocation) {
         mapRef.current?.locate?.();
         onLocated();
-      } else if (changedSelection) mapRef.current?.revealSelected?.();
-      else if (action === 'all') mapRef.current?.focusAll();
+      } else if (changedSelection || (hasOutline && selectedSlug && pendingOutline.current === selectedSlug)) {
+        // Frame the access points immediately and include bends once the
+        // outline arrives. Never undo a pan, a dismissal or a restored view.
+        pendingOutline.current = hasOutline ? null : selectedSlug;
+        mapRef.current?.focusSelected();
+      } else if (action === 'all') mapRef.current?.focusAll();
       else if (action === 'user') mapRef.current?.focusUserArea();
     });
     return () => cancelAnimationFrame(frame);
-  }, [cameraContext, hasFilters, hasLocation, isFocused, mapRef, ready, selectedSlug, locateRequest, onLocated, mapProps.exploreTopInset, mapProps.selectedFocusBottomInset]);
+  }, [cameraContext, hasOutline, hasFilters, hasLocation, isFocused, mapRef, ready, selectedSlug, locateRequest, onLocated, mapProps.exploreTopInset, mapProps.selectedFocusBottomInset]);
 
-  return <RoutePlotMap {...mapProps} ref={mapRef} initialViewport={initialViewport} onViewportChange={rememberViewport} onReady={onReady} />;
+  return <RoutePlotMap {...mapProps} ref={mapRef} onPanDrag={onPanDrag} initialViewport={initialViewport} onViewportChange={rememberViewport} onReady={onReady} />;
 });

@@ -24,7 +24,7 @@ interface StoredLocationContextValue {
   requestLocation: (mode?: 'use' | 'preview' | 'refresh') => Promise<LocationRequestResult>;
   useDeviceFix: (fix: StoredLocation) => void;
   searchLocations: (query: string) => Promise<StoredLocation[]>;
-  selectPlanningLocation: (location: StoredLocation) => Promise<boolean>;
+  selectPlanningLocation: (location: StoredLocation) => boolean;
   clearLocation: () => Promise<void>;
   cancelLocationRequest: () => void;
   storageState: { saving: boolean; error: boolean };
@@ -125,7 +125,7 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
       }
 
       const reading = await request.run(Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
+        accuracy: mode === 'refresh' ? Location.Accuracy.Balanced : Location.Accuracy.High,
         mayShowUserSettingsDialog: mode !== 'refresh',
         ...(Platform.OS === 'web' ? { maximumAge: 0 } : {}), // Expo web otherwise permits an arbitrarily old fix.
       }));
@@ -138,7 +138,8 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
         label: 'Current location',
         source: 'device',
         fixedAt: reading.timestamp || Date.now(),
-        approximate: (reading.coords.accuracy ?? 0) > 1000,
+        approximate: permission.android?.accuracy === 'coarse'
+          || (reading.coords.accuracy ?? Infinity) > 1000,
       };
 
       if (needsDeviceFix(nextLocation)) throw new Error('Device returned an old location');
@@ -216,7 +217,7 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
     }
   }, [beginRequest]);
 
-  const selectPlanningLocation = useCallback(async (candidate: StoredLocation) => {
+  const selectPlanningLocation = useCallback((candidate: StoredLocation) => {
     if (!isStoredLocation(candidate)) return false;
     activeRequest.current?.cancel();
     deviceRequest.current = null;
@@ -226,7 +227,9 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
     locationRef.current = next;
     setLocation(next);
     setStatus('ready');
-    await persistLocation(next);
+    // Close the picker in the same event as the location change. A new
+    // route query can unmount it before the storage write completes.
+    void persistLocation(next);
     return true;
   }, [persistLocation]);
 

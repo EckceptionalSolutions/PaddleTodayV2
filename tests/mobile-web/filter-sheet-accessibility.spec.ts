@@ -58,7 +58,7 @@ test('state search explains no matches and cancel discards draft filters', async
   expect(clearBounds.width).toBeGreaterThanOrEqual(44);
   expect(clearBounds.height).toBeGreaterThanOrEqual(44);
   await clear.press('Enter');
-  await expect(routeSearch).toBeFocused();
+  await expect(routeSearch).not.toBeFocused();
   await expect(routeSearch).toHaveValue('');
   await page.screenshot({ path: `tmp/explore-controls-${page.viewportSize()!.width}.png` });
 });
