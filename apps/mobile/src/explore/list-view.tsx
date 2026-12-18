@@ -12,7 +12,7 @@ import { routeGroupMetaForRoute } from '../lib/route-groups';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { segmentEndpointLabel } from './filters';
-import { type CallRecovery, filterButtonLabel, ExploreEmptyResults, ExploreViewToggle } from './result-controls';
+import { type CallRecovery, filterButtonLabel, ResetExploreFilters, ExploreEmptyResults, ExploreViewToggle } from './result-controls';
 import { createStyles } from './styles';
 
 export function ExploreListView({
@@ -25,7 +25,7 @@ export function ExploreListView({
   bottomInset,
   filters,
   searchQuery,
-  searchArea, onRemoveFilter,
+  searchArea, onRemoveFilter, onResetFilters,
   onSearchSubmit,
   refreshNotice,
   groupedResults,
@@ -51,6 +51,7 @@ export function ExploreListView({
   filters: ExploreFilters;
   searchQuery: string;
   searchArea: ReactNode;
+  onResetFilters: () => void;
   onRemoveFilter: (key: keyof ExploreFilters) => void;
   onSearchSubmit: () => void;
   refreshNotice: ReactNode;
@@ -121,6 +122,7 @@ export function ExploreListView({
                 </Text>
               </Pressable>
               {scopeControl}
+              {activeFilterCount > 0 && <ResetExploreFilters onReset={onResetFilters} />}
             </View>
             <ActiveFilterStrip filters={filters} onRemove={onRemoveFilter} locationReady={locationReady} />
           </View>

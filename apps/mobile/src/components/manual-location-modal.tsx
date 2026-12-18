@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStoredLocation } from '../hooks/use-stored-location';
 import { openDeviceSettings } from '../lib/external-links';
@@ -25,7 +25,7 @@ export function ManualLocationModal({
   subtitle?: string;
   onDismiss: () => void;
   onSearch: (query: string) => Promise<StoredLocation[]>;
-  onSelect: (location: StoredLocation) => Promise<boolean>;
+  onSelect: (location: StoredLocation) => boolean;
 }) {
   const { requestLocation, status, location } = useStoredLocation();
   const { colors } = useAppTheme();
@@ -58,12 +58,8 @@ export function ManualLocationModal({
     try {
       const matches = await onSearch(query);
       if (submission.current !== request) return;
-      if (matches.length === 1) {
-        const selected = await onSelect(matches[0]);
-        if (submission.current !== request) return;
-        if (selected) onDismiss();
-        else setMessage('This location could not be selected. Please try again.');
-      } else if (matches.length) setCandidates(matches);
+      if (matches.length === 1) commitCity(matches[0]);
+      else if (matches.length) setCandidates(matches);
       else setMessage("We couldn't find that city or ZIP code.");
     } catch {
       if (submission.current === request) setMessage('Location search is unavailable. Please try again.');
@@ -75,22 +71,10 @@ export function ManualLocationModal({
     }
   }
 
-  async function choose(candidate: StoredLocation) {
-    if (submission.current) return;
-    const request = {};
-    submission.current = request;
-    setSubmitting(true);
-    setMessage('');
-    try {
-      const selected = await onSelect(candidate);
-      if (submission.current !== request) return;
-      if (selected) onDismiss();
-      else setMessage('This location could not be selected. Please try again.');
-    } catch {
-      if (submission.current === request) setMessage('This location could not be selected. Please try again.');
-    } finally {
-      if (submission.current === request) { submission.current = null; setSubmitting(false); }
-    }
+  function commitCity(candidate: StoredLocation) {
+    Keyboard.dismiss();
+    if (onSelect(candidate)) onDismiss();
+    else setMessage('This location could not be selected. Please try again.');
   }
 
   return (
@@ -143,7 +127,7 @@ export function ManualLocationModal({
             <Text accessibilityLiveRegion="polite" style={styles.locationModalSubtitle}>Several places match. Choose your planning location.</Text>
             {candidates.map(candidate => <AppButton key={`${candidate.latitude},${candidate.longitude}`}
               label={candidate.label} accessibilityLabel={`Use ${candidate.label}`} variant="secondary" disabled={submitting}
-              onPress={() => void choose(candidate)} />)}
+              onPress={() => commitCity(candidate)} />)}
           </View> :
           <Pressable
             style={[styles.locationModalSubmit, (!query.trim() || submitting) ? styles.heroActionDisabled : null]}

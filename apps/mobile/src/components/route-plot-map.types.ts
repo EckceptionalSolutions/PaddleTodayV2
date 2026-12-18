@@ -6,12 +6,12 @@ export interface RoutePlotMapHandle {
   focusAll: () => void;
   focusUserArea: () => void;
   locate?: () => void;
-  revealSelected?: () => void;
 }
 
 export interface RoutePlotMapProps {
   points: RoutePlotPoint[];
   onReady?: () => void;
+  onPanDrag?: () => void;
   onNativeReady?: () => void;
   initialViewport?: MapViewport;
   onViewportChange?: (viewport: MapViewport) => void;

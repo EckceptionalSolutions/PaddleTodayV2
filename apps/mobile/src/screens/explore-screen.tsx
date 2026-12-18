@@ -3,7 +3,7 @@ import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
 import { prepareHomeSearch } from '../lib/home-search';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ManualLocationModal } from '../components/manual-location-modal';
-import { locationDescription, type StoredLocation } from '../lib/location';
+import { deviceFixDescription, locationDescription, type StoredLocation } from '../lib/location';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from '../explore/styles';
 import {
@@ -16,7 +16,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   riverDetailQueryOptions,
@@ -339,7 +339,10 @@ export default function ExploreScreen() {
     <View style={styles.locationRow}>
       <Pressable style={styles.originButton} accessibilityRole="button"
         accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerQuery('')}>
-        <Text numberOfLines={2} style={styles.fullMapLocationText}>{origin}</Text>
+        <View style={styles.originCopy}>
+          <Text numberOfLines={1} style={styles.fullMapLocationText}>{location?.label ?? origin}</Text>
+          {location?.source === 'device' && <Text style={styles.fixTime}>{deviceFixDescription(location, status)}</Text>}
+        </View>
         <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={18} />
       </Pressable>
       <Pressable style={styles.locateButton} disabled={requesting} onPress={() => void locate()}
@@ -350,6 +353,18 @@ export default function ExploreScreen() {
       </Pressable>
     </View>
   );
+
+  const areaLabel = requestedScope.radiusMiles !== undefined ? `Within ${requestedScope.radiusMiles} mi · Search nationwide`
+    : nationwide ? (savedFilters.state ? 'Restore area' : 'Show nearby routes')
+    : filters.state || (location && filters.distance !== 'any') ? 'Search nationwide' : null;
+  const areaShort = requestedScope.radiusMiles !== undefined ? `${requestedScope.radiusMiles} mi`
+    : nationwide ? (savedFilters.state ? 'Restore' : 'Nearby') : 'Nationwide';
+  function resetFilters() {
+    Keyboard.dismiss();
+    setNationwide(false);
+    setSelectedSlug(null);
+    setFilters({ ...defaultFilters, status: 'any', sort: location ? 'nearest' : 'best' });
+  }
 
   const filterModal = (
     <ExploreFilterSheet
@@ -381,15 +396,14 @@ export default function ExploreScreen() {
   return (
     <>
       <FullScreenExploreMap
-        scopeControl={requestedScope.radiusMiles !== undefined ? (
-          <AppButton label={`${requestedScope.radiusMiles} mi · Expand`} variant="secondary"
-            accessibilityLabel={`Within ${requestedScope.radiusMiles} mi · Search nationwide`}
-            onPress={() => setNationwide(true)} />
-        ) : nationwide ? (
-          <AppButton label={savedFilters.state ? 'Restore area' : 'Show nearby routes'} variant="secondary"
-            onPress={() => setNationwide(false)} />
-        ) : filters.state || (location && filters.distance !== 'any') ? (
-          <AppButton label="Search nationwide" variant="secondary" onPress={() => setNationwide(true)} />
+        onResetFilters={resetFilters}
+        hasRadius={requestedScope.radiusMiles !== undefined}
+        scopeControl={areaLabel ? (
+          <Pressable style={styles.areaButton} accessibilityRole="button" accessibilityLabel={areaLabel}
+            onPress={() => setNationwide(!nationwide)}>
+            <Text style={styles.areaText}>{areaShort}</Text>
+            <MaterialCommunityIcons name={nationwide ? 'map-marker-radius-outline' : 'arrow-expand-all'} color={colors.accent} size={16} />
+          </Pressable>
         ) : null}
         preferenceNotice={<>
           {preferenceSaveError ? <AppButton label="Filters not saved · Retry" accessibilityLabel="Retry saving Explore filters"
@@ -434,7 +448,10 @@ export default function ExploreScreen() {
         onOpenRiverRoutes={openExploreRiverRoutes}
         onOpenRoute={openExploreRoute}
         onPrepareRoute={prepareExploreRoute}
-        onSearchChange={setSearchQuery}
+        onSearchChange={query => {
+          if (!query) Keyboard.dismiss();
+          setSearchQuery(query);
+        }}
         onSelectSlug={setSelectedSlug}
         isSaved={isSaved}
         onToggleSaved={(river) =>
@@ -450,8 +467,8 @@ export default function ExploreScreen() {
       {filterModal}
       {pickerQuery !== null && <ManualLocationModal visible initialQuery={pickerQuery} onSearch={searchLocations}
         onDeviceSelected={() => { setSelectedSlug(null); setLocateRequest(1); }}
-        onSelect={async city => {
-          const selected = await selectPlanningLocation(city);
+        onSelect={city => {
+          const selected = selectPlanningLocation(city);
           if (selected) {
             setSelectedSlug(null);
             setNationwide(false);

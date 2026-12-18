@@ -9,7 +9,8 @@ test('Explore focuses a saved planning city without replacing it with GPS', asyn
     localStorage.setItem('paddletoday:user-location', JSON.stringify(location));
     (window as unknown as { gpsCalls: number }).gpsCalls = 0;
     Object.defineProperty(navigator.permissions, 'query', { configurable: true, value: async () => ({ state: 'granted' }) });
-    Object.defineProperty(navigator.geolocation, 'getCurrentPosition', { configurable: true, value: (success: PositionCallback) => {
+    Object.defineProperty(navigator.geolocation, 'getCurrentPosition', { configurable: true, value: (success: PositionCallback, _failure: PositionErrorCallback, options: PositionOptions) => {
+      if (!options.enableHighAccuracy || options.maximumAge !== 0) throw new Error('Expected a fresh high-accuracy request');
       success({ coords: { latitude: 41.97, longitude: -91.66, accuracy: 10 }, timestamp: Date.now() } as GeolocationPosition);
       (window as unknown as { gpsCalls: number }).gpsCalls += 1;
     } });
@@ -86,4 +87,41 @@ test('Explore has one location prompt with pending and failed retry states', asy
   await retry.press('Space');
   await expect.poll(() => page.evaluate(() => (window as unknown as { gpsCalls: number }).gpsCalls)).toBe(2);
   await page.evaluate(() => (window as unknown as { failGps: () => void }).failGps());
+});
+
+test('reset clears retained Skip and radius filters and choosing a city closes Explore search', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({
+      latitude: 44.98, longitude: -93.26, label: 'Minneapolis', source: 'search',
+    }));
+    localStorage.setItem('paddletoday:explore-preferences:v4', JSON.stringify({ viewMode: 'map', filters: {
+      sort: 'best', query: '', state: '', difficulty: 'any', routeType: 'all', status: 'skip',
+      rating: 'any', distance: '100', paddleTime: 'any', paddleLength: 'any', camping: 'any',
+    } }));
+  });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers: [] } }));
+  await page.route('https://geocoding-api.open-meteo.com/**', route => route.fulfill({ json: { results: [
+    { name: 'Cedar Rapids', admin1: 'Iowa', latitude: 41.98, longitude: -91.67 },
+    { name: 'Cedar Rapids', admin1: 'Nebraska', latitude: 41.56, longitude: -98.14 },
+  ] } }));
+  await page.goto('/explore');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(button('2 active filters')).toBeVisible();
+  await expect(button('Within 100 mi · Search nationwide')).toBeVisible();
+  await page.screenshot({ path: `tmp/toolbar-${page.viewportSize()!.width}.png` });
+  await button('Reset all Explore filters').click();
+  await expect(button('Within 300 mi · Search nationwide')).toBeVisible();
+  await expect(button('Reset all Explore filters')).toHaveCount(0);
+  await button('Change planning location, Minneapolis').click();
+  const city = page.getByRole('textbox', { name: 'City, state, or ZIP code' });
+  await city.fill('Cedar Rapids');
+  await button('Use this location').click();
+  await button('Use Cedar Rapids, Iowa').click();
+  await expect(button('Change planning location, Cedar Rapids, Iowa')).toBeVisible();
+  await expect(city).toBeHidden();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:explore-preferences:v4')!).filters))
+    .toMatchObject({ status: 'any', distance: 'any' });
 });
