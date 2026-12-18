@@ -28,7 +28,6 @@ export function formatTravelTime(minutes: number) {
   return duration === null ? 'Distance unavailable' : `${duration} away`;
 }
 
-
 export const DEVICE_FIX_MAX_AGE = 15 * 60_000;
 
 export function needsDeviceFix(location: StoredLocation | null, now = Date.now()) {
@@ -41,5 +40,5 @@ export function locationDescription(location: StoredLocation, status: string) {
   if (location.source !== 'device') return location.label;
   const prefix = status === 'denied' || status === 'error' || needsDeviceFix(location)
     ? 'Last known' : location.approximate ? 'Approximate' : 'Device';
-  return `${prefix} · ${location.label}`;
+  return `${location.label} · ${prefix}`;
 }

@@ -7,6 +7,17 @@ describe('map bounds', () => {
   const origin = { latitude: 0, longitude: 0 };
   const end = { latitude: 10, longitude: 20 };
   const point = { id: 'a', label: 'A', latitude: 80, longitude: 140 };
+  it('keeps spoken marker descriptions while suppressing Explore callouts only', () => {
+    const route = { ...point, markerAccessibilityLabel: 'Chain Lakes to Ellis Harbor, Watch, score 70' };
+    for (const os of ['android', 'ios']) {
+      const preview = nativeMarkerLabelsForPoint(route, true, os, true);
+      expect(preview.accessibilityLabel).toContain('Selected, Chain Lakes to Ellis Harbor');
+      expect(preview).not.toHaveProperty('title');
+      expect(preview).not.toHaveProperty('description');
+      if (os === 'android') expect(preview).toHaveProperty('identifier', 'explore-preview:a');
+      expect(nativeMarkerLabelsForPoint(route, true, os)).toHaveProperty('title', 'A');
+    }
+  });
   it('keeps route extents unchanged across user movement and applies padding once', () => {
     const extents = routeExtents([{ ...point, spanCoordinates: [origin, end] }], []);
     expect(boundsWithLocation(extents, { latitude: -10, longitude: 40 }))

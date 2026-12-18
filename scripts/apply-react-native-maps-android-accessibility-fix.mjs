@@ -116,6 +116,16 @@ export function applyMarkerAccessibilityFix(input) {
   return source;
 }
 
+// Explore supplies its own accessible route preview. Consume its marker press
+// after dispatch so the SDK never opens a second visual information window.
+export function applyExplorePreviewFix(input) {
+  return replaceOnce(input.replace(/\r\n/g, '\n'),
+    '        handleMarkerSelection(airMapMarker);',
+    `        handleMarkerSelection(airMapMarker);
+        String identifier = airMapMarker.getIdentifier();
+        if (identifier != null && identifier.startsWith("explore-preview:")) return true;`);
+}
+
 export function applyMarkerManagerAccessibilityFix(input) {
   return replaceOnce(input.replace(/\r\n/g, '\n'),
     '        view.setTag(R.id.accessibility_label, accessibilityLabel);',
@@ -124,7 +134,7 @@ export function applyMarkerManagerAccessibilityFix(input) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('..', import.meta.url));
-  for (const [name, transform] of [['MapMarker.java', applyMarkerAccessibilityFix], ['MapMarkerManager.java', applyMarkerManagerAccessibilityFix]]) {
+  for (const [name, transform] of [['MapView.java', applyExplorePreviewFix], ['MapMarker.java', applyMarkerAccessibilityFix], ['MapMarkerManager.java', applyMarkerManagerAccessibilityFix]]) {
     const path = resolve(root, 'node_modules/react-native-maps/android/src/main/java/com/rnmaps/maps', name);
     const source = await readFile(path, 'utf8');
     const fixed = transform(source);

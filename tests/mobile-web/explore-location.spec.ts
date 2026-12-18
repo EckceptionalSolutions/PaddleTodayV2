@@ -9,7 +9,8 @@ test('Explore focuses a saved planning city without replacing it with GPS', asyn
     localStorage.setItem('paddletoday:user-location', JSON.stringify(location));
     (window as unknown as { gpsCalls: number }).gpsCalls = 0;
     Object.defineProperty(navigator.permissions, 'query', { configurable: true, value: async () => ({ state: 'granted' }) });
-    Object.defineProperty(navigator.geolocation, 'getCurrentPosition', { configurable: true, value: () => {
+    Object.defineProperty(navigator.geolocation, 'getCurrentPosition', { configurable: true, value: (success: PositionCallback) => {
+      success({ coords: { latitude: 41.97, longitude: -91.66, accuracy: 10 }, timestamp: Date.now() } as GeolocationPosition);
       (window as unknown as { gpsCalls: number }).gpsCalls += 1;
     } });
   }, location);
@@ -22,14 +23,20 @@ test('Explore focuses a saved planning city without replacing it with GPS', asyn
     liveData: { overall: 'live', summary: 'Fixture', gaugeState: 'live', weatherState: 'live' },
   }] } }));
   await page.goto('/explore');
-  const controls = page.getByRole('button', { name: /^Focus (nearest rivers|rivers near)/ });
-  await expect(controls).toHaveCount(1);
-  await expect(controls).toHaveAccessibleName('Focus rivers near Duluth');
-  await expect(controls).toHaveText(/Near Duluth/);
+  const controls = page.getByRole('button', { name: 'Change planning location, Duluth' });
+  await expect(controls).toHaveText(/Duluth/);
   await controls.press('Space');
+  await expect(page.getByText('Set your planning location')).toBeVisible();
+  await page.getByRole('button', { name: 'Close location search' }).click();
   await expect(page.getByRole('button', { name: 'Show all rivers' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { gpsCalls: number }).gpsCalls)).toBe(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!))).toEqual(location);
+  const locate = page.getByRole('button', { name: 'Locate me', exact: true });
+  await locate.click();
+  await expect(page.getByRole('button', { name: 'Plan from here' })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!))).toEqual(location);
+  await page.getByRole('button', { name: 'Plan from here' }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!).latitude)).toBe(41.97);
 });
 
 test('Explore has one location prompt with pending and failed retry states', async ({ page }) => {

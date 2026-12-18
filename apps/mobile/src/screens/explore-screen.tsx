@@ -1,3 +1,8 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { ManualLocationModal } from '../components/manual-location-modal';
+import { locationDescription, type StoredLocation } from '../lib/location';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { createStyles } from '../explore/styles';
 import {
   buildRoutePlannerParams,
   type MobileRouteScope,
@@ -8,7 +13,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   riverDetailQueryOptions,
@@ -56,7 +61,14 @@ export default function ExploreScreen() {
   const params = useLocalSearchParams<{ intent?: string; intentKey?: string; reset?: string; state?: string; transientIntent?: string }>();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const { location, status, requestLocation } = useStoredLocation();
+  const { location, status, requestLocation, searchLocations, selectPlanningLocation, useDeviceFix, cancelLocationRequest } = useStoredLocation();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [preview, setPreview] = useState<StoredLocation | null>(null);
+  const [locateRequest, setLocateRequest] = useState(0);
+  const onLocated = useCallback(() => setLocateRequest(0), []);
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
+  useEffect(() => { setPreview(null); }, [location]);
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const preferencesChanged = useRef(false);
@@ -278,6 +290,35 @@ export default function ExploreScreen() {
     if (placeholder) return placeholder;
   }
 
+  async function locate() {
+    const pinned = location && location.source !== 'device';
+    const result = await requestLocation(pinned ? 'preview' : 'use');
+    if (!result.location) return;
+    setSelectedSlug(null);
+    if (pinned) setPreview(result.location);
+    setLocateRequest(n => n + 1);
+  }
+
+  const requesting = status === 'requesting';
+  const origin = location ? locationDescription(location, status) : 'Choose city';
+  const locationControl = (
+    <View style={styles.locationRow}>
+      <Pressable style={styles.originButton} accessibilityRole="button"
+        accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerOpen(true)}>
+        <Text numberOfLines={1} style={styles.fullMapLocationText}>{origin}</Text>
+        <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={18} />
+      </Pressable>
+      <Pressable style={styles.locateButton} disabled={requesting} onPress={() => void locate()}
+        accessibilityRole="button" accessibilityState={{ disabled: requesting, busy: requesting }} aria-busy={requesting}
+        accessibilityLabel={requesting ? 'Finding location' : location ? 'Locate me' : status === 'denied' ? 'Location off' : 'Use location'}>
+        <MaterialCommunityIcons name="crosshairs-gps" color={colors.accent} size={19} />
+        <Text style={styles.fullMapLocationText} numberOfLines={1}>
+          {requesting ? 'Finding location' : status === 'denied' ? 'Location off · Retry' : status === 'error' ? 'Location unavailable · Retry' : 'Locate me'}
+        </Text>
+      </Pressable>
+    </View>
+  );
+
   const filterModal = (
     <ExploreFilterSheet
       visible={filtersOpen}
@@ -327,10 +368,16 @@ export default function ExploreScreen() {
         results={results}
         selectedRiver={selectedRiver}
         selectedSlug={selectedSlug}
-        status={status}
+        locationControl={locationControl}
+        locateRequest={locateRequest}
+        onLocated={onLocated}
+        previewControl={preview ? <View style={styles.locationRow}>
+          <AppButton label="Plan from here" onPress={() => { useDeviceFix(preview); setPreview(null); setLocateRequest(1); }} />
+          <AppButton label="Back to city" variant="secondary" onPress={() => { setPreview(null); setLocateRequest(1); }} />
+        </View> : null}
         bottomInset={bottomContentInset}
         topInset={insets.top}
-        userLocation={location}
+        userLocation={preview ?? location}
         routeCounts={routeCounts}
         refreshNotice={<BoardRefreshNotice query={summaryQuery} />}
         onFilterPress={() => { preferencesChanged.current = true; applySearch(); setFiltersOpen(true); }}
@@ -343,11 +390,7 @@ export default function ExploreScreen() {
         onPrepareRoute={prepareExploreRoute}
         onSearchChange={setSearchQuery}
         onSelectSlug={setSelectedSlug}
-        onUseLocation={() => void requestLocation()}
         isSaved={isSaved}
-        onFocusNearest={() => {
-          setFilters((current) => ({ ...current, sort: 'nearest' }));
-        }}
         onToggleSaved={(river) =>
           void toggleSavedRiver({
             slug: river.river.slug,
@@ -359,6 +402,13 @@ export default function ExploreScreen() {
       />
 
       {filterModal}
+      {pickerOpen && <ManualLocationModal visible onSearch={searchLocations}
+        onSelect={async city => {
+          const selected = await selectPlanningLocation(city);
+          if (selected) { setSelectedSlug(null); setLocateRequest(1); }
+          return selected;
+        }}
+        onDismiss={() => { cancelLocationRequest(); setPickerOpen(false); }} />}
     </>
   );
 
