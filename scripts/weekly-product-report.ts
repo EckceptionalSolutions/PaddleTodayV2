@@ -304,6 +304,11 @@ export async function loadMobileActivation(token: SourceResult<string>, window: 
     });
   }
   const { data, coverage, coverageReasons } = await sections({ overall: reach(false), byVersion: reach(true) });
+  if (data.overall) {
+    const rows = data.overall;
+    data.overall = activationEvents.map(eventName =>
+      rows.find(row => row.eventName === eventName) ?? { eventName, events: null, users: null });
+  }
   for (const key of ["overall", "byVersion"] as const) {
     checkCoverage(coverage, key, (data[key] ?? []).flatMap(row => [row.events, row.users]));
   }
@@ -863,9 +868,9 @@ export function renderMarkdown(report: {
   const activation = report.sources.mobileActivation;
   if (activation?.status === "ready") {
     const { overall = [], byVersion = [] } = activation.value;
-    lines.push("", "## Mobile users who first started this week", "",
-      "Only events during the same week are included. Each row counts its own users. People may appear in multiple rows or versions. Missing events are unknown.",
-      "", "The welcome event includes river hubs. Save toggles include removals. Neither counts as a confirmed route save.", "");
+    lines.push("", "## New mobile users and their first week of activity", "",
+      "First sessions and actions must both fall in the reporting week. People can appear in multiple rows or versions. A dash or missing version row means the count is unknown.",
+      "", "The first visit after welcome can include a river hub. Save toggles include removals. Only route_save_added confirms a new save.", "");
     if (overall.length || byVersion.length) {
       lines.push("| App | Event | Events | Users |", "| --- | --- | ---: | ---: |");
       for (const row of [...overall, ...byVersion]) {

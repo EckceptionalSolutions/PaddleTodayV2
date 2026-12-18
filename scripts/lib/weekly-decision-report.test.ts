@@ -92,7 +92,7 @@ it('filters first sessions to the reported app week and measures overall users i
   expect(markdown).toContain('| All versions | route_opened | 4 | 2 |');
   expect(markdown).toContain('| All versions | directions_opened | 0 | 0 |');
   expect(markdown).toContain('| Android 1.1.8 | route_opened | 3 | 2 |');
-  expect(markdown).not.toContain('route_save_added');
+  expect(markdown).toContain('| All versions | route_save_added | — | — |');
   expect(JSON.stringify(mobileActivation)).not.toContain('private-token');
 });
 
@@ -101,7 +101,7 @@ it.each([
   {rows:[activationRow], zone:'America/New_York'}, {rows:[activationRow], count:5},
 ])('keeps totals when a version table is ambiguous, invalid or incomplete', async ({rows, zone, count}) => {
   const {mobileActivation, markdown} = await activationReport(rows,zone,count);
-  expect(mobileActivation).toMatchObject({status:'ready',value:{coverage:{overall:'ready',byVersion:'error'}}});
+  expect(mobileActivation).toMatchObject({status:'ready',value:{coverage:{overall:'partial',byVersion:'error'}}});
   expect(markdown).toContain('| All versions | route_opened | 4 | 2 |');
   expect(JSON.stringify({mobileActivation, markdown})).not.toContain('private-marker');
   expect(markdown).not.toContain('Android 1.1.8');
