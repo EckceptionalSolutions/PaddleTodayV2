@@ -30,7 +30,6 @@ import {
   WELCOME_COMPLETED_STORAGE_KEY,
 } from '../src/lib/onboarding';
 import { FeedbackExperience } from '../src/components/feedback-experience';
-import { AreaNotificationOnboarding } from '../src/components/area-notification-onboarding';
 import { useReducedMotion } from '../src/hooks/use-reduced-motion';
 import { ConnectivityNotice } from '../src/components/connectivity-notice';
 
@@ -188,7 +187,6 @@ function ThemedRootLayout() {
 
   return (
     <AppProviders>
-      <AreaNotificationOnboarding active={onboardingChecked && !entryRoute} />
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
         <View style={{ flex: 1 }}>

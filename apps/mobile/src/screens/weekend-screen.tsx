@@ -28,7 +28,7 @@ import { RoutePlotMap, type RoutePlotPoint } from '../components/route-plot-map'
 import { SectionCard } from '../components/section-card';
 import { WeekendRiverCard } from '../components/weekend-river-card';
 import { useStoredLocation } from '../hooks/use-stored-location';
-import { formatTravelTime } from '../lib/location';
+import { formatTravelTime, locationDescription } from '../lib/location';
 import { androidBottomInset } from '../lib/safe-area';
 import { radioKeyboardProps, tabKeyboardProps } from '../lib/selection-keyboard';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
@@ -109,7 +109,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const weekendMapRoutes = useMemo(() => uniqueWeekendRoutes(rows.map(row => row.river)), [rows]);
   const weekendMapPoints = useMemo(() => showMap ? weekendRouteMapPoints(weekendMapRoutes, isStale) : [], [showMap, weekendMapRoutes, isStale]);
   const weekendMapSpans = useMemo(() => weekendMapPoints.flatMap((point) => point.spanSegments ?? []), [weekendMapPoints]);
-  const locationLabel = location?.label ?? null;
+  const locationLabel = location ? locationDescription(location, status) : null;
 
   useEffect(() => {
     let active = true;
@@ -260,7 +260,10 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
             colors={[colors.accent]}
             progressBackgroundColor={colors.surfaceStrong}
             refreshing={weekendQuery.isRefetching}
-            onRefresh={() => refreshBoard(weekendQuery)}
+            onRefresh={() => {
+              if (location?.source === 'device') void requestLocation('refresh');
+              refreshBoard(weekendQuery);
+            }}
           />
         }
         data={rows}
@@ -360,6 +363,7 @@ function WeekendLocationStrip({
         </Text>
       </Pressable>
       </View>
+      {locationLabel ? <AppButton label="Use my current location" busy={requesting} busyLabel="Finding location" onPress={onUseLocation} /> : null}
       <AppButton label={locationLabel ? 'Change planning city' : 'Choose a city or ZIP'} variant="secondary" icon="map-search-outline" onPress={onChooseCity} />
     </View>
   );
