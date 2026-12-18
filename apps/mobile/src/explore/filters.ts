@@ -54,7 +54,7 @@ export function visitExploreMatches(
   onMatch?: (river: RiverSummaryApiItem, miles: number | null, segment: RouteSegment | null) => void,
 ) {
   const query = normalizeSearchText(filters.query);
-  const distanceLimit = filters.distance === 'any' ? null : Number(filters.distance);
+  const distanceLimit = !location || filters.distance === 'any' ? null : Number(filters.distance);
   const segmentFilters = {
     paddleLength: filters.paddleLength === 'any' ? '' : filters.paddleLength,
     paddleTime: filters.paddleTime === 'any' || filters.paddleTime === 'full-day' ? '' : filters.paddleTime,

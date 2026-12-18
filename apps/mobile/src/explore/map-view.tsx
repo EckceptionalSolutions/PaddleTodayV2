@@ -46,6 +46,7 @@ export function FullScreenExploreMap({
   callRecovery,
   activeFilterCount,
   filters,
+  nationwide,
   searchQuery,
   onSearchSubmit,
   viewMode,
@@ -75,6 +76,7 @@ export function FullScreenExploreMap({
   callRecovery: CallRecovery | null;
   activeFilterCount: number;
   filters: ExploreFilters;
+  nationwide: boolean;
   searchQuery: string;
   onSearchSubmit: () => void;
   viewMode: 'map' | 'list';
@@ -157,6 +159,7 @@ export function FullScreenExploreMap({
   const hasCustomFilters = countNonDefaultFilters(filters) > 0;
   const userOutOfRange = Boolean(userLocation && !hasCustomFilters && !callRecovery);
   const filterFocusSignature = [
+    nationwide,
     filters.query,
     filters.state,
     filters.difficulty,
@@ -208,7 +211,7 @@ export function FullScreenExploreMap({
           viewportMemory={viewportMemory}
           cameraContext={cameraContext}
           selectedSlug={selectedSlug}
-          hasFilters={hasCustomFilters}
+          hasFilters={hasCustomFilters || nationwide}
           points={points}
           selectedId={selectedMapPointId}
           canonicalSpans={canonicalSpans}

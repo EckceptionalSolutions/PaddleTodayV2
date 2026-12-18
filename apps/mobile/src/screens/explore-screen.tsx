@@ -75,8 +75,19 @@ export default function ExploreScreen() {
   const preferenceWrites = useRef(Promise.resolve());
   const preferenceWriteVersion = useRef(0);
   const [preferenceSaveError, setPreferenceSaveError] = useState(false);
-  const { filters, query: searchQuery, setFilters: applyFilters, setQuery: updateSearchQuery, applySearch } = useExploreSearch(defaultFilters);
+  const { filters: savedFilters, query: searchQuery, setFilters: applyFilters, setQuery: updateSearchQuery, applySearch } = useExploreSearch(defaultFilters);
   const [nationwide, setNationwide] = useState(false);
+  // The nationwide view temporarily suspends saved area constraints. Never
+  // serialize the suspension, including when the user switches Map/List.
+  const filters = useMemo(() => {
+    if (!nationwide && location) return savedFilters;
+    return {
+      ...savedFilters,
+      state: nationwide ? '' : savedFilters.state,
+      distance: 'any' as const,
+      sort: !location && savedFilters.sort === 'nearest' ? 'best' as const : savedFilters.sort,
+    };
+  }, [savedFilters, nationwide, location]);
   const setFilters = useCallback((update: SetStateAction<ExploreFilters>) => {
     preferencesChanged.current = true;
     applyFilters(update);
@@ -105,7 +116,7 @@ export default function ExploreScreen() {
   const requestedIntentKey = requestedIntent ? `${requestedIntent}:${params.intentKey ?? 'initial'}:${locationReady ? 'location' : 'no-location'}` : null;
   const requestedResetKey = requestedReset ? `reset:${params.intentKey ?? 'initial'}` : null;
   const requestedStateKey = requestedState ? `state:${requestedState}:${params.intentKey ?? 'initial'}` : null;
-  const scopeForFilters = (value: ExploreFilters): MobileRouteScope => value.query.trim() || nationwide ? {}
+  const scopeForFilters = (value: ExploreFilters): MobileRouteScope => value.query.trim() || (nationwide && !value.state && value.distance === 'any') ? {}
     : value.state ? { state: value.state }
     : location ? { latitude: location.latitude, longitude: location.longitude,
       radiusMiles: value.distance === 'any' ? 300 : Number(value.distance) }
@@ -211,6 +222,7 @@ export default function ExploreScreen() {
       return;
     }
 
+    setNationwide(false);
     appliedResetRef.current = requestedResetKey;
     setSelectedSlug(null);
     setFilters(defaultFilters);
@@ -223,6 +235,7 @@ export default function ExploreScreen() {
     }
 
     const intentFilters = filtersForExploreIntent(requestedIntent, { locationReady });
+    setNationwide(false);
     appliedIntentRef.current = requestedIntentKey;
     if (params.transientIntent === '1') {
       transientIntentFiltersRef.current = intentFilters;
@@ -237,6 +250,7 @@ export default function ExploreScreen() {
       return;
     }
 
+    setNationwide(false);
     appliedStateRef.current = requestedStateKey;
     const stateFilters = {
       ...defaultFilters,
@@ -253,7 +267,7 @@ export default function ExploreScreen() {
     }
 
     if (transientIntentFiltersRef.current) {
-      if (filters === transientIntentFiltersRef.current) {
+      if (savedFilters === transientIntentFiltersRef.current) {
         transientIntentFiltersRef.current = null;
       }
       return;
@@ -261,10 +275,10 @@ export default function ExploreScreen() {
 
     if (!preferencesChanged.current) return;
     savePreferences();
-  }, [filters, preferencesHydrated, viewMode]);
+  }, [savedFilters, preferencesHydrated, viewMode]);
 
   function savePreferences() {
-    const serialized = JSON.stringify({ filters, viewMode });
+    const serialized = JSON.stringify({ filters: savedFilters, viewMode });
     const version = ++preferenceWriteVersion.current;
     setPreferenceSaveError(false);
     preferenceWrites.current = preferenceWrites.current.then(async () => {
@@ -328,7 +342,11 @@ export default function ExploreScreen() {
       locationReady={Boolean(location)}
       onDismiss={() => setFiltersOpen(false)}
       onApply={() => {
-        setFilters(draftFilters);
+        const changedArea = draftFilters.state !== filters.state || draftFilters.distance !== filters.distance;
+        if (changedArea) setNationwide(false);
+        setFilters(!changedArea && nationwide
+          ? { ...draftFilters, state: savedFilters.state, distance: savedFilters.distance }
+          : draftFilters);
         setFiltersOpen(false);
         trackAppEvent('explore_filter_applied', {
           paddle_length: draftFilters.paddleLength,
@@ -345,13 +363,15 @@ export default function ExploreScreen() {
   return (
     <>
       <FullScreenExploreMap
-        scopeControl={summaryQuery.data?.scope?.kind === 'nearby' && requestedScope.radiusMiles !== undefined ? (
+        scopeControl={requestedScope.radiusMiles !== undefined ? (
           <AppButton label={`${requestedScope.radiusMiles} mi · Expand`} variant="secondary"
             accessibilityLabel={`Within ${requestedScope.radiusMiles} mi · Search nationwide`}
-            onPress={() => { setNationwide(true); setFilters(current => ({ ...current, state: '' })); }} />
-        ) : nationwide && location ? (
-          <AppButton label="Show nearby routes" variant="secondary"
-            onPress={() => { setNationwide(false); setFilters(current => ({ ...current, state: '', query: '' })); }} />
+            onPress={() => setNationwide(true)} />
+        ) : nationwide ? (
+          <AppButton label={savedFilters.state ? 'Restore area' : 'Show nearby routes'} variant="secondary"
+            onPress={() => setNationwide(false)} />
+        ) : filters.state || (location && filters.distance !== 'any') ? (
+          <AppButton label="Search nationwide" variant="secondary" onPress={() => setNationwide(true)} />
         ) : null}
         preferenceNotice={<>
           {preferenceSaveError ? <AppButton label="Filters not saved · Retry" accessibilityLabel="Retry saving Explore filters"
@@ -360,6 +380,7 @@ export default function ExploreScreen() {
         callRecovery={callRecovery}
         activeFilterCount={activeFilterCount}
         filters={filters}
+        nationwide={nationwide}
         searchQuery={searchQuery}
         onSearchSubmit={applySearch}
         viewMode={viewMode}

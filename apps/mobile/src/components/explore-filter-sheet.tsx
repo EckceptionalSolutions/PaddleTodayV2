@@ -79,7 +79,7 @@ const routeTypeOptions: Array<{ value: RouteTypeFilter; label: string }> = [
 ];
 
 const distanceOptions: Array<{ value: DistanceFilter; label: string }> = [
-  { value: 'any', label: 'Any drive' },
+  { value: 'any', label: 'Default area' },
   { value: '50', label: '50 mi' },
   { value: '100', label: '100 mi' },
   { value: '150', label: '150 mi' },
@@ -450,7 +450,7 @@ function FilterPanel({
             <View style={styles.disabledSelectorRow}>
               <View style={styles.selectorCopy}>
                 <Text style={styles.selectorLabel}>Drive range</Text>
-                <Text style={styles.selectorValue}>Use location on the map</Text>
+                <Text style={styles.selectorValue}>Choose a city or use Locate me</Text>
               </View>
               <MaterialCommunityIcons name="map-marker-radius-outline" color={colors.textMuted} size={20} />
             </View>
