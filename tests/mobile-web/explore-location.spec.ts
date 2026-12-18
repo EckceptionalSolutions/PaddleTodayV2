@@ -32,6 +32,12 @@ test('Explore focuses a saved planning city without replacing it with GPS', asyn
   expect(await page.evaluate(() => (window as unknown as { gpsCalls: number }).gpsCalls)).toBe(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!))).toEqual(location);
   const locate = page.getByRole('button', { name: 'Locate me', exact: true });
+  // A real pointer must reach both controls, even in the narrow layout.
+  const showAll = page.getByRole('button', { name: 'Show all rivers' });
+  await showAll.click();
+  const allBox = (await showAll.boundingBox())!;
+  const locateBox = (await locate.boundingBox())!;
+  expect(allBox.y + allBox.height).toBeLessThanOrEqual(locateBox.y);
   await locate.click();
   await expect(page.getByRole('button', { name: 'Plan from here' })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!))).toEqual(location);

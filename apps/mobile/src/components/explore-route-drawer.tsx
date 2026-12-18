@@ -214,7 +214,7 @@ export function ExploreRouteDrawer({
             <DrawerDetailItem
               icon="waves"
               label="Difficulty"
-              value={capitalize(selectedRiver.river.difficulty)}
+              value={selectedRiver.river.difficulty ? capitalize(selectedRiver.river.difficulty) : 'Unknown'}
             />
           </View>
           <View style={styles.conditionChipRow}>

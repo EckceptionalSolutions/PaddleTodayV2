@@ -126,6 +126,7 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
 
       const reading = await request.run(Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
+        mayShowUserSettingsDialog: mode !== 'refresh',
         ...(Platform.OS === 'web' ? { maximumAge: 0 } : {}), // Expo web otherwise permits an arbitrarily old fix.
       }));
       if (!hasValidLocationCoordinates(reading.coords)) throw new Error('Invalid device coordinates');

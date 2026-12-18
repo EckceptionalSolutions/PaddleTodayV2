@@ -16,7 +16,7 @@ for (const status of ['offline', 'withheld', 'ready'] as const) {
         liveData: { overall: 'live', summary: 'Fixture', gaugeState: 'live', weatherState: 'live' },
       }] } }));
     }
-    await page.goto('/welcome');
+    await page.goto('/tour');
     const first = page.getByTestId('welcome-slide-1');
     if (status === 'ready') {
       await expect(first.getByText('CURRENT ROUTE PREVIEW', { exact: true })).toBeVisible();
