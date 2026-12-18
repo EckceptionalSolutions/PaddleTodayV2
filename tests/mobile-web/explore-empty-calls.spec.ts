@@ -34,7 +34,7 @@ for (const viewMode of ['map', 'list']) {
       await expect(page.getByRole('button', { name: 'Show all rivers', exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: '3 active filters', exact: true })).toBeVisible();
     }
-    await expect(page.getByText('Minnesota', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove Minnesota filter' })).toBeVisible();
     await expect(broaden).toBeVisible();
     await broaden.click({ trial: true });
     await page.screenshot({ path: `tmp/explore-call-recovery-${viewMode}-${page.viewportSize()!.width}.png` });
@@ -48,6 +48,8 @@ for (const viewMode of ['map', 'list']) {
     await page.reload();
     await expect(page.getByRole('textbox', { name: 'Search routes', exact: true })).toHaveValue('Rice');
     await expect(page.getByRole('button', { name: 'Show 1 route', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Remove Minnesota filter' }).click();
+    await expect(page.getByRole('button', { name: 'Remove Minnesota filter' })).toHaveCount(0);
     await page.getByRole('textbox', { name: 'Search routes', exact: true }).fill('Unmatched route name');
     await expect(page.getByRole('button', { name: 'Clear route search', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show 1 route', exact: true })).toHaveCount(0);

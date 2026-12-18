@@ -5,7 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { ChoiceChip, isExploreSort, type ExploreSort } from './explore-controls';
+import { ChoiceChip, sortOptions, isExploreSort, type ExploreSort } from './explore-controls';
 import { androidBottomInset } from '../lib/safe-area';
 import { isRecord } from '../lib/storage';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
@@ -359,6 +359,12 @@ function FilterPanel({
         <MaterialCommunityIcons name={advancedOpen ? 'chevron-up' : 'chevron-down'} size={22} color={colors.accent} />
       </Pressable>
       {advancedOpen ? <>
+        <FilterGroup title="Sort by">
+          {sortOptions.filter(option => locationReady || option.value !== 'nearest').map(option => (
+            <ChoiceChip key={option.value} label={option.label} selected={filters.sort === option.value}
+              onPress={() => onChange({ ...filters, sort: option.value })} />
+          ))}
+        </FilterGroup>
         <FilterGroup title="Difficulty">
           {difficultyOptions.map((option) => (
             <ChoiceChip
@@ -616,16 +622,24 @@ function advancedFilterLabels(filters: ExploreFilters, locationReady: boolean) {
   return activeFilterLabels({ ...filters, query: '', status: 'any' }, locationReady);
 }
 
-export function ActiveFilterStrip({ filters, locationReady }: { filters: ExploreFilters; locationReady: boolean }) {
+const removableKeys = ['state', 'status', 'rating', 'difficulty', 'routeType', 'paddleTime', 'paddleLength', 'camping', 'distance'] as const;
+export function ActiveFilterStrip({ filters, locationReady, onRemove }: {
+  filters: ExploreFilters; locationReady: boolean; onRemove: (key: keyof ExploreFilters) => void;
+}) {
   const styles = useThemedStyles(createStyles);
-  const active = advancedFilterLabels(filters, locationReady);
+  const active = removableKeys.flatMap(key => {
+    const [label] = activeFilterLabels({ ...defaultFilters, status: 'any', [key]: filters[key] }, locationReady);
+    return label ? [{ key, label }] : [];
+  });
   if (!active.length) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeFilters}>
-      {active.map(label => (
-        <View key={label} style={styles.activeFilterPill}>
+      {active.map(({ key, label }) => (
+        <Pressable key={key} style={styles.activeFilterPill} onPress={() => onRemove(key)}
+          accessibilityRole="button" accessibilityLabel={key === 'status' ? 'Show all calls' : `Remove ${label} filter`}>
           <Text style={styles.activeFilterText}>{label}</Text>
-        </View>
+          <Text style={styles.activeFilterText} accessible={false}>×</Text>
+        </Pressable>
       ))}
     </ScrollView>
   );
@@ -1157,6 +1171,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     paddingRight: spacing.sm,
   },
   activeFilterPill: {
+    flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.accentSoft,
     paddingHorizontal: 12,

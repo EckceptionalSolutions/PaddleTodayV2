@@ -1,10 +1,13 @@
+import { useSearchIndex } from '../api/route-search';
+import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
+import { prepareHomeSearch } from '../lib/home-search';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ManualLocationModal } from '../components/manual-location-modal';
 import { locationDescription, type StoredLocation } from '../lib/location';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from '../explore/styles';
 import {
-  buildRoutePlannerParams,
+  buildRoutePlannerParams, normalizeSearchText,
   type MobileRouteScope,
   type ExploreCatalogResponse,
 } from '@paddletoday/api-contract';
@@ -62,7 +65,7 @@ export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, useDeviceFix, cancelLocationRequest } = useStoredLocation();
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState<string | null>(null);
   const [preview, setPreview] = useState<StoredLocation | null>(null);
   const [locateRequest, setLocateRequest] = useState(0);
   const onLocated = useCallback(() => setLocateRequest(0), []);
@@ -152,20 +155,34 @@ export default function ExploreScreen() {
     () => summaryQuery.data?.states ?? [...new Set(rivers.map((river) => river.river.state))].sort(),
     [rivers, summaryQuery.data?.states]
   );
+  // Pull aliases only for an applied search. Local catalog fields and
+  // landings still work offline or if the search service is unavailable.
+  const query = normalizeSearchText(filters.query);
+  const searching = isFocused && Boolean(query);
+  const indexReady = useRouteCatalogReady(searching, 'search');
+  const searchIndex = useSearchIndex(searching, indexReady);
+  const indexedMatches = useMemo(() => {
+    if (!query || !searchIndex.data) return undefined;
+    const matches = new Set<string>();
+    for (const row of prepareHomeSearch(searchIndex.data.entries)) {
+      if (row.text.includes(query)) matches.add(row.entry.slug);
+    }
+    return matches;
+  }, [query, searchIndex.data]);
   const results = useMemo(
-    () => applyExploreFilters(rivers, filters, location),
-    [rivers, filters, location]
+    () => applyExploreFilters(rivers, filters, location, indexedMatches),
+    [rivers, filters, location, indexedMatches]
   );
   const otherCallCount = useMemo(() => results.length || filters.status === 'any' ? 0
-    : visitExploreMatches(rivers, { ...filters, status: 'any' }, location),
-  [rivers, filters, location, results.length]);
+    : visitExploreMatches(rivers, { ...filters, status: 'any' }, location, undefined, indexedMatches),
+  [rivers, filters, location, results.length, indexedMatches]);
   const callRecovery: CallRecovery | null = otherCallCount ? { count: otherCallCount, label: callFilterLabel(filters.status),
     onShowAll: () => setFilters(current => ({ ...current, status: 'any' })) } : null;
   const draftMatchCount = useMemo(() => {
     if (!filtersOpen || !draftMatchesLoadedScope) return null;
     if (draftFilters === filters) return results.length;
-    return visitExploreMatches(rivers, draftFilters, location);
-  }, [rivers, draftFilters, filters, location, filtersOpen, draftMatchesLoadedScope, results.length]);
+    return visitExploreMatches(rivers, draftFilters, location, undefined, draftFilters.query === filters.query ? indexedMatches : undefined);
+  }, [rivers, draftFilters, filters, location, filtersOpen, draftMatchesLoadedScope, results.length, indexedMatches]);
   const selectedRiver = selectedSlug ? results.find((river) => river.river.slug === selectedSlug) ?? null : null;
   const activeFilterCount = activeFilterLabels(filters, locationReady).length;
   const bottomContentInset = androidBottomInset(insets.bottom);
@@ -318,7 +335,7 @@ export default function ExploreScreen() {
   const locationControl = (
     <View style={styles.locationRow}>
       <Pressable style={styles.originButton} accessibilityRole="button"
-        accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerOpen(true)}>
+        accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerQuery('')}>
         <Text numberOfLines={1} style={styles.fullMapLocationText}>{origin}</Text>
         <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={18} />
       </Pressable>
@@ -383,6 +400,13 @@ export default function ExploreScreen() {
         nationwide={nationwide}
         searchQuery={searchQuery}
         onSearchSubmit={applySearch}
+        searchArea={searchQuery.trim().length >= 2 ? (
+          <AppButton label={`Search around “${searchQuery.trim().slice(0, 40)}”`} icon="map-marker-outline"
+            variant="secondary" onPress={() => setPickerQuery(searchQuery.trim())} />
+        ) : null}
+        onRemoveFilter={key => setFilters(current => ({
+          ...current, [key]: key === 'status' ? 'any' : defaultFilters[key],
+        }))}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         mapHeight={windowHeight}
@@ -423,13 +447,19 @@ export default function ExploreScreen() {
       />
 
       {filterModal}
-      {pickerOpen && <ManualLocationModal visible onSearch={searchLocations}
+      {pickerQuery !== null && <ManualLocationModal visible initialQuery={pickerQuery} onSearch={searchLocations}
+        onDeviceSelected={() => { setSelectedSlug(null); setLocateRequest(1); }}
         onSelect={async city => {
           const selected = await selectPlanningLocation(city);
-          if (selected) { setSelectedSlug(null); setLocateRequest(1); }
+          if (selected) {
+            setSelectedSlug(null);
+            setNationwide(false);
+            if (pickerQuery) setFilters(current => ({ ...current, query: '', state: '' }));
+            setLocateRequest(1);
+          }
           return selected;
         }}
-        onDismiss={() => { cancelLocationRequest(); setPickerOpen(false); }} />}
+        onDismiss={() => { cancelLocationRequest(); setPickerQuery(null); }} />}
     </>
   );
 
@@ -459,7 +489,7 @@ export default function ExploreScreen() {
     if (route.river.riverId && routeCount > 1) {
       if (navigationPendingRef.current) return;
       navigationPendingRef.current = true;
-      router.push({ pathname: '/river-hub/[riverId]', params: { riverId: route.river.riverId } });
+      router.push({ pathname: '/river-hub/[riverId]', params: { riverId: route.river.riverId, reach: route.river.slug } });
     }
   }
 

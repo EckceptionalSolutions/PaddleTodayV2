@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { needsDeviceFix, hasValidLocationCoordinates, type StoredLocation } from '../lib/location';
@@ -126,7 +126,7 @@ export function StoredLocationProvider({ children }: PropsWithChildren) {
 
       const reading = await request.run(Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
-        ...{ maximumAge: 0 }, // Expo web otherwise permits an arbitrarily old fix.
+        ...(Platform.OS === 'web' ? { maximumAge: 0 } : {}), // Expo web otherwise permits an arbitrarily old fix.
       }));
       if (!hasValidLocationCoordinates(reading.coords)) throw new Error('Invalid device coordinates');
 

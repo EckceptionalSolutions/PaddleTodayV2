@@ -11,6 +11,7 @@ import React, { forwardRef, useEffect, useImperativeHandle } from 'react';
 export const RoutePlotMap = forwardRef(function MockMap(props, ref) {
   window.currentMapProps = props;
   useImperativeHandle(ref, () => ({
+    locate: () => window.cameraCalls.push('locate'),
     focusAll: () => window.cameraCalls.push('all'),
     focusUserArea: () => window.cameraCalls.push('user'),
     focusSelected: () => window.cameraCalls.push('selected'),
@@ -29,10 +30,11 @@ function Harness() {
   const [context, setContext] = useState('Minnesota');
   const [selected, setSelected] = useState(null);
   const [location, setLocation] = useState(null);
-  window.changeMap = { setVisible, setContext, setSelected, setLocation };
+  const [locateRequest, setLocateRequest] = useState(0);
+  window.changeMap = { setLocateRequest, setVisible, setContext, setSelected, setLocation };
   return <>{visible ? <ExploreRouteMap mapRef={mapRef} viewportMemory={memory}
     cameraContext={context} selectedSlug={selected} hasFilters={!location}
-    points={[]} userLocation={location} /> : <div>List or empty results</div>}</>;
+    locateRequest={locateRequest} onLocated={() => setLocateRequest(0)} points={[]} userLocation={location} /> : <div>List or empty results</div>}</>;
 }
 createRoot(document.getElementById('root')).render(<Harness />);`;
 const bundle = await build({ stdin: { contents: entry, resolveDir: appRoot, loader: 'tsx' },
@@ -86,5 +88,13 @@ try {
     window.changeMap.setContext('new-location');
   });
   await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all', 'user']);
+  await page.evaluate(() => window.changeMap.setLocateRequest(1));
+  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all', 'user', 'locate']);
+  await page.evaluate(() => {
+    window.changeMap.setLocation({ latitude: 41.97, longitude: -91.66, label: 'Cedar Rapids' });
+    window.changeMap.setContext('Iowa');
+    window.changeMap.setLocateRequest(2);
+  });
+  await expect.poll(() => page.evaluate(() => window.cameraCalls)).toEqual(['all', 'all', 'user', 'locate', 'locate']);
   console.log('PASS: initial fit, Map/List restoration without refit, changed filters, empty recovery, selection preservation, and new location intent');
 } finally { await browser.close(); }

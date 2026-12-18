@@ -15,9 +15,13 @@ export function ManualLocationModal({
   onDismiss,
   onSearch,
   onSelect,
+  initialQuery = '',
+  onDeviceSelected,
   subtitle = 'Enter a city or ZIP code to rank nearby routes.',
 }: {
   visible: boolean;
+  initialQuery?: string;
+  onDeviceSelected?: () => void;
   subtitle?: string;
   onDismiss: () => void;
   onSearch: (query: string) => Promise<StoredLocation[]>;
@@ -37,13 +41,13 @@ export function ManualLocationModal({
   useEffect(() => {
     submission.current = null;
     if (visible) {
-      setQuery('');
+      setQuery(initialQuery);
       setMessage('');
       setSubmitting(false);
       setCandidates([]);
     }
     return () => { submission.current = null; };
-  }, [visible]);
+  }, [visible, initialQuery]);
 
   async function submitLocation() {
     if (!query.trim() || submission.current) return;
@@ -110,7 +114,7 @@ export function ManualLocationModal({
             onPress={() => {
               setMessage('');
               void requestLocation().then(result => {
-                if (result.location) onDismiss();
+                if (result.location) { onDeviceSelected?.(); onDismiss(); }
                 else setMessage(result.permission === 'denied' ? 'Location access is off. Choose a city or allow access in Settings.'
                   : 'Location unavailable. Retry or choose a city.');
               });

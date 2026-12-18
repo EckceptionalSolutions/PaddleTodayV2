@@ -54,12 +54,12 @@ import { RouteChoiceCard } from '../river-hub/route-choice-card';
 import { createStyles } from '../river-hub/styles';
 
 export default function RiverHubScreen() {
-  const params = useLocalSearchParams<{ riverId?: string | string[] }>();
+  const params = useLocalSearchParams<{ riverId?: string | string[]; reach?: string }>();
   const riverId = Array.isArray(params.riverId) ? params.riverId[0] : params.riverId ?? '';
-  return <RiverHubContent key={riverId} riverId={riverId} />;
+  return <RiverHubContent key={riverId} riverId={riverId} initialReach={params.reach} />;
 }
 
-function RiverHubContent({ riverId }: { riverId: string }) {
+function RiverHubContent({ riverId, initialReach }: { riverId: string; initialReach?: string }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
@@ -74,9 +74,9 @@ function RiverHubContent({ riverId }: { riverId: string }) {
   const [expandedRoutes, setExpandedRoutes] = useState<Set<string>>(() => new Set());
   const [selectedRouteSlug, setSelectedRouteSlug] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>(session.sort);
-  const [distanceFilter, setDistanceFilter] = useState<HubDistanceFilter>(session.distance);
-  const [difficultyFilter, setDifficultyFilter] = useState<HubDifficultyFilter>(session.difficulty);
-  const [regionFilter, setRegionFilter] = useState<string | null>(session.region);
+  const [distanceFilter, setDistanceFilter] = useState<HubDistanceFilter>(initialReach ? 'all' : session.distance);
+  const [difficultyFilter, setDifficultyFilter] = useState<HubDifficultyFilter>(initialReach ? 'all' : session.difficulty);
+  const [regionFilter, setRegionFilter] = useState<string | null>(initialReach ? null : session.region);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [mapZoomLevel, setMapZoomLevel] = useState(5);
   const listRef = useRef<FlatList<RiverDetailApiResult> | null>(null);
@@ -102,7 +102,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
   const comparedRoutes = comparison.riverId === riverId
     ? comparison.slugs.map(slug => allRoutes.find(route => route.river.slug === slug)).filter((route): route is RiverDetailApiResult => Boolean(route)) : [];
   const comparisonActions = useComparisonActions(comparedRoutes.length ? <View style={styles.comparisonActions}>
-    <AppButton label="Compare routes" accessibilityLabel={`Compare ${comparedRoutes.length} selected routes`} disabled={comparedRoutes.length < 2} onPress={() => setComparisonOpenFor(riverId)} />
+    <AppButton label={`Compare up to ${ROUTE_COMPARISON_LIMIT}`} accessibilityLabel={`Compare ${comparedRoutes.length} selected routes`} disabled={comparedRoutes.length < 2} onPress={() => setComparisonOpenFor(riverId)} />
     <AppButton label="Clear comparison" variant="secondary" onPress={() => setComparison({ riverId, slugs: [] })} />
   </View> : null);
 
@@ -164,9 +164,19 @@ function RiverHubContent({ riverId }: { riverId: string }) {
         return current;
       }
 
-      return bestRoute?.river.slug ?? routes[0].river.slug;
+      return routes.find(route => route.river.slug === initialReach)?.river.slug ?? bestRoute?.river.slug ?? routes[0].river.slug;
     });
-  }, [bestRoute?.river.slug, routes]);
+  }, [bestRoute?.river.slug, routes, initialReach]);
+
+  const openedReach = useRef(false);
+  useEffect(() => {
+    if (!initialReach || openedReach.current || !routes.some(route => route.river.slug === initialReach)) return;
+    const frame = requestAnimationFrame(() => {
+      openedReach.current = true;
+      viewRouteCard(initialReach);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialReach, routes]);
 
   useEffect(() => {
     if (!result || trackedHubIdRef.current === riverId) {
@@ -397,7 +407,7 @@ function RiverHubContent({ riverId }: { riverId: string }) {
 
             <View style={styles.listIntro} ref={routeSelectionRef} testID="hub-route-selection" tabIndex={Platform.OS === 'web' ? -1 : undefined}>
               <Text style={styles.listIntroTitle}>Choose a route</Text>
-              <Text style={styles.listIntroSubtitle}>Start with paddle length, then narrow by difficulty or paddle area.</Text>
+              <Text style={styles.listIntroSubtitle}>Choose up to {ROUTE_COMPARISON_LIMIT} routes to compare. Filter by paddle length, difficulty or area.</Text>
               <PaddleLengthOptions
                 value={distanceFilter}
                 onChange={(value) => {

@@ -25,6 +25,7 @@ export function ExploreListView({
   bottomInset,
   filters,
   searchQuery,
+  searchArea, onRemoveFilter,
   onSearchSubmit,
   refreshNotice,
   groupedResults,
@@ -49,6 +50,8 @@ export function ExploreListView({
   bottomInset: number;
   filters: ExploreFilters;
   searchQuery: string;
+  searchArea: ReactNode;
+  onRemoveFilter: (key: keyof ExploreFilters) => void;
   onSearchSubmit: () => void;
   refreshNotice: ReactNode;
   groupedResults: ExploreRiver[];
@@ -104,6 +107,7 @@ export function ExploreListView({
             </View>
             {locationControl}
             <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
+            {searchArea}
             <View style={styles.filterActions}>
               <Pressable
                 style={[styles.listFilterButton, activeFilterCount > 0 ? styles.listFilterButtonActive : null]}
@@ -118,7 +122,7 @@ export function ExploreListView({
               </Pressable>
               {scopeControl}
             </View>
-            <ActiveFilterStrip filters={filters} locationReady={locationReady} />
+            <ActiveFilterStrip filters={filters} onRemove={onRemoveFilter} locationReady={locationReady} />
           </View>
         )}
         ListEmptyComponent={(

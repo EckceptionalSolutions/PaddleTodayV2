@@ -177,10 +177,10 @@ export function ExploreRouteDrawer({
                 style={styles.drawerCompareButton}
                 onPress={onOpenRiverRoutes}
                 accessibilityRole="button"
-                accessibilityLabel={`Compare ${routeCount} ${selectedRiver.river.name} routes`}
+                accessibilityLabel={`See all ${routeCount} ${selectedRiver.river.name} routes`}
               >
                 <MaterialCommunityIcons name="map-marker-path" color={colors.accent} size={18} />
-                <Text style={styles.drawerCompareText} numberOfLines={1}>Compare {routeCount} routes</Text>
+                <Text style={styles.drawerCompareText} numberOfLines={1}>See all {routeCount} {selectedRiver.river.name} routes</Text>
               </Pressable>
             ) : null}
           </View>

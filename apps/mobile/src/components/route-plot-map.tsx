@@ -150,6 +150,10 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   const handleSelectPoint = useCallback((point: RoutePlotPoint) => selectPointRef.current(point), []);
 
   const explore = exploreTopInset !== undefined;
+  // The access chain is useful for framing. Draw only a snapped river outline
+  // on Explore, even when fetching that outline fails.
+  const drawableSpans = !explore || (selectedId && canonicalSpans?.has(selectedId)) ? selectedSpans : [];
+  const endpoints = explore && selectedId ? selectedPoint?.spanSegments?.[0] : undefined;
   // Always leave a positive camera viewport on short or rotated screens.
   const insetScale = Math.min(1, Math.max(0, height - 100) / Math.max(1, (exploreTopInset ?? 0) + selectedFocusBottomInset));
   const explorePadding = {
@@ -395,16 +399,12 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
             />
           ))}
 
-          {explore && selectedId && selectedPoint ? (() => {
-            const endpoints = selectedPoint.spanSegments?.[0];
-            if (!endpoints || endpoints.length < 2) return null;
-            return [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => (
+          {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => (
               <Marker key={index ? 'takeout' : 'launch'} coordinate={coordinate}
                 pinColor={index ? '#c54d21' : '#15734b'} zIndex={7}
                 title={index ? 'Take-out' : 'Put-in'} accessibilityLabel={index ? 'Take-out' : 'Put-in'} />
-            ));
-          })() : null}
-          {(!explore || (selectedId && canonicalSpans?.has(selectedId)) ? selectedSpans : []).map((span, index) => span.length >= 2 ? (
+          )) : null}
+          {drawableSpans.map((span, index) => span.length >= 2 ? (
             <Polyline
               key={`selected-span-${index}`}
               coordinates={span}
@@ -511,7 +511,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
         {backgroundSpans.map((span, index) => (
           <ProjectedRouteSpan key={`background-span-${index}`} coordinates={span} bounds={bounds} tone="background" />
         ))}
-        {(!explore || (selectedId && canonicalSpans?.has(selectedId)) ? selectedSpans : []).map((span, index) => (
+        {drawableSpans.map((span, index) => (
           span.length >= 2
             ? <ProjectedRouteSpan key={`selected-span-${index}`} coordinates={span} bounds={bounds} tone="selected" />
             : null

@@ -42,6 +42,26 @@ export type RouteSearchResult = {
   routeCount: number;
 };
 
+export function useSearchIndex(enabled: boolean, indexReady: boolean) {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: ['mobile-search-index'],
+    enabled: enabled && indexReady,
+    subscribed: enabled,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      try { return await apiClient.getMobileSearchIndex({ signal }); }
+      catch (error) {
+        if (!(error instanceof PaddleTodayApiError && error.status === 404)) throw error;
+        // Older API deployments can still serve search during a rolling update.
+        const catalog = await client.fetchQuery(exploreCatalogQueryOptions(client));
+        return { catalogRevision: catalog.catalogRevision, entries: catalog.rivers.map(row => mobileSearchEntry(row)) };
+      }
+    },
+  });
+}
+
 export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'trips', knownStates?: string[]) {
   const client = useQueryClient();
   const query = input.trim();
@@ -55,22 +75,7 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
   const browseStates = open && !query && !knownStates?.length;
   const stateCatalogReady = useRouteCatalogReady(browseStates && indexReady);
   const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: browseStates && stateCatalogReady, subscribed: browseStates });
-  const index = useQuery({
-    queryKey: ['mobile-search-index'],
-    enabled: open && Boolean(query) && indexReady,
-    subscribed: open && Boolean(query),
-    staleTime: 5 * 60_000,
-    retry: false,
-    queryFn: async ({ signal }) => {
-      try { return await apiClient.getMobileSearchIndex({ signal }); }
-      catch (error) {
-        if (!(error instanceof PaddleTodayApiError && error.status === 404)) throw error;
-        // Older API deployments can still serve search during a rolling update.
-        const catalog = await client.fetchQuery(exploreCatalogQueryOptions(client));
-        return { catalogRevision: catalog.catalogRevision, entries: catalog.rivers.map(row => mobileSearchEntry(row)) };
-      }
-    },
-  });
+  const index = useSearchIndex(open && Boolean(query), indexReady);
   const entries = open && query ? index.data?.entries : undefined;
   const prepared = useMemo(() => entries ? prepareHomeSearch(entries) : [], [entries]);
   const ranked = useMemo(() => rankRouteSearch(prepared, query, mode), [mode, prepared, query]);

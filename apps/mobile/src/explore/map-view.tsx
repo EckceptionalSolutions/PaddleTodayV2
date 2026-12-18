@@ -27,7 +27,7 @@ import {
   type ExploreRiver,
 } from '../lib/explore-map-model';
 import type { ExploreViewportSnapshot } from '../lib/explore-camera';
-import { routeGroupMetaForRoute } from '../lib/route-groups';
+import { riverGroupKeyForRoute, routeGroupMetaForRoute } from '../lib/route-groups';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import {
@@ -48,6 +48,7 @@ export function FullScreenExploreMap({
   filters,
   nationwide,
   searchQuery,
+  searchArea, onRemoveFilter,
   onSearchSubmit,
   viewMode,
   onViewModeChange,
@@ -78,6 +79,8 @@ export function FullScreenExploreMap({
   filters: ExploreFilters;
   nationwide: boolean;
   searchQuery: string;
+  searchArea: ReactNode;
+  onRemoveFilter: (key: keyof ExploreFilters) => void;
   onSearchSubmit: () => void;
   viewMode: 'map' | 'list';
   onViewModeChange: (mode: 'map' | 'list') => void;
@@ -125,7 +128,8 @@ export function FullScreenExploreMap({
   );
   const groupedResults = useMemo(() => dedupeExploreRoutes(results), [results]);
   const routeTotal = results.length + (results.length === 1 ? ' route' : ' routes');
-  const riverTotal = groupedResults.length + (groupedResults.length === 1 ? ' river' : ' rivers');
+  const riverCount = useMemo(() => new Set(groupedResults.map(riverGroupKeyForRoute)).size, [groupedResults]);
+  const riverTotal = riverCount + (riverCount === 1 ? ' river' : ' rivers');
   const resultLabel = callRecovery
     ? '0 ' + callRecovery.label + ' · ' + callRecovery.count + (callRecovery.count === 1 ? ' other route' : ' other routes')
     : callFilterLabel(filters.status) + ' · ' + routeTotal + ' · ' + riverTotal;
@@ -186,6 +190,8 @@ export function FullScreenExploreMap({
         bottomInset={bottomInset}
         filters={filters}
         searchQuery={searchQuery}
+        searchArea={searchArea}
+        onRemoveFilter={onRemoveFilter}
         onSearchSubmit={onSearchSubmit}
         refreshNotice={refreshNotice}
         groupedResults={groupedResults}
@@ -250,6 +256,7 @@ export function FullScreenExploreMap({
         <LocationStorageNotice />
         {refreshNotice}
         <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
+        {searchArea}
         <View style={styles.mapUnderSearchRow}>
           <Pressable
             style={[styles.mapFilterButton, activeFilterCount > 0 ? styles.mapFilterButtonActive : null]}
@@ -278,7 +285,7 @@ export function FullScreenExploreMap({
             </Text>
           </View>
         </View>
-        <ActiveFilterStrip filters={filters} locationReady={Boolean(userLocation)} />
+        <ActiveFilterStrip filters={filters} onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
         <View style={styles.filterActions}>
           <ExploreViewToggle mode={viewMode} onChange={onViewModeChange} />
           {scopeControl}
