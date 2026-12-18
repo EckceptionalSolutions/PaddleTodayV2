@@ -68,3 +68,27 @@ test('Explore drawer keeps actions and expanded facts reachable on a short scree
   await page.getByRole('button', { name: 'Close route drawer', exact: true }).click();
   await expect(open).toBeHidden();
 });
+
+test('a stale map keeps refresh available on a selected route until conditions recover', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  const fulfillMobile = await installMobileBoardFixtures(page);
+  let stale = true;
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: {
+    generatedAt: new Date().toISOString(), snapshotStatus: stale ? 'stale' : 'fresh',
+    rivers: [{ ...fixture.result, generatedAt: new Date().toISOString(), river: { ...fixture.result.river, difficulty: 'easy' },
+      readiness: { status: 'withheld', label: 'Withheld', reason: 'Coverage is limited.' },
+      summary: { gaugeNow: 'QA', shortExplanation: 'QA fixture' }, liveData: { overall: 'stale', summary: 'QA' } }],
+  } }));
+  await page.goto('/explore?intent=no-call');
+  await expect(page.getByText('Update needed', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).first().press('Enter');
+  const refresh = page.getByRole('button', { name: 'Update needed · Refresh' });
+  await expect(refresh).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Expand route drawer' }).click();
+  await expect(refresh).toBeInViewport({ ratio: 1 });
+  stale = false;
+  await refresh.click();
+  await expect(refresh).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Collapse route drawer' })).toBeVisible();
+});
