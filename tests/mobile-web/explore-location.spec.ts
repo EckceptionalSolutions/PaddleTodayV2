@@ -41,6 +41,12 @@ test('Explore focuses a saved planning city without replacing it with GPS', asyn
   await locate.click();
   await expect(page.getByRole('button', { name: 'Plan from here' })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!))).toEqual(location);
+  const marker = page.getByTestId('projected-map-origin');
+  await expect(marker).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => {
+    const box = await marker.boundingBox();
+    return box && Math.round(box.x + box.width / 2);
+  }).toBe(Math.round(page.viewportSize()!.width / 2));
   await page.getByRole('button', { name: 'Plan from here' }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!).latitude)).toBe(41.97);
 });
