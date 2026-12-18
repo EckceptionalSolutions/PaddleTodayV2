@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { loadFirebaseAnalytics, loadUmami, renderMarkdown, reportingWindows } from '../weekly-product-report';
+import { loadFirebaseAnalytics, loadMobileActivation, loadUmami, renderMarkdown, reportingWindows } from '../weekly-product-report';
 import { reconcileDecisions } from './decision-reconciliation';
 import { adoptionFromWeekly } from './adoption-metrics';
 
@@ -53,6 +53,70 @@ const controlledMobile = {
   mode: 'controlled', startDate: '2026-11-29', endDate: '2026-12-05', timezone: 'America/Chicago',
   rows: sample.events.map(([event, count]) => ({platform: 'mobile', event, count: Number(count)})),
 };
+
+async function activationReport(breakdown: string[][], zone = 'Etc/GMT+5', rowCount = breakdown.length) {
+  vi.stubEnv('METRICS_TIME_ZONE', 'Etc/GMT+5');
+  const windows = reportingWindows('2026-12-16');
+  const requests: any[] = [];
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    const req = JSON.parse(String(init.body));
+    requests.push(req);
+    const grouped = req.dimensions.length > 1;
+    const rows = grouped ? breakdown : [['route_opened','4','2'],['directions_opened','0','0']];
+    const cells = (values: string[]) => values.map(value => ({value}));
+    return Response.json({ dimensionHeaders: req.dimensions, metricHeaders: req.metrics,
+      metadata: { timeZone: grouped ? zone : 'Etc/GMT+5' }, rowCount: grouped ? rowCount : rows.length,
+      rows: rows.map(row => ({ dimensionValues: cells(row.slice(0,-2)), metricValues: cells(row.slice(-2)) })) });
+  });
+  const mobileActivation = await loadMobileActivation({status:'ready',value:'private-token'}, windows.current);
+  const pending = {status:'pending' as const, reason:'offline'};
+  const markdown = renderMarkdown({ generatedAt:'2026-12-16T13:00:00Z', period:{...windows,note:'Fixture'},
+    sources:{mobileActivation, firebase:pending, umami:pending, searchConsole:pending, operations:pending} });
+  return { requests, mobileActivation, markdown };
+}
+
+const activationRow = ['Android','1.1.8','route_opened','3','2'];
+it('filters first sessions to the reported app week and measures overall users independently of versions', async () => {
+  const { requests, mobileActivation, markdown } = await activationReport([
+    activationRow, ['Android','1.1.9','route_opened','1','1'],
+  ]);
+  expect(requests).toHaveLength(2);
+  for (const request of requests) {
+    expect(request.dateRanges).toEqual([{startDate:'2026-12-06',endDate:'2026-12-12'}]);
+    const filters = request.dimensionFilter.andGroup.expressions.map((entry:any) => entry.filter);
+    expect(filters[0].inListFilter.values).toEqual(['20261206','20261207','20261208','20261209','20261210','20261211','20261212']);
+    expect(filters[0].fieldName).toBe('firstSessionDate');
+    expect(filters[1]).toMatchObject({fieldName:'platform',inListFilter:{values:['Android','iOS']}});
+    expect(request.dimensions.map((dim:any) => dim.name)).not.toContain('firstSessionDate');
+  }
+  expect(markdown).toContain('| All versions | route_opened | 4 | 2 |');
+  expect(markdown).toContain('| All versions | directions_opened | 0 | 0 |');
+  expect(markdown).toContain('| Android 1.1.8 | route_opened | 3 | 2 |');
+  expect(markdown).toContain('| All versions | route_save_added | — | — |');
+  expect(markdown).toContain('guest path');
+  expect(JSON.stringify(mobileActivation)).not.toContain('private-token');
+});
+
+it('makes no activation requests without access and never treats missing data as zero', async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  const token = {status:'pending' as const, reason:'offline'};
+  expect(await loadMobileActivation(token, reportingWindows('2026-12-16').current)).toEqual(token);
+  expect(fetch).not.toHaveBeenCalled();
+  const {mobileActivation} = await activationReport([]);
+  expect(mobileActivation).toMatchObject({value:{coverage:{byVersion:'missing'},byVersion:[]}});
+});
+
+it.each([
+  {rows:[activationRow, activationRow]}, {rows:[['Android','private-marker','route_opened','2','1']]},
+  {rows:[activationRow], zone:'America/New_York'}, {rows:[activationRow], count:5},
+])('keeps totals when a version table is ambiguous, invalid or incomplete', async ({rows, zone, count}) => {
+  const {mobileActivation, markdown} = await activationReport(rows,zone,count);
+  expect(mobileActivation).toMatchObject({status:'ready',value:{coverage:{overall:'partial',byVersion:'error'}}});
+  expect(markdown).toContain('| All versions | route_opened | 4 | 2 |');
+  expect(JSON.stringify({mobileActivation, markdown})).not.toContain('private-marker');
+  expect(markdown).not.toContain('Android 1.1.8');
+});
 
 it.each([
   { reason: 'GA4 sampled mobile events', options: {metadata: {events: {
