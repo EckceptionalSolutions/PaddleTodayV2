@@ -93,7 +93,18 @@ it('filters first sessions to the reported app week and measures overall users i
   expect(markdown).toContain('| All versions | directions_opened | 0 | 0 |');
   expect(markdown).toContain('| Android 1.1.8 | route_opened | 3 | 2 |');
   expect(markdown).toContain('| All versions | route_save_added | — | — |');
+  expect(markdown).toContain('guest path');
   expect(JSON.stringify(mobileActivation)).not.toContain('private-token');
+});
+
+it('makes no activation requests without access and never treats missing data as zero', async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  const token = {status:'pending' as const, reason:'offline'};
+  expect(await loadMobileActivation(token, reportingWindows('2026-12-16').current)).toEqual(token);
+  expect(fetch).not.toHaveBeenCalled();
+  const {mobileActivation} = await activationReport([]);
+  expect(mobileActivation).toMatchObject({value:{coverage:{byVersion:'missing'},byVersion:[]}});
 });
 
 it.each([

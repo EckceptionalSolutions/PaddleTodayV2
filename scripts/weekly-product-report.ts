@@ -868,9 +868,9 @@ export function renderMarkdown(report: {
   const activation = report.sources.mobileActivation;
   if (activation?.status === "ready") {
     const { overall = [], byVersion = [] } = activation.value;
-    lines.push("", "## New mobile users and their first week of activity", "",
+    lines.push("", "## Same-week activity for new mobile users", "",
       "First sessions and actions must both fall in the reporting week. People can appear in multiple rows or versions. A dash or missing version row means the count is unknown.",
-      "", "The first visit after welcome can include a river hub. Save toggles include removals. Only route_save_added confirms a new save.", "");
+      "", "The welcome event tracks the guest path and can include a river hub. Use route_opened for route details across sign-in paths. Save toggles include removals. Only route_save_added confirms a new save.", "");
     if (overall.length || byVersion.length) {
       lines.push("| App | Event | Events | Users |", "| --- | --- | ---: | ---: |");
       for (const row of [...overall, ...byVersion]) {
