@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const storage = vi.hoisted(() => ({ getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn(), multiRemove: vi.fn() }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: storage }));
-import { completeWelcome, consumeAccountDestination, consumeFirstRouteOpenPending, consumePendingLaunchTarget, migrateOnboardingStorage, savePendingLaunchTarget, WELCOME_CHOICE_STORAGE_KEY, WELCOME_COMPLETED_STORAGE_KEY } from './onboarding';
+import { completeWelcome, consumeAccountDestination, consumeFirstRouteOpenPending, consumePendingLaunchTarget, migrateOnboardingStorage, riverWelcomeTarget, savePendingLaunchTarget, WELCOME_CHOICE_STORAGE_KEY, WELCOME_COMPLETED_STORAGE_KEY } from './onboarding';
+import { incomingRouteLink } from './incoming-route-link';
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -10,6 +11,32 @@ beforeEach(() => {
   storage.setItem.mockResolvedValue(undefined);
   storage.removeItem.mockResolvedValue(undefined);
   storage.multiRemove.mockResolvedValue(undefined);
+});
+
+describe('river links through welcome', () => {
+  const path = '/river/rice-creek';
+  it('restores only the landing IDs from a website share after account setup', async () => {
+    const href = incomingRouteLink('https://paddletoday.com/rivers/rice-creek/?putin=upper&takeout=lower&openApp=1&emailLink=discard#invite=discard');
+    const target = riverWelcomeTarget(path, href);
+    const expected = path + '?putin=upper&takeout=lower';
+    expect(target).toBe(expected);
+    await savePendingLaunchTarget(target!);
+    expect(storage.setItem).toHaveBeenCalledWith('paddletoday:pending-launch-target:v1', expected);
+    storage.getItem.mockResolvedValueOnce(expected);
+    await expect(consumeAccountDestination('/account')).resolves.toBe(expected);
+  });
+
+  it.each(['?putin=one', '?takeout=end', '?putin=&takeout=end', '?putin=one&putin=two&takeout=end',
+    '?putin=a&takeout=b&takeout=c', '?putin=a%26token%3Ddiscard&takeout=b', '?putin=' + 'a'.repeat(181) + '&takeout=b'])(
+    'keeps an explicit review state for ambiguous selections %s', query => {
+      expect(riverWelcomeTarget(path, path + query)).toBe(path + '?putin=invalid');
+    });
+
+  it('leaves unrelated links and unselected routes alone', () => {
+    expect(riverWelcomeTarget(path, path + '?source=share#?putin=a&takeout=b')).toBeNull();
+    expect(riverWelcomeTarget(path, '/river/other?putin=a&takeout=b')).toBeNull();
+    expect(riverWelcomeTarget('/trips', '/trips?putin=a&takeout=b')).toBeNull();
+  });
 });
 
 describe('onboarding storage recovery', () => {
