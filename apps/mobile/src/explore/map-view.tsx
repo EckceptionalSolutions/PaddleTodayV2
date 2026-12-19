@@ -3,7 +3,7 @@ import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRiverGeometryQuery } from '../api/queries';
 import { ExploreSearchBar } from '../components/explore-controls';
 import {
@@ -247,6 +247,9 @@ export function FullScreenExploreMap({
           dimUnselectedMarkers
           refitOnPointChanges={false}
         />
+      {Platform.OS === 'ios' && topInset > 0 && (
+        <View pointerEvents="none" style={[styles.mapStatusBar, { height: topInset }]} />
+      )}
       <Controls style={[styles.fullMapTopControls, scrollControls && { maxHeight: controlsLimit }]}
         {...(scrollControls ? { keyboardShouldPersistTaps: 'handled' as const } : { pointerEvents: 'box-none' as const })}>
       <View pointerEvents="box-none" onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={{ paddingTop: topInset + spacing.md, gap: spacing.sm }}>
