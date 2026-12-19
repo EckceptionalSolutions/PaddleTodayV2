@@ -1,12 +1,19 @@
 import { createElement, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { orderMapKitChildren } from './mapkit-children';
+import { markerLayer, orderMapKitChildren } from './mapkit-children';
 
 const marker = (id: string, score = 0) => createElement('marker', { key: id, id, score });
 const keys = (items: ReactElement[]) => items.map(item => String(item.key));
 const ids = (items: ReactElement[]) => items.map(item => (item.props as { id: string }).id);
 
 describe('MapKit child order', () => {
+  it('passes drawing priority to MapKit without letting Fabric sort appends by zIndex', () => {
+    for (const level of [1, 3, 7, 10, 999]) {
+      expect(markerLayer('ios', level)).toEqual({ mapKitZIndex: level });
+      expect(markerLayer('android', level)).toEqual({ zIndex: level });
+    }
+  });
+
   it('appends returning markers without moving surviving markers or reverting scores', () => {
     const all = ['a', 'b', 'c', 'd'].map(id => marker(id));
     const initial = orderMapKitChildren([], all);

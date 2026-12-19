@@ -1,5 +1,5 @@
 import { canShowNativeMap } from '../lib/native-map-availability';
-import { MapKitChildren } from './mapkit-children';
+import { MapKitChildren, markerLayer } from './mapkit-children';
 import { ProjectedRouteSpan } from './projected-route-span';
 import { useRoutePlotGeometry } from './use-route-plot-geometry';
 import { RouteMapFooter } from './route-map-footer';
@@ -121,14 +121,14 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     [declutterScores, markerPoints, regionDelta, mapWidth, height, selectedId]
   );
   const viewportPoints = scoreLayout?.points ?? markerPoints;
-  // Retain a selected marker even when its location is inside a cluster. The
+  // Retain a selected marker while it is offscreen on iOS or inside a cluster. The
   // cluster itself stays unchanged when opening/closing the preview.
   const renderedMarkerPoints = useMemo(() => {
-    if (clustering && selectedPoint && selectedPoint.id === selectedId && !viewportPoints.some((point) => point.id === selectedId)) {
+    if ((clustering || (Platform.OS === 'ios' && declutterScores)) && selectedPoint && selectedPoint.id === selectedId && !viewportPoints.some((point) => point.id === selectedId)) {
       return [...viewportPoints, selectedPoint];
     }
     return viewportPoints;
-  }, [clustering, selectedId, selectedPoint, viewportPoints]);
+  }, [clustering, declutterScores, selectedId, selectedPoint, viewportPoints]);
   const isFocused = useIsFocused();
   const [nativeReady, setNativeReady] = useState(false);
   const [nativeMarkerLimit, setNativeMarkerLimit] = useState(0);
@@ -375,7 +375,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
                 accessible
                 image={nativeUserImage}
                 tracksViewChanges={Platform.OS !== 'android'}
-                zIndex={999}
+                {...markerLayer(Platform.OS, 999)}
               >
                 {nativeUserImage === undefined ? <View style={styles.nativeUserMarker} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                   <View style={styles.nativeUserMarkerDot} />
@@ -397,7 +397,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 
             {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => (
                 <Marker key={index ? 'takeout' : 'launch'} coordinate={coordinate}
-                  pinColor={index ? '#c54d21' : '#15734b'} zIndex={7}
+                  pinColor={index ? '#c54d21' : '#15734b'} {...markerLayer(Platform.OS, 7)}
                   title={index ? 'Take-out' : 'Put-in'} accessibilityLabel={index ? 'Take-out' : 'Put-in'} />
             )) : null}
             {drawableSpans.map((span, index) => span.length >= 2 ? (
@@ -428,7 +428,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
                     accessibilityRole="button"
                     accessibilityState={{ selected, disabled: !interactive }}
                     onPress={() => selectPoint(point)}
-                    zIndex={selected ? 10 : 1}
+                    {...markerLayer(Platform.OS, selected ? 10 : 1)}
                     pinColor={pinColor}
                     tracksViewChanges={false}
                   />
@@ -619,7 +619,7 @@ const NativeScoreMarker = memo(function NativeScoreMarker({
       coordinate={{ latitude: point.latitude, longitude: point.longitude }}
       {...nativeMarkerLabelsForPoint(point, selected, Platform.OS, preview)}
       onPress={() => onSelect(point)}
-      zIndex={selected ? 10 : showScore ? 3 : 1}
+      {...markerLayer(Platform.OS, selected ? 10 : showScore ? 3 : 1)}
       anchor={{ x: 0.5, y: 0.5 }}
       centerOffset={{ x: 0, y: 0 }}
       tracksViewChanges={tracking}

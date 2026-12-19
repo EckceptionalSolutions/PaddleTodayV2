@@ -1,5 +1,11 @@
 import { Children, isValidElement, useLayoutEffect, useRef, type ReactNode } from 'react';
 
+// Fabric sorts native children by zIndex even when it's a marker prop.
+// Let MapKit apply the same layer without reordering the React children.
+export function markerLayer(platform: string, layer: number) {
+  return platform === 'ios' ? { mapKitZIndex: layer } : { zIndex: layer };
+}
+
 // With Fabric's legacy view adapter, an append reaches AIRMap immediately.
 // A middle insertion waits for finalizeUpdates on the map, which a change
 // to its children alone doesn't guarantee. Keep surviving views in their
