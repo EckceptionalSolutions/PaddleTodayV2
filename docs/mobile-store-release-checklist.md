@@ -14,6 +14,8 @@ Check these values against the installed binary and store upload. Confirm the bu
 
 ## Build and verify
 
+For iOS, inspect the signed IPA’s main `Payload/*.app/Info.plist` before upload. Record `DTSDKName` (iphoneos27.x or later), `DTXcode` (2700 or later), `MinimumOSVersion` and the scene delegate in `UIApplicationSceneManifest`. The archived 1.1.13 build 52 still uses SDK 26.0. Test a cold launch on iOS 27, then open a shared route, sign-in link and notification with the app closed and running. Check background recording and resume. Repeat startup on an earlier supported OS. [Apple submission requirements](https://developer.apple.com/app-store/submitting/) · [Expo build images and scene support](https://docs.expo.dev/build-reference/infrastructure/)
+
 For Android, run `android analyze --analysis=optimization <candidate.aab>` with the [Android CLI](https://developer.android.com/google/play/vitals/code-optimization). Record the uncompressed DEX size and all three R8 scores. Investigate missing metadata or optimization, shrinking or obfuscation below 25% before upload. Retain the signed bundle with its embedded mapping for crash reports. Check the new version code in Android vitals after upload.
 
 Before testing installed links, run `node scripts/check-mobile-links.mjs` from the repository root. Save the eight public results with the build record. Follow the [link verification procedure](mobile-verified-links.md) for mismatches, cached failures and device checks.
