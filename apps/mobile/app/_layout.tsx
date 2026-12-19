@@ -25,6 +25,7 @@ import { AppThemeProvider, useAppTheme, useThemedStyles } from '../src/theme/the
 import {
   consumeFirstRouteOpenPending,
   migrateOnboardingStorage,
+  riverWelcomeTarget,
   savePendingLaunchTarget,
   completeWelcome,
   WELCOME_COMPLETED_STORAGE_KEY,
@@ -68,6 +69,7 @@ function ThemedRootLayout() {
   const pathname = usePathname();
   const href = useUnstableGlobalHref();
   const tripHref = pathname === '/trips' ? href : '';
+  const riverTarget = riverWelcomeTarget(pathname, href);
   const handoff = useRef<Promise<string> | null>(null);
   const entryRoute = pathname === '/welcome' || pathname === '/sign-in' || pathname === '/tour' || pathname.startsWith('/auth/callback');
   const authEnabled = process.env.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1' && Platform.OS !== 'web';
@@ -135,7 +137,7 @@ function ThemedRootLayout() {
         return;
       }
       if (!entryRoute) {
-        const returnTo = safeTripReturn(tripHref) ?? (pathname.startsWith('/') && !pathname.startsWith('//') ? pathname : '/');
+        const returnTo = safeTripReturn(tripHref) ?? riverTarget ?? (pathname.startsWith('/') && !pathname.startsWith('//') ? pathname : '/');
         if (returnTo !== '/') await savePendingLaunchTarget(returnTo).catch(() => {});
         if (!active) return;
         router.replace({ pathname: '/welcome', params: { returnTo } } as never);
@@ -153,7 +155,7 @@ function ThemedRootLayout() {
     return () => {
       active = false;
     };
-  }, [authSessionReady, entryRoute, hasSignedInUser, pathname, tripHref]);
+  }, [authSessionReady, entryRoute, hasSignedInUser, pathname, riverTarget, tripHref]);
 
   useEffect(() => {
     const isRiverDetail = pathname.startsWith('/river/');

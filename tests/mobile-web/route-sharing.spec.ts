@@ -1,6 +1,39 @@
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+for (const kind of ['slug', 'coordinate']) {
+  test(`first-time guests keep both shared landings through welcome with ${kind} IDs`, async ({ page }) => {
+    await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+    const detail = structuredClone(fixture);
+    const point = detail.result.river.accessPoints.find(item => item.id === 'baldwin-lake')!;
+    if (kind === 'coordinate') point.id = `${point.name}:${point.latitude}:${point.longitude}`;
+    const pair = new URLSearchParams({ putin: point.id, takeout: 'lexington-avenue' }).toString();
+    const path = '/river/' + fixture.result.river.slug;
+    await page.route(`**/api/rivers/${fixture.result.river.slug}.json*`, route => route.fulfill({ json: detail }));
+    await page.goto(path + '?' + pair + '&token=discard-me');
+    const proceed = page.getByRole('button', { name: 'Explore PaddleToday', exact: true });
+    await expect(proceed).toBeVisible();
+    expect(page.url()).not.toContain('discard-me');
+    expect(await page.evaluate(() => localStorage.getItem('paddletoday:pending-launch-target:v1')))
+      .toBe(path + '?' + pair);
+    await proceed.click();
+    await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
+    await expect(page.getByRole('button', { name: /^Select Put-in, currently / }))
+      .toHaveAccessibleName('Select Put-in, currently Baldwin Lake carry-in');
+    await expect(page.getByRole('button', { name: /^Select Take-out, currently / }))
+      .toHaveAccessibleName('Select Take-out, currently Lexington Avenue access');
+    expect(page.url()).not.toContain('discard-me');
+  });
+}
+
+test('an incomplete shared route still needs landing review after welcome', async ({ page }) => {
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route(`**/api/rivers/${fixture.result.river.slug}.json*`, route => route.fulfill({ json: fixture }));
+  await page.goto('/river/' + fixture.result.river.slug + '?putin=baldwin-lake');
+  await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Review published access' }).first()).toBeVisible();
+});
+
 for (const outcome of ['cancel', 'unavailable']) {
   test(`route sharing handles ${outcome} and blocks duplicate actions`, async ({ page }) => {
     await page.addInitScript(() => {

@@ -27,6 +27,24 @@ export async function resetWelcome() {
   await AsyncStorage.removeItem(WELCOME_CHOICE_STORAGE_KEY);
 }
 
+// Keep only the shared access pair through welcome. Route detail checks the
+// current catalog and direction. A partial or malformed pair must still trigger
+// its review prompt instead of silently selecting the full river.
+export function riverWelcomeTarget(pathname: string, href: string) {
+  if (!/^\/river\/[a-z0-9-]+$/.test(pathname)) return null;
+  const query = href.split('#', 1)[0];
+  if (!query.startsWith(pathname + '?')) return null;
+  const params = new URLSearchParams(query.slice(pathname.length + 1));
+  const starts = params.getAll('putin');
+  const ends = params.getAll('takeout');
+  if (!starts.length && !ends.length) return null;
+  // Some catalog IDs use "landing name:latitude:longitude" rather than a slug.
+  const valid = (values: string[]) => values.length === 1 && values[0].trim().length > 0
+    && values[0].length <= 180 && !/[?#=\\\u0000-\u001f]/.test(values[0]);
+  if (!valid(starts) || !valid(ends)) return pathname + '?putin=invalid';
+  return pathname + '?' + new URLSearchParams({ putin: starts[0], takeout: ends[0] }).toString();
+}
+
 export function safeLaunchTarget(target: string | null | undefined): target is string {
   if (!target || !target.startsWith('/') || target.startsWith('//') || target.includes('\\')
     || /^\/(welcome|sign-in|auth\/callback)/.test(target)) return false;
