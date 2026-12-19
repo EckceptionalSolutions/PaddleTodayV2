@@ -15,7 +15,7 @@ Use this before TestFlight, Google internal testing, and final MVP release.
 1. Install a clean production or preview build.
 2. Open the app without a local dev server running.
 3. Confirm Today loads data from the production API.
-4. Force close and reopen the app.
+4. Force close and reopen the app. For automated iPhone checks, wait for the old process to exit before launching or use CoreDevice. If an Instruments restart shows a blank screen, repeat from the Home Screen and record both results.
 5. Background and resume the app from Today, Explore, and River detail.
 
 ## Today
@@ -30,15 +30,15 @@ Use this before TestFlight, Google internal testing, and final MVP release.
 ## Explore
 
 1. Confirm the default view is the map.
-2. Pan and zoom the map.
-3. Tap several route dots and confirm the selected route updates.
-4. Drag the bottom drawer between snap points.
+2. Pan until several scores leave the screen, wait three seconds, and pan back. Compare the visible scores and location dot before and after switching to List and back at the same zoom. Repeat after zooming out.
+3. Tap a route score. Check the highlight, both access pins and a single tray with no duplicate tooltip. Pan the score offscreen for three seconds and center the selected route. Verify the score and pins return on the first attempt. Repeat with a different route.
+4. Expand the tray. Collapse it using Map and again by swiping down. Check that the route stays highlighted.
 5. Open a route from the drawer.
 6. Switch to list view and back to map view.
 7. Search by river, route, town, and state.
 8. Apply and clear filters.
 9. Use nearest sorting with location allowed and denied.
-10. Confirm map controls are not blocked by top status bars or bottom system navigation.
+10. Check the top and bottom safe areas. Map labels must stay clear of the clock and system icons on iPhone, and all controls must be reachable.
 
 ## Weekend
 
