@@ -20,6 +20,12 @@ const mobilePackage = readJson(join(mobileRoot, 'package.json'));
 check('Expo app name is set', () => Boolean(appConfig.name));
 check('Expo slug is set', () => Boolean(appConfig.slug));
 check('iOS bundle identifier is set', () => Boolean(appConfig.ios?.bundleIdentifier));
+check('iOS builds use Xcode 27 or newer (ITMS-90725)', () =>
+  ['development', 'preview', 'production'].every(profile => {
+    const image = easConfig.build?.[profile]?.ios?.image;
+    return Number(image?.match(/-xcode-([0-9]+)(?:[.][0-9]+)*$/)?.[1]) >= 27;
+  })
+);
 check('Android package is set', () => Boolean(appConfig.android?.package));
 check('iOS buildNumber is set', () => Boolean(appConfig.ios?.buildNumber));
 check('Android versionCode is set', () => Number.isInteger(appConfig.android?.versionCode));
@@ -84,6 +90,12 @@ function includedInArchive(file) {
   const parts = file.split('/');
   return parts.every((_, i) => !archiveRules.ignores(parts.slice(0, i + 1).join('/')));
 }
+check('iOS scene lifecycle plugin and delegate ship in the EAS archive', () =>
+  appConfig.plugins.includes('./plugins/with-ios-scenes') &&
+  ['with-ios-scenes.js', 'PaddleSceneDelegate.swift'].every(file =>
+    existsSync(join(mobileRoot, 'plugins', file)) && includedInArchive('apps/mobile/plugins/' + file)
+  )
+);
 check('EAS archive includes the offline route review lists and their parent directories', () =>
   ['src/data/route-distance-review.ts', 'src/data/generated/withheld-route-slugs.ts']
     .every(file => existsSync(join(root, file)) && includedInArchive(file))
