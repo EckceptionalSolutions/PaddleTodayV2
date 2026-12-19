@@ -124,7 +124,9 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   // Retain a selected marker while it is offscreen on iOS or inside a cluster. The
   // cluster itself stays unchanged when opening/closing the preview.
   const renderedMarkerPoints = useMemo(() => {
-    if ((clustering || (Platform.OS === 'ios' && declutterScores)) && selectedPoint && selectedPoint.id === selectedId && !viewportPoints.some((point) => point.id === selectedId)) {
+    const retainSelection = clustering || (Platform.OS === 'ios' && declutterScores);
+    if (retainSelection && selectedPoint && selectedPoint.id === selectedId &&
+        !viewportPoints.some((point) => point.id === selectedId)) {
       return [...viewportPoints, selectedPoint];
     }
     return viewportPoints;
@@ -395,11 +397,25 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
               />
             ))}
 
-            {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => (
+            {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => {
+              const label = index ? 'Take-out' : 'Put-in';
+              const pinColor = index ? '#c54d21' : '#15734b';
+              return (
                 <Marker key={index ? 'takeout' : 'launch'} coordinate={coordinate}
-                  pinColor={index ? '#c54d21' : '#15734b'} {...markerLayer(Platform.OS, 7)}
-                  title={index ? 'Take-out' : 'Put-in'} accessibilityLabel={index ? 'Take-out' : 'Put-in'} />
-            )) : null}
+                  pinColor={pinColor} {...markerLayer(Platform.OS, 7)}
+                  centerOffset={Platform.OS === 'ios' ? { x: 0, y: -19 } : undefined}
+                  title={label} accessible accessibilityLabel={label}>
+                  {/* MapKit can hide a default pin near another score after panning. */}
+                  {Platform.OS === 'ios' ? (
+                    <View style={styles.nativeMarkerFrame} collapsable={false} accessibilityElementsHidden>
+                      <View style={[styles.accessPin, { backgroundColor: pinColor }]}>
+                        <View style={styles.accessPinDot} />
+                      </View>
+                    </View>
+                  ) : null}
+                </Marker>
+              );
+            }) : null}
             {drawableSpans.map((span, index) => span.length >= 2 ? (
               <Polyline
                 key={`selected-span-${index}`}
@@ -763,6 +779,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   // Android captures custom markers into a bitmap. A fixed root frame avoids
   // reusing a narrow dot snapshot when a wider score badge appears.
+  accessPin: {
+    width: 30, height: 30, borderRadius: 15, borderBottomRightRadius: 3,
+    borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center',
+    transform: [{ rotate: '45deg' }],
+  },
+  accessPinDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#fff' },
   nativeMarkerFrame: {
     width: 48, height: 48, alignItems: 'center', justifyContent: 'center',
   },
