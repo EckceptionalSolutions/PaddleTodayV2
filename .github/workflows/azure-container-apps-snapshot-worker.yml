@@ -58,6 +58,7 @@ on:
       - 'src/lib/weather-error-logging.ts'
       - 'src/lib/weather-freshness.ts'
       - 'src/lib/weather.ts'
+      - 'src/lib/winter-air-study.ts'
       - 'src/lib/winter-rating.ts'
       - 'scripts/deployment-config.mjs'
       - 'scripts/lib/deployment-config.mjs'
