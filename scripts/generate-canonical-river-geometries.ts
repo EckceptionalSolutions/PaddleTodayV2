@@ -50,6 +50,14 @@ const reviewMode = process.argv.includes('--review-all');
 // Explicitly retain reviewed route assets when assembling a small new batch.
 // Omit this flag whenever existing route coordinates or trace inputs changed.
 const reuseExisting = process.argv.includes('--reuse-existing');
+const reviewedPacificNetworkMiles = new Map([
+  ['sandy-river-dabney-lewis-clark', 3.3],
+  ['molalla-river-meadowbrook-wagon-wheel', 4.6],
+  ['tuolumne-river-ceres-neece', 5],
+  ['tuolumne-river-neece-riverdale', 3],
+  ['wenatchee-river-lake-wenatchee-plain', 8],
+  ['wenatchee-river-cashmere-monitor', 4.1],
+]);
 // Old mobile releases can still request route-scoped assets after a catalog
 // consolidation. Retain those files when refreshing the current manifest.
 const retainLegacyAssets = process.argv.includes('--retain-legacy-assets');
@@ -452,7 +460,10 @@ async function main() {
     if (preservedUnmatched.has(route.id) && route.id !== requestedRouteId) continue;
     const bounds = routeBounds(route);
     if (!bounds || !route.riverId) continue;
-    const namedFeatures = await loadNhdFeatures(route);
+    // These runs have parallel channels or unnamed paths through mapped water.
+    // Require a connected trace consistent with the reviewed access pair.
+    const networkMiles = reviewedPacificNetworkMiles.get(route.id);
+    const namedFeatures = networkMiles ? [] : await loadNhdFeatures(route);
     const namedLines = dedupeLines(
       namedFeatures
         .filter((feature) => {
@@ -478,7 +489,7 @@ async function main() {
       : null;
     const namedErrors = traceEndpointErrors(namedTrace?.coordinates ?? [], route);
     let trustedNetworkTrace: ReturnType<typeof endpointSnappedRiverNetwork> = null;
-    if (namedErrors.startFeet > 500 || namedErrors.endFeet > 500 || route.id === 'willamette-river-peoria-crystal-lake' || route.id === 'allagash-river-churchill-dam-umsaskis') {
+    if (networkMiles || namedErrors.startFeet > 500 || namedErrors.endFeet > 500 || route.id === 'willamette-river-peoria-crystal-lake' || route.id === 'allagash-river-churchill-dam-umsaskis') {
       const networkFeatures = await loadNhdNetworkFeatures(route);
       const networkLines = networkFeatures.flatMap((feature) =>
         (feature.geometry?.paths ?? [])
@@ -487,6 +498,7 @@ async function main() {
           .map((coordinates) => ({
             coordinates,
             costMultiplier: networkCostMultiplier(featureType(feature)),
+              type: featureType(feature),
             name: feature.attributes?.gnis_name ?? feature.attributes?.GNIS_NAME ?? null,
           })),
       );
@@ -510,9 +522,14 @@ async function main() {
       // corridor provide the source-backed identity; require the bounded
       // network trace but do not discard it solely because channel segments are
       // unnamed in NHD.
-      const routeScopedNetworkAllowed = route.id === 'horicon-marsh-greenhead-nebraska';
+      // Modesto lists both legs. The Tuolumne here consists of unnamed NHD
+      // artificial paths through stream polygons. Never follow a canal.
+      const modestoPath = networkMiles && route.riverId === 'tuolumne-river-california'
+        && networkTrace?.sourceLineIndexes.every(i => [460, 558].includes(networkLines[i].type));
+      const routeScopedNetworkAllowed = route.id === 'horicon-marsh-greenhead-nebraska' || modestoPath;
       trustedNetworkTrace = networkTrace && (networkIncludesNamedRoute || routeScopedNetworkAllowed) ? networkTrace : null;
     }
+    if (networkMiles && !trustedNetworkTrace) throw new Error(`${route.id} needs a connected river trace.`);
     if (route.id === 'allagash-river-churchill-dam-umsaskis' && !trustedNetworkTrace) throw new Error('Upper Allagash requires a connected river-and-lake planning corridor; do not publish disconnected named fragments.');
     const namedFallbackCoordinates = namedTrace && route.putIn && route.takeOut
       ? (pointDistanceMiles(namedTrace.coordinates[0], [route.putIn.longitude, route.putIn.latitude])
@@ -543,7 +560,28 @@ async function main() {
         [-123.210733,44.455749],...lines[0].slice(join),
       ]];
     }
-    const publishedErrors = peoriaConnector ? traceEndpointErrors(lines[0], route) : trustedNetworkTrace
+    // At this bend the artificial path crosses the wooded south bank.
+    // Follow the visible river between fixed NHD joins (Esri World Imagery,
+    // zoom 18, reviewed 2026-12-20). Recheck if the underlying path changes.
+    const modestoBend = route.id === 'tuolumne-river-ceres-neece';
+    if (modestoBend) {
+      const start = lines[0].findIndex(p => pointDistanceMiles(p, [-120.976745, 37.624926]) * 5280 < 10);
+      const end = lines[0].findIndex(p => pointDistanceMiles(p, [-120.979422, 37.626347]) * 5280 < 10);
+      if (lines.length !== 1 || start < 0 || end <= start) throw new Error('Review the changed Tuolumne trace at Modesto.');
+      lines = [[
+        ...lines[0].slice(0, start + 1),
+        [-120.977519, 37.625215], [-120.977846, 37.625466], [-120.978141, 37.625729],
+        [-120.978763, 37.626073], [-120.979037, 37.626180],
+        ...lines[0].slice(end),
+      ]];
+    }
+    if (networkMiles) {
+      const miles = lines[0].reduce((sum, p, i) => i ? sum + pointDistanceMiles(lines[0][i - 1], p) : sum, 0);
+      if (Math.abs(miles - networkMiles) > 0.05 * networkMiles) {
+        throw new Error(`${route.id} needs a connected trace within 5% of the reviewed distance. Got ${miles.toFixed(2)} miles.`);
+      }
+    }
+    const publishedErrors = peoriaConnector || modestoBend ? traceEndpointErrors(lines[0], route) : trustedNetworkTrace
       ? traceEndpointErrors(trustedNetworkTrace.coordinates, route)
       : namedErrors;
     matchedRoutes += 1;
@@ -554,7 +592,8 @@ async function main() {
         riverId: route.riverId,
         name: route.name,
         state: route.state,
-        source: peoriaConnector ? 'USGS NHD Flowline with imagery-reviewed Peoria launch connector' : 'USGS NHD Flowline',
+        source: peoriaConnector ? 'USGS NHD Flowline with imagery-reviewed Peoria launch connector'
+          : modestoBend ? 'USGS NHD Flowline with imagery-reviewed Modesto bend' : 'USGS NHD Flowline',
         ...(route.id === 'allagash-river-churchill-dam-umsaskis' ? { generalizedPlanningLine: true, planningLineDescription: 'USGS river-and-lake planning corridor between DACF facility anchors. The approximately fourteen-mile plan combines nine river miles and five lake miles from the manager brochure; it is not the measured line length. Arrange the below-dam launch and Chase Rapids carry separately. Not a surveyed navigation or portage track.' } : {}),
         traceMode: trustedNetworkTrace ? 'network-traced' : 'named-fallback',
         endpointSnapMaxFeet: Number.isFinite(Math.max(publishedErrors.startFeet, publishedErrors.endFeet))

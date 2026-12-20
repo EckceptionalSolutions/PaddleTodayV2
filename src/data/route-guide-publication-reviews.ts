@@ -29,6 +29,82 @@ const contoocookGuide = {
 
 export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] = [
   {
+    riverId: 'sandy-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The downstream park shuttle has its own documented Class I range and avoids the Oxbow channel change. One guide covers the launch choice and exit at Troutdale.',
+    retainedGuides: ['sandy-river-dabney-lewis-clark'], hubOptions: [],
+    guide: {
+      title: 'Start the lower Sandy trip at Dabney',
+      introduction: 'Dabney and Lewis and Clark give paddlers two state park ramps for a short trip past Troutdale. Inspect the downstream ramp before heading to Dabney.',
+      decisions: [{
+        heading: 'Keep the launch below the storm damage',
+        text: 'Start at Dabney. The sheriff documented a shifted channel and fallen trees on the upstream run from Oxbow. Check for fresh debris before entering the water.',
+        source: { label: 'Multnomah County river patrol advisory', url: 'https://www.mcso.us/public-information/multnomah-county-sheriffs-office-river-patrol-issues-safety-advisory-sandy-river' },
+        route: { label: 'Dabney to Lewis and Clark', slug: 'sandy-river-dabney-lewis-clark' },
+      }],
+    },
+  },
+  {
+    riverId: 'molalla-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The public Meadowbrook access removes the seasonal Feyrer launch from this shuttle. Both sites are mapped by the state and fall within the same rated reach ending at Highway 213.',
+    retainedGuides: ['molalla-river-meadowbrook-wagon-wheel'], hubOptions: [],
+    guide: {
+      title: 'Plan the Meadowbrook shuttle',
+      introduction: 'The Meadowbrook and Wagon Wheel landings frame 4.6 miles of gravel bars and riffles between Highway 211 and Highway 213.',
+      decisions: [{
+        heading: 'Walk the exit at Wagon Wheel',
+        text: 'Follow the path to the river from the county lot. Identify the gravel landing upstream of Highway 213 before driving to the Meadowbrook launch.',
+        source: { label: 'Oregon Marine Board boating access inventory', url: 'https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0' },
+        route: { label: 'Meadowbrook to Wagon Wheel', slug: 'molalla-river-meadowbrook-wagon-wheel' },
+      }],
+    },
+  },
+  {
+    riverId: 'tuolumne-river-california', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'Modesto lists two different shuttles on opposite sides of Neece Drive. The longer trip starts with a lower terrace carry in Ceres. The short trip requires a walk-out at Riverdale. They share a ramp and a gauge but no river mileage.',
+    retainedGuides: ['tuolumne-river-ceres-neece', 'tuolumne-river-neece-riverdale'], hubOptions: [],
+    guide: {
+      title: 'Choose where to carry your boat near Modesto',
+      introduction: 'Both Class I trips use the concrete ramp at Neece Drive. Choose between carrying down to the river before a five-mile paddle and carrying up a park path after three miles.',
+      decisions: [
+        {
+          heading: 'Finish at the concrete ramp',
+          text: 'From Ceres, allow time to walk the boat down to the river beyond the lagoon. Driving through the lower terrace gate requires separate arrangements.',
+          source: { label: 'Ceres Courier lower terrace access', url: 'https://www.cerescourier.com/news/local/ceres-river-bluff-parks-lower-terrace-to-open-friday/' },
+          route: { label: 'Ceres River Bluff to Neece Drive', slug: 'tuolumne-river-ceres-neece' },
+        },
+        {
+          heading: 'Launch at Neece Drive for the shorter trip',
+          text: 'Use a boat you can carry at Riverdale. Walk the exit from Parkdale Drive first and check that you can recognize the river-left path from the water.',
+          source: { label: 'Modesto boat launches and distances', url: 'https://modestogov.com/2970/Neece-Drive-Boat-Launch' },
+          route: { label: 'Neece Drive to Riverdale Park', slug: 'tuolumne-river-neece-riverdale' },
+        },
+      ],
+    },
+  },
+  {
+    riverId: 'wenatchee-river-washington', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The upper and lower trips are separated by several reaches including Tumwater Canyon. Each uses a different gauge, bridge approach and shore landing. Both need whitewater skills.',
+    retainedGuides: ['wenatchee-river-lake-wenatchee-plain', 'wenatchee-river-cashmere-monitor'], hubOptions: [],
+    guide: {
+      title: 'Choose between Plain and Monitor',
+      introduction: 'These are separate whitewater trips. The upper trip runs from the lake to Plain. Farther downstream the shorter trip starts at Cashmere and ends at Monitor. Do not connect them through Tumwater Canyon.',
+      decisions: [
+        {
+          heading: 'Check the stairs at Plain',
+          text: 'Use the Plain gauge for the lake trip. Inspect the river-right stairs just past the bridge. Skip the trip if the approach is hidden or the steps are under water.',
+          source: { label: 'American Whitewater upper Wenatchee guide', url: 'https://www.americanwhitewater.org/content/River/view/river-detail/2265/main' },
+          route: { label: 'Lake Wenatchee to Plain', slug: 'wenatchee-river-lake-wenatchee-plain' },
+        },
+        {
+          heading: 'Scout the waves at Cashmere',
+          text: 'Check the Monitor reading, then scout the Cashmere bridge and the waves below it. Agree on a right-bank landing before Monitor Bridge.',
+          source: { label: 'American Whitewater lower Wenatchee guide', url: 'https://www.americanwhitewater.org/content/River/view/river-detail/11452/main' },
+          route: { label: 'Cashmere to Monitor', slug: 'wenatchee-river-cashmere-monitor' },
+        },
+      ],
+    },
+  },
+  {
     riverId: 'clackamas-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
     rationale: 'The water trail identifies this particular park shuttle. It has a distinct Estacada range and an early exit before Carver Bridge. One guide covers this choice.',
     retainedGuides: ['clackamas-river-barton-carver'], hubOptions: [],

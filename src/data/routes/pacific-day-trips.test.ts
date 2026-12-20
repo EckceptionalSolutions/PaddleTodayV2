@@ -13,6 +13,12 @@ describe('Pacific day trips', () => {
     ['skykomish-river-sultan-lewis-street', '12134500', 1300, 4400],
     ['trinity-river-lewiston-indian-creek', '11525500', 700, 2000],
     ['trinity-river-lorenz-sky-ranch', '11525854', 300, 1200],
+    ['sandy-river-dabney-lewis-clark', '14142500', 1200, 3000],
+    ['molalla-river-meadowbrook-wagon-wheel', '14200000', 1000, 2000],
+    ['tuolumne-river-ceres-neece', '11289650', 200, 1500],
+    ['tuolumne-river-neece-riverdale', '11289650', 200, 1500],
+    ['wenatchee-river-lake-wenatchee-plain', '12457000', 1200, 5000],
+    ['wenatchee-river-cashmere-monitor', '12462500', 1500, 5000],
   ] as const)('scores %s on its own guide station and limits', (id, siteId, low, high) => {
     const route = listScoredRivers().find(r => r.id === id)!;
     expect(route.gaugeSource).toMatchObject({ provider: 'usgs', siteId, kind: 'direct', metric: 'discharge_cfs' });
@@ -28,7 +34,19 @@ describe('Pacific day trips', () => {
 
     const points = riverTripDetails[route.slug].accessPoints;
     expect(points).toMatchObject([{ ...route.putIn, mileFromStart: 0 }, route.takeOut]);
-    expect(route.routeType).toBe(id === 'mckenzie-river-hayden-armitage' ? 'recreational' : 'whitewater');
+    const recreational = [
+      'mckenzie-river-hayden-armitage', 'sandy-river-dabney-lewis-clark', 'molalla-river-meadowbrook-wagon-wheel',
+      'tuolumne-river-ceres-neece', 'tuolumne-river-neece-riverdale',
+    ].includes(id);
+    expect(route.routeType).toBe(recreational ? 'recreational' : 'whitewater');
+    expect(route.safetyProfile?.hazards.includes('whitewater')).toBe(!recreational);
+  });
+
+  it('uses the same concrete ramp for both Modesto trips', () => {
+    const upstream = pacificDayTrips.find(r => r.id === 'tuolumne-river-ceres-neece')!;
+    const downstream = pacificDayTrips.find(r => r.id === 'tuolumne-river-neece-riverdale')!;
+    expect(upstream.takeOut).toEqual(downstream.putIn);
+    expect(upstream.gaugeSource.siteId).toEqual(downstream.gaugeSource.siteId);
   });
 
   it('passes the safety review and shares one Hayden landing between consecutive trips', () => {
