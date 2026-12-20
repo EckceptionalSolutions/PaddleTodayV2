@@ -1,3 +1,4 @@
+import { GAUGE_STALE_MINUTES } from '@paddletoday/api-contract';
 import type {
   GaugeProvider,
   GaugeSourceDisplay,
@@ -38,7 +39,7 @@ export const gaugeProviderAdapters: Record<GaugeProvider, GaugeProviderAdapter> 
     provider: 'usgs',
     label: 'USGS Water Data',
     shortLabel: 'USGS',
-    staleMinutes: 180,
+    staleMinutes: GAUGE_STALE_MINUTES.usgs,
     supportsRecentSamples: true,
     supportsHydrograph: false,
     interpretationLabel: null,
@@ -48,7 +49,7 @@ export const gaugeProviderAdapters: Record<GaugeProvider, GaugeProviderAdapter> 
     provider: 'mn_dnr',
     label: 'MN DNR River Levels',
     shortLabel: 'MN DNR',
-    staleMinutes: 360,
+    staleMinutes: GAUGE_STALE_MINUTES.mn_dnr,
     supportsRecentSamples: false,
     supportsHydrograph: true,
     interpretationLabel: 'DNR interpretation',

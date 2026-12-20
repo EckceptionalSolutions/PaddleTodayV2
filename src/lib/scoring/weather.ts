@@ -124,18 +124,10 @@ function assessWeatherAdjustment(river: River, weather: WeatherSnapshot | null):
 
   const recentRain24h = weather.recentRain24hIn ?? 0;
   const recentRain72h = weather.recentRain72hIn ?? 0;
-  const recentRainPenalty =
-    recentRain24h >= 1
-      ? -6
-      : recentRain24h >= 0.5
-        ? -4
-        : recentRain24h >= 0.2
-          ? -2
-          : recentRain72h >= 2
-            ? -4
-            : recentRain72h >= 1
-              ? -2
-              : 0;
+  // The last day is included in the three-day total. Count the larger loss once.
+  const dayPenalty = recentRain24h >= 1 ? -6 : recentRain24h >= 0.5 ? -4 : recentRain24h >= 0.2 ? -2 : 0;
+  const threeDayPenalty = recentRain72h >= 2 ? -4 : recentRain72h >= 1 ? -2 : 0;
+  const recentRainPenalty = Math.min(dayPenalty, threeDayPenalty);
   rawRainPoints += Math.round(recentRainPenalty * rainSensitivity);
   if (recentRainPenalty < 0) {
     impact = impact === 'negative' ? 'negative' : 'warning';

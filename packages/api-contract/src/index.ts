@@ -3,7 +3,9 @@ export { normalizeApiText } from './normalize-api-text';
 import type { CampingClassification } from './camping';
 export { mobileDecisionEvents, webDecisionEvents } from './decision-events';
 export { createDecisionDisplay, currentDecision, decisionDayKey, decisionVisit } from './decision-activity';
-export { SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, snapshotFreshnessMetadata, staleSnapshotReadiness } from './snapshot-freshness';
+export { assessmentExpired, expireSummaryAssessment, expireDetailAssessment, expiredAssessmentMessage,
+  isCurrentCallUnavailable, type CurrentCallEvidence, GAUGE_STALE_MINUTES, WEATHER_STALE_MINUTES,
+  SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, snapshotFreshnessMetadata, staleSnapshotReadiness } from './snapshot-freshness';
 import { routeHazardLabels, type RouteHazard } from './route-hazards';
 export { routeHazardLabels, type RouteHazard } from './route-hazards';
 
@@ -511,7 +513,7 @@ export interface RiverOutlook {
   rating: ScoreRating | null;
   confidence: ConfidenceLabel | null;
   direction: 'improving' | 'stable' | 'worsening' | 'uncertain';
-  scoreRange: { min: number; max: number } | null;
+  scoreRange: { min: number; max: number; limited?: boolean } | null;
   explanation: string;
 }
 
@@ -573,6 +575,8 @@ export interface GaugeContext {
 export interface RiverSummaryApiItem {
   gaugeContext?: GaugeContext;
   /** ISO source instants when available. Display-only readings keep their time on gaugeContext. */
+  /** Omitted on standard USGS rows. */
+  gaugeProvider?: GaugeProvider;
   gaugeObservedAt?: string;
   weatherObservedAt?: string;
   winterValidUntil?: string;
@@ -705,6 +709,9 @@ export {
 export * from './day-trip-agent';
 
 export interface RiverDetailApiResult {
+  /** Source instants retained on summary fallbacks without raw readings. */
+  gaugeObservedAt?: string;
+  weatherObservedAt?: string;
   gaugeContext?: GaugeContext;
   winterValidUntil?: string;
   winterTrip?: import('./winter-conditions').WinterTripEvidence;

@@ -17,6 +17,14 @@ describe('public calls on maps', () => {
       expect(decision.description).not.toContain('95');
     }
   });
+  it.each(['ready', 'verify', 'skip'] as const)('withdraws %s on expiry or stale observations', status => {
+    const row = { score: 95, rating: 'Strong' as const, readiness: { status }, winterValidUntil: new Date(1000).toISOString() };
+    expect(mapDecision(row, 999).call).not.toBe('unavailable');
+    expect(mapDecision(row, 1000)).toMatchObject({ call: 'unavailable', score: null, readiness: 'withheld' });
+    expect(mapDecision({ ...row, liveData: { overall: 'degraded', weatherState: 'stale' } }, 999).call).toBe('unavailable');
+    expect(mapDecision({ ...row, winterValidUntil: 'invalid' }, 999).call).toBe('unavailable');
+  });
+
   it('does not imply a call for planning-only or missing-readiness routes', () => {
     expect(mapDecision({ score: 95, rating: 'Strong' }).score).toBeNull();
     const planning = mapDecision({ score: 95, rating: 'Strong', readiness: { status: 'ready' }, river: { scoreEligibility: 'planning' } });

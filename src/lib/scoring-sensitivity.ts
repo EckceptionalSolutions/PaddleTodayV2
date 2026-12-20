@@ -284,18 +284,6 @@ function analyzeRoute(route: River): RouteAnalysis {
     if (route.profile.thresholdModel === 'minimum-only' && reference && reference.score > 74) {
       addFinding(findings, route, 'critical', 'invariant', 'minimum-only-cap', 'Minimum-only route exceeded the score cap.', `Score ${reference.score}.`);
     }
-
-    if (reference) {
-      const tomorrow = reference.outlooks.find((outlook) => outlook.id === 'tomorrow');
-      const weekend = reference.outlooks.find((outlook) => outlook.id === 'weekend');
-      if (tomorrow?.scoreRange && weekend?.scoreRange) {
-        const tomorrowWidth = tomorrow.scoreRange.max - tomorrow.scoreRange.min;
-        const weekendWidth = weekend.scoreRange.max - weekend.scoreRange.min;
-        if (weekendWidth < tomorrowWidth) {
-          addFinding(findings, route, 'high', 'invariant', 'forecast-horizon-uncertainty', 'Weekend uncertainty is narrower than tomorrow uncertainty.', `${weekendWidth} vs ${tomorrowWidth} points.`);
-        }
-      }
-    }
   }
 
   const boundaryPairs = localBoundaryPairs(route);
@@ -312,6 +300,21 @@ function analyzeRoute(route: River): RouteAnalysis {
     }
   }
 
+  for (const [scenario, result] of scenarios) {
+    const ranges = result.outlooks.filter(o => o.availability === 'available');
+    for (const outlook of ranges) {
+      const range = outlook.scoreRange;
+      if (!range || range.max <= range.min || outlook.score == null || outlook.score < range.min || outlook.score > range.max) {
+        addFinding(findings, route, 'high', 'invariant', 'forecast-range', 'Forecast lacks a usable score range.', scenario + ' ' + outlook.id);
+      }
+    }
+    const tomorrow = ranges.find(o => o.id === 'tomorrow')?.scoreRange;
+    const weekend = ranges.find(o => o.id === 'weekend')?.scoreRange;
+    if (tomorrow && weekend && weekend.max - weekend.min < tomorrow.max - tomorrow.min) {
+      addFinding(findings, route, 'high', 'invariant', 'forecast-horizon-uncertainty', 'Weekend uncertainty is narrower than tomorrow uncertainty.',
+        scenario + ' ' + (weekend.max - weekend.min) + ' vs ' + (tomorrow.max - tomorrow.min) + ' points.');
+    }
+  }
   auditMonotonicity(route, scenarios, findings);
   auditPublicCallSafety(route, scenarios, findings);
   const trendSensitivity = auditTrendSensitivity(route, scenarios, findings, weather, now);

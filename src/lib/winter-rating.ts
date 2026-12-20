@@ -1,3 +1,4 @@
+import { forecastRange } from './scoring/forecast-range';
 import { assessWinterConditions, winterDayWindow, winterWaterStatus, type WinterAssessment, type WinterWindow, type WinterTripEvidence } from '@paddletoday/api-contract';
 import { discontinuedThermometers, reviewedWaterStations, unverifiedThermometers, winterNotices } from '../data/winter-evidence';
 import { addDaysToDateKey, forecastDateKey, upcomingWeekendDateKeys } from './forecast-time';
@@ -123,8 +124,9 @@ function winterOutlook(args: WinterInputs, outlook: RiverOutlook): RiverOutlook 
   }
   if (!first) return outlook;
   const score = Math.min(outlook.score, first.cap);
+  const range = outlook.scoreRange;
   return { ...outlook, winter: first, score, rating: ratingForScore(score),
-    scoreRange: outlook.scoreRange && { min: Math.min(outlook.scoreRange.min, first.cap), max: Math.min(outlook.scoreRange.max, first.cap) },
+    scoreRange: range && range.max > first.cap ? forecastRange(score, range.max - range.min, first.cap, true) : range,
     explanation: first.reason + ' ' + outlook.explanation };
 }
 

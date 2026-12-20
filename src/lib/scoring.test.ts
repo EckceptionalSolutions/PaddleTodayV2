@@ -144,6 +144,62 @@ describe('launch safety boundaries', () => {
   const now = new Date('2026-05-10T12:00:00Z');
   const current = { ...weather, observedAt: now.toISOString() };
 
+  it('only credits observed trend evidence and gives no advantage to missing weather', () => {
+    const gauge = makeRiverGauge(baseRiver, 480, 'steady', 0);
+    const input = { river: baseRiver, weather: current, now, winterPolicy: false };
+    const missing = scoreRiverCondition({ ...input, gauge: null });
+    expect(missing.confidence.reasons).not.toContain('Recent gauge trend is available.');
+    expect(missing.readiness.status).toBe('withheld');
+    const known = scoreRiverCondition({ ...input, gauge });
+    const unknown = scoreRiverCondition({ ...input, gauge: { ...gauge, trend: 'unknown' } });
+    expect(known.confidence.score).toBe(unknown.confidence.score + 5);
+    expect(scoreRiverCondition({ ...input, gauge: { ...gauge, delta24h: null } }).confidence.score).toBe(unknown.confidence.score);
+    const absent = scoreRiverCondition({ ...input, gauge, weather: null });
+    const stale = scoreRiverCondition({ ...input, gauge, weather: { ...current, observedAt: '2026-05-10T08:00:00Z' } });
+    expect(absent.confidence.score).toBe(stale.confidence.score);
+  });
+
+  it('takes the larger overlapping rainfall loss once on the Edisto', () => {
+    const river = rivers.find(r => r.slug === 'edisto-river-messervy-good-hope')!;
+    const at = (recentRain24hIn: number, recentRain72hIn = 2) => scoreRiverCondition({
+      river, gauge: makeRiverGauge(river, 4, 'steady', 0), now, winterPolicy: false,
+      weather: { ...current, temperatureF: 62, recentRain24hIn, recentRain72hIn },
+    }).score;
+    expect(at(0.2)).toBe(at(0.19));
+    expect(at(0.5)).toBe(at(0.2));
+    expect(at(1)).toBeLessThan(at(0.5));
+    expect(at(1)).toBe(at(1, 1));
+  });
+
+  it('tapers the Prairie one-cfs transition while preserving the published bands', () => {
+    const river = rivers.find(r => r.slug === 'prairie-river-county-ccc-prairie-forks')!;
+    const at = (flow: number) => scoreRiverCondition({
+      river, gauge: makeRiverGauge(river, flow, 'steady', 0), now, weather: current, winterPolicy: false,
+    });
+    expect(at(59).readiness.status).toBe('skip');
+    expect(at(61)).toMatchObject({ gaugeBand: 'ideal', readiness: { status: 'verify' } });
+    expect(at(70).readiness.status).toBe('ready');
+    for (let flow = 60; flow <= 70; flow++) {
+      const gain = at(flow).score - at(flow - 1).score;
+      expect(gain).toBeGreaterThanOrEqual(0);
+      expect(gain).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it.each([
+    ['badger-mill-creek-old-county-pb-highway-69', 4.74, 4.75, 4.84],
+    ['prairie-river-county-c-stanges', 401, 400, 391],
+  ] as const)('tapers narrow stage or upper transitions on %s', (slug, limit, preferred, interior) => {
+    const river = rivers.find(r => r.slug === slug)!;
+    const at = (flow: number) => scoreRiverCondition({
+      river, gauge: makeRiverGauge(river, flow, 'steady', 0), now, weather: current, winterPolicy: false,
+    });
+    expect(at(preferred).score - at(limit).score).toBeLessThanOrEqual(8);
+    expect(at(preferred).readiness.status).toBe('verify');
+    expect(at(interior).score).toBeGreaterThan(at(preferred).score);
+    expect(at(interior).checklist[0].status).toBe('go');
+  });
+
   it.each(['quaboag-river-lucy-stone-route-67', 'quaboag-river-west-warren-route-67'])(
     'blocks flood flow on %s without changing the minimum below it', slug => {
       const river = rivers.find(candidate => candidate.slug === slug)!;
@@ -259,6 +315,9 @@ describe('launch safety boundaries', () => {
         expect(outlook.direction).toBe('worsening');
         expect(outlook.scoreRange?.max).toBeLessThanOrEqual(49);
         expect(outlook.explanation).toContain('Skip this window');
+        expect(outlook.scoreRange?.limited).toBe(true);
+        expect(outlook.explanation).toContain('scoring limit');
+        expect(outlook.scoreRange!.max - outlook.scoreRange!.min).toBeGreaterThanOrEqual(outlook.id === 'weekend' ? 20 : 12);
       }
     }
   );
@@ -1678,6 +1737,13 @@ describe('winter policy through route scoring', () => {
   it('caps the score and readiness when flow is ideal, including without flow or weather', () => {
     const result = scoreRiverCondition({ ...input, independentWater: measured });
     expect(result).toMatchObject({ rating: 'Fair', readiness: { status: 'verify' }, winter: { code: 'water', allowColdWaterTrip: true }, scoreBreakdown: { finalScore: result.score } });
+    const widths = result.outlooks.map(o => {
+      expect(o.scoreRange?.limited).toBe(true);
+      expect(o.scoreRange!.max).toBeLessThanOrEqual(74);
+      return o.scoreRange!.max - o.scoreRange!.min;
+    });
+    expect(widths[0]).toBeGreaterThan(0);
+    expect(widths[1]).toBeGreaterThan(widths[0]);
     expect(result.explanation).toContain('48°F');
     const missing = scoreRiverCondition({ ...input, gauge: null, weather: null, independentWater: measured });
     expect(missing).toMatchObject({ readiness: { status: 'withheld' }, winter: { code: 'water', exclude: true } });

@@ -57,19 +57,27 @@ describe('stored river snapshot freshness', () => {
     expect(first?.snapshotStatus).toBe('fresh');
     forgetCache('snapshot:', { prefix: true });
   });
-  it('reuses an unchanged winter warning but updates it at expiry and when its age changes', async () => {
+  it('withdraws an expired assessment without marking a new publication or both observations stale', async () => {
     const original = await mockCurrentSummary();
     const start = Date.parse(original.generatedAt);
     vi.useFakeTimers();
     vi.setSystemTime(start + 87000);
     const route = original.rivers.find((item: { river: { slug: string } }) => getRiverBySlug(item.river.slug));
-    original.rivers = [{ ...route, generatedAt: original.generatedAt, winterValidUntil: new Date(start + 88000).toISOString() }];
+    original.rivers = [{ ...route, generatedAt: original.generatedAt, winterValidUntil: new Date(start + 88000).toISOString(),
+      gaugeObservedAt: original.generatedAt, weatherObservedAt: new Date(start - 180 * 60000).toISOString(),
+      liveData: { ...route.liveData, gaugeState: 'live', weatherState: 'live' } }];
     const before = await getStoredRiverSummarySnapshot();
     expect(before?.riverCount).toBe(1);
     vi.advanceTimersByTime(1000);
     const expired = await getStoredRiverSummarySnapshot();
     expect(expired?.rivers).not.toBe(before?.rivers);
-    expect(expired?.rivers[0].liveData.summary).toContain('Treat these conditions as stale');
+    expect(expired?.snapshotStatus).toBe('fresh');
+    expect(expired?.rivers[0]).toMatchObject({ readiness: { status: 'withheld' },
+      liveData: { gaugeState: 'live', weatherState: 'stale', summary: expect.stringContaining('assessment expired') } });
+    expect(before?.rivers[0].liveData.weatherState).toBe('live');
+    const detail = await getStoredRiverDetailSnapshot(route.river.slug);
+    expect(detail?.result).toMatchObject({ readiness: { status: 'withheld' },
+      liveData: { gauge: { state: 'live' }, weather: { state: 'stale' } } });
     vi.advanceTimersByTime(1000);
     const repeat = await getStoredRiverSummarySnapshot();
     expect(repeat?.rivers).toBe(expired?.rivers);
@@ -77,7 +85,7 @@ describe('stored river snapshot freshness', () => {
     vi.advanceTimersByTime(1000);
     const later = await getStoredRiverSummarySnapshot();
     expect(later?.rivers).not.toBe(expired?.rivers);
-    expect(later?.rivers[0].liveData.summary).toContain('2 minutes old');
+    expect(later?.rivers[0].liveData.gaugeDetail).toContain('2m old');
   });
 
   it('accepts a recent snapshot and small producer clock skew', () => {

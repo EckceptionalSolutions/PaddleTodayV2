@@ -102,6 +102,8 @@ export function detailFromSummaryItem(item: RiverSummaryApiItem): RiverDetailApi
     },
     score: item.score,
     rating: item.rating,
+    gaugeObservedAt: item.gaugeObservedAt,
+    weatherObservedAt: item.weatherObservedAt,
     winterValidUntil: item.winterValidUntil,
     winter: item.winter,
     readiness: normalized.readiness,
