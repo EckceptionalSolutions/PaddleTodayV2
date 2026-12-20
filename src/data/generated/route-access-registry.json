@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-20T17:13:12.719Z",
+  "generatedAt": "2026-12-20T20:22:15.189Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4088,
-    "repeatedEntryCount": 1196,
+    "entryCount": 4099,
+    "repeatedEntryCount": 1197,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2258,
+    "derivedWaterEntryCount": 2264,
     "authoritativeAccessCount": 1265,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
@@ -14849,6 +14849,86 @@
       ]
     },
     {
+      "id": "california--ceres-river-bluff-regional-park-kayak-launch",
+      "state": "California",
+      "name": "Ceres River Bluff Regional Park kayak launch",
+      "aliases": [
+        "Ceres River Bluff Regional Park kayak launch"
+      ],
+      "sourceIds": [
+        "tuolumne-river-ceres-neece-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.616118,
+        "longitude": -120.927817
+      },
+      "accessCoordinate": {
+        "latitude": 37.616118,
+        "longitude": -120.927817
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.61612,-120.92782",
+          "coordinate": {
+            "latitude": 37.616118,
+            "longitude": -120.927817
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "tuolumne-river-ceres-neece"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "tuolumne-river-ceres-neece",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "tuolumne-river-ceres-neece-put-in",
+          "name": "Ceres River Bluff Regional Park kayak launch",
+          "latitude": 37.616118,
+          "longitude": -120.927817,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "tuolumne-river-ceres-neece",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Ceres River Bluff Regional Park kayak launch",
+          "latitude": 37.616118,
+          "longitude": -120.927817,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--cloverdale-river-park-mccray-road-ramp-water-entry-edge",
       "state": "California",
       "name": "Cloverdale River Park / McCray Road ramp (water-entry edge)",
@@ -17551,6 +17631,119 @@
       ]
     },
     {
+      "id": "california--neece-drive-boat-launch",
+      "state": "California",
+      "name": "Neece Drive boat launch",
+      "aliases": [
+        "Neece Drive boat launch"
+      ],
+      "sourceIds": [
+        "tuolumne-river-ceres-neece-take-out",
+        "tuolumne-river-neece-riverdale-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.619322,
+        "longitude": -120.998472
+      },
+      "accessCoordinate": {
+        "latitude": 37.619322,
+        "longitude": -120.998472
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.619322,
+        "longitude": -120.998472
+      },
+      "waterEntryConsensusRouteCount": 2,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "37.61932,-120.99847",
+          "coordinate": {
+            "latitude": 37.619322,
+            "longitude": -120.998472
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "tuolumne-river-ceres-neece",
+            "tuolumne-river-neece-riverdale"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "tuolumne-river-ceres-neece",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "tuolumne-river-ceres-neece-take-out",
+          "name": "Neece Drive boat launch",
+          "latitude": 37.619322,
+          "longitude": -120.998472,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "tuolumne-river-ceres-neece",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Neece Drive boat launch",
+          "latitude": 37.619322,
+          "longitude": -120.998472,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "tuolumne-river-neece-riverdale",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "tuolumne-river-neece-riverdale-put-in",
+          "name": "Neece Drive boat launch",
+          "latitude": 37.619322,
+          "longitude": -120.998472,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "tuolumne-river-neece-riverdale",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Neece Drive boat launch",
+          "latitude": 37.619322,
+          "longitude": -120.998472,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--old-bridge-river-access-lewiston",
       "state": "California",
       "name": "Old Bridge river access, Lewiston",
@@ -17628,6 +17821,86 @@
           "longitude": -122.808561,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 91.63014684714366,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "california--riverdale-park-carry-out",
+      "state": "California",
+      "name": "Riverdale Park carry-out",
+      "aliases": [
+        "Riverdale Park carry-out"
+      ],
+      "sourceIds": [
+        "tuolumne-river-neece-riverdale-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.612872,
+        "longitude": -121.040084
+      },
+      "accessCoordinate": {
+        "latitude": 37.612872,
+        "longitude": -121.040084
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.61287,-121.04008",
+          "coordinate": {
+            "latitude": 37.612872,
+            "longitude": -121.040084
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "tuolumne-river-neece-riverdale"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "tuolumne-river-neece-riverdale",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "tuolumne-river-neece-riverdale-take-out",
+          "name": "Riverdale Park carry-out",
+          "latitude": 37.612872,
+          "longitude": -121.040084,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "tuolumne-river-neece-riverdale",
+          "routeName": "Tuolumne River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Riverdale Park carry-out",
+          "latitude": 37.612872,
+          "longitude": -121.040084,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": null,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -323453,6 +323726,89 @@
       ]
     },
     {
+      "id": "oregon--dabney-state-recreation-area-boat-ramp",
+      "state": "Oregon",
+      "name": "Dabney State Recreation Area boat ramp",
+      "aliases": [
+        "Dabney State Recreation Area boat ramp"
+      ],
+      "sourceIds": [
+        "sandy-river-dabney-lewis-clark-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.516155,
+        "longitude": -122.357424
+      },
+      "accessCoordinate": {
+        "latitude": 45.516155,
+        "longitude": -122.357424
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 45.516155,
+        "longitude": -122.357424
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.51615,-122.35742",
+          "coordinate": {
+            "latitude": 45.516155,
+            "longitude": -122.357424
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "sandy-river-dabney-lewis-clark"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "sandy-river-dabney-lewis-clark",
+          "routeName": "Sandy River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "sandy-river-dabney-lewis-clark-put-in",
+          "name": "Dabney State Recreation Area boat ramp",
+          "latitude": 45.516155,
+          "longitude": -122.357424,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 39.70757596692877,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "sandy-river-dabney-lewis-clark",
+          "routeName": "Sandy River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Dabney State Recreation Area boat ramp",
+          "latitude": 45.516155,
+          "longitude": -122.357424,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 39.70757596692877,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--harkens-lake-gravel-bar-campsite",
       "state": "Oregon",
       "name": "Harkens Lake gravel-bar campsite",
@@ -325224,6 +325580,86 @@
       ]
     },
     {
+      "id": "oregon--lewis-and-clark-state-recreation-site-boat-ramp",
+      "state": "Oregon",
+      "name": "Lewis and Clark State Recreation Site boat ramp",
+      "aliases": [
+        "Lewis and Clark State Recreation Site boat ramp"
+      ],
+      "sourceIds": [
+        "sandy-river-dabney-lewis-clark-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.540357,
+        "longitude": -122.379595
+      },
+      "accessCoordinate": {
+        "latitude": 45.540357,
+        "longitude": -122.379595
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.54036,-122.37959",
+          "coordinate": {
+            "latitude": 45.540357,
+            "longitude": -122.379595
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "sandy-river-dabney-lewis-clark"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "sandy-river-dabney-lewis-clark",
+          "routeName": "Sandy River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "sandy-river-dabney-lewis-clark-take-out",
+          "name": "Lewis and Clark State Recreation Site boat ramp",
+          "latitude": 45.540357,
+          "longitude": -122.379595,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 115.17718835027844,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "sandy-river-dabney-lewis-clark",
+          "routeName": "Sandy River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Lewis and Clark State Recreation Site boat ramp",
+          "latitude": 45.540357,
+          "longitude": -122.379595,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 115.17718835027844,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--marshall-island-landing-public-boat-ramp",
       "state": "Oregon",
       "name": "Marshall Island Landing public boat ramp",
@@ -325880,6 +326316,89 @@
           "longitude": -123.21639,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 491.79551398520266,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--meadowbrook-bridge-boat-access",
+      "state": "Oregon",
+      "name": "Meadowbrook Bridge boat access",
+      "aliases": [
+        "Meadowbrook Bridge boat access"
+      ],
+      "sourceIds": [
+        "molalla-river-meadowbrook-wagon-wheel-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.161842,
+        "longitude": -122.535276
+      },
+      "accessCoordinate": {
+        "latitude": 45.161842,
+        "longitude": -122.535276
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 45.161842,
+        "longitude": -122.535276
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.16184,-122.53528",
+          "coordinate": {
+            "latitude": 45.161842,
+            "longitude": -122.535276
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "molalla-river-meadowbrook-wagon-wheel"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "molalla-river-meadowbrook-wagon-wheel",
+          "routeName": "Molalla River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "molalla-river-meadowbrook-wagon-wheel-put-in",
+          "name": "Meadowbrook Bridge boat access",
+          "latitude": 45.161842,
+          "longitude": -122.535276,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 6.228754950084325,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "molalla-river-meadowbrook-wagon-wheel",
+          "routeName": "Molalla River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Meadowbrook Bridge boat access",
+          "latitude": 45.161842,
+          "longitude": -122.535276,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 6.228754950084325,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -327143,6 +327662,89 @@
           "longitude": -122.762839,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 175.98075508119808,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--wagon-wheel-boat-access",
+      "state": "Oregon",
+      "name": "Wagon Wheel boat access",
+      "aliases": [
+        "Wagon Wheel boat access"
+      ],
+      "sourceIds": [
+        "molalla-river-meadowbrook-wagon-wheel-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.199964,
+        "longitude": -122.580155
+      },
+      "accessCoordinate": {
+        "latitude": 45.199964,
+        "longitude": -122.580155
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 45.199964,
+        "longitude": -122.580155
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.19996,-122.58016",
+          "coordinate": {
+            "latitude": 45.199964,
+            "longitude": -122.580155
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "molalla-river-meadowbrook-wagon-wheel"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "molalla-river-meadowbrook-wagon-wheel",
+          "routeName": "Molalla River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "molalla-river-meadowbrook-wagon-wheel-take-out",
+          "name": "Wagon Wheel boat access",
+          "latitude": 45.199964,
+          "longitude": -122.580155,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 65.83007757584512,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "molalla-river-meadowbrook-wagon-wheel",
+          "routeName": "Molalla River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Wagon Wheel boat access",
+          "latitude": 45.199964,
+          "longitude": -122.580155,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 65.83007757584512,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -374443,6 +375045,89 @@
       ]
     },
     {
+      "id": "washington--cashmere-riverside-park-boat-ramp",
+      "state": "Washington",
+      "name": "Cashmere Riverside Park boat ramp",
+      "aliases": [
+        "Cashmere Riverside Park boat ramp"
+      ],
+      "sourceIds": [
+        "wenatchee-river-cashmere-monitor-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.52516,
+        "longitude": -120.466767
+      },
+      "accessCoordinate": {
+        "latitude": 47.52516,
+        "longitude": -120.466767
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 47.52516,
+        "longitude": -120.466767
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.52516,-120.46677",
+          "coordinate": {
+            "latitude": 47.52516,
+            "longitude": -120.466767
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "wenatchee-river-cashmere-monitor"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "wenatchee-river-cashmere-monitor",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "wenatchee-river-cashmere-monitor-put-in",
+          "name": "Cashmere Riverside Park boat ramp",
+          "latitude": 47.52516,
+          "longitude": -120.466767,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 14.60450983261319,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "wenatchee-river-cashmere-monitor",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Cashmere Riverside Park boat ramp",
+          "latitude": 47.52516,
+          "longitude": -120.466767,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 14.60450983261319,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "washington--copper-creek-boat-access-nps-road-213",
       "state": "Washington",
       "name": "Copper Creek Boat Access, NPS Road 213",
@@ -375531,6 +376216,86 @@
       ]
     },
     {
+      "id": "washington--lake-wenatchee-state-park-south-boat-ramp",
+      "state": "Washington",
+      "name": "Lake Wenatchee State Park south boat ramp",
+      "aliases": [
+        "Lake Wenatchee State Park south boat ramp"
+      ],
+      "sourceIds": [
+        "wenatchee-river-lake-wenatchee-plain-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.807758,
+        "longitude": -120.726094
+      },
+      "accessCoordinate": {
+        "latitude": 47.807758,
+        "longitude": -120.726094
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.80776,-120.72609",
+          "coordinate": {
+            "latitude": 47.807758,
+            "longitude": -120.726094
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "wenatchee-river-lake-wenatchee-plain"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "wenatchee-river-lake-wenatchee-plain",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "wenatchee-river-lake-wenatchee-plain-put-in",
+          "name": "Lake Wenatchee State Park south boat ramp",
+          "latitude": 47.807758,
+          "longitude": -120.726094,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.7129284431158,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "wenatchee-river-lake-wenatchee-plain",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Lake Wenatchee State Park south boat ramp",
+          "latitude": 47.807758,
+          "longitude": -120.726094,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.7129284431158,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "washington--lewis-street-boat-ramp-monroe",
       "state": "Washington",
       "name": "Lewis Street boat ramp, Monroe",
@@ -376238,6 +377003,86 @@
       ]
     },
     {
+      "id": "washington--monitor-fishing-access",
+      "state": "Washington",
+      "name": "Monitor Fishing Access",
+      "aliases": [
+        "Monitor Fishing Access"
+      ],
+      "sourceIds": [
+        "wenatchee-river-cashmere-monitor-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.487317,
+        "longitude": -120.414636
+      },
+      "accessCoordinate": {
+        "latitude": 47.487317,
+        "longitude": -120.414636
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.48732,-120.41464",
+          "coordinate": {
+            "latitude": 47.487317,
+            "longitude": -120.414636
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "wenatchee-river-cashmere-monitor"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "wenatchee-river-cashmere-monitor",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "wenatchee-river-cashmere-monitor-take-out",
+          "name": "Monitor Fishing Access",
+          "latitude": 47.487317,
+          "longitude": -120.414636,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 134.3460922112733,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "wenatchee-river-cashmere-monitor",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Monitor Fishing Access",
+          "latitude": 47.487317,
+          "longitude": -120.414636,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 134.3460922112733,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "washington--nine-mile-dam-public-river-access-water-entry-edge",
       "state": "Washington",
       "name": "Nine Mile Dam public river access (water-entry edge)",
@@ -376435,6 +377280,89 @@
           "longitude": -117.54559,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 104.95793207665577,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "washington--plain-river-access-stairs",
+      "state": "Washington",
+      "name": "Plain river access stairs",
+      "aliases": [
+        "Plain river access stairs"
+      ],
+      "sourceIds": [
+        "wenatchee-river-lake-wenatchee-plain-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.766662,
+        "longitude": -120.66385
+      },
+      "accessCoordinate": {
+        "latitude": 47.766662,
+        "longitude": -120.66385
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 47.766662,
+        "longitude": -120.66385
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.76666,-120.66385",
+          "coordinate": {
+            "latitude": 47.766662,
+            "longitude": -120.66385
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "wenatchee-river-lake-wenatchee-plain"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "wenatchee-river-lake-wenatchee-plain",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "wenatchee-river-lake-wenatchee-plain-take-out",
+          "name": "Plain river access stairs",
+          "latitude": 47.766662,
+          "longitude": -120.66385,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 86.3303492662548,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "wenatchee-river-lake-wenatchee-plain",
+          "routeName": "Wenatchee River",
+          "state": "Washington",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Plain river access stairs",
+          "latitude": 47.766662,
+          "longitude": -120.66385,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 86.3303492662548,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }

@@ -11,10 +11,8 @@ function landing(name: string, latitude: number, longitude: number, note: string
 const imagery = source('Esri World Imagery · ramp and shoreline check', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer');
 const marineBoard = source('Oregon Marine Board · boating access inventory', 'https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0');
 const accessReport = source('Oregon boating access and advisories', 'https://www.oregon.gov/osmb/boater-info/pages/opportunities-and-access.aspx');
-const oregon = [
-  marineBoard, accessReport,
-  source('Oregon paddlecraft permits and equipment', 'https://www.oregon.gov/osmb/Pages/Propulsion-Landing-Pages/Go-Paddling.aspx'),
-];
+const paddlecraft = source('Oregon paddlecraft permits and equipment', 'https://www.oregon.gov/osmb/Pages/Propulsion-Landing-Pages/Go-Paddling.aspx');
+const oregon = [marineBoard, accessReport, paddlecraft];
 const oregonPermits = 'Check Oregon Waterway Access Permit rules for each boat. Allow for parking fees at both parks.';
 const hayden = landing('Hayden Bridge boat ramp', 44.072537, -122.965084,
   'Use the Lane County ramp on the left bank just downstream of the road bridge. Keep the turnaround clear.');
@@ -28,6 +26,20 @@ const trinityPermits = 'Check BLM day-use rules, posted fees and current restora
 const trinitySeason = 'Check Lewiston releases, tributary runoff and active channel work. Cold releases persist in summer. Avoid rising water, smoke and winter storms.';
 const flows = (site: string) => source('Dreamflows · reach-specific flow limits', 'https://www.dreamflows.com/triggerLevels.php#Site' + site);
 const guide = (state: string, site: string) => source('Dreamflows · section, class and reference gauge', 'https://www.dreamflows.com/xlist-' + state + '.php#Site' + site);
+const neece = landing('Neece Drive boat launch', 37.619322, -120.998472,
+  'Use the concrete ramp on river right at 734 Neece Drive. Parking is limited and the gate locks overnight. Check for high-flow closures.');
+const modesto = source('City of Modesto · Neece Drive and nearby boat launches', 'https://modestogov.com/2970/Neece-Drive-Boat-Launch');
+const tuolumne = {
+  name: 'Tuolumne River', riverId: 'tuolumne-river-california', state: 'California',
+  station: '11289650', stationName: 'Tuolumne River below La Grange Dam near La Grange, CA',
+  recreational: true, damRelease: true, thresholdSource: flows('081'),
+  conditions: 'The Fox Grove to Riverdale guide references releases below La Grange Dam. Changes take time to reach Modesto. Check for local runoff, withdrawals and rising water at the ramps.',
+  season: 'Choose stable releases with enough water to clear gravel bars. Avoid storm runoff, cold high releases, extreme heat and posted water-quality advisories.',
+  permits: 'Check posted park hours and fees before staging a vehicle. Confirm that Neece Drive is open. Finish before dusk.',
+  camping: 'Day use only. Plan to remove both vehicles before the gates close.',
+  campingClassification: 'none',
+  access: modesto,
+} as const;
 
 type DayTrip = {
   id: string;
@@ -43,6 +55,8 @@ type DayTrip = {
   stationName: string;
   limits: [low: number, preferredLow: number, preferredHigh: number, high: number];
   thresholdSource: SourceLink;
+  calibration?: string;
+  seasonMonths?: number[];
   conditions: string;
   safety: string[];
   season: string;
@@ -64,10 +78,10 @@ function scoredDayTrip(t: DayTrip): River {
   const { note: landingNote, ...takeOut } = t.takeOut;
   const [tooLow, idealMin, idealMax, tooHigh] = t.limits;
   const detailUrl = 'https://waterdata.usgs.gov/monitoring-location/USGS-' + station + '/';
-  const calibrated = thresholdSource.url.includes('dreamflows.com')
+  const calibrated = t.calibration ?? (thresholdSource.url.includes('dreamflows.com')
     ? 'PaddleToday narrows the published good range for scoring. The guide does not specify an optimum.'
-    : 'The club lists 1,000 cfs as optimal. The narrow scoring band brackets that reference.';
-  const range = `USGS ${station}: ${tooLow}–${tooHigh} cfs guide range. ${calibrated}`;
+    : 'The club lists 1,000 cfs as optimal. The narrow scoring band brackets that reference.');
+  const range = `USGS ${station}: ${tooLow}–${tooHigh} cfs ${t.calibration ? 'scoring' : 'guide'} range. ${calibrated}`;
   return {
     id, slug: id, name, riverId, state, region, summary, putIn, takeOut,
     latitude: putIn.latitude, longitude: putIn.longitude,
@@ -82,7 +96,7 @@ function scoredDayTrip(t: DayTrip): River {
       thresholdModel: 'two-sided', tooLow, idealMin, idealMax, tooHigh,
       thresholdSource, thresholdSourceStrength: 'community',
       rainfallSensitivity: 'high', windSensitivity: 0.2,
-      seasonMonths: [5, 6, 7, 8, 9, 10], seasonNotes: t.season,
+      seasonMonths: t.seasonMonths ?? [5, 6, 7, 8, 9, 10], seasonNotes: t.season,
       difficulty: 'moderate', difficultyNotes: t.safety[0],
       confidenceNotes: range + ' ' + t.conditions,
     },
@@ -253,5 +267,153 @@ export const pacificDayTrips: River[] = [
     campingClassification: 'nearby_basecamp', access: trinityAccess,
     evidence: 'The measured channel runs between two public access sites inside the Douglas City to Junction City guide reach. TRRP panoramas 312 and 588 locate the sites. Neither highway bridge is a launch.',
     sources: [...trinity, guide('ca', '255'), source('BLM · Junction City Campground', 'https://www.blm.gov/visit/junction-city-campground')],
+  }),
+  scoredDayTrip({
+    id: 'sandy-river-dabney-lewis-clark', name: 'Sandy River', riverId: 'sandy-river-oregon',
+    state: 'Oregon', region: 'Troutdale / lower Sandy', damRelease: false, recreational: true,
+    putIn: landing('Dabney State Recreation Area boat ramp', 45.516155, -122.357424,
+      'Use the park ramp on river right above Stark Street Bridge. Start here downstream of the Oxbow hazard area.'),
+    takeOut: landing('Lewis and Clark State Recreation Site boat ramp', 45.540357, -122.379595,
+      'Find the river-right ramp below the historic highway bridge. Check the landing from the park before launching and watch for swimmers.'),
+    miles: 3.3, summary: 'A short Class I paddle through Troutdale from Dabney to the Lewis and Clark ramp, past wooded banks and the historic highway bridge.',
+    station: '14142500', stationName: 'Sandy River below Bull Run River near Bull Run, OR',
+    limits: [1200, 1500, 2100, 3000], thresholdSource: flows('247'),
+    conditions: 'Dreamflows references the Sandy below Bull Run for this section. Check the trend and the ramp at Dabney because rain and tributaries can change the lower river quickly.',
+    safety: [
+      'Class I current still requires active steering and the ability to land on either bank. Dress for cold water even on hot days.',
+      'Avoid bridge piers, submerged logs and trees on outside bends. Give swimmers and anglers room at Glenn Otto Park.',
+      'Do not extend this trip upstream to Oxbow. The sheriff identified a shifted channel and dangerous strainers between Oxbow and Dabney.',
+    ],
+    season: 'Look for stable summer water. Avoid rain pulses and cold snowmelt. Check for crowded beaches, low bars and new wood before leaving the ramp.',
+    time: 'Allow 1–2 hours plus the shuttle.',
+    shuttle: 'Stage at Lewis and Clark on the east bank, then follow the Historic Columbia River Highway to Dabney. Check parking availability at both parks early.',
+    permits: oregonPermits, camping: 'Both stops are day-use recreation sites. No overnight stop is included.',
+    campingClassification: 'none', access: marineBoard,
+    evidence: 'Marine Board ramps 349 and 350 bound about 3.3 mapped river miles. The guide rounds this trip to three miles. The Oxbow section is excluded.',
+    sources: [
+      accessReport, paddlecraft, guide('or', '247'),
+      source('Oregon State Parks · Dabney', 'https://stateparks.oregon.gov/index.cfm?do=park.profile&parkId=110'),
+      source('Oregon State Parks · Lewis and Clark', 'https://stateparks.oregon.gov/index.cfm?do=park.profile&parkId=116'),
+      source('Multnomah County Sheriff · upstream hazard area', 'https://www.mcso.us/public-information/multnomah-county-sheriffs-office-river-patrol-unit-and-partner-agencies-address'),
+    ],
+  }),
+  scoredDayTrip({
+    id: 'molalla-river-meadowbrook-wagon-wheel', name: 'Molalla River', riverId: 'molalla-river-oregon',
+    state: 'Oregon', region: 'Clackamas County / Molalla', damRelease: false, recreational: true,
+    putIn: landing('Meadowbrook Bridge boat access', 45.161842, -122.535276,
+      'Carry down the gravel approach on river left just below Highway 211. Use the designated fishing access and leave the launch clear.'),
+    takeOut: landing('Wagon Wheel boat access', 45.199964, -122.580155,
+      'Look for the gravel landing on river left before Highway 213. Walk from the county lot to the water before the shuttle to identify the exit.'),
+    miles: 4.6, summary: 'A Class I+ trip on the Molalla from the Meadowbrook access to the gravel landing at Wagon Wheel. Watch the current around wooded bends and gravel islands.',
+    station: '14200000', stationName: 'Molalla River near Canby, OR',
+    limits: [1000, 1200, 1550, 2000], thresholdSource: flows('646'),
+    conditions: 'The guide uses the downstream Canby gauge for the section ending at Highway 213. A rise may reach Meadowbrook before the gauge. Check both banks and avoid a rising river.',
+    safety: [
+      'Class I+ riffles call for controlled turns, ferrying and the ability to stop above a blocked channel.',
+      'Scout gravel splits for strainers and shallow bars. Avoid brush on the outside of bends and give anglers room.',
+      'Check the river-left exit at Wagon Wheel before setting out. Do not rely on a road shoulder or private bank for retrieval.',
+    ],
+    seasonMonths: [3, 4, 5, 6], season: 'Look for steady spring flows after rain subsides. Winter surges bring cold water and debris. Summer flows can be too shallow.',
+    time: 'Allow 2–3 hours including stops.', shuttle: 'Leave the return vehicle at Wagon Wheel off Highway 213, then drive through Molalla to the Meadowbrook access on Highway 211.',
+    permits: 'Check ODFW parking rules at Meadowbrook, county fees at Wagon Wheel and Oregon Waterway Access Permit requirements.',
+    camping: 'Plan a day shuttle. Neither landing is an overnight stop.', campingClassification: 'none',
+    access: marineBoard,
+    evidence: 'Marine Board sites 904 and 906 are inside the Feyrer to Highway 213 run. The 4.6-mile channel measurement starts below the seasonal Feyrer launch.',
+    sources: [accessReport, paddlecraft, guide('or', '646'), source('Clackamas County parks and restrictions', 'https://www.clackamas.us/parks')],
+  }),
+  scoredDayTrip({
+    ...tuolumne, id: 'tuolumne-river-ceres-neece', region: 'Ceres / Modesto',
+    putIn: landing('Ceres River Bluff Regional Park kayak launch', 37.616118, -120.927817,
+      'Use the river launch on the lower terrace beyond the lagoon. Plan a walk down from the public lot unless you have arranged vehicle access with Ceres.'),
+    takeOut: neece, miles: 5,
+    summary: 'Follow the Class I Tuolumne west from the lower terrace in Ceres past Legion Park to the concrete landing in Modesto.',
+    limits: [200, 400, 800, 1500],
+    safety: [
+      'Class I current requires active steering. Look ahead for wood in bends, fishing lines and bridge pilings.',
+      'Avoid eddies with floating debris near the Dry Creek junction. After local storms check for rising water and posted water-quality warnings.',
+      'Identify the right-bank ramp from shore first. Avoid boat traffic and do not block the concrete apron while loading.',
+    ],
+    time: 'Allow 2–3 hours plus the park carry.',
+    shuttle: 'Leave the return vehicle at Neece Drive. Drive to River Bluff Regional Park on Hatch Road in Ceres and follow the lower terrace signs on foot.',
+    evidence: 'Modesto lists five miles between River Bluff and Neece. The mapped channel measures 5.0 miles on the lower portion of the Fox Grove to Riverdale guide section.',
+    sources: [
+      guide('ca', '081'), source('City of Ceres · River Bluff Regional Park', 'https://ceres.gov/250/River-Bluff-Regional-Park'),
+      source('Ceres Courier · lower terrace kayak ramp and vehicle gate', 'https://www.cerescourier.com/news/local/ceres-river-bluff-parks-lower-terrace-to-open-friday/'),
+      source('GuidedFloats · Ceres launch location', 'https://guidedfloats.com/water/ca/tuolumne-river/map/'),
+    ],
+  }),
+  scoredDayTrip({
+    ...tuolumne, id: 'tuolumne-river-neece-riverdale', region: 'Modesto / Riverdale Park',
+    putIn: neece,
+    takeOut: landing('Riverdale Park carry-out', 37.612872, -121.040084,
+      'Find the narrow path on river left leading to the park off Parkdale Drive. Walk it from the parking area first. There is no vehicle ramp.'),
+    miles: 3, summary: 'A short Class I paddle from the concrete ramp in Modesto to a walk-out landing at Riverdale Park. Use a boat you can carry up the path.',
+    limits: [200, 400, 800, 1500],
+    safety: [
+      'Class I moving water requires control in bends and a reliable shore landing. Allow time for the carry at Riverdale.',
+      'Watch for trailing branches, shallow gravel and reeds obscuring the landing. Stay off private banks.',
+      'Scout the bank before unloading. Skip the trip if vegetation or a steep muddy edge prevents a secure exit.',
+    ],
+    time: 'Allow 1–2 hours plus the carry and shuttle.',
+    shuttle: 'Stage at Riverdale Park off Parkdale Drive near Carpenter and Hatch roads. Return to the signed Neece Drive ramp for the launch.',
+    evidence: 'Modesto lists three river miles to the walk-in Riverdale landing. The mapped channel measures about 2.9 miles within the Fox Grove to Riverdale guide section.',
+    sources: [guide('ca', '081'), source('Stanislaus County · Riverdale carry path', 'https://www.stancountyparks.com/community-parks?pgid=lqo7crup-531eb157-07df-49df-a01b-744f86d00f15')],
+  }),
+  scoredDayTrip({
+    id: 'wenatchee-river-lake-wenatchee-plain', name: 'Wenatchee River', riverId: 'wenatchee-river-washington',
+    state: 'Washington', region: 'Lake Wenatchee / Plain', damRelease: false,
+    putIn: landing('Lake Wenatchee State Park south boat ramp', 47.807758, -120.726094,
+      'Use the South Park launch at the lake outlet. Check the park notice for possible construction affecting the launch parking area from July 2027.'),
+    takeOut: landing('Plain river access stairs', 47.766662, -120.66385,
+      'Scout the steep concrete stairs on river right immediately below the Chumstick Highway bridge. Follow the carry path to the River Road lot beside the substation.'),
+    miles: 8, summary: 'Leave Lake Wenatchee at the south ramp and follow wooded bends to Plain. Rock gardens above town make this a whitewater trip.',
+    station: '12457000', stationName: 'Wenatchee River at Plain, WA',
+    limits: [1200, 1500, 2000, 5000],
+    thresholdSource: source('Wenatchee Outdoors · upper river levels at Plain', 'https://wenatcheeoutdoors.org/2016/05/13/wenatchee-river-upper/'),
+    calibration: 'The local guide reports scraping below 1,200 cfs and favors 1,500–2,000 cfs. PaddleToday limits the upper end because American Whitewater reports submerged steps above 5,000 cfs.',
+    conditions: 'Plain measures the river at the finish. Check the stairs from shore before leaving a vehicle. Skip the trip if the approach or the bottom steps are obscured.',
+    safety: [
+      'Class II rock gardens above Plain require practiced ferries, eddy turns, a helmet and cold-water rescue skills.',
+      'Scout for logs and shallow boulders. Wind at the lake outlet and cold snowmelt can slow or overwhelm a group.',
+      'The stairs have no dependable eddy. Identify the landing before launching, set up early and allow room between boats. Use craft you can carry up the steps.',
+    ],
+    season: 'Look for stable summer and early autumn flows after snowmelt. Avoid strong wind, high spring water and icy stairs. Check park alerts before the drive.',
+    time: 'Allow 3–5 hours with stops.', shuttle: 'Stage beside the Plain substation on River Road. Return via Chumstick Highway, Highway 207 and Cedar Brae Road to South Park.',
+    permits: 'Check Discover Pass and launch rules at Lake Wenatchee. Use the designated public parking beside the substation in Plain.',
+    camping: 'Lake Wenatchee State Park offers camping at the start. Check seasonal availability and parking restrictions separately.',
+    campingClassification: 'endpoint_campground',
+    access: source('American Whitewater · upper Wenatchee access and rapids', 'https://www.americanwhitewater.org/content/River/view/river-detail/2265/main'),
+    evidence: 'Wenatchee Outdoors lists eight miles to Plain. The trip ends at the improved PUD stairs just downstream of the bridge, before the run toward Tumwater.',
+    sources: [
+      source('Chelan PUD · Plain trail and parking', 'https://www.chelanpud.org/parks-and-recreation/our-parks/wenatchee-river-access-in-plain'),
+      source('Washington State Parks · Lake Wenatchee notices', 'https://parks.wa.gov/find-parks/state-parks/lake-wenatchee-state-park'),
+    ],
+  }),
+  scoredDayTrip({
+    id: 'wenatchee-river-cashmere-monitor', name: 'Wenatchee River', riverId: 'wenatchee-river-washington',
+    state: 'Washington', region: 'Cashmere / Monitor', damRelease: false,
+    putIn: landing('Cashmere Riverside Park boat ramp', 47.52516, -120.466767,
+      'Carry from the river-right park ramp across exposed gravel to the main current. Scout the bridge and waves downstream before launching.'),
+    takeOut: landing('Monitor Fishing Access', 47.487317, -120.414636,
+      'Leave the river on the right at the gravel ramp immediately upstream of Monitor Bridge. Identify this landing before the shuttle.'),
+    miles: 4.1, summary: 'A short lower Wenatchee whitewater run from Cashmere to the fishing access above Monitor Bridge. Expect bridge waves, boulders and a channel split.',
+    station: '12462500', stationName: 'Wenatchee River at Monitor, WA',
+    limits: [1500, 1800, 2300, 5000],
+    thresholdSource: { label: 'American Whitewater · lower Wenatchee at Monitor', provider: 'american_whitewater', url: 'https://www.americanwhitewater.org/content/River/view/river-detail/11452/main' },
+    calibration: 'American Whitewater lists 1,500–6,000 cfs at Monitor. PaddleToday caps the range at 5,000 cfs and brackets the local guide’s easier level near 2,000 cfs.',
+    conditions: 'Use the Monitor gauge at the end of the trip. Inspect the waves at Cashmere and check for new wood before trusting a stable reading.',
+    safety: [
+      'Prepare for Class II and possible II+ features. Wear a helmet and bring whitewater rescue skills. The current can carry boats quickly toward a bridge pier.',
+      'Scout the boulders at Hillside and watch for wood in split channels. Avoid committing to a blind channel at the old metal bridge.',
+      'Plan a right-bank exit before Monitor Bridge. This trip ends above County Park Rapids and the lower river habitat structures.',
+    ],
+    season: 'Choose steady summer flows after peak runoff. Expect cold water, sharp eddy lines at higher flows and exposed rocks as levels fall.',
+    time: 'Allow 1½–3 hours including scouting.', shuttle: 'Stage at Monitor Fishing Access before the bridge. Return west on US 2 to Riverside Park in Cashmere.',
+    permits: 'Check city launch rules in Cashmere and posted parking or pass requirements at Monitor. Keep trailer approaches open.',
+    camping: 'Day shuttle only. The county campground is downstream of this take-out and is outside the trip.',
+    campingClassification: 'none',
+    access: source('Wenatchee Outdoors · lower river hazards and levels', 'https://wenatcheeoutdoors.org/2016/05/12/wenatchee-river-cashmere-to-confluence/'),
+    evidence: 'American Whitewater places Monitor Fishing Access at mile 4.12 of the lower Wenatchee. The launch follows the Riverside Park ramp to the gravel bar.',
+    sources: [source('City of Cashmere · river access', 'https://www.cityofcashmere.org/visitors/other-area-activities/river-rafting-kayaking')],
   }),
 ];
