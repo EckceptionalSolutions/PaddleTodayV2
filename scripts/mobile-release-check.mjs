@@ -148,6 +148,11 @@ check('React Native Maps iOS subview insertion fix is installed', () =>
     'if (subview != nil) {',
   ])
 );
+check('MapKit marker priority is independent of Fabric child order', () =>
+  fileIncludes(join(root, 'node_modules/react-native-maps/ios/AirMaps/AIRMapMarkerManager.m'), [
+    'RCT_REMAP_VIEW_PROPERTY(mapKitZIndex, zIndex, NSInteger)',
+  ])
+);
 check('React Native Maps iOS onMapReady callback fix is installed', () =>
   fileIncludes(join(root, 'node_modules/react-native-maps/ios/AirMaps/AIRMapManager.m'), [
     'if (mapView.onMapReady) {',

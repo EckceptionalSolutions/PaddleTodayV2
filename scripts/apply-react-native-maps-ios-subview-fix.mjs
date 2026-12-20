@@ -40,7 +40,18 @@ const removalMethod = source.slice(removalMethodStart, removalMethodEnd);
 const insertionAlreadyApplied = insertMethod.includes(guardedInsertion);
 const removalAlreadyApplied = removalMethod.includes(guardedRemoval);
 
-if (insertionAlreadyApplied && removalAlreadyApplied) {
+// Expose the marker's existing setter under a name Fabric does not use for
+// child ordering. Leave the library's original zIndex prop available.
+const manager = resolve(root, 'node_modules/react-native-maps/ios/AirMaps/AIRMapMarkerManager.m');
+const managerSource = await readFile(manager, 'utf8');
+const originalLayer = 'RCT_EXPORT_VIEW_PROPERTY(zIndex, NSInteger)';
+const mapKitLayer = 'RCT_REMAP_VIEW_PROPERTY(mapKitZIndex, zIndex, NSInteger)';
+if (!managerSource.includes(originalLayer)) {
+  throw new Error('Review the AIRMapMarkerManager zIndex setter before patching.');
+}
+const layerApplied = managerSource.includes(mapKitLayer);
+
+if (insertionAlreadyApplied && removalAlreadyApplied && layerApplied) {
   console.log('React Native Maps iOS subview reconciliation fix is already applied.');
   process.exit(0);
 }
@@ -84,5 +95,8 @@ if (!removalAlreadyApplied) {
     + currentRemovalMethod.replace(unsafeRemoval, guardedRemoval)
     + nextSource.slice(nextRemovalMethodEnd);
 }
-await writeFile(target, nextSource, 'utf8');
+if (!layerApplied) {
+  await writeFile(manager, managerSource.replace(originalLayer, originalLayer + '\n' + mapKitLayer), 'utf8');
+}
+if (nextSource !== source) await writeFile(target, nextSource, 'utf8');
 console.log('Applied React Native Maps iOS subview reconciliation fix.');

@@ -1,4 +1,5 @@
 import { canShowNativeMap } from '../lib/native-map-availability';
+import { MapKitChildren, markerLayer } from './mapkit-children';
 import { ProjectedRouteSpan } from './projected-route-span';
 import { useRoutePlotGeometry } from './use-route-plot-geometry';
 import { RouteMapFooter } from './route-map-footer';
@@ -7,7 +8,7 @@ import { darkMapStyle } from '../theme/native-map-style';
 import type { default as NativeMapView } from 'react-native-maps';
 import { useIsFocused } from '@react-navigation/native';
 import { nearestMapPoints } from '../lib/nearest-map-points';
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { createViewportLookup, clusterFocusRegion, isMapCluster, mapViewportPoints, mapScoreLayout, type MapViewport } from '../lib/map-viewport';
 import { radius, spacing, type AppColors } from '../theme/tokens';
@@ -34,6 +35,8 @@ const ROUTE_SPAN_COLOR = '#2563EB';
 export type { RoutePlotPoint, RouteSpanCoordinate } from './route-plot-map-model';
 
 export type { RoutePlotMapHandle } from './route-plot-map.types';
+
+const NativeMapChildren = Platform.OS === 'ios' ? MapKitChildren : Fragment;
 
 export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(function RoutePlotMap({
   points,
@@ -118,14 +121,16 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
     [declutterScores, markerPoints, regionDelta, mapWidth, height, selectedId]
   );
   const viewportPoints = scoreLayout?.points ?? markerPoints;
-  // Retain a selected marker even when its location is inside a cluster. The
+  // Retain a selected marker while it is offscreen on iOS or inside a cluster. The
   // cluster itself stays unchanged when opening/closing the preview.
   const renderedMarkerPoints = useMemo(() => {
-    if (clustering && selectedPoint && selectedPoint.id === selectedId && !viewportPoints.some((point) => point.id === selectedId)) {
+    const retainSelection = clustering || (Platform.OS === 'ios' && declutterScores);
+    if (retainSelection && selectedPoint && selectedPoint.id === selectedId &&
+        !viewportPoints.some((point) => point.id === selectedId)) {
       return [...viewportPoints, selectedPoint];
     }
     return viewportPoints;
-  }, [clustering, selectedId, selectedPoint, viewportPoints]);
+  }, [clustering, declutterScores, selectedId, selectedPoint, viewportPoints]);
   const isFocused = useIsFocused();
   const [nativeReady, setNativeReady] = useState(false);
   const [nativeMarkerLimit, setNativeMarkerLimit] = useState(0);
@@ -362,87 +367,103 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
           showsScale
           toolbarEnabled={false}
         >
-          {nativeUserLocation ? (
-            <Marker
-              coordinate={{ latitude: nativeUserLocation.latitude, longitude: nativeUserLocation.longitude }}
-              title={nativeUserLocation.label ?? 'Current location'}
-              accessibilityLabel={nativeUserLocation.label ?? 'Current location'}
-              accessible
-              image={nativeUserImage}
-              tracksViewChanges={Platform.OS !== 'android'}
-              zIndex={999}
-            >
-              {nativeUserImage === undefined ? <View style={styles.nativeUserMarker} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                <View style={styles.nativeUserMarkerDot} />
-              </View> : null}
-            </Marker>
-          ) : null}
+          <NativeMapChildren>
+            {nativeUserLocation ? (
+              <Marker
+                key="user-location"
+                coordinate={{ latitude: nativeUserLocation.latitude, longitude: nativeUserLocation.longitude }}
+                title={nativeUserLocation.label ?? 'Current location'}
+                accessibilityLabel={nativeUserLocation.label ?? 'Current location'}
+                accessible
+                image={nativeUserImage}
+                tracksViewChanges={Platform.OS !== 'android'}
+                {...markerLayer(Platform.OS, 999)}
+              >
+                {nativeUserImage === undefined ? <View style={styles.nativeUserMarker} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <View style={styles.nativeUserMarkerDot} />
+                </View> : null}
+              </Marker>
+            ) : null}
 
-          {backgroundSpans.map((span, index) => (
-            <Polyline
-              key={`background-span-${index}`}
-              coordinates={span}
-              strokeColor="rgba(37, 99, 235, 0.28)"
-              strokeWidth={4}
-              lineCap="round"
-              lineJoin="round"
-              zIndex={0}
-            />
-          ))}
+            {backgroundSpans.map((span, index) => (
+              <Polyline
+                key={`background-span-${index}`}
+                coordinates={span}
+                strokeColor="rgba(37, 99, 235, 0.28)"
+                strokeWidth={4}
+                lineCap="round"
+                lineJoin="round"
+                zIndex={0}
+              />
+            ))}
 
-          {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => (
-              <Marker key={index ? 'takeout' : 'launch'} coordinate={coordinate}
-                pinColor={index ? '#c54d21' : '#15734b'} zIndex={7}
-                title={index ? 'Take-out' : 'Put-in'} accessibilityLabel={index ? 'Take-out' : 'Put-in'} />
-          )) : null}
-          {drawableSpans.map((span, index) => span.length >= 2 ? (
-            <Polyline
-              key={`selected-span-${index}`}
-              coordinates={span}
-              strokeColor={ROUTE_SPAN_COLOR}
-              strokeWidth={5}
-              lineCap="round"
-              lineJoin="round"
-              zIndex={0}
-            />
-          ) : null)}
+            {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => {
+              const label = index ? 'Take-out' : 'Put-in';
+              const pinColor = index ? '#c54d21' : '#15734b';
+              return (
+                <Marker key={index ? 'takeout' : 'launch'} coordinate={coordinate}
+                  pinColor={pinColor} {...markerLayer(Platform.OS, 7)}
+                  centerOffset={Platform.OS === 'ios' ? { x: 0, y: -19 } : undefined}
+                  title={label} accessible accessibilityLabel={label}>
+                  {/* MapKit can hide a default pin near another score after panning. */}
+                  {Platform.OS === 'ios' ? (
+                    <View style={styles.nativeMarkerFrame} collapsable={false} accessibilityElementsHidden>
+                      <View style={[styles.accessPin, { backgroundColor: pinColor }]}>
+                        <View style={styles.accessPinDot} />
+                      </View>
+                    </View>
+                  ) : null}
+                </Marker>
+              );
+            }) : null}
+            {drawableSpans.map((span, index) => span.length >= 2 ? (
+              <Polyline
+                key={`selected-span-${index}`}
+                coordinates={span}
+                strokeColor={ROUTE_SPAN_COLOR}
+                strokeWidth={5}
+                lineCap="round"
+                lineJoin="round"
+                zIndex={0}
+              />
+            ) : null)}
 
-          {scheduledMarkerPoints.map((point) => {
-            const selected = point.id === selectedId;
-            const dimmed = dimUnselectedMarkers && Boolean(selectedId && !selected);
-            const showScore = isMapCluster(point) || selected || (scoreLayout ? scoreLayout.scoreIds.has(point.id) : showScoreMarkers);
-            if (markerMode === 'pin') {
-              const pinColor = pinColorForPoint(point, selected, colors);
+            {scheduledMarkerPoints.map((point) => {
+              const selected = point.id === selectedId;
+              const dimmed = dimUnselectedMarkers && Boolean(selectedId && !selected);
+              const showScore = isMapCluster(point) || selected || (scoreLayout ? scoreLayout.scoreIds.has(point.id) : showScoreMarkers);
+              if (markerMode === 'pin') {
+                const pinColor = pinColorForPoint(point, selected, colors);
+
+                return (
+                  <Marker
+                    key={point.id}
+                    coordinate={{ latitude: point.latitude, longitude: point.longitude }}
+                    {...nativeMarkerLabelsForPoint(point, selected, Platform.OS)}
+                    accessible
+                    accessibilityRole="button"
+                    accessibilityState={{ selected, disabled: !interactive }}
+                    onPress={() => selectPoint(point)}
+                    {...markerLayer(Platform.OS, selected ? 10 : 1)}
+                    pinColor={pinColor}
+                    tracksViewChanges={false}
+                  />
+                );
+              }
 
               return (
-                <Marker
+                <NativeScoreMarker
                   key={point.id}
-                  coordinate={{ latitude: point.latitude, longitude: point.longitude }}
-                  {...nativeMarkerLabelsForPoint(point, selected, Platform.OS)}
-                  accessible
-                  accessibilityRole="button"
-                  accessibilityState={{ selected, disabled: !interactive }}
-                  onPress={() => selectPoint(point)}
-                  zIndex={selected ? 10 : 1}
-                  pinColor={pinColor}
-                  tracksViewChanges={false}
+                  point={point}
+                  preview={explore}
+                  selected={selected}
+                  dimmed={dimmed}
+                  showScore={showScore}
+                  onSelect={handleSelectPoint}
                 />
               );
-            }
-
-            return (
-              <NativeScoreMarker
-                key={point.id}
-                point={point}
-                preview={explore}
-                selected={selected}
-                dimmed={dimmed}
-                showScore={showScore}
-                onSelect={handleSelectPoint}
-              />
-            );
-          })}
-
+            })}
+          </NativeMapChildren>
         </MapView>
 
         <Modal visible={Boolean(clusterChoices)} transparent animationType="fade" onRequestClose={() => setClusterChoices(null)}>
@@ -614,7 +635,7 @@ const NativeScoreMarker = memo(function NativeScoreMarker({
       coordinate={{ latitude: point.latitude, longitude: point.longitude }}
       {...nativeMarkerLabelsForPoint(point, selected, Platform.OS, preview)}
       onPress={() => onSelect(point)}
-      zIndex={selected ? 10 : showScore ? 3 : 1}
+      {...markerLayer(Platform.OS, selected ? 10 : showScore ? 3 : 1)}
       anchor={{ x: 0.5, y: 0.5 }}
       centerOffset={{ x: 0, y: 0 }}
       tracksViewChanges={tracking}
@@ -758,6 +779,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   // Android captures custom markers into a bitmap. A fixed root frame avoids
   // reusing a narrow dot snapshot when a wider score badge appears.
+  accessPin: {
+    width: 30, height: 30, borderRadius: 15, borderBottomRightRadius: 3,
+    borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center',
+    transform: [{ rotate: '45deg' }],
+  },
+  accessPinDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#fff' },
   nativeMarkerFrame: {
     width: 48, height: 48, alignItems: 'center', justifyContent: 'center',
   },
