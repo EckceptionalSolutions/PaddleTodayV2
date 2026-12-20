@@ -1,0 +1,29 @@
+# PaddleToday partner desk
+
+This is an operator-only application for a trusted single-user workstation. No public network listener, inbox access, mail transport, or automatic delivery is included. Approval records a version of a draft in the local database. Do not treat an approved record as a send instruction.
+
+## Run from the repository root
+
+Use Node 24, npm ci and a local Playwright Chromium installation. The Node SQLite API is experimental. Keep the checkout and browser installation available to the scheduled user.
+
+```sh
+npx playwright install chromium
+node --test scripts/partners/checks.mjs
+node --import tsx scripts/partners/desk.mjs refresh
+node scripts/partners/desk.mjs serve
+```
+
+Open the generated **Open Partners.html** in a browser on the same computer. The launcher contains a private access key for 127.0.0.1 on port 47831. Keep the launcher, screenshots, notes, source log, database and any backups private. Stop the server and remove the key and launcher before restarting to rotate access. Back up the directory with the processes stopped, including any journal files.
+
+The default data directory is PaddleToday/Partners under LOCALAPPDATA or the user home. Override with PARTNER_DIR. Set PARTNER_LOG to the absolute path of the private Markdown log when working in a separate checkout. It defaults to .local/operations/outreach/contact-log.md. Start a new log with a Contacts table and an Interaction history heading. The table columns are organization, channel, context, confirmed send count, last send, last reply and next action. Imports are read-only. The legacy notes are matched by organization keyword for the original four partners. Check the source for ambiguous or new entries.
+
+A daily scheduled task can run refresh under the same user. It scans the checked-out Florida and Texas catalog, tests the public cards at mobile width, takes screenshots, checks public operator pages and looks for other providers in Texas Parks and Wildlife trail listings. It makes public GET requests only. Refresh the checkout when the catalog changes. Page checks and contact suggestions can be incomplete. Verify them against the operator’s own site. An unavailable source, missing route, duplicate recipient, previous send or stale card blocks approval. Directories provide research leads only. Add verified provider-to-route links to the reviewed catalog before creating a pitch for a directory lead.
+
+## Review
+
+- Select a partner, inspect the launch and takeout, and compare the preview with the operator's trip details. Check prior contacts, discrepancies, season, current gauge and public mailbox. Record evidence and next steps. Revalidate every 30 days. Refresh cards daily.
+- Select a different trip to regenerate the draft and clear its route verification. The Embed tab provides a partner-specific snippet. The preview is excluded from partner attribution.
+- Save edits before approving. Review decisions are versioned. An edit or changed route invalidates the approval. Do not contact is a persistent lock. Keep any later communications and opt-outs in the source log.
+- Optionally add leads.json in the private data directory with an array of objects containing tag, name, state, url and directory (research note). An optional private research.json file keyed by stable tag seeds new records with verified fields and custom drafts on their first catalog import. Keep both files outside source control.
+
+To roll back, stop the local process and disable its scheduler entries. Retain the private database for contact history. This tool has no public application routes or scoring dependencies.
