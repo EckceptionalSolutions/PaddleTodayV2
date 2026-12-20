@@ -18,6 +18,8 @@ type ConditionZoneInput = {
     tooHigh?: number;
     tooHighInclusive?: boolean;
     recommendedMaxExclusive?: boolean;
+    /** The station reports flood conditions at or above tooHigh, even on floor-only profiles. */
+    floodAtHigh?: boolean;
     rainfallSensitivity: string;
     windSensitivity?: number;
     rainSensitivity?: number;
@@ -50,6 +52,7 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     // whether equality used to be allowed or whether the rule is advisory.
     ...(profile.tooHighInclusive ? ['closed-high-v1'] : []),
     ...(profile.recommendedMaxExclusive ? ['recommended-max-v1'] : []),
+    ...(profile.floodAtHigh ? ['flood-high-v1'] : []),
   ].map((value) => value ?? '').join(':');
 
   // Reject pre-guard persisted scores for routes with alternate series.

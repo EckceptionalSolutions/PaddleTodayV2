@@ -1,3 +1,4 @@
+import { isSkipWind } from '@paddletoday/api-contract';
 import type {
   ConfidenceResult, GaugeReading, GaugeUnit, LiveDataStatus, River, ScoreImpact, ScoreRating,
   WeatherSnapshot,
@@ -58,8 +59,10 @@ export function buildExplanation(args: {
       (args.weather?.next12hWindMphMax ?? args.weather?.windMph ?? 0) < 20
     );
 
-  const lead =
-    coldWeatherDriven
+  const skipWind = args.weather && isSkipWind(args.weather.next12hWindMphMax, args.weather.next12hGustMphMax ?? args.weather.gustMph);
+  const lead = skipWind
+    ? 'Skip today because of strong wind.'
+    : coldWeatherDriven
       ? `${args.river.name} is in shape, but rough weather makes it a tougher call today.`
       : riceCreekWindTradeoff(args)
         ? `${args.river.name} is paddleable today, but wind makes the full lake-and-creek route a bigger commitment.`
@@ -95,7 +98,7 @@ export function buildExplanation(args: {
     args.comfortAssessment.points < 0
       ? ` ${args.comfortAssessment.detail}`
       : '';
-  const routeTradeoffSentence = riceCreekWindTradeoff(args)
+  const routeTradeoffSentence = !skipWind && riceCreekWindTradeoff(args)
     ? ' Consider starting at Baldwin Lake or another downstream access to skip the most exposed upper lake miles, and check the lake crossings before launch.'
     : '';
 
@@ -115,7 +118,7 @@ function riceCreekWindTradeoff(args: {
   }
 
   const sustainedWind = args.weather.next12hWindMphMax ?? args.weather.windMph ?? 0;
-  const gustWind = args.weather.gustMph ?? 0;
+  const gustWind = args.weather.next12hGustMphMax ?? args.weather.gustMph ?? 0;
   return sustainedWind >= 14 || gustWind >= 24;
 }
 

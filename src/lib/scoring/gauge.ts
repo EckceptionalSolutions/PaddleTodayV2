@@ -8,9 +8,23 @@ export function assessGauge(river: River, gauge: GaugeReading): {
   detail: string;
   band: GaugeBand;
   bandDetail: string;
+  flood?: boolean;
 } {
   const { thresholdModel, idealMin, idealMax, tooLow, tooHigh } = river.profile;
   const current = gauge.current;
+
+  // Flood flow is a hazard regardless of how much guidance exists for lower flows.
+  if (river.profile.floodAtHigh && typeof tooHigh === 'number' && current >= tooHigh) {
+    const limit = formatGauge(tooHigh, gauge.unit);
+    return {
+      points: 0,
+      impact: 'negative',
+      band: 'too-high',
+      flood: true,
+      detail: `Skip this trip. ${river.gaugeSource.siteName} is at or above flood flow (${limit} ${gauge.unit}).`,
+      bandDetail: 'At or above flood flow.',
+    };
+  }
 
   // An upper safety limit can exist without a calibrated ideal range.
   const recommendedLimit = river.profile.recommendedMaxExclusive && typeof tooHigh === 'number' ? tooHigh : null;

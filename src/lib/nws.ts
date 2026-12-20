@@ -237,6 +237,7 @@ export async function fetchNwsWeatherSnapshot(
     next12hPrecipStartsInHours: firstRainHour
       ? Math.max(0, Math.round((new Date(firstRainHour.time).getTime() - now) / 3_600_000))
       : null,
+    next12hGustMphMax: gustValues.length ? Math.max(...gustValues) : null,
     next12hWindMphMax: windValues.length > 0 ? Math.max(...windValues) : nowWindMph,
     next12hStormRisk: next12h.some((point) => /(storm|thunder)/i.test(point.conditionLabel ?? '')),
     weatherCode: null,

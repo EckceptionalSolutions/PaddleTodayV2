@@ -306,6 +306,15 @@ describe('river detail readiness view model', () => {
     expect(stale.summary).toContain('second look');
   });
 
+  it('shows stronger observations, forecast gusts and missing wind in the weather summary', () => {
+    const weather = detailFixture().weather!;
+    expect(buildRiverWeatherViewModel({ ...weather, windMph: 26 })).toMatchObject({ state: 'wind', windMph: 26 });
+    expect(buildRiverWeatherViewModel({ ...weather, next12hGustMphMax: 38 })).toMatchObject({
+      state: 'wind', summaryValue: expect.stringContaining('gusts to 38 mph'),
+    });
+    expect(buildRiverWeatherViewModel({ ...weather, windMph: null, next12hWindMphMax: null }).label).toBe('Wind unavailable');
+  });
+
   it('applies weather-risk priority and stable unavailable fallbacks', () => {
     expect(buildRiverWeatherViewModel({
       ...detailFixture().weather!,

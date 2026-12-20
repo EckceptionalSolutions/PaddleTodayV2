@@ -36,6 +36,7 @@ const lucyStoneRoute: River = {
     idealMin: 260,
     idealMax: 1250,
     tooHigh: 1840,
+    floodAtHigh: true, // USACE West Brimfield flood flow (see floodGuide).
     thresholdSource: flowGuide,
     thresholdSourceStrength: 'community',
     rainfallSensitivity: 'high',

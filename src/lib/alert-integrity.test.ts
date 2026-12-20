@@ -848,7 +848,9 @@ describe('affirmative current alerts', () => {
     for (const route of routes) {
       const snapshot = fixture({ next12hWindMphMax: 20 }, route);
       expect(snapshot.result.readiness.status, route.slug).toBe('skip');
-      expect(evaluateAlertSnapshot(armed, snapshot, now).status, route.slug).toBe('skip');
+      // The wind cap now puts even ideal gauges below Good. Low-confidence snapshots still skip evaluation.
+      expect(snapshot.result.score, route.slug).toBeLessThanOrEqual(74);
+      expect(['stay_below', 'skip'], route.slug).toContain(evaluateAlertSnapshot(armed, snapshot, now).status);
       expect(eligibleTodayRoutes([snapshot.summary], { ...route, maxTravelMinutes: 60 }, now), route.slug).toHaveLength(0);
     }
   });
@@ -859,6 +861,8 @@ describe('affirmative current alerts', () => {
     [{ next12hWindMphMax: 21 }, 'skip', /21 mph/],
     [{ temperatureF: 34, next12hWindMphMax: 21 }, 'skip', /21 mph/],
     [{ gustMph: 30 }, 'skip', /gusts.*30 mph/i],
+    [{ windMph: 26, next12hWindMphMax: 6 }, 'skip', /26 mph/],
+    [{ next12hGustMphMax: 38 }, 'skip', /gusts.*38 mph/i],
     [{ next12hStormRisk: true }, 'skip', /storm signal is present/i],
   ] as const)('respects %j through both serializers and transports', async (weather, status, reason) => {
     const snapshot = fixture(weather);
@@ -904,7 +908,8 @@ describe('affirmative current alerts', () => {
       vi.spyOn(console, 'log').mockImplementation(() => {});
       vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: { status: 'ok', id: 'fake' } })));
       const blocked = fixture({ next12hWindMphMax: 20 });
-      expect(blocked.result.score).toBe(85);
+      expect(blocked.result.score).toBe(74);
+      expect(blocked.result.readiness.status).toBe('skip');
       const { alert } = await createRiverThresholdAlert({
         deliveryMethod, email: 'fixture@example.invalid', expoPushToken: 'ExponentPushToken[fake]',
         riverSlug: river.slug, riverName: river.name, riverReach: river.reach, threshold: 'good',

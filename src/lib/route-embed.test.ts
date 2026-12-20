@@ -79,7 +79,7 @@ describe('embeddable conditions summary', () => {
   });
   it('preserves zero score and zero weather measurements', () => {
     const input = conditionsFixture(); input.score = 0; input.rating = 'No-go'; input.readiness.status = 'skip';
-    input.weather!.temperatureF = 0; input.weather!.next12hWindMphMax = 0; input.weather!.next12hPrecipProbabilityMax = 0;
+    input.weather!.temperatureF = 0; input.weather!.windMph = 0; input.weather!.next12hWindMphMax = 0; input.weather!.next12hPrecipProbabilityMax = 0;
     const model = embedConditions(input, 'fresh', { now });
     expect(model.score).toMatchObject({ value: 0, label: 'Skip today', tone: 'skip' });
     expect(model.weather).toMatchObject({ temperature: '0°F', wind: '0 mph', rain: '0%' });

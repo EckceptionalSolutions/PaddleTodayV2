@@ -47,7 +47,7 @@ export function buildOutlooks(args: {
   ];
 }
 
-export function buildOfflineOutlooks(): RiverOutlook[] {
+export function buildOfflineOutlooks(reason?: string): RiverOutlook[] {
   return [
     {
       id: 'tomorrow',
@@ -58,7 +58,7 @@ export function buildOfflineOutlooks(): RiverOutlook[] {
       confidence: null,
       direction: 'uncertain',
       scoreRange: null,
-      explanation: 'Tomorrow is hidden because the direct gauge is unavailable right now.',
+      explanation: reason ?? 'Tomorrow is hidden because the direct gauge is unavailable right now.',
     },
     {
       id: 'weekend',
@@ -69,7 +69,7 @@ export function buildOfflineOutlooks(): RiverOutlook[] {
       confidence: null,
       direction: 'uncertain',
       scoreRange: null,
-      explanation: 'Weekend needs a current gauge read and enough confidence before the app extends the call.',
+      explanation: reason ?? 'Weekend needs a current gauge read and enough confidence before the app extends the call.',
     },
   ];
 }

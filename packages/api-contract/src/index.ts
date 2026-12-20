@@ -408,6 +408,8 @@ export interface ForecastWindow {
   temperatureLowF: number | null;
 }
 
+export { windPeaks, isSkipWind } from './wind';
+
 export interface HourlyWeatherPoint {
   time: string;
   label: string;
@@ -439,6 +441,7 @@ export interface WeatherSnapshot {
   next12hPrecipitationIn: number | null;
   next12hPrecipStartsInHours: number | null;
   next12hWindMphMax: number | null;
+  next12hGustMphMax?: number | null;
   next12hStormRisk: boolean;
   weatherCode: number | null;
   conditionLabel: string | null;

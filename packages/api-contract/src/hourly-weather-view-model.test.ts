@@ -74,7 +74,7 @@ describe('hourly weather view models', () => {
     expect(buildRiverWeatherViewModel(weather([], { next12hPrecipProbabilityMax: null, next12hWindMphMax: null, windMph: null }))).toMatchObject({
       rainChancePercent: null, windMph: null, summaryValue: 'Rain chance unavailable • Wind unavailable',
     });
-    expect(buildRiverWeatherViewModel(weather([], { next12hPrecipProbabilityMax: 0, next12hWindMphMax: 0 }))).toMatchObject({
+    expect(buildRiverWeatherViewModel(weather([], { next12hPrecipProbabilityMax: 0, next12hWindMphMax: 0, windMph: 0 }))).toMatchObject({
       rainChancePercent: 0, windMph: 0, summaryValue: '0% rain • 0 mph wind',
     });
   });

@@ -1,3 +1,4 @@
+import { mapDecision, mapZoneRating } from './map-decision.js';
 import { distanceToSegmentSquared } from '@paddletoday/geo';
 import {
   bindMapPopup,
@@ -8,7 +9,6 @@ import {
   escapeHtml,
   fitMapBounds,
   markerClassForRating,
-  mapCallLabelForRating,
   riverNameVariants,
   scoreZoneRouteLabel,
   syncActualRiverLayer,
@@ -162,8 +162,8 @@ function stateScoreZonePopupMarkup(group) {
       <h3>${escapeHtml(river.name || 'River')}</h3>
       <p class="score-map-popup__reach">${escapeHtml(river.reach || 'Mapped coverage')}</p>
       <div class="score-map-popup__scoreline">
-        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(group.rating))}">${escapeHtml(String(group.score ?? '--'))}</span>
-        <p class="score-map-popup__verdict">${escapeHtml(routeCount === 1 ? mapCallLabelForRating(group.rating) : scoreZoneRouteLabel(routeCount, item))}</p>
+        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(mapZoneRating(group)))}">${escapeHtml(String(group.score ?? '--'))}</span>
+        <p class="score-map-popup__verdict">${escapeHtml(routeCount === 1 ? mapDecision(group.representative).label : scoreZoneRouteLabel(routeCount, item))}</p>
       </div>
       ${routeCount === 1 ? `<dl class="score-map-popup__access">
         <dt>Put-in</dt><dd>${escapeHtml(river.putIn?.name || 'Unavailable')}</dd>
@@ -192,7 +192,7 @@ function syncStateScoreMarkers() {
       if (!point || !river || zone.score === null) continue;
       zoneCount += 1;
 
-      const markerAriaLabel = `${river.name}, ${zone.regions.join(', ') || 'score zone'}: score ${zone.score}, ${zone.routes.length} ${zone.routes.length === 1 ? 'route' : 'routes'}`;
+      const markerAriaLabel = `${river.name}, ${zone.regions.join(', ') || 'score zone'}: ${zone.routes.length === 1 ? mapDecision(zone.representative).label + ', ' : ''}score ${zone.score}, ${zone.routes.length} ${zone.routes.length === 1 ? 'route' : 'routes'}`;
 
       const key = `${group.key}::${zone.key}`;
       const existing = scoreMarkersByZone.get(key);
@@ -204,7 +204,7 @@ function syncStateScoreMarkers() {
         item: zone,
         point,
         markerClassFor: (mapZone) =>
-          `${markerClassForRating(mapZone.rating, mapZone.confidence?.label)} score-map-marker--condition-zone`,
+          `${markerClassForRating(mapZoneRating(mapZone), mapZone.confidence?.label)} score-map-marker--condition-zone`,
         markerLabel: (mapZone) => String(mapZone.score),
         markerAriaLabel: () => markerAriaLabel,
         popupMarkup: stateScoreZonePopupMarkup,
