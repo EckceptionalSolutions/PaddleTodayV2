@@ -13,6 +13,8 @@ import type {
   WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 import { buildSourceStrengthViewModel, gaugeBandDisplayLabel, isColdWeatherDrivenCall } from '@paddletoday/api-contract';
+import { HEAT_REVIEW_F } from './scoring/weather-coverage';
+import { recentRiseWarning } from './scoring/gauge';
 import { applyRouteAccessDetail, windPeaks } from '@paddletoday/api-contract';
 import { assessWinterDay, winterEnabled, winterTripEvidence } from './winter-rating';
 import { classifyCamping } from './camping-classification';
@@ -84,6 +86,9 @@ function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem
   const thresholdModelFactor = result.factors.find((factor) => factor.id === 'threshold-model');
   const thresholdEvidenceFactor = result.factors.find((factor) => factor.id === 'threshold-quality');
   const difficultyFactor = result.factors.find((factor) => factor.id === 'difficulty');
+  // Avoid repeating route-specific detail prose in packed summaries for unavailable gauges.
+  const guidance = access || result.winter ? result.explanation
+    : result.readiness.reviewRequired || result.readiness.status === 'withheld' ? result.readiness.reason : null;
 
   return {
     river: serializeSummaryRiver(result.river),
@@ -112,8 +117,8 @@ function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem
       weatherDetail: result.liveData.weather.detail,
     },
     summary: {
-      cardText: access || result.winter ? result.explanation : compactCardSummary(result),
-      shortExplanation: access || result.winter ? result.explanation : shortCardExplanation(result),
+      cardText: guidance ?? compactCardSummary(result),
+      shortExplanation: guidance ?? shortCardExplanation(result),
       rawSignalLine: rawSignalLine(result),
       gaugeNow: gaugeValueText(result),
       confidenceText: `Evidence ${result.confidence.label} (${result.confidence.score}/100)`,
@@ -155,7 +160,8 @@ function weekendFromCheckedResult(result: RiverScoreResult, river?: RiverSummary
       rating: weekend.rating,
       confidence: weekend.confidence,
       explanation: weekend.explanation,
-      summary: weekend.winter?.reason ?? weekendSummaryText(result, weekend.rating),
+      summary: weekend.rating === 'No-go' || (result.weather?.weekend?.temperatureHighF ?? -Infinity) >= HEAT_REVIEW_F
+        ? weekend.explanation : weekend.winter?.reason ?? weekendSummaryText(result, weekend.rating),
       signalLine: weekendSignalLine(result),
     },
     liveData: {
@@ -516,10 +522,11 @@ function levelExplanation(result: RiverScoreResult): string {
 }
 
 function trendExplanation(result: RiverScoreResult): string {
+  if (result.gauge && recentRiseWarning(result.river, result.gauge)) return 'Recent rise within 3h';
   const trend = result.gauge?.trend ?? 'unknown';
-  if (trend === 'steady') return 'Stable';
-  if (trend === 'rising') return 'Rising';
-  if (trend === 'falling') return 'Falling';
+  if (trend === 'steady') return 'Stable over 24h';
+  if (trend === 'rising') return 'Rising over 24h';
+  if (trend === 'falling') return 'Falling over 24h';
   return 'Trend mixed';
 }
 

@@ -125,7 +125,7 @@ function winterOutlook(args: WinterInputs, outlook: RiverOutlook): RiverOutlook 
   const score = Math.min(outlook.score, first.cap);
   return { ...outlook, winter: first, score, rating: ratingForScore(score),
     scoreRange: outlook.scoreRange && { min: Math.min(outlook.scoreRange.min, first.cap), max: Math.min(outlook.scoreRange.max, first.cap) },
-    explanation: first.reason };
+    explanation: first.reason + ' ' + outlook.explanation };
 }
 
 export function applyWinterRating(result: RiverScoreResult, evidence: WinterTripEvidence, independentIce?: string): RiverScoreResult {
@@ -171,10 +171,16 @@ export function applyWinterRating(result: RiverScoreResult, evidence: WinterTrip
         : { status: 'verify', label: 'Verify', reason: winter.reason };
     }
   }
-  const lead = result.readiness.status === 'skip' && winter.cap > 49 ? result.readiness.reason + ' ' : '';
+  // A winter advisory cannot erase an independent weather, station or release check.
+  const preserve = result.readiness.reviewRequired || result.readiness.status === 'withheld'
+    || (result.readiness.status === 'skip' && winter.cap > 49);
+  const lead = preserve ? result.readiness.reason + ' ' : '';
+  if (result.readiness.reviewRequired && readiness.status === 'verify') {
+    readiness = { ...readiness, reviewRequired: true, reason: lead + winter.reason };
+  }
   return { ...result, winterValidUntil, winterTrip: evidence, winter, outlooks, score, rating, readiness, explanation: lead + winter.reason,
     checklist: result.checklist.map(item => {
-      if (!item.label.toLowerCase().includes('weather') || (item.status === 'skip' && winter.cap > 49)) return item;
+      if (!item.label.toLowerCase().includes('weather') || (item.status === 'skip' && winter.cap > 49) || result.readiness.reviewRequired || result.readiness.status === 'withheld') return item;
       return { ...item, status: winter.cap === 49 ? 'skip' : 'watch', detail: winter.reason };
     }),
     scoreBreakdown: { ...result.scoreBreakdown, finalScore: score, capReasons: [...result.scoreBreakdown.capReasons, winter.reason] } };

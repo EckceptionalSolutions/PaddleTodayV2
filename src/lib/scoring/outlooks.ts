@@ -1,11 +1,23 @@
 import type {
   ConfidenceLabel, ConfidenceResult, ForecastWindow, GaugeBand, GaugeReading, LiveDataStatus, River,
-  RiverOutlook, WeatherSnapshot,
+  RiverOutlook, RiverScoreResult, WeatherSnapshot,
 } from '../types';
-import { gaugeBandDisplayLabel as gaugeBandLabel } from '@paddletoday/api-contract';
+import { HEAT_REVIEW_F, heatReview, validRainChance } from './weather-coverage';
+import { isSkipWind, gaugeBandDisplayLabel as gaugeBandLabel } from '@paddletoday/api-contract';
 import { ratingForScore as ratingFromScore } from '../winter-rating';
 import { MINIMUM_ONLY_SCORE_CAP, clamp } from './breakdown';
-import { trendMagnitudeForRiver } from './gauge';
+import { recentRiseWarning, trendMagnitudeForRiver } from './gauge';
+
+// Compare trip scores only after access, winter and safety adjustments have all run.
+export function compareFinalOutlooks(result: RiverScoreResult): RiverOutlook[] {
+  return result.outlooks.map(outlook => {
+    if (outlook.score == null || outlook.availability !== 'available'
+      || result.readiness.status === 'withheld' || result.confidence.label === 'Low'
+      || !result.gauge || result.gauge.trend === 'unknown') return { ...outlook, direction: 'uncertain' };
+    const delta = outlook.score - result.score;
+    return { ...outlook, direction: delta >= 5 ? 'improving' : delta <= -5 ? 'worsening' : 'stable' };
+  });
+}
 
 export function buildOutlooks(args: {
   river: River;
@@ -89,7 +101,11 @@ function buildOutlook(args: {
 }): RiverOutlook {
   const label = args.window?.label ?? (args.id === 'tomorrow' ? 'Tomorrow' : 'Weekend');
 
-  if (!args.window?.startDate) {
+  if (!args.window?.startDate || !Number.isFinite(Date.parse(args.window.startDate))
+    || !args.window.endDate || !(Date.parse(args.window.endDate) >= Date.parse(args.window.startDate))
+    || !Number.isFinite(args.window.temperatureHighF) || !validRainChance(args.window.precipProbabilityMax)
+    || !Number.isFinite(args.window.windMphMax) || (args.window.windMphMax ?? -1) < 0
+    || typeof args.window.stormRisk !== 'boolean' || args.liveData.weather.state !== 'live') {
     return {
       id: args.id,
       label,
@@ -99,7 +115,7 @@ function buildOutlook(args: {
       confidence: null,
       direction: 'uncertain',
       scoreRange: null,
-      explanation: `${label} is hidden because forecast coverage for that window is unavailable.`,
+      explanation: `${label} is hidden because forecast coverage for that window is unavailable. Check dates, air temperature, wind, rain and storm risk.`,
     };
   }
 
@@ -151,20 +167,16 @@ function buildOutlook(args: {
   projectedScore += temperatureAdjustmentForWindow(args.window);
   projectedScore += routeAdjustmentForWindow(args.river, args.window);
 
+  const wind = isSkipWind(args.window.windMphMax, args.window.gustMphMax ?? null);
+  const hazardous = args.window.stormRisk || wind;
+  const hazard = args.window.stormRisk ? wind ? 'storms and strong wind' : 'storms' : 'strong wind';
+  const hot = (args.window.temperatureHighF ?? -Infinity) >= HEAT_REVIEW_F;
   const scoreCap = Math.min(
+    hazardous ? 49 : hot ? 74 : 100,
     args.river.profile.thresholdModel === 'minimum-only' ? MINIMUM_ONLY_SCORE_CAP : 100,
     args.safetyScoreCap
   );
   projectedScore = clamp(Math.round(projectedScore), 0, scoreCap);
-  const directionDelta = projectedScore - args.currentRiverQuality;
-  const direction: RiverOutlook['direction'] =
-    args.confidence.label === 'Low' || args.gauge.trend === 'unknown'
-      ? 'uncertain'
-      : directionDelta >= 5
-        ? 'improving'
-        : directionDelta <= -5
-          ? 'worsening'
-          : 'stable';
   const uncertainty = outlookUncertainty(args.id, args.confidence.label, args.river, args.gauge);
 
   return {
@@ -174,12 +186,13 @@ function buildOutlook(args: {
     score: projectedScore,
     rating: ratingFromScore(projectedScore),
     confidence: args.id === 'weekend' && args.confidence.label === 'High' ? 'Medium' : args.confidence.label,
-    direction,
+    direction: 'uncertain',
     scoreRange: {
       min: clamp(projectedScore - uncertainty, 0, scoreCap),
       max: clamp(projectedScore + uncertainty, 0, scoreCap),
     },
-    explanation: outlookExplanation(args.window, args.gaugeBand, args.gauge, args.id),
+    explanation: (hazardous ? `Skip this window due to forecast ${hazard}. ` : hot ? heatReview + ' ' : '')
+      + outlookExplanation(args.window, args.gaugeBand, args.gauge, args.id, recentRiseWarning(args.river, args.gauge)),
   };
 }
 
@@ -303,17 +316,18 @@ function outlookExplanation(
   window: ForecastWindow,
   band: GaugeBand,
   gauge: GaugeReading,
-  windowId: 'tomorrow' | 'weekend'
+  windowId: 'tomorrow' | 'weekend',
+  recentRise?: string
 ): string {
   const weatherText = weatherWindowSummary(window);
-  const trendText =
+  const trendText = recentRise ?? (
     gauge.trend === 'steady'
       ? `Gauge is steady enough that today's ${gaugeBandLabel(band).toLowerCase()} call should not shift much on its own.`
       : gauge.trend === 'rising'
         ? `Gauge is still rising, which tends to improve low days and worsen high days.`
         : gauge.trend === 'falling'
           ? `Gauge is falling, which tends to improve high days and worsen low days.`
-          : `Not enough recent gauge history to read the trend. The current level and weather inform this outlook; the river's direction is uncertain.`;
+          : `Not enough recent gauge history to read the trend. The current level and weather inform this outlook; the river's direction is uncertain.`);
 
   return `${trendText} ${weatherText} ${windowId === 'weekend' ? 'Re-check this before you commit to the drive.' : 'Tomorrow is an early read, not a promise.'}`;
 }
@@ -335,5 +349,6 @@ function weatherWindowSummary(window: ForecastWindow): string {
     notes.push(`winds up to ${Math.round(window.windMphMax)} mph`);
   }
 
+  if (window.gustMphMax != null && window.gustMphMax >= 20) notes.push(`gusts to ${Math.round(window.gustMphMax)} mph`);
   return `${window.label}: ${notes.join(', ')}.`;
 }

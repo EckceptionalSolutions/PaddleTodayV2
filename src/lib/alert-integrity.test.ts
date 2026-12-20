@@ -849,7 +849,7 @@ describe('affirmative current alerts', () => {
       const snapshot = fixture({ next12hWindMphMax: 20 }, route);
       expect(snapshot.result.readiness.status, route.slug).toBe('skip');
       // The wind cap now puts even ideal gauges below Good. Low-confidence snapshots still skip evaluation.
-      expect(snapshot.result.score, route.slug).toBeLessThanOrEqual(74);
+      expect(snapshot.result.score, route.slug).toBeLessThanOrEqual(49);
       expect(['stay_below', 'skip'], route.slug).toContain(evaluateAlertSnapshot(armed, snapshot, now).status);
       expect(eligibleTodayRoutes([snapshot.summary], { ...route, maxTravelMinutes: 60 }, now), route.slug).toHaveLength(0);
     }
@@ -908,7 +908,7 @@ describe('affirmative current alerts', () => {
       vi.spyOn(console, 'log').mockImplementation(() => {});
       vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: { status: 'ok', id: 'fake' } })));
       const blocked = fixture({ next12hWindMphMax: 20 });
-      expect(blocked.result.score).toBe(74);
+      expect(blocked.result.score).toBe(49);
       expect(blocked.result.readiness.status).toBe('skip');
       const { alert } = await createRiverThresholdAlert({
         deliveryMethod, email: 'fixture@example.invalid', expoPushToken: 'ExponentPushToken[fake]',

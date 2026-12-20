@@ -172,6 +172,9 @@ describe('NWS weather fallback', () => {
     const result = await fetchNwsWeatherSnapshot(44, -90);
     expect(result?.gustMph).toBeCloseTo(9.94);
     expect(result?.next12hGustMphMax).toBeCloseTo(37.28);
+    expect(result?.next12hTemperatureHighF).toBe(68);
+    // The fixture starts at 7 p.m. local time, so the later gust also affects tomorrow.
+    expect(result?.tomorrow?.gustMphMax).toBeCloseTo(37.28);
     expect(result?.todayHourly).toHaveLength(8);
     expect(result?.todayHourly.every(point => (point.windGustMph ?? 0) < 13)).toBe(true);
   });

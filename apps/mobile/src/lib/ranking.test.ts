@@ -255,3 +255,9 @@ describe('Today swipe choices', () => {
     expect(todaySlides([winter], true, 5).slides).toEqual([{ label: 'Watch report', route: winter }]);
   });
 });
+
+it('excludes a mandatory local check even with the cold-water opt-in', () => {
+  const row = route('local-review', 0);
+  row.readiness = { status: 'verify', label: 'Verify', reason: 'Heat review', reviewRequired: true };
+  expect(eligibleTodayPick(row, true)).toBe(false);
+});

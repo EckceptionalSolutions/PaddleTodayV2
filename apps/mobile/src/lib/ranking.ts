@@ -31,7 +31,7 @@ function hasCurrentCall(row: RiverSummaryApiItem, now: number) {
 
 export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrips = false, now = Date.now()) {
   const call = routeDecisionCall(row);
-  return (call === 'paddle' || call === 'watch') && hasCurrentCall(row, now)
+  return !row.readiness?.reviewRequired && (call === 'paddle' || call === 'watch') && hasCurrentCall(row, now)
     && winterSuggestionAllowed(row.winter, includeColdWaterTrips);
 }
 

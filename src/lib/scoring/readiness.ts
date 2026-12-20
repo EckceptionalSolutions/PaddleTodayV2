@@ -1,3 +1,4 @@
+import { highHeat, heatReview, missingWeatherInputs } from './weather-coverage';
 import { isSkipWind } from '@paddletoday/api-contract';
 import type {
   ChecklistStatus, DecisionChecklistItem, GaugeBand, GaugeReading, LiveDataStatus, River,
@@ -13,6 +14,7 @@ export function computeReadiness(args: {
   liveData: LiveDataStatus;
   checklist: DecisionChecklistItem[];
   safetyScoreLimits: ScoreLimit[];
+  recentRise?: string;
   dnrInterpretation: string;
   hasDnrInterpretation: boolean;
 }): RiverReadinessResult {
@@ -37,16 +39,24 @@ export function computeReadiness(args: {
     return {
       status: 'skip',
       label: 'Skip',
-      reason: args.checklist.find((item) => item.status === 'skip')?.detail ?? 'A current safety or flow signal is outside the runnable window.',
+      reason: [args.checklist.find(item => item.status === 'skip')?.detail
+        ?? 'A current safety or flow signal is outside the runnable window.', args.recentRise].filter(Boolean).join(' '),
     };
   }
 
-  if (args.weather?.next12hWindMphMax == null) {
+  const missing = missingWeatherInputs(args.weather);
+  if (missing) {
     return {
       status: 'withheld',
       label: 'Withheld',
-      reason: weatherChecklistDetail(args.weather),
+      reason: missing,
     };
+  }
+
+  const reviews = args.safetyScoreLimits.filter(limit => limit.reviewRequired).map(limit => limit.reason);
+  if (args.recentRise) reviews.unshift(args.recentRise);
+  if (reviews.length) {
+    return { status: 'verify', label: 'Verify', reviewRequired: true, reason: reviews.join(' ') };
   }
 
   if (
@@ -75,7 +85,7 @@ export function buildDecisionChecklist(args: {
   gauge: GaugeReading;
   weather: WeatherSnapshot | null;
   gaugeAssessment: { band: GaugeBand; detail: string };
-  trendAssessment: { detail: string };
+  trendAssessment: { detail: string; rise?: string };
   liveData: LiveDataStatus;
 }): DecisionChecklistItem[] {
   const items: DecisionChecklistItem[] = [];
@@ -93,7 +103,7 @@ export function buildDecisionChecklist(args: {
         ? 'skip'
         : args.gauge.trend === 'falling' && (args.gaugeAssessment.band === 'too-low' || args.gaugeAssessment.band === 'low-shoulder')
           ? 'skip'
-          : args.gauge.trend === 'steady'
+          : args.gauge.trend === 'steady' && !args.trendAssessment.rise
             ? 'go'
             : 'watch',
     label: 'Trend check',
@@ -147,12 +157,12 @@ export function checklistStatusForWeather(weather: WeatherSnapshot | null): Chec
   }
 
   if (
+    missingWeatherInputs(weather) || highHeat(weather) ||
     (weather.temperatureF ?? 999) < 35 ||
     weather.rainTimingLabel === 'Imminent' ||
     weather.rainTimingLabel === 'Next few hours' ||
     (weather.recentRain24hIn ?? 0) >= 0.5 ||
     (weather.next12hPrecipProbabilityMax ?? 0) >= 40 ||
-    weather.next12hWindMphMax == null ||
     (weather.next12hGustMphMax ?? weather.gustMph ?? 0) >= 20 ||
     (weather.next12hWindMphMax ?? 0) >= 14
   ) {
@@ -168,14 +178,15 @@ export function weatherChecklistDetail(weather: WeatherSnapshot | null): string 
   }
 
   const parts: string[] = [];
-  parts.push(weather.next12hStormRisk ? 'Storm signal is present in the next 12 hours.' : 'No storm signal is showing in the next 12 hours.');
+  if (highHeat(weather)) parts.push(heatReview);
+  const missing = missingWeatherInputs(weather);
+  if (missing) parts.push(missing);
+  if (typeof weather.next12hStormRisk === 'boolean') parts.push(weather.next12hStormRisk ? 'Storm signal is present in the next 12 hours.' : 'No storm signal is showing in the next 12 hours.');
   if (typeof weather.temperatureF === 'number') {
     parts.push(`Air temperature is around ${Math.round(weather.temperatureF)}°F.`);
   }
   if (typeof weather.next12hWindMphMax === 'number') {
     parts.push(`Peak wind looks near ${Math.round(weather.next12hWindMphMax)} mph.`);
-  } else {
-    parts.push('Sustained wind data is unavailable. Check local conditions before launch.');
   }
   const gust = weather.next12hGustMphMax ?? weather.gustMph;
   if (gust != null && gust >= 20) {

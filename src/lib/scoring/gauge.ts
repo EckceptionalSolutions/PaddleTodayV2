@@ -1,3 +1,4 @@
+import { recentLow } from './recent-gauge';
 import type { GaugeBand, GaugeReading, River, ScoreImpact } from '../types';
 import { MINIMUM_ONLY_SCORE_CAP, clamp } from './breakdown';
 import { titleCase, formatGauge } from './explanations';
@@ -181,7 +182,40 @@ export function assessGauge(river: River, gauge: GaugeReading): {
   };
 }
 
+// A notable fraction of the local range in three hours warrants checking the gauge.
+// Never use a stage datum as a percentage base or extrapolate a release into tomorrow.
+export function recentRiseWarning(river: River, gauge: GaugeReading): string | undefined {
+  const samples = Array.isArray(gauge.recentSamples) ? gauge.recentSamples : [];
+  const low = recentLow(gauge.recentLow ? [gauge.recentLow, ...samples] : samples, gauge.observedAt);
+  if (!low || gauge.current <= low.value) return;
+  const rise = gauge.current - low.value;
+  const flow = gauge.unit === 'cfs';
+  if (flow ? low.value < 0 : rise < 0.18) return;
+  // Small streams can cross much of their usable range in less than 30 cfs.
+  // Use percentage-only alerts for a substantial rise above a positive flow.
+  const relativeRise = flow && rise >= 30 && low.value > 0 && rise / low.value >= 0.25;
+  const rangeChange = trendMagnitudeForRiver(river, { ...gauge, delta24h: rise, changePercent24h: null });
+  if (!relativeRise && rangeChange === 'mild') return;
+  const minutes = Math.max(1, Math.round((Date.parse(gauge.observedAt) - Date.parse(low.observedAt)) / 60000));
+  const time = minutes % 60 === 0 ? minutes / 60 + 'h' : minutes + ' min';
+  const check = river.slug.startsWith('chattahoochee-river-')
+    ? 'Check upstream dam releases and rainfall before launch.'
+    : 'Check upstream conditions and any scheduled releases before launch.';
+  return `Recent rise from ${formatGauge(low.value, gauge.unit)} to ${formatGauge(gauge.current, gauge.unit)} ${gauge.unit} in ${time}. ${check}`;
+}
+
 export function assessTrend(
+  river: River, gauge: GaugeReading, band: GaugeBand
+) {
+  const daily = assessDailyTrend(river, gauge, band);
+  const rise = recentRiseWarning(river, gauge);
+  if (!rise) return { ...daily, rise };
+  const comparison = gauge.delta24h == null ? '24h comparison unavailable.'
+    : `24h change: ${formatGauge(gauge.delta24h, gauge.unit)} ${gauge.unit} (${gauge.trend}).`;
+  return { ...daily, rise, detail: rise + ' ' + comparison, impact: 'warning' as const };
+}
+
+function assessDailyTrend(
   river: River,
   gauge: GaugeReading,
   band: GaugeBand

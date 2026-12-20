@@ -219,6 +219,7 @@ export interface GaugeReading {
   trend: TrendDirection;
   delta24h: number | null;
   changePercent24h: number | null;
+  recentLow?: GaugeSample;
   recentSamples: GaugeSample[];
   gaugeHeightNow: number | null;
   dischargeNow: number | null;

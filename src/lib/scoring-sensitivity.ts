@@ -349,7 +349,7 @@ function auditPublicCallSafety(route: River, scenarios: Map<string, RiverScoreRe
   for (const [scenarioId, result] of scenarios) {
     const call = callStateForDecision(result.rating, result.readiness.status);
     const unsafeUpgrade =
-      (result.readiness.status === 'skip' && call !== 'skip')
+      (result.readiness.status === 'skip' && (call !== 'skip' || result.score > 49 || result.rating !== 'No-go'))
       || (result.rating === 'No-go' && result.readiness.status !== 'withheld' && call !== 'skip')
       || (result.readiness.status === 'verify' && result.rating !== 'No-go' && call === 'paddle');
     if (unsafeUpgrade) {

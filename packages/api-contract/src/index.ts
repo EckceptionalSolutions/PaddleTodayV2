@@ -384,6 +384,8 @@ export interface GaugeReading {
   trend: 'rising' | 'steady' | 'falling' | 'unknown';
   delta24h: number | null;
   changePercent24h: number | null;
+  /** Lowest observation in the last three hours, selected before chart sampling. */
+  recentLow?: GaugeSample;
   recentSamples: GaugeSample[];
   gaugeHeightNow: number | null;
   dischargeNow: number | null;
@@ -402,6 +404,7 @@ export interface ForecastWindow {
   precipProbabilityMax: number | null;
   precipitationIn: number | null;
   windMphMax: number | null;
+  gustMphMax?: number | null;
   stormRisk: boolean;
   weatherCode: number | null;
   temperatureHighF: number | null;
@@ -444,6 +447,7 @@ export interface WeatherSnapshot {
   next12hPrecipStartsInHours: number | null;
   next12hWindMphMax: number | null;
   next12hGustMphMax?: number | null;
+  next12hTemperatureHighF?: number | null;
   next12hStormRisk: boolean;
   weatherCode: number | null;
   conditionLabel: string | null;
@@ -514,6 +518,8 @@ export interface RiverOutlook {
 export type RiverReadinessStatus = 'ready' | 'verify' | 'withheld' | 'skip';
 
 export interface RiverReadinessResult {
+  /** An unresolved local hazard needs review before proactively suggesting the trip. */
+  reviewRequired?: true;
   status: RiverReadinessStatus;
   label: 'Ready' | 'Verify' | 'Withheld' | 'Skip';
   reason: string;

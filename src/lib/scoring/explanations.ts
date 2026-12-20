@@ -62,6 +62,8 @@ export function buildExplanation(args: {
   const skipWind = args.weather && isSkipWind(args.weather.next12hWindMphMax, args.weather.next12hGustMphMax ?? args.weather.gustMph);
   const lead = skipWind
     ? 'Skip today because of strong wind.'
+    : args.weather?.next12hStormRisk
+    ? 'Skip today because of storm risk.'
     : coldWeatherDriven
       ? `${args.river.name} is in shape, but rough weather makes it a tougher call today.`
       : riceCreekWindTradeoff(args)
@@ -98,7 +100,7 @@ export function buildExplanation(args: {
     args.comfortAssessment.points < 0
       ? ` ${args.comfortAssessment.detail}`
       : '';
-  const routeTradeoffSentence = !skipWind && riceCreekWindTradeoff(args)
+  const routeTradeoffSentence = !skipWind && !args.weather?.next12hStormRisk && riceCreekWindTradeoff(args)
     ? ' Consider starting at Baldwin Lake or another downstream access to skip the most exposed upper lake miles, and check the lake crossings before launch.'
     : '';
 
@@ -162,7 +164,7 @@ export function trendLabel(gauge: GaugeReading): string {
   }
 
   const delta = `${gauge.delta24h >= 0 ? '+' : ''}${formatGauge(gauge.delta24h, gauge.unit)} ${gauge.unit}`;
-  return `${titleCase(gauge.trend)} (${delta})`;
+  return `${titleCase(gauge.trend)} (${delta} over 24h)`;
 }
 
 export function titleCase(value: string): string {

@@ -56,7 +56,7 @@ export function normalizeHomePaddleTimeFilters(value) {
 }
 
 export function isViableRecommendationItem(item, includeColdWaterTrips = false, now = Date.now()) {
-  return Boolean(item?.cardRoute?.rating && item.cardRoute.rating !== 'No-go' && !isCurrentCallUnavailable(item.cardRoute, now) && winterSuggestionAllowed(item.cardRoute.winter, includeColdWaterTrips) && !['skip', 'withheld'].includes(item.cardRoute.readiness?.status));
+  return Boolean(!item?.cardRoute?.readiness?.reviewRequired && item?.cardRoute?.rating && item.cardRoute.rating !== 'No-go' && !isCurrentCallUnavailable(item.cardRoute, now) && winterSuggestionAllowed(item.cardRoute.winter, includeColdWaterTrips) && !['skip', 'withheld'].includes(item.cardRoute.readiness?.status));
 }
 
 export function isGroupedItem(item) {

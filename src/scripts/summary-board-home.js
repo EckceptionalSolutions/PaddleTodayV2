@@ -2200,7 +2200,7 @@ function renderHomepage(results, { preserveMapViewport = false, animateResults =
   if (!hasLoadedBoardOnce) return;
   const locationReady = userLocationState === 'ready' && Boolean(userLocation);
   if (coldWaterOption) coldWaterOption.hidden = !results.some(row => row.winterValidUntil || row.winter);
-  const includeInPicks = row => winterSuggestionAllowed(row.winter, coldWaterInput?.checked);
+  const includeInPicks = row => !row.readiness?.reviewRequired && winterSuggestionAllowed(row.winter, coldWaterInput?.checked);
   const overallItems = locationReady ? [] : sortBoardItems(
     buildDisplayItems(results, results.filter(includeInPicks), 'best-now'),
     'best-now'

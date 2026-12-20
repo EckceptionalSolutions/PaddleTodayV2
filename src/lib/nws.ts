@@ -173,6 +173,8 @@ export async function fetchNwsWeatherSnapshot(
     ? 'NWS forecast + station observation'
     : 'NWS forecast';
 
+  const gridGusts = gridData.properties?.windGust?.values;
+  const forecastGusts = Array.isArray(gridGusts) ? gridGusts : [];
   const hourlyPoints = buildHourlyForecastPoints({
     periods,
     timeZone: forecastTimeZone,
@@ -183,12 +185,12 @@ export async function fetchNwsWeatherSnapshot(
     precipitationAmounts: Array.isArray(gridData.properties?.quantitativePrecipitation?.values)
       ? gridData.properties?.quantitativePrecipitation?.values ?? []
       : [],
-    gustValues: Array.isArray(gridData.properties?.windGust?.values)
-      ? gridData.properties?.windGust?.values ?? []
-      : [],
+    gustValues: forecastGusts,
   });
 
   const next12h = hourlyPoints.slice(0, 12);
+  const temperatures = next12h.map(point => point.temperatureF)
+    .filter((value): value is number => value != null && Number.isFinite(value));
   const precipProbabilities = next12h
     .map((point) => point.precipProbability)
     .filter((value): value is number => typeof value === 'number');
@@ -239,14 +241,15 @@ export async function fetchNwsWeatherSnapshot(
     next12hPrecipStartsInHours: firstRainHour
       ? Math.max(0, Math.round((new Date(firstRainHour.time).getTime() - now) / 3_600_000))
       : null,
+    next12hTemperatureHighF: temperatures.length ? Math.max(...temperatures) : null,
     next12hGustMphMax: gustValues.length ? Math.max(...gustValues) : null,
     next12hWindMphMax: windValues.length > 0 ? Math.max(...windValues) : nowWindMph,
     next12hStormRisk: next12h.some((point) => /(storm|thunder)/i.test(point.conditionLabel ?? '')),
     weatherCode: null,
     conditionLabel: observationProps?.textDescription ?? nowPeriod.shortForecast ?? null,
     todayHourly: hourlyPoints.slice(0, 8),
-    tomorrow: buildTomorrowWindow(periods, forecastReferenceTime, forecastTimeZone),
-    weekend: buildWeekendWindow(periods, forecastReferenceTime, forecastTimeZone),
+    tomorrow: buildTomorrowWindow(periods, forecastReferenceTime, forecastTimeZone, forecastGusts),
+    weekend: buildWeekendWindow(periods, forecastReferenceTime, forecastTimeZone, forecastGusts),
     recentRain24hIn: null,
     recentRain72hIn: null,
     precipitationProbabilityNow: nowPrecipitationProbability,
@@ -400,6 +403,7 @@ function buildTomorrowWindow(
   periods: NwsPeriod[],
   referenceTime: string,
   timeZone: string | null,
+  gustValues: NwsGridValue[],
 ): ForecastWindow | null {
   const referenceDateKey = forecastDateKey(referenceTime, timeZone);
   if (!referenceDateKey) {
@@ -411,13 +415,14 @@ function buildTomorrowWindow(
       forecastDateKey(period.startTime, timeZone) === tomorrowDateKey;
   });
 
-  return buildForecastWindow('Tomorrow', tomorrowPeriods);
+  return buildForecastWindow('Tomorrow', tomorrowPeriods, gustValues);
 }
 
 function buildWeekendWindow(
   periods: NwsPeriod[],
   referenceTime: string,
   timeZone: string | null,
+  gustValues: NwsGridValue[],
 ): ForecastWindow | null {
   const weekend = upcomingWeekendDateKeys(referenceTime, timeZone);
   if (!weekend) {
@@ -433,11 +438,11 @@ function buildWeekendWindow(
 
   return buildForecastWindow(
     `Weekend (${formatForecastDateKey(weekend.saturday)}-${formatForecastDateKey(weekend.sunday)})`,
-    weekendPeriods
+    weekendPeriods, gustValues
   );
 }
 
-function buildForecastWindow(label: string, periods: NwsPeriod[]): ForecastWindow | null {
+function buildForecastWindow(label: string, periods: NwsPeriod[], gustValues: NwsGridValue[]): ForecastWindow | null {
   if (periods.length === 0) {
     return null;
   }
@@ -448,6 +453,8 @@ function buildForecastWindow(label: string, periods: NwsPeriod[]): ForecastWindo
   const temperatures = periods
     .map((period) => (typeof period.temperature === 'number' && period.temperatureUnit === 'F' ? period.temperature : null))
     .filter((value): value is number => typeof value === 'number');
+  const gusts = periods.map(period => period.startTime ? valueAtTime(gustValues, period.startTime, convertKmToMph) : null)
+    .filter((value): value is number => value != null && Number.isFinite(value));
   const winds = periods
     .map((period) => parseWindSpeedMph(period.windSpeed))
     .filter((value): value is number => typeof value === 'number');
@@ -458,6 +465,7 @@ function buildForecastWindow(label: string, periods: NwsPeriod[]): ForecastWindo
     endDate: periods.at(-1)?.endTime?.slice(0, 10) ?? periods.at(-1)?.startTime?.slice(0, 10) ?? null,
     precipProbabilityMax: precip.length > 0 ? Math.max(...precip) : null,
     precipitationIn: null,
+    gustMphMax: gusts.length ? Math.max(...gusts) : null,
     windMphMax: winds.length > 0 ? Math.max(...winds) : null,
     stormRisk: periods.some((period) => /(storm|thunder)/i.test(period.shortForecast ?? '')),
     weatherCode: null,
