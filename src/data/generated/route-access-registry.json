@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-20T20:22:15.189Z",
+  "generatedAt": "2026-12-20T22:01:25.572Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4099,
+    "entryCount": 4109,
     "repeatedEntryCount": 1197,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2264,
+    "derivedWaterEntryCount": 2272,
     "authoritativeAccessCount": 1265,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
@@ -14849,6 +14849,89 @@
       ]
     },
     {
+      "id": "california--carlson-park-river-access",
+      "state": "California",
+      "name": "Carlson Park river access",
+      "aliases": [
+        "Carlson Park river access"
+      ],
+      "sourceIds": [
+        "mad-river-carlson-mad-river-beach-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.908899,
+        "longitude": -124.077346
+      },
+      "accessCoordinate": {
+        "latitude": 40.908899,
+        "longitude": -124.077346
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 40.908899,
+        "longitude": -124.077346
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.90890,-124.07735",
+          "coordinate": {
+            "latitude": 40.908899,
+            "longitude": -124.077346
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "mad-river-carlson-mad-river-beach"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "mad-river-carlson-mad-river-beach",
+          "routeName": "Mad River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "mad-river-carlson-mad-river-beach-put-in",
+          "name": "Carlson Park river access",
+          "latitude": 40.908899,
+          "longitude": -124.077346,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 26.37249417826155,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "mad-river-carlson-mad-river-beach",
+          "routeName": "Mad River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Carlson Park river access",
+          "latitude": 40.908899,
+          "longitude": -124.077346,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 26.37249417826155,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--ceres-river-bluff-regional-park-kayak-launch",
       "state": "California",
       "name": "Ceres River Bluff Regional Park kayak launch",
@@ -17052,6 +17135,86 @@
       ]
     },
     {
+      "id": "california--mad-river-beach-county-park-boat-ramp",
+      "state": "California",
+      "name": "Mad River Beach County Park boat ramp",
+      "aliases": [
+        "Mad River Beach County Park boat ramp"
+      ],
+      "sourceIds": [
+        "mad-river-carlson-mad-river-beach-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.928947,
+        "longitude": -124.129763
+      },
+      "accessCoordinate": {
+        "latitude": 40.928947,
+        "longitude": -124.129763
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.92895,-124.12976",
+          "coordinate": {
+            "latitude": 40.928947,
+            "longitude": -124.129763
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "mad-river-carlson-mad-river-beach"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "mad-river-carlson-mad-river-beach",
+          "routeName": "Mad River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "mad-river-carlson-mad-river-beach-take-out",
+          "name": "Mad River Beach County Park boat ramp",
+          "latitude": 40.928947,
+          "longitude": -124.129763,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 145.27035293143382,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "mad-river-carlson-mad-river-beach",
+          "routeName": "Mad River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Mad River Beach County Park boat ramp",
+          "latitude": 40.928947,
+          "longitude": -124.129763,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 145.27035293143382,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--marshall-gold-discovery-state-historic-park-river-access",
       "state": "California",
       "name": "Marshall Gold Discovery State Historic Park river access",
@@ -18080,6 +18243,89 @@
       ]
     },
     {
+      "id": "california--sentinel-beach-picnic-area",
+      "state": "California",
+      "name": "Sentinel Beach Picnic Area",
+      "aliases": [
+        "Sentinel Beach Picnic Area"
+      ],
+      "sourceIds": [
+        "merced-river-stoneman-sentinel-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.735931,
+        "longitude": -119.604617
+      },
+      "accessCoordinate": {
+        "latitude": 37.735931,
+        "longitude": -119.604617
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.735931,
+        "longitude": -119.604617
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.73593,-119.60462",
+          "coordinate": {
+            "latitude": 37.735931,
+            "longitude": -119.604617
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "merced-river-stoneman-sentinel"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "merced-river-stoneman-sentinel",
+          "routeName": "Merced River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "merced-river-stoneman-sentinel-take-out",
+          "name": "Sentinel Beach Picnic Area",
+          "latitude": 37.735931,
+          "longitude": -119.604617,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 16.313895457110267,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merced-river-stoneman-sentinel",
+          "routeName": "Merced River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Sentinel Beach Picnic Area",
+          "latitude": 37.735931,
+          "longitude": -119.604617,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 16.313895457110267,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--sky-ranch-river-access",
       "state": "California",
       "name": "Sky Ranch river access",
@@ -18443,6 +18689,89 @@
           "longitude": -122.89966,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 132.0939081207354,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "california--stoneman-bridge-signed-launch",
+      "state": "California",
+      "name": "Stoneman Bridge signed launch",
+      "aliases": [
+        "Stoneman Bridge signed launch"
+      ],
+      "sourceIds": [
+        "merced-river-stoneman-sentinel-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.740336,
+        "longitude": -119.57411
+      },
+      "accessCoordinate": {
+        "latitude": 37.740336,
+        "longitude": -119.57411
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.740336,
+        "longitude": -119.57411
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.74034,-119.57411",
+          "coordinate": {
+            "latitude": 37.740336,
+            "longitude": -119.57411
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "merced-river-stoneman-sentinel"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "merced-river-stoneman-sentinel",
+          "routeName": "Merced River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "merced-river-stoneman-sentinel-put-in",
+          "name": "Stoneman Bridge signed launch",
+          "latitude": 37.740336,
+          "longitude": -119.57411,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 9.54157796430889,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merced-river-stoneman-sentinel",
+          "routeName": "Merced River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Stoneman Bridge signed launch",
+          "latitude": 37.740336,
+          "longitude": -119.57411,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 9.54157796430889,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -322799,6 +323128,86 @@
       ]
     },
     {
+      "id": "oregon--alfred-a-loeb-state-park-gravel-bar",
+      "state": "Oregon",
+      "name": "Alfred A. Loeb State Park gravel bar",
+      "aliases": [
+        "Alfred A. Loeb State Park gravel bar"
+      ],
+      "sourceIds": [
+        "chetco-river-south-fork-loeb-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.112013,
+        "longitude": -124.185508
+      },
+      "accessCoordinate": {
+        "latitude": 42.112013,
+        "longitude": -124.185508
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "42.11201,-124.18551",
+          "coordinate": {
+            "latitude": 42.112013,
+            "longitude": -124.185508
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "chetco-river-south-fork-loeb"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "chetco-river-south-fork-loeb",
+          "routeName": "Chetco River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "chetco-river-south-fork-loeb-take-out",
+          "name": "Alfred A. Loeb State Park gravel bar",
+          "latitude": 42.112013,
+          "longitude": -124.185508,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 100.76594796604559,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "chetco-river-south-fork-loeb",
+          "routeName": "Chetco River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Alfred A. Loeb State Park gravel bar",
+          "latitude": 42.112013,
+          "longitude": -124.185508,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 100.76594796604559,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--alton-baker-park-rustic-boat-ramp-eugene",
       "state": "Oregon",
       "name": "Alton Baker Park rustic boat ramp, Eugene",
@@ -325660,6 +326069,89 @@
       ]
     },
     {
+      "id": "oregon--luckiamute-paddle-access",
+      "state": "Oregon",
+      "name": "Luckiamute Paddle Access",
+      "aliases": [
+        "Luckiamute Paddle Access"
+      ],
+      "sourceIds": [
+        "luckiamute-river-helmick-paddle-access-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.734092,
+        "longitude": -123.164214
+      },
+      "accessCoordinate": {
+        "latitude": 44.734092,
+        "longitude": -123.164214
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.734092,
+        "longitude": -123.164214
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.73409,-123.16421",
+          "coordinate": {
+            "latitude": 44.734092,
+            "longitude": -123.164214
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "luckiamute-river-helmick-paddle-access"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "luckiamute-river-helmick-paddle-access",
+          "routeName": "Luckiamute River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "luckiamute-river-helmick-paddle-access-take-out",
+          "name": "Luckiamute Paddle Access",
+          "latitude": 44.734092,
+          "longitude": -123.164214,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 10.682023697178552,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "luckiamute-river-helmick-paddle-access",
+          "routeName": "Luckiamute River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Luckiamute Paddle Access",
+          "latitude": 44.734092,
+          "longitude": -123.164214,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 10.682023697178552,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--marshall-island-landing-public-boat-ramp",
       "state": "Oregon",
       "name": "Marshall Island Landing public boat ramp",
@@ -327582,6 +328074,172 @@
           "longitude": -123.210155,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 206.07598555668073,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--sarah-helmick-state-recreation-site-hand-launch",
+      "state": "Oregon",
+      "name": "Sarah Helmick State Recreation Site hand launch",
+      "aliases": [
+        "Sarah Helmick State Recreation Site hand launch"
+      ],
+      "sourceIds": [
+        "luckiamute-river-helmick-paddle-access-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.78249,
+        "longitude": -123.235402
+      },
+      "accessCoordinate": {
+        "latitude": 44.78249,
+        "longitude": -123.235402
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.78249,
+        "longitude": -123.235402
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.78249,-123.23540",
+          "coordinate": {
+            "latitude": 44.78249,
+            "longitude": -123.235402
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "luckiamute-river-helmick-paddle-access"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "luckiamute-river-helmick-paddle-access",
+          "routeName": "Luckiamute River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "luckiamute-river-helmick-paddle-access-put-in",
+          "name": "Sarah Helmick State Recreation Site hand launch",
+          "latitude": 44.78249,
+          "longitude": -123.235402,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 2.636920566057503,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "luckiamute-river-helmick-paddle-access",
+          "routeName": "Luckiamute River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Sarah Helmick State Recreation Site hand launch",
+          "latitude": 44.78249,
+          "longitude": -123.235402,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 2.636920566057503,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--south-fork-camp-river-bar",
+      "state": "Oregon",
+      "name": "South Fork Camp river bar",
+      "aliases": [
+        "South Fork Camp river bar"
+      ],
+      "sourceIds": [
+        "chetco-river-south-fork-loeb-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.186186,
+        "longitude": -124.134818
+      },
+      "accessCoordinate": {
+        "latitude": 42.186186,
+        "longitude": -124.134818
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 42.186186,
+        "longitude": -124.134818
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "42.18619,-124.13482",
+          "coordinate": {
+            "latitude": 42.186186,
+            "longitude": -124.134818
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "chetco-river-south-fork-loeb"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "chetco-river-south-fork-loeb",
+          "routeName": "Chetco River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "chetco-river-south-fork-loeb-put-in",
+          "name": "South Fork Camp river bar",
+          "latitude": 42.186186,
+          "longitude": -124.134818,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 4.214977710726344,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "chetco-river-south-fork-loeb",
+          "routeName": "Chetco River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "South Fork Camp river bar",
+          "latitude": 42.186186,
+          "longitude": -124.134818,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 4.214977710726344,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -375045,6 +375703,89 @@
       ]
     },
     {
+      "id": "washington--carlton-hole-gravel-ramp",
+      "state": "Washington",
+      "name": "Carlton Hole gravel ramp",
+      "aliases": [
+        "Carlton Hole gravel ramp"
+      ],
+      "sourceIds": [
+        "methow-river-carlton-mcfarland-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 48.2462,
+        "longitude": -120.11779
+      },
+      "accessCoordinate": {
+        "latitude": 48.2462,
+        "longitude": -120.11779
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 48.2462,
+        "longitude": -120.11779
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "48.24620,-120.11779",
+          "coordinate": {
+            "latitude": 48.2462,
+            "longitude": -120.11779
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "methow-river-carlton-mcfarland"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "methow-river-carlton-mcfarland",
+          "routeName": "Methow River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "methow-river-carlton-mcfarland-put-in",
+          "name": "Carlton Hole gravel ramp",
+          "latitude": 48.2462,
+          "longitude": -120.11779,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 42.75023680228126,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "methow-river-carlton-mcfarland",
+          "routeName": "Methow River",
+          "state": "Washington",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Carlton Hole gravel ramp",
+          "latitude": 48.2462,
+          "longitude": -120.11779,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 42.75023680228126,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "washington--cashmere-riverside-park-boat-ramp",
       "state": "Washington",
       "name": "Cashmere Riverside Park boat ramp",
@@ -376709,6 +377450,89 @@
           "longitude": -121.4286361,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 172.8476522676265,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "washington--mcfarland-creek-gravel-ramp",
+      "state": "Washington",
+      "name": "McFarland Creek gravel ramp",
+      "aliases": [
+        "McFarland Creek gravel ramp"
+      ],
+      "sourceIds": [
+        "methow-river-carlton-mcfarland-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 48.15096,
+        "longitude": -120.056779
+      },
+      "accessCoordinate": {
+        "latitude": 48.15096,
+        "longitude": -120.056779
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 48.15096,
+        "longitude": -120.056779
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "48.15096,-120.05678",
+          "coordinate": {
+            "latitude": 48.15096,
+            "longitude": -120.056779
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "methow-river-carlton-mcfarland"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "methow-river-carlton-mcfarland",
+          "routeName": "Methow River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "methow-river-carlton-mcfarland-take-out",
+          "name": "McFarland Creek gravel ramp",
+          "latitude": 48.15096,
+          "longitude": -120.056779,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 81.41018784883329,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "methow-river-carlton-mcfarland",
+          "routeName": "Methow River",
+          "state": "Washington",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "McFarland Creek gravel ramp",
+          "latitude": 48.15096,
+          "longitude": -120.056779,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 81.41018784883329,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }

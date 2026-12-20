@@ -119,16 +119,16 @@ export function buildDecisionChecklist(args: {
 
   items.push({
     status:
-      args.river.profile.difficulty === 'hard'
+      args.river.profile.requiredAccessCheck || args.river.profile.difficulty === 'hard'
         ? 'watch'
         : args.liveData.overall === 'live'
           ? 'go'
           : 'watch',
     label: 'Skill and access',
     detail:
-      args.river.profile.difficulty === 'hard'
+      args.river.profile.requiredAccessCheck ?? (args.river.profile.difficulty === 'hard'
         ? `${args.river.profile.difficultyNotes} Confirm access, scout wood, and keep extra margin on this reach.`
-        : 'Confirm put-in, take-out, and any posted launch or parking rules before you leave a vehicle.',
+        : 'Confirm put-in, take-out, and any posted launch or parking rules before you leave a vehicle.'),
   });
 
   if (args.liveData.overall !== 'live') {

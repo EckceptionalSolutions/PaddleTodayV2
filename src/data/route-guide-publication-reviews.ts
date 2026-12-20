@@ -29,6 +29,81 @@ const contoocookGuide = {
 
 export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] = [
   {
+    riverId: 'luckiamute-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The hand launch west of Buena Vista Road ends the woodland shuttle before the confluence. The longer club mileage covers additional water.',
+    retainedGuides: ['luckiamute-river-helmick-paddle-access'], hubOptions: [],
+    guide: {
+      title: 'Find the Luckiamute exit before launching',
+      introduction: 'Walk from the small turnaround to the river and look upstream. The carry path can be hard to spot among the trees.',
+      decisions: [{
+        heading: 'Use the paddle access west of Buena Vista Road',
+        text: 'Set the shuttle at the hand launch. The North Trailhead and the Willamette boater camp are separate destinations.',
+        source: { label: 'Oregon Marine Board launch inventory', url: 'https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0' },
+        route: { label: 'Sarah Helmick to Luckiamute Paddle Access', slug: 'luckiamute-river-helmick-paddle-access' },
+      }],
+    },
+  },
+  {
+    riverId: 'chetco-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'One guide covers the permitted South Fork to Loeb trip. Different published grades support keeping this in whitewater discovery.',
+    retainedGuides: ['chetco-river-south-fork-loeb'], hubOptions: [],
+    guide: {
+      title: 'Plan two gravel carries on the Chetco',
+      introduction: 'Inspect the Loeb bar first, then pick up a float permit on the road upstream. Plan for Class II features along the way.',
+      decisions: [{
+        heading: 'Check both drop-offs',
+        text: 'The Marine Board reports steep drops onto the gravel at South Fork and Loeb. Park above them and confirm that your crew can carry safely.',
+        source: { label: 'Oregon boating access report', url: 'https://www.oregon.gov/osmb/boater-info/pages/opportunities-and-access.aspx' },
+        route: { label: 'South Fork to Loeb', slug: 'chetco-river-south-fork-loeb' },
+      }],
+    },
+  },
+  {
+    riverId: 'mad-river-california', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The public trail at Carlson Park supports a short trip below the upstream diversion facilities with a county ramp exit.',
+    retainedGuides: ['mad-river-carlson-mad-river-beach'], hubOptions: [],
+    guide: {
+      title: 'Carry from Carlson Park to the lower Mad',
+      introduction: 'Plan for a walk across gravel at the start and a coastal wind check before the shuttle.',
+      decisions: [{
+        heading: 'Stop at the riverside ramp',
+        text: 'Leave a vehicle at the county boat ramp on Mad River Road. The ocean beach lot is farther along the road and the trip ends well before the river mouth.',
+        source: { label: 'Humboldt County boat ramp', url: 'https://www.flyacv.com/Facilities/Facility/Details/Mad-River-8' },
+        route: { label: 'Carlson Park to Mad River Beach ramp', slug: 'mad-river-carlson-mad-river-beach' },
+      }],
+    },
+  },
+  {
+    riverId: 'merced-river-california', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'This pair follows the park’s recreational itinerary with its own morning stage requirement and designated exit before the harder downstream reach.',
+    retainedGuides: ['merced-river-stoneman-sentinel'], hubOptions: [],
+    guide: {
+      title: 'Check the morning stage for Yosemite Valley',
+      introduction: 'Stoneman Bridge and Sentinel Beach are the designated ends of this float. Plan to hand carry your boat at both ends.',
+      decisions: [{
+        heading: 'Confirm the 8 a.m. Pohono reading',
+        text: 'The park requires a stage below 7 feet at 8 a.m. Pacific. Check that reading and current closures each day. The live flow score uses discharge and cannot establish permission to launch.',
+        source: { label: 'National Park Service boating rules', url: 'https://www.nps.gov/yose/planyourvisit/water.htm' },
+        route: { label: 'Stoneman Bridge to Sentinel Beach', slug: 'merced-river-stoneman-sentinel' },
+      }],
+    },
+  },
+  {
+    riverId: 'methow-river-washington', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'Two public gravel ramps define the run. The Gold Creek bridge feature sets the skill requirement for the entire trip.',
+    retainedGuides: ['methow-river-carlton-mcfarland'], hubOptions: [],
+    guide: {
+      title: 'Scout Gold Creek on the Methow',
+      introduction: 'The first miles below Carlton are gentler than the bridge rapid ahead. Confirm a scouting plan before launching.',
+      decisions: [{
+        heading: 'Plan for a possible Class III- rapid',
+        text: 'Look for the Gold Creek highway bridge near milepost 16.7. Stop upstream on river left to evaluate the hole, waves and pier before the crew commits.',
+        source: { label: 'Wenatchee Outdoors middle Methow guide', url: 'https://wenatcheeoutdoors.org/2016/05/11/methow-river-middle/' },
+        route: { label: 'Carlton to McFarland Creek', slug: 'methow-river-carlton-mcfarland' },
+      }],
+    },
+  },
+  {
     riverId: 'sandy-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
     rationale: 'The downstream park shuttle has its own documented Class I range and avoids the Oxbow channel change. One guide covers the launch choice and exit at Troutdale.',
     retainedGuides: ['sandy-river-dabney-lewis-clark'], hubOptions: [],
