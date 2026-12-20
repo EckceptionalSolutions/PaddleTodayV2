@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { openStore, migration } from './store.mjs';
 import { handler } from './desk.mjs';
+import { criteria } from './qualification.mjs';
 import { rentals } from './sources.mjs';
 
 const at = new Date().toISOString();
@@ -19,7 +20,18 @@ const lead = {
       river: 'Example',
       station: 'test-1',
       preview: 'https://example.org/preview',
-      check: { checked: at, generated: at, live: true },
+      catalogHash: 'version',
+      check: {
+        checked: at,
+        generated: at,
+        observed: at,
+        live: true,
+        mobile: true,
+        desktop: true,
+        routeLink: true,
+        gaugeLink: true,
+        station: 'test-1',
+      },
     },
     {
       slug: 'second',
@@ -27,7 +39,18 @@ const lead = {
       river: 'Another',
       station: 'test-2',
       preview: 'https://example.org/second',
-      check: { checked: at, generated: at, live: true },
+      catalogHash: 'version',
+      check: {
+        checked: at,
+        generated: at,
+        observed: at,
+        live: true,
+        mobile: true,
+        desktop: true,
+        routeLink: true,
+        gaugeLink: true,
+        station: 'test-1',
+      },
     },
   ],
 };
@@ -38,10 +61,20 @@ const verified = {
   contact: lead.url,
   reviewed: at,
 };
-function fixture(t) {
+const assessment = {
+  slug: 'start-end',
+  match: 'Exact',
+  next: 'Review the draft',
+  reviewer: 'Tester',
+  ...Object.fromEntries(
+    ['itinerary', ...criteria].map((k) => [k, { rating: 'Pass', note: 'Checked ' + k, links: [lead.url] }]),
+  ),
+};
+function fixture(t, qualified = true) {
   const db = openStore(':memory:');
   t.after(() => db.close());
   db.sync([lead], [], { sample: verified });
+  if (qualified) change(db, 'qualify', assessment);
   return db;
 }
 const change = (db, action, changes = {}) =>
@@ -149,4 +182,53 @@ test('the desk denies untrusted hosts, missing keys, cross-origin edits and deli
   assert.equal(await send('/review', { ...headers, Origin: 'https://example.org' }, 'POST'), 403);
   assert.equal(await send('/send', headers, 'POST'), 404);
   assert.equal(await send('/cards/../key', headers), 404);
+});
+
+test('evidence is mandatory, per itinerary, and cannot be bypassed with the old checkbox', (t) => {
+  const db = fixture(t, false);
+  const approve = () => change(db, 'approve', { confirm: true });
+  assert.throws(approve);
+  for (const bad of [
+    { match: 'Guess' },
+    { safety: undefined },
+    { sources: { ...assessment.sources, links: [] } },
+    { product: { ...assessment.product, links: ['file:///wrong'] } },
+  ]) {
+    assert.throws(() => change(db, 'qualify', { ...assessment, ...bad }));
+  }
+  for (const key of criteria) {
+    change(db, 'qualify', { ...assessment, [key]: { ...assessment[key], rating: 'Review' } });
+    assert.throws(approve);
+  }
+  change(db, 'qualify', assessment);
+  approve();
+  change(db, 'qualify', { ...assessment, slug: 'second', match: 'Partial' });
+  assert.equal(db.list()[0].status, 'approved');
+  change(db, 'qualify', { ...assessment, match: 'Near' });
+  change(db, 'save', { exact: true });
+  assert.throws(approve);
+  assert.equal(db.list()[0].routes[1].qualification.review.match, 'Partial');
+});
+test('stale evidence, a changed catalog and bad product checks invalidate qualification', (t) => {
+  const db = fixture(t);
+  const state = () => db.list()[0].routes[0].qualification.state;
+  assert.equal(state(), 'Qualified');
+  const real = Date.now;
+  t.mock.method(Date, 'now', () => real() + 31 * 86400000);
+  assert.equal(state(), 'Expired');
+  t.mock.restoreAll();
+  for (const key of ['mobile', 'desktop', 'routeLink', 'gaugeLink', 'observed']) {
+    const updated = structuredClone(lead);
+    updated.routes[0].check[key] = false;
+    db.sync([updated], []);
+    assert.equal(state(), 'Review');
+  }
+  db.sync([lead], []);
+  change(db, 'approve', { confirm: true });
+  const updated = structuredClone(lead);
+  updated.routes[0].catalogHash = 'new access';
+  db.sync([updated], []);
+  assert.equal(state(), 'Expired');
+  assert.equal(db.list()[0].status, 'research');
+  assert.equal(db.list()[0].routes[0].qualification.review.match, 'Exact');
 });

@@ -2,6 +2,8 @@ import { research } from './sources.mjs';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { riverTripDetails } from '../../src/data/river-trip-details.ts';
 import { rivers } from '../../src/data/rivers.ts';
 import { riverOutfitterReviews } from '../../src/data/river-outfitters.ts';
 import { routeEmbedSnippet, routeEmbedUrl, embedOptions } from '../../src/lib/route-embed.ts';
@@ -32,7 +34,23 @@ export function catalog() {
         const url = routeEmbedUrl(origin, slug, embedOptions(new URLSearchParams({ partner: tag })));
         const snippet = routeEmbedSnippet(url, r.name + ' · ' + r.reach);
         url.searchParams.set('preview', '1');
+        const trip = riverTripDetails[slug];
+        const profile = r.profile;
         lead.routes.push({
+          catalogHash: createHash('sha256')
+            .update(JSON.stringify([r, trip]))
+            .digest('hex'),
+          facts: {
+            start: trip?.putIn ?? r.putIn,
+            end: trip?.takeOut ?? r.takeOut,
+            distance: trip?.logistics?.distanceLabel,
+            duration: trip?.logistics?.estimatedPaddleTime,
+            gauge: r.gaugeSource.siteName,
+            unit: r.gaugeSource.unit,
+            levels: [profile.tooLow, profile.idealMin, profile.idealMax, profile.tooHigh],
+            threshold: profile.thresholdSource,
+            citations: r.sourceLinks,
+          },
           slug,
           river: r.name,
           reach: r.reach,
@@ -82,9 +100,29 @@ async function checkCard(browser, r, dir) {
       /^\d+$/.test(score) &&
       data.score === Number(score) &&
       data.gauge.current != null;
+    const layoutOK = () =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          [...document.links].some(
+            (a) => a.pathname.startsWith('/rivers/') && a.getBoundingClientRect().width > 0,
+          ),
+      );
+    const mobile = await layoutOK();
+    const links = await page.locator('a').evaluateAll((anchors) => anchors.map((a) => a.href));
+    const routeLink = links.some((url) => url.split('?')[0] === r.page);
+    const gaugeLink = links.some(
+      (url) => url.startsWith('https://waterdata.usgs.gov/') && url.includes(r.station.replace('usgs-', '')),
+    );
     const image = r.slug + '.png';
     await page.screenshot({ path: join(dir, image), fullPage: true, timeout: 12000 });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const desktop = await layoutOK();
     return {
+      mobile,
+      desktop,
+      routeLink,
+      gaugeLink,
       live,
       state,
       score,

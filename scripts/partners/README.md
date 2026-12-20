@@ -27,3 +27,12 @@ A daily scheduled task can run refresh under the same user. It scans the checked
 - Optionally add leads.json in the private data directory with an array of objects containing tag, name, state, url and directory (research note). An optional private research.json file keyed by stable tag seeds new records with verified fields and custom drafts on their first catalog import. Keep both files outside source control.
 
 To roll back, stop the local process and disable its scheduler entries. Retain the private database for contact history. This tool has no public application routes or scoring dependencies.
+
+## Route qualification
+
+Open **Route qualification** to browse the entire card inventory independently of the outreach queue. Filter by result, itinerary match or unresolved category. Opening a trip here leaves the pitch selection and draft intact. For each review record a reviewer, specific findings, HTTPS evidence and a next step. All data and history stay in the private SQLite file.
+
+- Compare the actual advertised service, launch, takeout, direction, stops and practical trip timing. Exact permits explained rounding. Near means unresolved differences on a likely match. Partial covers a leg of a longer service. Unverified means the operator or pair is unclear. Mismatch indicates conflicting service or endpoints.
+- Assess route accuracy (pins, geometry, distance and duration), access and logistics (including permissions, seasonal changes and pickups), safety and difficulty (including portages and closures), scoring (gauge location, units, threshold provenance and limitations), source quality (accessible citations supporting the claims) and product (both widths, links, displayed score, freshness and gauge). Compare public route sources against primary references. A reachable URL alone cannot establish a pass.
+- Pass requires supporting evidence. Use Review for missing or conflicting evidence and Fail for a demonstrated issue. A mismatch or failure blocks the trip. Only Exact with six passes and passing daily checks qualifies. A low numeric score is acceptable. Qualification never approves a draft.
+- Refresh scans the checked-out catalog. A changed route, trip detail, gauge or service invalidates its prior review when imported. Reviews expire after 30 days. External page content still needs human rechecking. Retain old findings for comparison and save a new review after verification. Recheck contact history, season and the selected itinerary separately before any outreach.

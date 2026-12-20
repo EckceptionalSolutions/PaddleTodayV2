@@ -117,6 +117,7 @@ async function load() {
         .at(-1),
     );
   render();
+  if (!$('#reviews').hidden) renderReviews();
 }
 function render() {
   const state = $('#state').value,
@@ -345,6 +346,7 @@ function detail(x) {
   } else {
     body =
       reasons +
+      (r ? button('inspect', 'Route qualification · ' + esc(r.qualification.state)) : '') +
       (x.notes ? '<p>' + esc(x.notes) + '</p>' : '') +
       (x.next ? '<p class="help"><b>Next</b> ' + esc(x.next) + '</p>' : '') +
       (r
@@ -459,6 +461,12 @@ document.addEventListener('click', (e) => {
       render();
     });
   if (!k) return;
+  if (k === 'inspect')
+    return guard(() => {
+      tripKey = x.tag + '/' + x.selected;
+      for (const id of ['lookup', 'fit', 'outcome', 'issue']) $('#' + id).value = '';
+      switchView(true);
+    });
   if (tabs.includes(k))
     return guard(() => {
       tab = k;
@@ -500,3 +508,230 @@ load().catch((e) => {
   $('#focus').textContent = e.message;
   notify(e.message, true);
 });
+const categories = {
+  accuracy: 'Route accuracy',
+  access: 'Access and logistics',
+  safety: 'Safety and difficulty',
+  scoring: 'Scoring integrity',
+  sources: 'Source quality',
+  product: 'Card and route page',
+};
+const matches = ['Exact', 'Near', 'Partial', 'Unverified', 'Mismatch'];
+const options = (items, current) =>
+  items
+    .map(
+      (v) =>
+        '<option value="' + esc(v) + '" ' + (v === current ? 'selected' : '') + '>' + esc(v) + '</option>',
+    )
+    .join('');
+let tripKey;
+function switchView(audit) {
+  $('#reviews').hidden = !audit;
+  for (const id of ['metrics', 'pipeline']) $('#' + id).hidden = audit;
+  for (const [id, active] of [
+    ['audit', audit],
+    ['outreach', !audit],
+  ]) {
+    $('#' + id).classList.toggle('on', active);
+    $('#' + id).setAttribute('aria-pressed', String(active));
+  }
+  $('h1').textContent = audit ? 'Route qualification' : 'Outreach queue';
+  notify('');
+  if (audit) renderReviews();
+  else render();
+}
+$('#audit').onclick = () => guard(() => switchView(true));
+$('#outreach').onclick = () => guard(() => switchView(false));
+const candidates = () =>
+  records.flatMap((x) => x.routes.map((r) => ({ x, r, key: x.tag + '/' + r.slug, q: r.qualification })));
+$('#fit').innerHTML = '<option value="">All matches</option>' + options(matches);
+$('#outcome').innerHTML =
+  '<option value="">All results</option>' + options(['Pending', 'Review', 'Blocked', 'Expired', 'Qualified']);
+$('#issue').innerHTML =
+  '<option value="">All categories</option>' +
+  Object.entries(categories)
+    .map(([id, title]) => '<option value="' + id + '">Open · ' + title + '</option>')
+    .join('');
+for (const id of ['lookup', 'fit', 'outcome', 'issue']) $('#' + id).oninput = () => guard(renderReviews);
+$('#trips').onclick = (e) => {
+  const item = e.target.closest('[data-trip]');
+  if (item)
+    guard(() => {
+      tripKey = item.dataset.trip;
+      renderReviews();
+      if (innerWidth < 741) $('#assessment').scrollIntoView();
+    });
+};
+function renderReviews() {
+  const all = candidates(),
+    term = $('#lookup').value.trim().toLowerCase(),
+    filter = (id) => $('#' + id).value;
+  const rows = all.filter(
+    ({ x, r, q }) =>
+      [x.name, x.state, r.river, r.reach, r.slug, r.station].join(' ').toLowerCase().includes(term) &&
+      (!filter('fit') || q.review?.match === filter('fit')) &&
+      (!filter('outcome') || q.state === filter('outcome')) &&
+      (!filter('issue') || q.review?.[filter('issue')]?.rating !== 'Pass'),
+  );
+  const tally = (name, read) => all.filter((t) => read(t) === name).length;
+  for (const opt of $('#fit').options)
+    if (opt.value) opt.textContent = opt.value + ' (' + tally(opt.value, (t) => t.q.review?.match) + ')';
+  for (const opt of $('#outcome').options)
+    if (opt.value) opt.textContent = opt.value + ' (' + tally(opt.value, (t) => t.q.state) + ')';
+  const item = rows.find((t) => t.key === tripKey) ?? rows[0];
+  tripKey = item?.key;
+  $('#total').textContent =
+    rows.length +
+    ' of ' +
+    all.length +
+    ' cards · ' +
+    rows.filter((t) => t.q.state === 'Qualified').length +
+    ' qualified';
+  $('#trips').innerHTML = rows
+    .map(
+      ({ key, x, r, q }) =>
+        '<button class="org ' +
+        (tripKey === key ? 'on' : '') +
+        '" data-trip="' +
+        esc(key) +
+        '">' +
+        esc(r.reach) +
+        '<small>' +
+        esc(x.name) +
+        '</small><span class="itemline">' +
+        esc(q.review?.match ?? 'Not checked') +
+        '<span class="badge ' +
+        q.state +
+        '">' +
+        q.state +
+        '</span></span></button>',
+    )
+    .join('');
+  const panel = $('#assessment');
+  if (!item) {
+    panel.innerHTML = '<p>No matching trips.</p>';
+    return;
+  }
+  const { x, r, q } = item,
+    v = q.review,
+    f = r.facts,
+    c = r.check;
+  const point = (p) =>
+    p ? esc(p.name) + ' · ' + esc(p.latitude) + ', ' + esc(p.longitude) : 'Pending catalog refresh';
+  const section = (id, title) => {
+    const part = v?.[id],
+      itinerary = id === 'itinerary';
+    return (
+      '<section class="finding"><div class="bar"><b>' +
+      title +
+      '</b><select aria-label="' +
+      title +
+      '" name="' +
+      id +
+      '">' +
+      options(itinerary ? matches : ['Pass', 'Review', 'Fail'], itinerary ? v?.match : part?.rating) +
+      (part ? '' : '<option value="" selected>Choose…</option>') +
+      '</select></div>' +
+      '<textarea rows="' +
+      Math.max(3, Math.ceil((part?.note.length ?? 0) / (innerWidth < 741 ? 32 : 90))) +
+      '" aria-label="' +
+      title +
+      ' findings" placeholder="Finding and unresolved questions" name="' +
+      id +
+      'Note">' +
+      esc(part?.note) +
+      '</textarea>' +
+      '<div class="links">' +
+      (part?.links ?? []).map((url, i) => link(url, i + 1 + ' · ' + new URL(url).hostname)).join('') +
+      '</div>' +
+      '<details><summary>Evidence URLs</summary><textarea aria-label="' +
+      title +
+      ' links" placeholder="One HTTPS URL per line" name="' +
+      id +
+      'Links">' +
+      esc(part?.links.join('\n')) +
+      '</textarea></details></section>'
+    );
+  };
+  panel.innerHTML =
+    '<div class="bar"><h2>' +
+    esc(r.river) +
+    '</h2><span class="badge ' +
+    q.state +
+    '">' +
+    q.state +
+    '</span></div><p><b>' +
+    esc(r.reach) +
+    '</b> · ' +
+    esc(x.name) +
+    '</p>' +
+    '<div class="links">' +
+    link(r.page, 'Public route') +
+    link(r.preview, 'Card preview') +
+    link(r.source, 'Operator listing') +
+    '</div>' +
+    '<p class="help">Reviewed ' +
+    date(v?.checked) +
+    ' · Valid for 30 days while the route is unchanged. Only an exact match and six passes qualify.</p>' +
+    (q.issues.length ? '<div class="panel caution">' + esc(q.issues.join(' · ')) + '</div>' : '') +
+    (v ? '<p><b>Next step</b> ' + esc(v.next) + '</p>' : '') +
+    (f
+      ? '<div class="panel"><b>Launch</b> ' +
+        point(f.start) +
+        '<br><b>Finish</b> ' +
+        point(f.end) +
+        '<p>' +
+        esc(f.distance) +
+        ' · ' +
+        esc(f.duration) +
+        '</p><p>' +
+        esc(f.gauge) +
+        ' · ' +
+        esc(r.station) +
+        '<br>Low / preferred min / preferred max / high (' +
+        esc(f.unit) +
+        ') · ' +
+        esc(f.levels.map((z) => z ?? '–').join(' / ')) +
+        '</p>' +
+        link(f.threshold?.url, f.threshold?.label) +
+        '<details><summary>Catalog citations</summary>' +
+        (f.citations ?? []).map((s) => '<p>' + link(s.url, s.label) + '</p>').join('') +
+        '</details></div>'
+      : '') +
+    '<p class="help">Latest check ' +
+    date(c?.checked) +
+    ' · ' +
+    (c?.live ? 'Score ' + esc(c.score) : 'Score unverified') +
+    ' · Gauge observed ' +
+    date(c?.observed) +
+    '</p>' +
+    '<form id="rating"><fieldset ' +
+    (x.status === 'suppressed' ? 'disabled' : '') +
+    '>' +
+    section('itinerary', 'Partner itinerary') +
+    Object.entries(categories)
+      .map(([id, title]) => section(id, title))
+      .join('') +
+    field(v ?? {}, 'next', 'Recommended next step', 3) +
+    field(v ?? {}, 'reviewer', 'Reviewer') +
+    '<p class="help">Saving records this trip only and resets any approval for it. The draft and public route stay unchanged.</p><button class="primary">Save qualification</button></fieldset></form>';
+  const form = $('#rating');
+  form.oninput = () => {
+    dirty = true;
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const changes = { slug: r.slug, match: data.itinerary, next: data.next, reviewer: data.reviewer };
+    for (const id of ['itinerary', ...Object.keys(categories)])
+      changes[id] = {
+        rating: data[id],
+        note: data[id + 'Note'],
+        links: data[id + 'Links']
+          .split(/\r?\n/)
+          .map((t) => t.trim())
+          .filter(Boolean),
+      };
+    update(x, 'qualify', changes).then(() => $('#notice').scrollIntoView());
+  };
+}

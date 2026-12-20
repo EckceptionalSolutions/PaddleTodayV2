@@ -31,9 +31,33 @@
         </div>
         <div id="stamp"></div>
       </div>
+      <div class="tabs" id="views">
+        <button id="outreach" class="on" aria-pressed="true">Outreach queue</button>
+        <button id="audit" aria-pressed="false">Route qualification</button>
+      </div>
       <section id="metrics" aria-label="Pipeline filters"></section>
       <div id="notice" role="status"></div>
-      <div class="layout">
+      <section hidden id="reviews">
+        <div class="auditFilters">
+          <input
+            id="lookup"
+            type="search"
+            placeholder="Search partner, river or landing"
+            aria-label="Find a trip"
+          />
+          <select id="outcome" aria-label="Qualification result"></select>
+          <select id="fit" aria-label="Partner match"></select>
+          <select id="issue" aria-label="Open category"></select>
+        </div>
+        <div class="layout">
+          <aside>
+            <div id="total"></div>
+            <nav id="trips" aria-label="Candidate score cards"></nav>
+          </aside>
+          <article id="assessment" aria-label="Trip qualification"></article>
+        </div>
+      </section>
+      <div class="layout" id="pipeline">
         <aside>
           <div class="filter">
             <input

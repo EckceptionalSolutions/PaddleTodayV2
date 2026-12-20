@@ -513,3 +513,91 @@ dialog::backdrop {
     font-size: 27px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+#views {
+  margin-bottom: 18px;
+}
+.auditFilters {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 10px;
+}
+#trips {
+  max-height: 75vh;
+  overflow: auto;
+}
+#trips small {
+  display: block;
+  margin-top: 4px;
+}
+#total {
+  padding: 15px;
+  font-weight: 650;
+}
+#assessment {
+  padding: clamp(14px, 2vw, 24px);
+  overflow-wrap: anywhere;
+}
+#assessment fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.finding {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.finding .bar {
+  margin-bottom: 8px;
+}
+.finding select {
+  width: auto;
+}
+.finding details {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.finding textarea {
+  line-height: 1.5;
+}
+.badge.Qualified {
+  background: var(--pale);
+  color: var(--green);
+}
+.badge.Blocked {
+  background: #ffe4dd;
+  color: #873625;
+}
+.badge.Review,
+.badge.Expired {
+  background: var(--sand);
+  color: #704500;
+}
+@media (max-width: 740px) {
+  .auditFilters {
+    grid-template-columns: 1fr 1fr;
+  }
+  #trips {
+    max-height: 34vh;
+  }
+  #assessment .bar {
+    flex-wrap: wrap;
+  }
+}
+
+#views button {
+  background: transparent;
+  padding-inline: 6px;
+}
+#assessment .links {
+  flex-wrap: wrap;
+}
+#assessment .links a {
+  overflow-wrap: anywhere;
+}
+#assessment .bar {
+  flex-wrap: wrap;
+}

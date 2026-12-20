@@ -1,3 +1,4 @@
+import { qualification, recordReview, fingerprint } from './qualification.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 
@@ -84,6 +85,8 @@ function signature(x) {
   return hash([
     x.tag,
     x.selected,
+    route && fingerprint(route),
+    x.reviews?.[x.selected],
     route?.reach,
     route?.station,
     route?.source,
@@ -99,8 +102,8 @@ function summary(x) {
   const route = x.routes.find((r) => r.slug === x.selected);
   const blockers = [];
   if (!route) blockers.push('No scored trip selected');
-  if (!route?.check?.live || !valid(route?.check?.checked, 1) || !valid(route?.check?.generated, 1))
-    blockers.push('Refresh the published card and gauge');
+  const routes = x.routes.map((r) => ({ ...r, qualification: qualification(r, x.reviews?.[r.slug]) }));
+  if (route) blockers.push(...routes.find((r) => r.slug === x.selected).qualification.issues);
   if (!x.exact) blockers.push('Verify both endpoints and the trip details');
   if (!x.active) blockers.push('Confirm the operator is in season');
   if (x.findings?.manual) blockers.push('Operator page unavailable on last check');
@@ -118,7 +121,7 @@ function summary(x) {
       : x.decision === 'approved' && x.digest === signature(x)
         ? 'approved'
         : 'review';
-  return { ...x, blockers, status };
+  return { ...x, reviews: undefined, routes, blockers, status };
 }
 
 export function openStore(file) {
@@ -229,14 +232,7 @@ export function openStore(file) {
         };
         const before = old?.routes.find((row) => row.slug === old.selected);
         if (old?.decision === 'suppressed') x.decision = 'suppressed';
-        const changed =
-          !first &&
-          (!r ||
-            !before ||
-            r.reach !== before.reach ||
-            r.station !== before.station ||
-            r.source !== before.source ||
-            r.service !== before.service);
+        const changed = !first && (!r || !before || fingerprint(r) !== fingerprint(before));
         if (changed) x.exact = false;
         if (x.decision === 'approved' && (summary(x).blockers.length || signature(x) !== x.digest))
           x.decision = 'pending';
@@ -268,7 +264,17 @@ export function openStore(file) {
       if (!x || revision !== x.revision) throw Error('This record changed. Refresh before reviewing.');
       if (x.decision === 'suppressed') throw Error('This organization is suppressed.');
       let details = '';
-      if (action === 'save') {
+      if (action === 'qualify') {
+        const route = x.routes.find((r) => r.slug === changes.slug);
+        if (!route) throw Error('Unknown trip');
+        const review = recordReview(route, changes);
+        x.reviews = { ...x.reviews, [route.slug]: review };
+        if (route.slug === x.selected) {
+          if (x.decision === 'approved') x.decision = 'pending';
+          if (review.match !== 'Exact') x.exact = false;
+        }
+        details = JSON.stringify({ slug: route.slug, ...review });
+      } else if (action === 'save') {
         for (const key of fields)
           if (key in changes) {
             const value = changes[key];
