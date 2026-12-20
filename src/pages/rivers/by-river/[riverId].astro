@@ -19,7 +19,8 @@ import { formatPaddleTimeLabel as shortTimeLabel } from '@paddletoday/api-contra
 
 export function getStaticPaths() {
   return listRiverGroups()
-    .filter((group) => group.routeCount > 1 || guides[group.riverId]?.includeSingleRoute || routeGuideReviewByRiverId.has(group.riverId))
+    // A single approved reach already has its own page. Access plans still need a hub.
+    .filter((group) => group.routeCount > 1 || guides[group.riverId]?.includeSingleRoute || routeGuideReviewByRiverId.get(group.riverId)?.mode === 'access-planning')
     .map((group) => ({
       params: { riverId: group.riverId },
       props: { group },

@@ -38,6 +38,7 @@ import { floridaRoutes } from './routes/florida';
 import { floridaIchetuckneeRoutes } from './routes/florida-ichetucknee';
 import { floridaSuwanneeRoutes } from './routes/florida-suwannee';
 import { oregonRoutes } from './routes/oregon';
+import { pacificDayTrips } from './routes/pacific-day-trips';
 import { southCarolinaRoutes } from './routes/south-carolina';
 import { southCarolinaEdistoRoutes } from './routes/south-carolina-edisto';
 import { southCarolinaEdistoMainRoutes } from './routes/south-carolina-edisto-main';
@@ -203,6 +204,7 @@ const stateRoutes: River[] = [
   ...floridaIchetuckneeRoutes,
   ...floridaSuwanneeRoutes,
   ...oregonRoutes,
+  ...pacificDayTrips,
   ...arkansasRoutes,
   ...coloradoRoutes,
   ...illinoisRoutes,
@@ -2384,6 +2386,7 @@ const routeOrder = [
   "lake-george-skowhegan-access-loop",
   "webb-lake-dacf-access-loop",
   ...maineBatchThreeRoutes.map((route) => route.id),
+  ...pacificDayTrips.map((route) => route.id),
 ];
 
 export const routeInventory: River[] = routeOrder.map((slug) => {
