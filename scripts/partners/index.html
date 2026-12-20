@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Partner desk · PaddleToday</title>
+    <link rel="stylesheet" href="/desk.css" />
+    <script src="/client.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <svg viewBox="0 0 48 40" aria-hidden="true">
+          <circle cx="32" cy="10" r="6" fill="#ffbf5e" />
+          <path
+            d="M3 22Q13 0 23 17L32 26M3 27Q12 23 22 28T45 26M3 34Q12 30 22 35T45 33"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-width="3"
+          />
+        </svg>
+        <b>PaddleToday</b><span>Partner desk</span><small>Private &nbsp; / &nbsp; Review only</small>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <div class="kicker">OUTFITTER PARTNERSHIPS</div>
+          <h1>Outreach queue</h1>
+        </div>
+        <div id="stamp"></div>
+      </div>
+      <section id="metrics" aria-label="Pipeline filters"></section>
+      <div id="notice" role="status"></div>
+      <div class="layout">
+        <aside>
+          <div class="filter">
+            <input
+              id="search"
+              type="search"
+              aria-label="Search partners"
+              placeholder="Search partners or rivers"
+            />
+            <select id="state" aria-label="Filter by state">
+              <option value="">All states</option>
+            </select>
+            <select id="status" aria-label="Filter by status"></select>
+          </div>
+          <nav id="queue" aria-label="Partner list"></nav>
+        </aside>
+        <article id="focus" aria-label="Partner details"><p>Loading private records…</p></article>
+      </div>
+      <footer>Approvals record your decision on this computer. This dashboard cannot send email.</footer>
+    </main>
+    <dialog id="confirm">
+      <h2></h2>
+      <p></p>
+      <div class="actions">
+        <button id="cancel">Cancel</button><button class="primary" id="yes">Confirm</button>
+      </div>
+    </dialog>
+  </body>
+</html>
