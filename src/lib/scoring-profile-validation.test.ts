@@ -19,6 +19,14 @@ const profile: RiverScoringProfile = {
 };
 
 describe('validateScoringProfile', () => {
+  it('requires an explicit finite threshold for flood flow on minimum-only routes', () => {
+    const minimum = { ...profile, thresholdModel: 'minimum-only' as const, tooHigh: undefined };
+    expect(validateScoringProfile(minimum)).toEqual([]);
+    expect(validateScoringProfile({ ...minimum, floodAtHigh: true })).toEqual([
+      expect.objectContaining({ code: 'missing-flood-threshold', severity: 'error' }),
+    ]);
+  });
+
   it('accepts ordered two-sided thresholds', () => {
     expect(validateScoringProfile(profile)).toEqual([]);
   });

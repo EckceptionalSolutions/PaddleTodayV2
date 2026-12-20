@@ -1,3 +1,4 @@
+import { mapDecision, mapZoneRating } from './map-decision.js';
 import { describe, expect, it } from 'vitest';
 import { createBoardMapModel, featuredMapCaptionText } from './board-map-model.js';
 
@@ -7,6 +8,7 @@ const route = {
   cardRoute: {
     score: 84,
     rating: 'Good',
+    readiness: { status: 'ready' },
     confidence: { label: 'High' },
     river: {
       slug: 'rum-river-test',
@@ -24,7 +26,7 @@ describe('board map model', () => {
     expect(model.visibleMapMarkerLabel(route)).toBe('84');
     expect(model.mapMarkerContext(route)).toBe('Paddle today');
     expect(model.mapMarkerAriaLabel(route)).toBe(
-      'Rum River: score 84, high data confidence'
+      'Rum River: Paddle today, score 84, high data confidence'
     );
     expect(model.routeLabelForItem(route)).toBe('Test reach');
     expect(model.featuredRouteLabelForItem(route)).toBe('Test reach');
@@ -62,12 +64,22 @@ describe('board map model', () => {
     );
   });
 
-  it('uses the score-tier call in map tooltips', () => {
+  it.each(['Fair', 'Good', 'Strong'])('honors Skip on a %s marker and accessible label', rating => {
     const model = createBoardMapModel();
-    expect(model.mapMarkerContext({
-      ...route,
-      cardRoute: { ...route.cardRoute, score: 65, rating: 'Fair', readiness: { status: 'skip' } },
-    })).toBe('Watch closely');
+    const cardRoute = { ...route.cardRoute, rating, readiness: { status: 'skip' } };
+    const item = { ...route, cardRoute };
+    expect(model.mapMarkerContext(item)).toBe('Skip today');
+    expect(model.mapMarkerAriaLabel(item)).toContain('Skip today');
+    expect(mapDecision(cardRoute).rating).toBe('No-go');
+    expect(mapZoneRating({ representative: route.cardRoute, routes: [route.cardRoute, cardRoute] })).toBeNull();
+  });
+
+  it('never turns Verify, expired or unknown readiness into Paddle', () => {
+    const row = route.cardRoute;
+    expect(mapDecision({ ...row, readiness: { status: 'verify' } }).label).toBe('Watch closely');
+    expect(mapDecision({ ...row, readiness: undefined }).label).toBe('Call unavailable');
+    expect(mapDecision({ ...row, readiness: { status: 'withheld' } }).rating).toBeNull();
+    expect(mapDecision({ ...row, winterValidUntil: '2000-01-01' }).rating).toBeNull();
   });
 
   it('formats featured access captions consistently', () => {

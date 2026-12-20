@@ -13,7 +13,7 @@ import type {
   WeekendSummaryApiItem,
 } from '@paddletoday/api-contract';
 import { buildSourceStrengthViewModel, gaugeBandDisplayLabel, isColdWeatherDrivenCall } from '@paddletoday/api-contract';
-import { applyRouteAccessDetail } from '@paddletoday/api-contract';
+import { applyRouteAccessDetail, windPeaks } from '@paddletoday/api-contract';
 import { assessWinterDay, winterEnabled, winterTripEvidence } from './winter-rating';
 import { classifyCamping } from './camping-classification';
 import { gaugeDisplayForSource, thresholdAdapterForSource } from './source-adapters';
@@ -538,7 +538,8 @@ function weatherExplanation(result: RiverScoreResult): string {
   if (weather.rainTimingLabel === 'Later today' || (weather.next12hPrecipProbabilityMax ?? 0) >= 40) {
     return 'rain later';
   }
-  if ((weather.gustMph ?? 0) >= 22 || (weather.next12hWindMphMax ?? 0) >= 14) {
+  const { wind, gust } = windPeaks(weather, Date.parse(result.generatedAt));
+  if ((gust ?? 0) >= 20 || (wind ?? 0) >= 14) {
     return 'windy';
   }
   if (typeof weather.conditionLabel === 'string' && weather.conditionLabel.trim()) {

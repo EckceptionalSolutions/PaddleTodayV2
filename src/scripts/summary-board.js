@@ -1,3 +1,4 @@
+import { mapDecision, mapZoneRating } from './map-decision.js';
 import { distanceToSegmentSquared } from '@paddletoday/geo';
 import { defaultExploreFilters, setExploreScope, applyExploreTripPreset, clearExploreFilters, normalizeExploreConditions, countExploreTripFilters } from './explore-filters.js';
 import { exploreCatalogPoints } from './explore-catalog-map.js';
@@ -2341,7 +2342,7 @@ function conditionZonePopupMarkup(item, group) {
         <h3>${escapeHtml(group.representative.river.name)}</h3>
         <p class="score-map-popup__reach">${escapeHtml(group.representative.river.reach || 'Mapped river coverage')}</p>
         <div class="score-map-popup__scoreline">
-          <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(group.rating))}">${escapeHtml(String(group.score ?? '--'))}</span>
+          <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(mapZoneRating(group)))}">${escapeHtml(String(group.score ?? '--'))}</span>
           <p class="score-map-popup__verdict">${escapeHtml(recommendationVerdict(routeItem))}</p>
         </div>
         <p class="score-map-popup__summary">${escapeHtml(recommendationSummaryText(routeItem, nearbyReady, latestResults))}</p>
@@ -2364,7 +2365,7 @@ function conditionZonePopupMarkup(item, group) {
       <p class="score-map-popup__state">${escapeHtml(regions)}</p>
       <h3>${escapeHtml(item.cardRoute.river.name)}</h3>
       <div class="score-map-popup__scoreline">
-        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(group.rating))}">${escapeHtml(String(group.score ?? '--'))}</span>
+        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(mapZoneRating(group)))}">${escapeHtml(String(group.score ?? '--'))}</span>
         <p class="score-map-popup__verdict">${escapeHtml(scoreZoneRouteLabel(routeCount, group.representative))}</p>
       </div>
       ${reachMarkup}
@@ -2469,13 +2470,13 @@ function syncSummaryConditionMarkers() {
     createMarker: ({ item, group: markerGroup, point, route }) => {
         const markerNode = document.createElement('button');
         markerNode.type = 'button';
-        markerNode.className = `${markerClassForRating(markerGroup.rating, markerGroup.confidence?.label)} score-map-marker--condition-zone`;
+        markerNode.className = `${markerClassForRating(mapZoneRating(markerGroup), markerGroup.confidence?.label)} score-map-marker--condition-zone`;
         markerNode.classList.toggle('score-map-marker--river-expanded', item.key === selectedSummaryMapKey);
         markerNode.dataset.summaryMapRiverKey = item.key;
         markerNode.dataset.summaryMapZoneKey = `${item.key}::${markerGroup.key}::${route?.river?.slug || route?.slug || 'zone'}`;
         markerNode.classList.toggle('score-map-marker--selected', markerNode.dataset.summaryMapZoneKey === selectedSummaryMapZoneKey);
         markerNode.innerHTML = `<span>${escapeHtml(String(markerGroup.score))}</span>`;
-        const markerAriaLabel = `${item.cardRoute.river.name}, ${markerGroup.regions.join(', ') || 'score zone'}: score ${markerGroup.score}, ${markerGroup.routes.length} ${markerGroup.routes.length === 1 ? 'route' : 'routes'}`;
+        const markerAriaLabel = `${item.cardRoute.river.name}, ${markerGroup.regions.join(', ') || 'score zone'}: ${markerGroup.routes.length === 1 ? mapDecision(markerGroup.representative).label + ', ' : ''}score ${markerGroup.score}, ${markerGroup.routes.length} ${markerGroup.routes.length === 1 ? 'route' : 'routes'}`;
         markerNode.setAttribute('aria-label', markerAriaLabel);
 
         const popup = new summaryMapLibre.Popup({ offset: 18, closeButton: true, closeOnClick: true, maxWidth: '260px' });

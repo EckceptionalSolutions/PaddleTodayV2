@@ -2,6 +2,7 @@ import type { RiverScoringProfile } from './types';
 
 export interface ScoringProfileIssue {
   code:
+    | 'missing-flood-threshold'
     | 'missing-minimum'
     | 'incomplete-two-sided-thresholds'
     | 'invalid-ideal-range'
@@ -13,6 +14,9 @@ export interface ScoringProfileIssue {
 }
 
 export function validateScoringProfile(profile: RiverScoringProfile): ScoringProfileIssue[] {
+  if (profile.floodAtHigh && !Number.isFinite(profile.tooHigh)) {
+    return [{ code: 'missing-flood-threshold', severity: 'error', message: 'Flood guidance requires a finite upper threshold.' }];
+  }
   if (profile.thresholdModel === 'minimum-only') {
     const minimum = typeof profile.tooLow === 'number' ? profile.tooLow : profile.idealMin;
     return Number.isFinite(minimum)

@@ -56,7 +56,7 @@ export function friendlyCapReason(reason: string | null | undefined) {
   if (/Near-freezing air caps today at 70\.|Cold air limits today's score to 70 or lower\./i.test(normalized)) {
     return 'Cold air keeps today from scoring higher, even if the river itself looks good.';
   }
-  if (/High wind caps today at 75\.|Strong wind limits today's score to 75 or lower\./i.test(normalized)) {
+  if (/High wind caps today at 75\.|Strong wind limits today's score to 7[45] or lower\./i.test(normalized)) {
     return 'Strong wind puts a ceiling on today, even if the gauge is in range.';
   }
   if (/Imminent heavy rain caps today at 65\.|Heavy rain or storms likely soon limit the score to 65\.|Heavy rain or storms likely soon limit today's score to 65 or lower\./i.test(normalized)) {

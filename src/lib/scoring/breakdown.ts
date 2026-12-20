@@ -1,3 +1,4 @@
+import { isSkipWind } from '@paddletoday/api-contract';
 import type { GaugeReading, LiveDataStatus, River, RiverScoreResult, WeatherSnapshot } from '../types';
 import type { WeatherAssessments } from './weather';
 
@@ -106,8 +107,10 @@ export function buildScoreBreakdown(args: {
     applyScoreLimit(70, "Cold air limits today's score to 70 or lower.");
   }
 
-  if ((args.weather?.gustMph ?? 0) >= 30 || (args.weather?.next12hWindMphMax ?? 0) > 20) {
-    applyScoreLimit(75, "Strong wind limits today's score to 75 or lower.");
+  if (args.weather && isSkipWind(args.weather.next12hWindMphMax, args.weather.next12hGustMphMax ?? args.weather.gustMph)) {
+    applyScoreLimit(74, "Strong wind limits today's score to 74 or lower.");
+  } else if (args.weather && args.weather.next12hWindMphMax == null) {
+    applyScoreLimit(74, "Missing sustained wind data limits today's score to 74 or lower.");
   }
 
   const rainOrStormsSoon =
