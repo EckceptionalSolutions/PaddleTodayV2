@@ -11,6 +11,31 @@ const base = { slug: 'reach', accessIds: ['end'], notices: [], water: water(66),
 const assess = (extra: Partial<Parameters<typeof assessWinterConditions>[0]> = {}) => assessWinterConditions({ ...base, ...extra });
 
 describe('winter ratings', () => {
+  it('distinguishes thaw, freeze and gauge evidence without changing either suggestion restriction', () => {
+    const at = (age: number) => new Date(now - age * HOUR).toISOString();
+    const mild = { ...weather, lastObservedFreezeAt: at(26), sustainedThawAt: at(0),
+      stationTemperature: { time: at(1), value: 46 } };
+    const flow = { unit: 'cfs' as const, current: 300, changePercent24h: 25, observedAt: at(2) };
+    const trip = { water: null, representative: false, weather: mild, flow };
+    const thaw = assess(trip);
+    expect(thaw).toMatchObject({ iceContext: 'recent-freeze', reason: expect.stringMatching(/^Recent freeze.*temperature unknown/) });
+    const ice = assess({ ...trip, iceObservedAt: at(2) });
+    expect(ice).toMatchObject({ iceContext: 'reported', reason: expect.stringMatching(/^Ice reported at the gauge/) });
+    for (const change of [{ flow: null }, { flow: { ...flow, observedAt: at(2.1) } },
+      { flow: { ...flow, changePercent24h: -26 } }, { weather: { ...mild, sustainedThawAt: undefined } },
+      { weather: { ...mild, lastObservedFreezeAt: at(23) } }, { forecastFresh: false },
+      { weather: { ...mild, hourlyAir: { start: at(0), values: [60, 39, 60, 60, 60, 60] } } },
+      { water: water(50) }, { waterUnavailable: true as const }]) {
+      const fallback = assess({ ...trip, ...change });
+      expect(fallback?.reason).toMatch(/^Possible ice/);
+      expect(fallback?.iceContext).toBeUndefined();
+    }
+    for (const warning of [ice, thaw]) {
+      expect(warning).toMatchObject({ code: 'possible-ice', cap: 74, exclude: true });
+      expect(winterSuggestionAllowed(warning)).toBe(false);
+      expect(winterSuggestionAllowed(warning, true)).toBe(false);
+    }
+  });
   it.each([[59.99, 74], [60, 74], [64.99, 74], [65, undefined]])('applies the raw water cutoff at %s', (value, cap) => {
     expect(assess({ water: water(value!) })?.cap).toBe(cap);
   });
@@ -79,7 +104,9 @@ describe('winter ratings', () => {
     expect(assess({ weather: history })).toBeNull();
     expect(assess({ weather: history, water: water(null) })?.code).toBe('possible-ice');
     const notice: WinterNotice = { routes: ['reach'], accessIds: ['end'], location: 'Oak Landing', sourceUrl: 'https://example.org/notice', effectiveAt: new Date(now).toISOString() };
-    expect(assessWinterConditions({ ...base, notices: [notice] })?.code).toBe('ice');
+    expect(assessWinterConditions({ ...base, notices: [notice] })).toMatchObject({
+      code: 'ice', cap: 49, exclude: true, reason: expect.stringContaining('Ice reported at Oak Landing. Passage blocked.'),
+    });
     const closure: WinterNotice = { ...notice, kind: 'closure' };
     expect(assess({ notices: [closure], water: water(54) })).toMatchObject({ code: 'closure', cap: 49, exclude: true });
     expect(assess({ notices: [closure], accessIds: ['other'] })).toBeNull();
@@ -103,6 +130,12 @@ it('rechecks selected trip hours and required landings from the recorded evidenc
     winterTrip: { water: water(66), representative: true, notices: [] },
     weather: { ...weather, observedAt: new Date(now).toISOString(), hourlyAir: { start: new Date(now).toISOString(), values: [31, 65, 65, 65] } } } as unknown as import('./index').RiverDetailApiResult;
   expect(tripWinterMessage(trip, detail, now)).toContain('Freezing air');
+  const thaw = { ...detail, winterTrip: { water: null, representative: false, notices: [] },
+    gauge: { unit: 'cfs', current: 300, changePercent24h: 0, observedAt: detail.generatedAt } as import('./index').GaugeReading,
+    weather: { ...detail.weather!, stationTemperature: { value: 50, time: detail.generatedAt },
+      sustainedThawAt: detail.generatedAt, lastObservedFreezeAt: new Date(now - 27 * HOUR).toISOString() } };
+  expect(tripWinterMessage(trip, thaw, now)).toContain('Possible ice');
+  expect(tripWinterMessage({ ...trip, launch: '11:00' }, thaw, now)).toContain('Recent freeze');
   const current = now + 46 * 60_000;
   const station = { ...detail, generatedAt: new Date(current).toISOString(), weather: { ...weather,
     observedAt: new Date(current).toISOString(), stationTemperature: { time: new Date(now + 5 * 60_000).toISOString(), value: 31 } } };

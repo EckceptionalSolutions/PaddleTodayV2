@@ -77,7 +77,7 @@ export function assessTripWindow(args: WinterInputs, window: WinterWindow) {
     endpoints.some(end => end && end.latitude === point.latitude && end.longitude === point.longitude)
   ).map(point => point.id);
   return assessWinterConditions({
-    slug: args.river.slug, accessIds, ...(args.evidence ?? winterTripEvidence(args)),
+    slug: args.river.slug, flow: args.gauge, accessIds, ...(args.evidence ?? winterTripEvidence(args)),
     weather: args.weather, now: args.now, window, onExpiry: args.onExpiry, forecastFresh: age >= -300_000 && age <= WEATHER_STALE_MINUTES * 60_000,
   });
 }

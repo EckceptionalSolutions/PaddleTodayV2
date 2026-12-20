@@ -1,6 +1,6 @@
 import { nativeTiming } from '../lib/native-timing';
 import { TodayPager } from '../components/today-pager';
-import { todaySlides, type TodaySlide } from '../lib/today-slides';
+import { todaySlides, watchExplanation, type TodaySlide } from '../lib/today-slides';
 import { HomeRouteSearch } from '../components/home-route-search';
 import { locationDescription } from '../lib/location';
 import { LocationStorageNotice } from '../components/location-storage-notice';
@@ -315,13 +315,6 @@ function BoardHero({
       )}
     </View>
   );
-}
-
-function watchExplanation(slides: TodaySlide[]) {
-  const codes = slides.map(({ route }) => route.winter?.code);
-  if (codes.includes('possible-ice')) return 'Possible ice on nearby rivers. Check access before you go.';
-  if (codes.includes('water') || codes.includes('cold-water')) return 'Cold water is a concern on nearby rivers.';
-  return 'Conditions need a closer look before you plan a trip.';
 }
 
 function FirstLocationSetup({

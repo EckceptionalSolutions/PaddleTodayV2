@@ -94,6 +94,19 @@ describe('NWS weather fallback', () => {
     timestamp: new Date(+now - age * 3_600_000).toISOString(), temperature: { value, unitCode },
   });
 
+  it.each(['complete', 'gap', 'cold', 'recent', 'long', 'partial'])('summarizes %s thaw history conservatively', async kind => {
+    history = Array.from({ length: kind === 'partial' ? 30 : 48 }, (_, i) =>
+      reading(i, i === 27 ? -1 : 7));
+    if (kind === 'gap') history.splice(11, 2);
+    if (kind === 'cold') history.push(reading(29, -3));
+    if (kind === 'recent') history.push(reading(23, 3));
+    if (kind === 'long') history.push(...Array.from({ length: 7 }, (_, i) => reading(i + 30, -1)));
+    history.reverse();
+    const result = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(result?.sustainedThawAt).toBe(kind === 'complete' ? now.toISOString() : undefined);
+    expect(result?.lastObservedFreezeAt).toBe(reading(27, -1).timestamp);
+  });
+
   it.each([8, 48])('retains a %i-hour freeze from latest without replacing live conditions', async age => {
     history = [];
     observation = reading(age, -2);

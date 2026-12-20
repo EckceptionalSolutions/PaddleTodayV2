@@ -7,6 +7,16 @@ export type TodaySlide = {
   label: 'Recommended' | 'Closest' | 'Next closest' | 'Highest rated' | 'Quick float' | 'Camping' | 'Watch report' | 'Conditions only';
 };
 
+export function watchExplanation(slides: TodaySlide[]) {
+  const codes = slides.map(({ route }) => route.winter?.code);
+  const ice = slides.map(({ route }) => route.winter).filter(w => w?.code === 'possible-ice');
+  if (ice.some(w => w?.iceContext === 'reported')) return 'Ice reported at a nearby gauge. Check the channel and both access points.';
+  if (ice.some(w => w?.iceContext !== 'recent-freeze')) return 'Possible ice on nearby rivers. Check the channel and both access points.';
+  if (ice.length) return 'Recent freeze. Water temperature unknown. Check the launch, channel and landing for ice.';
+  if (codes.includes('water') || codes.includes('cold-water')) return 'Cold water is a concern on nearby rivers.';
+  return 'Conditions need a closer look before you plan a trip.';
+}
+
 function quickFloat({ river }: RiverSummaryApiItem) {
   return river.routeType === 'recreational' && (river.difficulty === 'easy' || river.difficulty === 'moderate')
     && (boundedPaddleTimeHours(river.estimatedPaddleTime)?.max ?? Infinity) <= 3;
