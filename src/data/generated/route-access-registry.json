@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-25T13:50:10.554Z",
+  "generatedAt": "2026-12-20T17:13:12.719Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4077,
-    "repeatedEntryCount": 1195,
+    "entryCount": 4088,
+    "repeatedEntryCount": 1196,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2253,
+    "derivedWaterEntryCount": 2258,
     "authoritativeAccessCount": 1265,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
@@ -16809,6 +16809,169 @@
       ]
     },
     {
+      "id": "california--indian-creek-river-access",
+      "state": "California",
+      "name": "Indian Creek river access",
+      "aliases": [
+        "Indian Creek river access"
+      ],
+      "sourceIds": [
+        "trinity-river-lewiston-indian-creek-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.658341,
+        "longitude": -122.913221
+      },
+      "accessCoordinate": {
+        "latitude": 40.658341,
+        "longitude": -122.913221
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 40.658341,
+        "longitude": -122.913221
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.65834,-122.91322",
+          "coordinate": {
+            "latitude": 40.658341,
+            "longitude": -122.913221
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "trinity-river-lewiston-indian-creek"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "trinity-river-lewiston-indian-creek",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "trinity-river-lewiston-indian-creek-take-out",
+          "name": "Indian Creek river access",
+          "latitude": 40.658341,
+          "longitude": -122.913221,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 29.56462658068029,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "trinity-river-lewiston-indian-creek",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Indian Creek river access",
+          "latitude": 40.658341,
+          "longitude": -122.913221,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 29.56462658068029,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "california--lorenz-gulch-river-access",
+      "state": "California",
+      "name": "Lorenz Gulch river access",
+      "aliases": [
+        "Lorenz Gulch river access"
+      ],
+      "sourceIds": [
+        "trinity-river-lorenz-sky-ranch-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.664172,
+        "longitude": -122.967111
+      },
+      "accessCoordinate": {
+        "latitude": 40.664172,
+        "longitude": -122.967111
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.66417,-122.96711",
+          "coordinate": {
+            "latitude": 40.664172,
+            "longitude": -122.967111
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "trinity-river-lorenz-sky-ranch"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "trinity-river-lorenz-sky-ranch",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "trinity-river-lorenz-sky-ranch-put-in",
+          "name": "Lorenz Gulch river access",
+          "latitude": 40.664172,
+          "longitude": -122.967111,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 120.08058256739008,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "trinity-river-lorenz-sky-ranch",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Lorenz Gulch river access",
+          "latitude": 40.664172,
+          "longitude": -122.967111,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 120.08058256739008,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--marshall-gold-discovery-state-historic-park-river-access",
       "state": "California",
       "name": "Marshall Gold Discovery State Historic Park river access",
@@ -17388,6 +17551,89 @@
       ]
     },
     {
+      "id": "california--old-bridge-river-access-lewiston",
+      "state": "California",
+      "name": "Old Bridge river access, Lewiston",
+      "aliases": [
+        "Old Bridge river access, Lewiston"
+      ],
+      "sourceIds": [
+        "trinity-river-lewiston-indian-creek-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.707812,
+        "longitude": -122.808561
+      },
+      "accessCoordinate": {
+        "latitude": 40.707812,
+        "longitude": -122.808561
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 40.707812,
+        "longitude": -122.808561
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.70781,-122.80856",
+          "coordinate": {
+            "latitude": 40.707812,
+            "longitude": -122.808561
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "trinity-river-lewiston-indian-creek"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "trinity-river-lewiston-indian-creek",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "trinity-river-lewiston-indian-creek-put-in",
+          "name": "Old Bridge river access, Lewiston",
+          "latitude": 40.707812,
+          "longitude": -122.808561,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 91.63014684714366,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "trinity-river-lewiston-indian-creek",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Old Bridge river access, Lewiston",
+          "latitude": 40.707812,
+          "longitude": -122.808561,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 91.63014684714366,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--sailor-bar-illinois-btaf",
       "state": "California",
       "name": "Sailor Bar / Illinois BTAF",
@@ -17555,6 +17801,89 @@
           "longitude": -121.2333042,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 160.97266762091434,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "california--sky-ranch-river-access",
+      "state": "California",
+      "name": "Sky Ranch river access",
+      "aliases": [
+        "Sky Ranch river access"
+      ],
+      "sourceIds": [
+        "trinity-river-lorenz-sky-ranch-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.722978,
+        "longitude": -123.049938
+      },
+      "accessCoordinate": {
+        "latitude": 40.722978,
+        "longitude": -123.049938
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 40.722978,
+        "longitude": -123.049938
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.72298,-123.04994",
+          "coordinate": {
+            "latitude": 40.722978,
+            "longitude": -123.049938
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "trinity-river-lorenz-sky-ranch"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "trinity-river-lorenz-sky-ranch",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "trinity-river-lorenz-sky-ranch-take-out",
+          "name": "Sky Ranch river access",
+          "latitude": 40.722978,
+          "longitude": -123.049938,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 81.00045491945865,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "trinity-river-lorenz-sky-ranch",
+          "routeName": "Trinity River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Sky Ranch river access",
+          "latitude": 40.722978,
+          "longitude": -123.049938,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 81.00045491945865,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -322550,6 +322879,166 @@
       ]
     },
     {
+      "id": "oregon--armitage-park-boat-landing",
+      "state": "Oregon",
+      "name": "Armitage Park boat landing",
+      "aliases": [
+        "Armitage Park boat landing"
+      ],
+      "sourceIds": [
+        "mckenzie-river-hayden-armitage-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.112305,
+        "longitude": -123.047985
+      },
+      "accessCoordinate": {
+        "latitude": 44.112305,
+        "longitude": -123.047985
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.11230,-123.04798",
+          "coordinate": {
+            "latitude": 44.112305,
+            "longitude": -123.047985
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "mckenzie-river-hayden-armitage"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "mckenzie-river-hayden-armitage",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "mckenzie-river-hayden-armitage-take-out",
+          "name": "Armitage Park boat landing",
+          "latitude": 44.112305,
+          "longitude": -123.047985,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 112.99863680894762,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "mckenzie-river-hayden-armitage",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Armitage Park boat landing",
+          "latitude": 44.112305,
+          "longitude": -123.047985,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 112.99863680894762,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--barton-park-boat-ramp",
+      "state": "Oregon",
+      "name": "Barton Park boat ramp",
+      "aliases": [
+        "Barton Park boat ramp"
+      ],
+      "sourceIds": [
+        "clackamas-river-barton-carver-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.381772,
+        "longitude": -122.412967
+      },
+      "accessCoordinate": {
+        "latitude": 45.381772,
+        "longitude": -122.412967
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.38177,-122.41297",
+          "coordinate": {
+            "latitude": 45.381772,
+            "longitude": -122.412967
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "clackamas-river-barton-carver"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "clackamas-river-barton-carver",
+          "routeName": "Clackamas River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "clackamas-river-barton-carver-put-in",
+          "name": "Barton Park boat ramp",
+          "latitude": 45.381772,
+          "longitude": -122.412967,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 112.0752488539004,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "clackamas-river-barton-carver",
+          "routeName": "Clackamas River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Barton Park boat ramp",
+          "latitude": 45.381772,
+          "longitude": -122.412967,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 112.0752488539004,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--blue-ruin-island-paddle-in-campsite",
       "state": "Oregon",
       "name": "Blue Ruin Island paddle-in campsite",
@@ -322645,6 +323134,86 @@
           "longitude": -123.15813,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 271.9063121079666,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--carver-park-boat-ramp",
+      "state": "Oregon",
+      "name": "Carver Park boat ramp",
+      "aliases": [
+        "Carver Park boat ramp"
+      ],
+      "sourceIds": [
+        "clackamas-river-barton-carver-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.392287,
+        "longitude": -122.4964
+      },
+      "accessCoordinate": {
+        "latitude": 45.392287,
+        "longitude": -122.4964
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.39229,-122.49640",
+          "coordinate": {
+            "latitude": 45.392287,
+            "longitude": -122.4964
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "clackamas-river-barton-carver"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "clackamas-river-barton-carver",
+          "routeName": "Clackamas River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "clackamas-river-barton-carver-take-out",
+          "name": "Carver Park boat ramp",
+          "latitude": 45.392287,
+          "longitude": -122.4964,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 137.14613713217162,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "clackamas-river-barton-carver",
+          "routeName": "Clackamas River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Carver Park boat ramp",
+          "latitude": 45.392287,
+          "longitude": -122.4964,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 137.14613713217162,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -323623,6 +324192,202 @@
           "longitude": -123.17401,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 243.28973724577006,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--hayden-bridge-boat-ramp",
+      "state": "Oregon",
+      "name": "Hayden Bridge boat ramp",
+      "aliases": [
+        "Hayden Bridge boat ramp"
+      ],
+      "sourceIds": [
+        "mckenzie-river-hayden-armitage-put-in",
+        "mckenzie-river-hendricks-hayden-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.072537,
+        "longitude": -122.965084
+      },
+      "accessCoordinate": {
+        "latitude": 44.072537,
+        "longitude": -122.965084
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.072537,
+        "longitude": -122.965084
+      },
+      "waterEntryConsensusRouteCount": 2,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "44.07254,-122.96508",
+          "coordinate": {
+            "latitude": 44.072537,
+            "longitude": -122.965084
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "mckenzie-river-hayden-armitage",
+            "mckenzie-river-hendricks-hayden"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "mckenzie-river-hayden-armitage",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "mckenzie-river-hayden-armitage-put-in",
+          "name": "Hayden Bridge boat ramp",
+          "latitude": 44.072537,
+          "longitude": -122.965084,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 70.08998178057234,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "mckenzie-river-hayden-armitage",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Hayden Bridge boat ramp",
+          "latitude": 44.072537,
+          "longitude": -122.965084,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 70.08998178057234,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "mckenzie-river-hendricks-hayden",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "mckenzie-river-hendricks-hayden-take-out",
+          "name": "Hayden Bridge boat ramp",
+          "latitude": 44.072537,
+          "longitude": -122.965084,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 70.08998178057234,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "mckenzie-river-hendricks-hayden",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Hayden Bridge boat ramp",
+          "latitude": 44.072537,
+          "longitude": -122.965084,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 70.08998178057234,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--hendricks-bridge-boat-ramp",
+      "state": "Oregon",
+      "name": "Hendricks Bridge boat ramp",
+      "aliases": [
+        "Hendricks Bridge boat ramp"
+      ],
+      "sourceIds": [
+        "mckenzie-river-hendricks-hayden-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.056154,
+        "longitude": -122.8296
+      },
+      "accessCoordinate": {
+        "latitude": 44.056154,
+        "longitude": -122.8296
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.056154,
+        "longitude": -122.8296
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.05615,-122.82960",
+          "coordinate": {
+            "latitude": 44.056154,
+            "longitude": -122.8296
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "mckenzie-river-hendricks-hayden"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "mckenzie-river-hendricks-hayden",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "mckenzie-river-hendricks-hayden-put-in",
+          "name": "Hendricks Bridge boat ramp",
+          "latitude": 44.056154,
+          "longitude": -122.8296,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 59.50206396805553,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "mckenzie-river-hendricks-hayden",
+          "routeName": "McKenzie River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Hendricks Bridge boat ramp",
+          "latitude": 44.056154,
+          "longitude": -122.8296,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 59.50206396805553,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -374766,6 +375531,86 @@
       ]
     },
     {
+      "id": "washington--lewis-street-boat-ramp-monroe",
+      "state": "Washington",
+      "name": "Lewis Street boat ramp, Monroe",
+      "aliases": [
+        "Lewis Street boat ramp, Monroe"
+      ],
+      "sourceIds": [
+        "skykomish-river-sultan-lewis-street-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.846416,
+        "longitude": -121.971604
+      },
+      "accessCoordinate": {
+        "latitude": 47.846416,
+        "longitude": -121.971604
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.84642,-121.97160",
+          "coordinate": {
+            "latitude": 47.846416,
+            "longitude": -121.971604
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "skykomish-river-sultan-lewis-street"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "skykomish-river-sultan-lewis-street",
+          "routeName": "Skykomish River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "skykomish-river-sultan-lewis-street-take-out",
+          "name": "Lewis Street boat ramp, Monroe",
+          "latitude": 47.846416,
+          "longitude": -121.971604,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 190.54918907978998,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "skykomish-river-sultan-lewis-street",
+          "routeName": "Skykomish River",
+          "state": "Washington",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Lewis Street boat ramp, Monroe",
+          "latitude": 47.846416,
+          "longitude": -121.971604,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 190.54918907978998,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "washington--lmuma-creek-recreation-site-river-launch-blm",
       "state": "Washington",
       "name": "Lmuma Creek Recreation Site river launch, BLM",
@@ -376908,6 +377753,86 @@
           "longitude": -120.4555598,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 0.0026566121005889643,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "washington--sportsman-park-launch-sultan",
+      "state": "Washington",
+      "name": "Sportsman Park launch, Sultan",
+      "aliases": [
+        "Sportsman Park launch, Sultan"
+      ],
+      "sourceIds": [
+        "skykomish-river-sultan-lewis-street-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.861215,
+        "longitude": -121.821342
+      },
+      "accessCoordinate": {
+        "latitude": 47.861215,
+        "longitude": -121.821342
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.86122,-121.82134",
+          "coordinate": {
+            "latitude": 47.861215,
+            "longitude": -121.821342
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "skykomish-river-sultan-lewis-street"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "skykomish-river-sultan-lewis-street",
+          "routeName": "Skykomish River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "skykomish-river-sultan-lewis-street-put-in",
+          "name": "Sportsman Park launch, Sultan",
+          "latitude": 47.861215,
+          "longitude": -121.821342,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 511.27168592753,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "skykomish-river-sultan-lewis-street",
+          "routeName": "Skykomish River",
+          "state": "Washington",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Sportsman Park launch, Sultan",
+          "latitude": 47.861215,
+          "longitude": -121.821342,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 511.27168592753,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }

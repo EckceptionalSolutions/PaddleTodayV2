@@ -1,6 +1,12 @@
 // Starter reaches must end at their selected launches; the surrounding named
 // river query is useful input but is not itself the published route geometry.
 export const endpointBoundedNamedRoutes = new Set([
+  'clackamas-river-barton-carver',
+  'mckenzie-river-hayden-armitage',
+  'mckenzie-river-hendricks-hayden',
+  'trinity-river-lewiston-indian-creek',
+  'trinity-river-lorenz-sky-ranch',
+  'skykomish-river-sultan-lewis-street',
   'connecticut-river-wilson-ledyard',
   'connecticut-river-ledyard-east-wilder',
   'connecticut-river-bedell-orford',
