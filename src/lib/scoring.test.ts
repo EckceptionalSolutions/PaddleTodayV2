@@ -108,7 +108,7 @@ function makeGauge(current: number, trend: GaugeReading['trend'], delta24h: numb
     recentSamples: [],
     gaugeHeightNow: null,
     dischargeNow: current,
-    waterTempF: 58,
+    waterTempF: 68,
     waterTempObservedAt: '2026-05-10T11:00:00Z',
     gaugeSource: 'USGS Water Data',
     waterTempSource: 'USGS Water Data',
@@ -133,7 +133,7 @@ function makeRiverGauge(
     recentSamples: [],
     gaugeHeightNow: river.gaugeSource.unit === 'ft' ? current : null,
     dischargeNow: river.gaugeSource.unit === 'cfs' ? current : null,
-    waterTempF: 58,
+    waterTempF: 68,
     waterTempObservedAt: date + 'T11:00:00Z',
     gaugeSource: 'USGS Water Data',
     waterTempSource: 'USGS Water Data',
@@ -188,7 +188,109 @@ describe('launch safety boundaries', () => {
     expect(result.score).toBeLessThanOrEqual(74);
     expect(result.scoreBreakdown.windAdjustment).toBeLessThan(0);
     expect(result.explanation).toMatch(/skip today because of strong wind/i);
-    expect(result.weather).toEqual({ ...current, ...override });
+    expect(result.weather).toMatchObject({ ...current, ...override });
+  });
+
+  it('flags a fast rise without extrapolating it or applying a second numeric penalty', () => {
+    const gauge = makeRiverGauge(baseRiver, 500, 'steady', 0);
+    const run = (samples: GaugeReading['recentSamples']) => scoreRiverCondition({
+      river: baseRiver, gauge: { ...gauge, recentSamples: samples }, weather: current, now, winterPolicy: false,
+    });
+    const control = run([]);
+    const rise = run([{ observedAt: '2026-05-10T08:00:00Z', value: 275 }]);
+    expect(rise.score).toBe(control.score);
+    expect(rise.readiness).toMatchObject({ status: 'verify', reviewRequired: true });
+    expect(rise.readiness.reason).toMatch(/275 to 500 cfs in 3h/);
+    expect(rise.factors.find(f => f.id === 'trend')?.detail).toContain('24h');
+    expect(rise.outlooks[0].explanation).not.toMatch(/steady enough/);
+    expect(run([
+      { observedAt: '2026-05-10T07:59:00Z', value: 150 },
+      { observedAt: '2026-05-10T09:00:00Z', value: 150, iceAffected: true },
+      { observedAt: '2026-05-10T11:01:00Z', value: 150 },
+    ]).readiness.status).toBe('ready');
+  });
+
+  it('uses local range for a small stream and avoids percent changes on arbitrary stage datums', () => {
+    const small = { ...baseRiver, profile: { ...baseRiver.profile, tooLow: 5, idealMin: 5, idealMax: 50, tooHigh: 80 } };
+    const recentSamples = [{ observedAt: '2026-05-10T09:00:00Z', value: 15 }];
+    const gauge = { ...makeRiverGauge(small, 27, 'steady', 0), recentSamples };
+    const result = scoreRiverCondition({ river: small, gauge, weather: current, now, winterPolicy: false });
+    expect(result.readiness.reviewRequired).toBe(true);
+    const stage = { ...small, gaugeSource: { ...small.gaugeSource, unit: 'ft' as const, metric: 'gage_height_ft' as const } };
+    const level = { ...makeRiverGauge(stage, 7, 'steady', 0), recentSamples: [{ ...recentSamples[0], value: 5 }] };
+    expect(scoreRiverCondition({ river: stage, gauge: level, weather: current, now }).readiness.reviewRequired).toBeUndefined();
+  });
+
+  it.each([false, true])('keeps a cold station distinct from unknown reach water with winter=%s', winterPolicy => {
+    const river = rivers.find(r => r.slug === 'little-pee-dee-carmichaels-huggins')!;
+    const gauge = makeRiverGauge(river, 5.5, 'steady', 0);
+    const run = (waterTempF: number | null) => scoreRiverCondition({
+      river, gauge: { ...gauge, waterTempF }, now, winterPolicy,
+      weather: { ...current, timeZone: 'America/New_York', hourlyAir: { start: now.toISOString(), values: Array(24).fill(75) } },
+    });
+    const cold = run(50);
+    expect(cold.readiness).toMatchObject({ status: 'verify', reviewRequired: true });
+    expect(cold.readiness.reason).toMatch(/station.*unverified/i);
+    expect(cold.score).toBeLessThanOrEqual(74);
+    expect(cold.winterTrip?.representative).not.toBe(true);
+    expect(run(60).readiness.reviewRequired).toBeUndefined();
+    const unknown = run(null);
+    expect(unknown.readiness.status).not.toBe('skip');
+    expect(unknown.scoreBreakdown.temperatureExplanation).toMatch(/water temperature.*unknown/i);
+  });
+
+  it('caps Skip without losing river quality or carrying a clearing storm into tomorrow', () => {
+    const result = wind({ next12hStormRisk: true, next12hPrecipStartsInHours: 5, next12hPrecipProbabilityMax: 70 });
+    expect(result.readiness.status).toBe('skip');
+    expect(result.rating).toBe('No-go');
+    expect(result.score).toBe(49);
+    expect(result.scoreBreakdown.finalScore).toBe(result.score);
+    expect(result.riverQuality).toEqual(wind({}).riverQuality);
+    expect(result.outlooks[0].direction).toBe('improving');
+    expect(result.outlooks[0].score).toBeGreaterThan(74);
+  });
+
+  it.each([{ stormRisk: true, weatherCode: null }, { windMphMax: 20 }, { gustMphMax: 30 }])(
+    'keeps a hazardous forecast out of positive tiers %j', hazard => {
+      const result = wind({ tomorrow: { ...weather.tomorrow!, ...hazard }, weekend: { ...weather.weekend!, ...hazard } });
+      expect(result.readiness.status).toBe('ready');
+      for (const outlook of result.outlooks) {
+        expect(outlook.rating).toBe('No-go');
+        expect(outlook.direction).toBe('worsening');
+        expect(outlook.scoreRange?.max).toBeLessThanOrEqual(49);
+        expect(outlook.explanation).toContain('Skip this window');
+      }
+    }
+  );
+
+  it.each([{ temperatureHighF: null }, { windMphMax: NaN }, { precipProbabilityMax: null }])(
+    'withholds a dated but incomplete forecast %j', gap => {
+      const result = wind({ tomorrow: { ...weather.tomorrow!, ...gap } });
+      expect(result.outlooks[0]).toMatchObject({ availability: 'withheld', score: null, direction: 'uncertain' });
+    }
+  );
+
+  it.each([{ temperatureF: 108 }, { next12hTemperatureHighF: 100 }])('requests a local heat review for %j', heat => {
+    const result = wind(heat);
+    expect(result.readiness).toMatchObject({ status: 'verify', reviewRequired: true });
+    expect(result.readiness.reason).toContain('heat');
+    expect(result.score).toBeLessThanOrEqual(74);
+    expect(wind({ temperatureF: 99 }).readiness.reviewRequired).toBeUndefined();
+  });
+
+  it.each([{ temperatureF: null }, { temperatureF: NaN }, { next12hPrecipProbabilityMax: null },
+    { next12hPrecipProbabilityMax: 110 }])('withholds a call missing safety data %j', gap => {
+    const result = wind(gap);
+    expect(result.readiness.status).toBe('withheld');
+    expect(result.score).toBeLessThanOrEqual(74);
+    expect(wind({ ...gap, next12hStormRisk: true }).readiness.status).toBe('skip');
+  });
+
+  it('handles malformed hourly data and respects genuine zero rain and calm readings', () => {
+    const result = wind({ todayHourly: null as unknown as WeatherSnapshot['todayHourly'], gustMph: null,
+      windMph: 0, next12hWindMphMax: 0, next12hPrecipProbabilityMax: 0 });
+    expect(result.weather?.todayHourly).toEqual([]);
+    expect(result.readiness.status).toBe('ready');
   });
 
   it('distinguishes missing wind from calm and ignores expired or out-of-window gusts', () => {
@@ -643,7 +745,8 @@ describe('scoreRiverCondition', () => {
     });
     expect(coldWater.score).toBeLessThanOrEqual(74);
     expect(coldWater.rating).toBe('Fair');
-    expect(coldWater.scoreBreakdown.temperatureExplanation).toContain('Water temperature is about 40 degrees F.');
+    expect(coldWater.scoreBreakdown.temperatureExplanation).toContain('unverified');
+    expect(coldWater.readiness.reviewRequired).toBe(true);
   });
 
   it("recomputes tomorrow from forecast conditions instead of carrying today's weather score", () => {
@@ -1217,8 +1320,8 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
       now: new Date('2026-07-21T12:00:00Z'),
     });
 
-    expect(result.score).toBe(64);
-    expect(result.rating).toBe('Fair');
+    expect(result.score).toBe(49);
+    expect(result.rating).toBe('No-go');
     expect(result.readiness.status).toBe('skip');
     expect(result.explanation).toContain('Skip today');
     expect(result.explanation).not.toMatch(/paddleable today|Baldwin Lake/);
@@ -1795,6 +1898,17 @@ describe('winter policy through route scoring', () => {
     expect(result.scoreBreakdown.temperatureAdjustment).toBe(-4);
     const stale = scoreRiverCondition({ ...input, gauge: { ...station, ...sample(38, 1441) } });
     expect(stale.scoreBreakdown.temperatureAdjustment).toBe(0);
+  });
+
+  it('uses final winter caps on both sides when comparing tomorrow', () => {
+    const result = scoreRiverCondition({ ...input, independentWater: measured });
+    expect(result.score).toBe(74);
+    expect(result.outlooks[0]).toMatchObject({ score: 74, direction: 'stable' });
+    const hot = scoreRiverCondition({ ...input, weather: {
+      ...forecast, hourlyAir: { start: now.toISOString(), values: [70, 105, ...Array(162).fill(70)] },
+    } });
+    expect(hot.readiness).toMatchObject({ status: 'verify', reviewRequired: true });
+    expect(hot.outlooks[0].direction).toBe('improving');
   });
 
   it('keeps a later water observation dated and caps both ends of the forecast range', () => {

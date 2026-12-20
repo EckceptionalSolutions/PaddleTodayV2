@@ -1,5 +1,6 @@
 import { isSkipWind } from '@paddletoday/api-contract';
 import type { GaugeReading, River, ScoreImpact, WeatherSnapshot } from '../types';
+import { highHeat, heatReview, missingWeatherInputs } from './weather-coverage';
 import { formatRainInches } from './explanations';
 
 export type WeatherAssessments = ReturnType<typeof assessWeather>;
@@ -87,7 +88,7 @@ function assessWeatherAdjustment(river: River, weather: WeatherSnapshot | null):
   } else if (rainPenalty < 0) {
     impact = impact === 'negative' ? 'negative' : 'warning';
     rainNotes.push('Some rain is possible later today.');
-  } else {
+  } else if (weather.next12hPrecipProbabilityMax != null && !weather.next12hStormRisk) {
     rainNotes.push('No major rain signal is showing up right now.');
   }
 
@@ -148,6 +149,9 @@ function assessWeatherAdjustment(river: River, weather: WeatherSnapshot | null):
     rainNotes.push(`${message} (${totals}).`);
   }
 
+  const missing = missingWeatherInputs(weather);
+  if ((missing || highHeat(weather)) && impact !== 'negative') impact = 'warning';
+  const advisory = [missing, highHeat(weather) ? heatReview : ''].filter(Boolean).join(' ');
   const normalized = normalizeWeatherBreakdown(rawWindPoints, rawRainPoints);
 
   return {
@@ -155,7 +159,7 @@ function assessWeatherAdjustment(river: River, weather: WeatherSnapshot | null):
     windPoints: normalized.windPoints,
     rainPoints: normalized.rainPoints,
     impact,
-    detail: `${windNotes.join(' ')} ${rainNotes.join(' ')}`.trim(),
+    detail: [...windNotes, ...rainNotes, advisory].join(' ').trim(),
     windDetail: windNotes.join(' '),
     rainDetail: rainNotes.join(' '),
   };
@@ -189,8 +193,8 @@ function assessTemperatureAdjustment(
   const waterTemp = gauge?.waterTempF ?? null;
   const waterPenalty = typeof waterTemp === 'number' ? (waterTemp < 45 ? -4 : waterTemp < 55 ? -2 : 0) : 0;
   const points = Math.round((airPenalty + waterPenalty) * coldSeasonMultiplier * tempSensitivity);
-  const waterDetail = typeof waterTemp !== 'number' ? ''
-    : stationOnly ? ' Water temperature on this reach is unverified.'
+  const waterDetail = typeof waterTemp !== 'number' ? ' Water temperature on this reach is unknown. Check locally before launch.'
+    : stationOnly ? ` The station reads ${Number(waterTemp.toFixed(1))}°F. Water temperature on this reach is unverified.`
       + (waterPenalty < 0 ? ' A cold reading lowers the score as a precaution.' : '')
     : ` Water temperature is about ${Math.round(waterTemp)} degrees F.`;
 
@@ -280,7 +284,7 @@ function pleasantDayBonus(args: {
     (typeof args.weather.conditionLabel === 'string' &&
       !/(rain|storm|snow|showers|thunder)/i.test(args.weather.conditionLabel));
 
-  return comfortableTemp && calmWind && dry && noStorms && fairSky ? 8 : 0;
+  return !missingWeatherInputs(args.weather) && !highHeat(args.weather) && comfortableTemp && calmWind && dry && noStorms && fairSky ? 8 : 0;
 }
 
 function normalizeWeatherBreakdown(windPoints: number, rainPoints: number): {

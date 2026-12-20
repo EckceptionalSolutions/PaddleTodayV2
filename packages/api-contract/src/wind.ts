@@ -8,7 +8,8 @@ function maximum(values: (number | null | undefined)[]) {
 /** Include the current observation and retained hours, including on older snapshots without a gust maximum. */
 export function windPeaks(weather: WeatherSnapshot, now = Date.parse(weather.observedAt ?? '')) {
   const hour = 3_600_000;
-  const hours = (weather.todayHourly ?? []).filter(point => {
+  const hours = (Array.isArray(weather.todayHourly) ? weather.todayHourly : []).filter(point => {
+    if (!point || typeof point.time !== 'string') return false;
     const start = Date.parse(point.time);
     return start + hour > now && start < now + 12 * hour;
   });

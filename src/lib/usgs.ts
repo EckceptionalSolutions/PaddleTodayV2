@@ -1,3 +1,4 @@
+import { recentLow } from './scoring/recent-gauge';
 import { fetchJson, UpstreamRateLimitError } from './http';
 import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
 import { remember } from './server-cache';
@@ -248,6 +249,7 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
       trend: delta24h === null ? 'unknown' : classifyTrend(metric, delta24h, latest.value),
       delta24h,
       changePercent24h: comparison && comparison.value !== 0 ? ((latest.value - comparison.value) / comparison.value) * 100 : null,
+      recentLow: recentLow(samples, latest.observedAt),
       recentSamples: sampleSeries(samples, 56),
       gaugeHeightNow: stage.at(-1)?.value ?? null,
       dischargeNow: flow.at(-1)?.value ?? null,

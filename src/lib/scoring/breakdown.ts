@@ -7,6 +7,7 @@ export const MINIMUM_ONLY_SCORE_CAP = 74;
 export interface ScoreLimit {
   limit: number;
   reason: string;
+  reviewRequired?: true;
 }
 
 export function buildSafetyScoreLimits(args: {
@@ -48,13 +49,13 @@ export function buildSafetyScoreLimits(args: {
     });
   }
 
-  if (typeof args.gauge.waterTempF === 'number' && args.gauge.waterTempF < 45) {
+  if (args.stationOnly && args.gauge.waterTempF != null && args.gauge.waterTempF < 60) {
     limits.push({
-      limit: 74,
-      reason: args.stationOnly
-        ? 'The station reads below 45 degrees F. Verify water temperature on this reach. The score is capped at 74 as a precaution.'
-        : `Water temperature below 45 degrees F limits today's score to 74 or lower.`,
+      limit: 74, reviewRequired: true,
+      reason: 'A nearby station reads below 60°F. Water temperature on this reach is unverified. Check locally and plan for cold immersion as a precaution.',
     });
+  } else if (typeof args.gauge.waterTempF === 'number' && args.gauge.waterTempF < 45) {
+    limits.push({ limit: 74, reason: "Water temperature below 45 degrees F limits today's score to 74 or lower." });
   }
 
   return limits;

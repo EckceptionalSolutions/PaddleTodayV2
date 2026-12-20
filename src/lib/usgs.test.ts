@@ -33,6 +33,15 @@ describe('USGS scoring observations', () => {
     vi.unstubAllEnvs();
   });
 
+  it('retains an intraday trough before thinning a flat 24-hour series for the chart', async () => {
+    const observations = Array.from({ length: 145 }, (_, i) => point('00060', i / 6, i === 16 ? 675 : 4210));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(page(observations)));
+    const flow = await fetchUsgsGaugeReading(discharge);
+    expect(flow?.trend).toBe('steady');
+    expect(flow?.recentSamples).toHaveLength(56);
+    expect(flow?.recentLow?.value).toBe(675);
+  });
+
   it('preserves flagged ice and independent temperature when discharge is missing', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(page([
       point('00060', 0, null, { qualifier: 'ICE' }), point('00010', 1, '4'),

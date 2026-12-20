@@ -68,6 +68,8 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
       if (assessed && noGo) {
         winterBlock = result.rating === 'No-go' ? 'Currently rated No-go.' : 'Current call is Skip.';
         if (result.winter) winterBlock += ' ' + result.winter.reason;
+      } else if (result.readiness?.reviewRequired) {
+        winterBlock = result.readiness.reason;
       } else if (result.winter && !winterSuggestionAllowed(result.winter, includeColdWaterTrips)) {
         winterBlock = result.winter.reason;
       }

@@ -389,3 +389,10 @@ describe('board filter domain', () => {
     expect(clampText('  A   longer title!  ', 8)).toBe('A longer...');
   });
 });
+
+it('keeps local review cases out of suggestions while retaining routine Verify rows', () => {
+  const cardRoute = { rating: 'Fair', readiness: { status: 'verify', reviewRequired: false } };
+  expect(isViableRecommendationItem({ cardRoute })).toBe(true);
+  cardRoute.readiness.reviewRequired = true;
+  expect(isViableRecommendationItem({ cardRoute }, true)).toBe(false);
+});

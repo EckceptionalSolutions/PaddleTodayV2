@@ -4,16 +4,17 @@ import {
   windPeaks, gaugeBandDisplayLabel as gaugeBandLabel, applyRouteAccessDetail, winterWaterStatus, type WinterWater,
 } from '@paddletoday/api-contract';
 import {
-  applyWinterRating, ratingForScore as ratingFromScore, winterEnabled, winterTripEvidence,
+  isReviewedWaterStation, applyWinterRating, ratingForScore as ratingFromScore, winterEnabled, winterTripEvidence,
 } from './winter-rating';
 import { assessGauge, assessTrend, assessDnrInterpretation, computeRiverQuality } from './scoring/gauge';
+import { highHeat, heatReview, missingWeatherInputs, scoringWeather } from './scoring/weather-coverage';
 import { assessWeather } from './scoring/weather';
 import { buildSafetyScoreLimits, forecastSafetyScoreCap, buildScoreBreakdown } from './scoring/breakdown';
 import { computeConfidence, buildLiveDataStatus } from './scoring/confidence';
 import {
   computeReadiness, buildDecisionChecklist, checklistStatusForWeather, weatherChecklistDetail,
 } from './scoring/readiness';
-import { buildOutlooks, buildOfflineOutlooks } from './scoring/outlooks';
+import { buildOutlooks, buildOfflineOutlooks, compareFinalOutlooks } from './scoring/outlooks';
 import {
   combinedImpact, buildExplanation, weatherLabel, trendLabel, titleCase, sourceStrengthViewModel,
   thresholdModelLabel, thresholdModelImpact, thresholdModelDetail, formatGauge,
@@ -31,12 +32,14 @@ export function scoreRiverCondition(args: {
 }): RiverScoreResult {
   const now = args.now ?? new Date();
   // Evaluate all scoring gates against the same peaks. Keep raw observations for the chart and API.
-  const peaks = args.weather && windPeaks(args.weather, now.getTime());
-  const weather = args.weather && peaks
-    ? { ...args.weather, next12hWindMphMax: peaks.wind, next12hGustMphMax: peaks.gust }
+  const clean = args.weather && scoringWeather(args.weather, now.getTime());
+  const peaks = clean && windPeaks(clean, now.getTime());
+  const weather = clean && peaks
+    ? { ...clean, next12hWindMphMax: peaks.wind, next12hGustMphMax: peaks.gust }
     : null;
   const result = scoreObservedConditions({ ...args, weather, now });
-  return applyRouteAccessDetail({ ...result, weather: args.weather }, now.getTime());
+  const final = applyRouteAccessDetail({ ...result, weather: clean }, now.getTime());
+  return { ...final, outlooks: compareFinalOutlooks(final) };
 }
 
 function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]): RiverScoreResult {
@@ -90,13 +93,13 @@ function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]
   const evidence = enabled ? evidenceFor(gauge) : null;
   let scoringGauge = gauge;
   let stationOnly = false;
-  if (evidence && gauge) {
+  if (gauge) {
     // Keep the existing precaution for a fresh but unreviewed station. It
     // cannot establish the trip temperature or clear a possible ice warning.
     const fresh = (water: WinterWater | null) => winterWaterStatus(water, true, now.getTime(), now.getTime()) === 'fresh';
-    const reviewed = evidence.representative && fresh(evidence.water);
-    const water = reviewed ? evidence.water : fresh(gauge) ? gauge : null;
-    stationOnly = !!water && !reviewed;
+    const reviewed = evidence?.representative && fresh(evidence.water) ? evidence.water : null;
+    const water = reviewed ?? (fresh(gauge) ? gauge : null);
+    stationOnly = !!water && !reviewed && !isReviewedWaterStation(args.river, gauge.sourceId);
     scoringGauge = { ...gauge, waterTempF: water?.waterTempF ?? null,
       waterTempObservedAt: water?.waterTempObservedAt ?? null, waterTempSource: water?.waterTempSource ?? null };
   }
@@ -106,7 +109,7 @@ function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]
     base.explanation = 'Historical reading only. ' + base.liveData.gauge.detail;
     base.outlooks = buildOfflineOutlooks();
   }
-  return evidence ? applyWinterRating({ ...base, gauge }, evidence, args.independentIce) : base;
+  return evidence ? applyWinterRating({ ...base, gauge }, evidence, args.independentIce) : { ...base, gauge };
 }
 
 function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], winter: boolean, stationOnly = false): RiverScoreResult {
@@ -146,21 +149,15 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     dnrInterpretation: dnrInterpretationAssessment.value,
     hasDnrInterpretation: dnrInterpretationAssessment.hasInterpretation,
   });
-  const scoreBreakdown = buildScoreBreakdown({
-    assessments,
-    weather: args.weather,
-    riverQuality,
-    riverQualityExplanation: `${gaugeAssessment.detail} ${trendAssessment.detail} ${dnrInterpretationAssessment.detail}`.trim(),
-    additionalScoreLimits: safetyScoreLimits,
-  });
-  const score = scoreBreakdown.finalScore;
-  const rating = ratingFromScore(score);
   const confidence = computeConfidence({
     river: args.river,
     gauge: args.gauge,
     weather: args.weather,
     liveData,
   });
+  const missing = missingWeatherInputs(args.weather);
+  if (missing && args.weather) safetyScoreLimits.push({ limit: 74, reason: missing });
+  if (highHeat(args.weather)) safetyScoreLimits.push({ limit: 74, reason: heatReview, reviewRequired: true });
   const checklist = buildDecisionChecklist({
     river: args.river,
     gauge: args.gauge,
@@ -170,6 +167,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     liveData,
   });
   const readiness = computeReadiness({
+    recentRise: trendAssessment.rise,
     weather: args.weather,
     river: args.river,
     gauge: args.gauge,
@@ -180,6 +178,18 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     dnrInterpretation: dnrInterpretationAssessment.value,
     hasDnrInterpretation: dnrInterpretationAssessment.hasInterpretation,
   });
+  if (readiness.status === 'skip') {
+    safetyScoreLimits.push({ limit: 49, reason: 'Skip today limits the trip score to 49. ' + readiness.reason });
+  }
+  const scoreBreakdown = buildScoreBreakdown({
+    assessments,
+    weather: args.weather,
+    riverQuality,
+    riverQualityExplanation: `${gaugeAssessment.detail} ${trendAssessment.detail} ${dnrInterpretationAssessment.detail}`.trim(),
+    additionalScoreLimits: safetyScoreLimits,
+  });
+  const score = scoreBreakdown.finalScore;
+  const rating = ratingFromScore(score);
   const outlooks = gaugeAssessment.flood ? buildOfflineOutlooks(gaugeAssessment.detail) : buildOutlooks({
     river: args.river,
     gauge: args.gauge,
@@ -215,7 +225,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     {
       id: 'trend',
       label: 'Level trend',
-      value: trendLabel(args.gauge),
+      value: trendAssessment.rise ? 'Recent rise · ' + trendLabel(args.gauge) : trendLabel(args.gauge),
       detail: trendAssessment.detail,
       impact: trendAssessment.impact,
     },
@@ -287,7 +297,9 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     readiness,
     gaugeBand: gaugeAssessment.band,
     gaugeBandLabel: gaugeBandLabel(gaugeAssessment.band),
-    explanation: gaugeAssessment.flood ? gaugeAssessment.detail : buildExplanation({
+    explanation: gaugeAssessment.flood ? gaugeAssessment.detail
+      : readiness.reviewRequired || (readiness.status === 'withheld' && liveData.gauge.state === 'live')
+      ? readiness.reason : buildExplanation({
       river: args.river,
       rating,
       gauge: args.gauge,

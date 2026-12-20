@@ -198,7 +198,7 @@ const gauge: GaugeReading = {
   ],
   gaugeHeightNow: 4.22,
   dischargeNow: 520,
-  waterTempF: 58,
+  waterTempF: 68,
   waterTempObservedAt: '2026-05-10T11:00:00Z',
   gaugeSource: 'USGS Water Data',
   waterTempSource: 'USGS Water Data',
@@ -243,7 +243,7 @@ describe('api-contract serializers', () => {
       { label: 'Official', tone: 'official' },
     ]);
     expect(summary.summary.cardText).toContain('Within preferred range');
-    expect(summary.summary.shortExplanation).toBe('Perfect level • Stable • mostly sunny');
+    expect(summary.summary.shortExplanation).toBe('Perfect level • Stable over 24h • mostly sunny');
     expect(summary.summary.rawSignalLine).toBe('Gauge: 520 cfs • Wind: 8 mph • Temp: 67°F');
     expect(summary.summary.gaugeNow).toBe('520 cfs');
     expect(summary.scoreBreakdown?.finalScore).toBe(scored.score);

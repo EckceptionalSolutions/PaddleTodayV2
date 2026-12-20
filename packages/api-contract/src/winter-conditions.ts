@@ -66,14 +66,14 @@ export function winterDayWindow(date: string, zone: string): WinterWindow {
 export function winterAirCoverage(weather: WeatherSnapshot | null, window: WinterWindow) {
   const series = weather?.hourlyAir;
   const points = new Map<number, number>();
-  if (series) {
+  if (Array.isArray(series?.values)) {
     const start = Date.parse(series.start);
     series.values.forEach((value, i) => {
       if (typeof value === 'number' && Number.isFinite(value)) points.set(start + i * HOUR, value);
     });
   } else {
-    for (const point of weather?.todayHourly ?? []) {
-      if (typeof point.temperatureF === 'number' && Number.isFinite(point.temperatureF)) points.set(Date.parse(point.time), point.temperatureF);
+    for (const point of Array.isArray(weather?.todayHourly) ? weather.todayHourly : []) {
+      if (typeof point?.temperatureF === 'number' && Number.isFinite(point.temperatureF)) points.set(Date.parse(point.time), point.temperatureF);
     }
   }
   let covered = 0;
