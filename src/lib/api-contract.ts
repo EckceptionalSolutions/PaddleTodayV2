@@ -93,6 +93,7 @@ function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem
   return {
     river: serializeSummaryRiver(result.river),
     gaugeContext: result.gaugeContext,
+    ...(result.river.gaugeSource.provider === 'mn_dnr' ? { gaugeProvider: 'mn_dnr' as const } : {}),
     gaugeObservedAt: sourceInstant(result.gauge?.observedAt),
     // Forecast-only NWS snapshots put the forecast period start in observedAt.
     weatherObservedAt: result.weather?.weatherSource === 'NWS forecast' ? undefined : sourceInstant(result.weather?.observedAt),

@@ -26,7 +26,7 @@ import {
   type RiverSummaryApiItem,
   type WeekendSummaryApiItem,
 } from './api-contract';
-import { todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotReadiness as markReadinessStale } from '@paddletoday/api-contract';
+import { expireSummaryAssessment, expireDetailAssessment, todayBoardConfidenceWeight, snapshotFreshnessMetadata, staleSnapshotReadiness as markReadinessStale } from '@paddletoday/api-contract';
 import { getRiverGroupHeroPhoto } from '../data/river-group-hero';
 import { getAllRiverScores, getRiverBySlug, getRiverGroupById, listRiverGroups, listRivers, listScoredRivers } from './rivers';
 import { prepareSnapshotGauges } from './usgs';
@@ -244,7 +244,10 @@ export async function getStoredRiverSummarySnapshot(
   normalizedSummaries.set(snapshot, versions);
   // The river's calendar can change while this generation remains fresh.
   const now = Date.now();
-  const current = rivers.map(item => applyRouteAccessSummary(winterExpired(item) ? markSummarySnapshotItemStale(item) : item, now));
+  const current = rivers.map(item => {
+    const expired = metadata.snapshotStatus !== 'stale' && winterExpired(item);
+    return applyRouteAccessSummary(expired ? expireSummaryAssessment(item, now) : item, now);
+  });
   if (rivers.length === 0) return null;
 
   // Expiry and access checks can create equivalent rows on every read. Reuse the
@@ -331,7 +334,7 @@ function projectDetailSnapshot(snapshot: RiverDetailSnapshot | null, options: St
   return {
     ...snapshot,
     ...metadata,
-    result: metadata.snapshotStatus === 'stale' || winterExpired(result) ? markDetailSnapshotResultStale(result) : result,
+    result: projectDetailAvailability(result, metadata.snapshotStatus === 'stale'),
   };
 }
 
@@ -393,7 +396,7 @@ export async function getStoredRiverGroupSnapshot(
       routes: snapshot.result.routes
         .filter((result) => isCurrentScoreSnapshot(result.river))
         .map(normalizeDetailSnapshotResult)
-        .map((result) => metadata.snapshotStatus === 'stale' || winterExpired(result) ? markDetailSnapshotResultStale(result) : result),
+        .map((result) => projectDetailAvailability(result, metadata.snapshotStatus === 'stale')),
     },
   };
 }
@@ -554,6 +557,11 @@ function markWeekendSnapshotItemStale(item: WeekendSummaryApiItem): WeekendSumma
   };
 }
 
+function projectDetailAvailability(result: RiverDetailApiResult, stale: boolean) {
+  if (stale) return markDetailSnapshotResultStale(result);
+  return winterExpired(result) ? expireDetailAssessment(result, Date.now()) : result;
+}
+
 function markDetailSnapshotResultStale(result: RiverDetailApiResult): RiverDetailApiResult {
   const staleSummary = staleSnapshotMessage(result.generatedAt);
   return {
@@ -623,7 +631,9 @@ function normalizeDetailSnapshotResult(result: RiverDetailApiResult): RiverDetai
     outlooks: result.outlooks.map((outlook) => ({
       ...outlook,
       direction: outlook.direction ?? 'uncertain',
-      scoreRange: outlook.scoreRange ?? (typeof outlook.score === 'number' ? { min: outlook.score, max: outlook.score } : null),
+      scoreRange: outlook.scoreRange && outlook.scoreRange.min < outlook.scoreRange.max ? outlook.scoreRange : null,
+      explanation: outlook.score != null && (!outlook.scoreRange || outlook.scoreRange.min === outlook.scoreRange.max)
+        ? outlook.explanation + ' No uncertainty range is available for this estimate.' : outlook.explanation,
     })),
     river: {
       ...result.river,

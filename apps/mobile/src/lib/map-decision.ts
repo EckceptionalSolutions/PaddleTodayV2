@@ -1,20 +1,20 @@
-import { callLabelForDecision, callStateForDecision, type DecisionReadinessStatus, type ScoreRating } from '@paddletoday/api-contract';
+import { isCurrentCallUnavailable, type CurrentCallEvidence, callLabelForDecision, callStateForDecision, type DecisionReadinessStatus, type ScoreRating } from '@paddletoday/api-contract';
 
-type DecisionRoute = {
+type DecisionRoute = CurrentCallEvidence & {
   score: number; rating: ScoreRating; readiness?: { status: DecisionReadinessStatus };
   river?: { scoreEligibility?: string };
 };
 
 // Ranking only needs the public call. Avoid formatting labels for every candidate.
-export function routeDecisionCall(route: DecisionRoute) {
-  if (route.river?.scoreEligibility === 'planning') return 'unavailable';
+export function routeDecisionCall(route: DecisionRoute, now = Date.now()) {
+  if (route.river?.scoreEligibility === 'planning' || isCurrentCallUnavailable(route, now)) return 'unavailable';
   return callStateForDecision(route.rating, route.readiness?.status ?? 'withheld');
 }
 
-export function routeDecisionPresentation(route: DecisionRoute) {
+export function routeDecisionPresentation(route: DecisionRoute, now = Date.now()) {
   const planning = route.river?.scoreEligibility === 'planning';
-  const readiness = planning ? 'withheld' : route.readiness?.status ?? 'withheld';
-  const call = routeDecisionCall(route);
+  const call = routeDecisionCall(route, now);
+  const readiness = call === 'unavailable' ? 'withheld' : route.readiness?.status ?? 'withheld';
   const label = planning ? 'Planning only' : callLabelForDecision(route.rating, readiness);
   return {
     call, label, readiness,

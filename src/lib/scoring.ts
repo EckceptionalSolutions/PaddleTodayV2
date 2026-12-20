@@ -249,7 +249,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     },
     {
       id: 'live-data',
-      label: 'Live data',
+      label: 'Live data coverage',
       value: titleCase(liveData.overall),
       detail: liveData.summary,
       impact:
@@ -268,7 +268,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     },
     {
       id: 'threshold-quality',
-      label: 'Threshold evidence',
+      label: 'Range source strength',
       value: sourceStrengthViewModel(args.river).guidanceLabel,
       detail: sourceStrengthViewModel(args.river).detail ?? '',
       impact: sourceStrengthViewModel(args.river).impact,
@@ -381,7 +381,7 @@ function scoreWithoutGauge(args: {
       },
       {
         id: 'live-data',
-        label: 'Live data',
+        label: 'Live data coverage',
         value: titleCase(args.liveData.overall),
         detail: args.liveData.summary,
         impact: args.liveData.overall === 'offline' ? 'negative' : 'warning',
@@ -395,7 +395,7 @@ function scoreWithoutGauge(args: {
       },
       {
         id: 'threshold-quality',
-        label: 'Threshold evidence',
+        label: 'Range source strength',
         value: sourceStrengthViewModel(args.river).guidanceLabel,
         detail: sourceStrengthViewModel(args.river).detail ?? '',
         impact: sourceStrengthViewModel(args.river).impact,

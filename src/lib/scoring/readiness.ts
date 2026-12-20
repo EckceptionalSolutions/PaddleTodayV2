@@ -2,7 +2,7 @@ import { highHeat, heatReview, missingWeatherInputs } from './weather-coverage';
 import { isSkipWind } from '@paddletoday/api-contract';
 import type {
   ChecklistStatus, DecisionChecklistItem, GaugeBand, GaugeReading, LiveDataStatus, River,
-  RiverReadinessResult, WeatherSnapshot,
+  RiverReadinessResult, ScoreImpact, WeatherSnapshot,
 } from '../types';
 import type { ScoreLimit } from './breakdown';
 
@@ -84,12 +84,13 @@ export function buildDecisionChecklist(args: {
   river: River;
   gauge: GaugeReading;
   weather: WeatherSnapshot | null;
-  gaugeAssessment: { band: GaugeBand; detail: string };
+  gaugeAssessment: { band: GaugeBand; detail: string; impact: ScoreImpact };
   trendAssessment: { detail: string; rise?: string };
   liveData: LiveDataStatus;
 }): DecisionChecklistItem[] {
   const items: DecisionChecklistItem[] = [];
-  const bandStatus = checklistStatusForBand(args.gaugeAssessment.band);
+  const bandStatus = args.gaugeAssessment.band === 'ideal' && args.gaugeAssessment.impact === 'warning'
+    ? 'watch' : checklistStatusForBand(args.gaugeAssessment.band);
 
   items.push({
     status: bandStatus,

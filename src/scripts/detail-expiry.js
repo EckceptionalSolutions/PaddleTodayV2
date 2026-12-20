@@ -1,4 +1,4 @@
-const expiredMessage = 'The conditions behind this score have expired. Refresh before relying on the call.';
+import { expiredAssessmentMessage as expiredMessage } from '@paddletoday/api-contract';
 
 function expiredDetail(result) {
   const keepWarning = ['skip', 'withheld'].includes(result.readiness?.status);

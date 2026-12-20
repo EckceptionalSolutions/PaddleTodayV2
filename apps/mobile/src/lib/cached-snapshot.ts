@@ -1,4 +1,5 @@
-import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, sawtoothPermitNote, routeRestrictionNow,
+import { assessmentExpired, expireDetailAssessment, expireSummaryAssessment,
+  applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, sawtoothPermitNote, routeRestrictionNow,
   snapshotFreshnessMetadata, staleSnapshotReadiness, type ExploreCatalogResponse, type RiverDetailApiResult, type RiverDetailResponse,
   type RiverGroupResponse, type RiverSummaryApiItem, type RiverSummaryResponse, type SnapshotResponseMetadata,
   type WeekendSummaryApiItem, type WeekendSummaryResponse, type DataFreshness } from '@paddletoday/api-contract';
@@ -34,23 +35,22 @@ function currentDetail(item: RiverDetailApiResult, now: number): RiverDetailApiR
 }
 type Snapshot = SnapshotResponseMetadata & { generatedAt: string; winterValidUntil?: string };
 function expired(snapshot: Snapshot, now: number) {
-  return (snapshot.winterValidUntil != null && !(Date.parse(snapshot.winterValidUntil) > now)) || snapshot.snapshotStatus === 'stale' || snapshotFreshnessMetadata(snapshot, now)?.snapshotStatus !== 'fresh';
+  return snapshot.snapshotStatus === 'stale' || snapshotFreshnessMetadata(snapshot, now)?.snapshotStatus !== 'fresh';
 }
-// The board still warns if any row expires. Comparisons only show a subset,
-// so retain which rows triggered that warning on the presentation copy.
+// A single expired assessment warns only for its own comparisons. Keep the
+// collection's publication status independent of those route deadlines.
 export type ComparisonSnapshot = Pick<SnapshotResponseMetadata, 'snapshotStatus'> & { staleRouteSlugs?: readonly string[] };
 export function comparisonNeedsUpdate(snapshot: ComparisonSnapshot | undefined, slug: string) {
   if (!snapshot) return true;
-  if (snapshot.snapshotStatus !== 'stale') return false;
-  return snapshot.staleRouteSlugs?.includes(slug) ?? true;
+  return snapshot.staleRouteSlugs?.includes(slug) ?? snapshot.snapshotStatus === 'stale';
 }
 
 function metadata(snapshot: Snapshot, now: number) {
   return { snapshotStatus: 'stale' as const, snapshotAgeSeconds: snapshotFreshnessMetadata(snapshot, now)?.snapshotAgeSeconds };
 }
 function collectionMetadata(snapshot: Snapshot, now: number, allExpired: boolean, staleRouteSlugs: string[]) {
-  if (!allExpired && !staleRouteSlugs.length) return {};
-  return { ...metadata(snapshot, now), staleRouteSlugs: allExpired ? undefined : staleRouteSlugs };
+  if (!allExpired) return staleRouteSlugs.length ? { staleRouteSlugs } : {};
+  return { ...metadata(snapshot, now), staleRouteSlugs: undefined };
 }
 function unavailableReadiness<T extends RiverSummaryApiItem['readiness']>(readiness: T, online: boolean): T {
   if (online) return staleSnapshotReadiness(readiness);
@@ -83,8 +83,10 @@ export function currentSummarySnapshot(response: RiverSummaryResponse, now: numb
   const staleRouteSlugs: string[] = [];
   const rivers = response.rivers.map(item => {
     const stale = allExpired || expired(item, now);
-    if (stale && !allExpired) staleRouteSlugs.push(item.river.slug);
-    const current = applyRouteAccessSummary(stale ? markSummary(item, online) : item, now);
+    if (!allExpired && (stale || assessmentExpired(item, now))) staleRouteSlugs.push(item.river.slug);
+    const projected = stale ? markSummary(item, online)
+      : assessmentExpired(item, now) ? expireSummaryAssessment(item, now) : item;
+    const current = applyRouteAccessSummary(projected, now);
     if (current.river.scoreEligibility !== 'planning' || current.readiness.status === 'withheld') return current;
     return { ...current, readiness: { ...current.readiness, status: 'withheld' as const, label: 'Withheld' as const,
       reason: current.readiness.status === 'ready' ? 'This route is a planning reference. A current paddling call is unavailable.' : current.readiness.reason } };
@@ -125,7 +127,7 @@ export function currentWeekendSnapshot(response: WeekendSummaryResponse, now: nu
   const rivers = response.rivers.map(item => {
     // A favorable expired forecast must not remain in rankings or on the
     // Weekend map. A different route can still have fresh evidence.
-    if (item.winterValidUntil !== undefined && !(Date.parse(item.winterValidUntil) > now)) return null;
+    if (assessmentExpired(item, now)) return null;
     const stale = allExpired || expired(item, now);
     anyExpired ||= stale;
     return applyRouteAccessWeekend(stale ? markSummary(item, online) : item, now);
@@ -137,7 +139,10 @@ export function currentWeekendSnapshot(response: WeekendSummaryResponse, now: nu
 }
 export function currentDetailSnapshot(response: RiverDetailResponse, now: number, online = true): RiverDetailResponse {
   const item = currentDetail(response.result, now);
-  if (online && !expired(response, now) && !expired(item, now)) return item === response.result ? response : { ...response, result: item };
+  if (online && !expired(response, now) && !expired(item, now)) {
+    if (assessmentExpired(item, now)) return { ...response, result: expireDetailAssessment(item, now) };
+    return item === response.result ? response : { ...response, result: item };
+  }
   return { ...response, ...metadata(response, now), result: markDetail(item, online) };
 }
 export function currentGroupSnapshot(response: RiverGroupResponse, now: number, online = true): RiverGroupResponse & ComparisonSnapshot {
@@ -147,8 +152,9 @@ export function currentGroupSnapshot(response: RiverGroupResponse, now: number, 
   const routes = response.result.routes.map(item => {
     const current = currentDetail(item, now);
     const stale = allExpired || expired(item, now);
-    if (stale && !allExpired) staleRouteSlugs.push(item.river.slug);
-    return stale ? markDetail(current, online) : current;
+    if (!allExpired && (stale || assessmentExpired(item, now))) staleRouteSlugs.push(item.river.slug);
+    return stale ? markDetail(current, online)
+      : assessmentExpired(item, now) ? expireDetailAssessment(current, now) : current;
   });
   return allExpired || routes.some((item, index) => item !== response.result.routes[index])
     ? { ...response, ...collectionMetadata(response, now, allExpired, staleRouteSlugs), result: { ...response.result, routes } } : response;
