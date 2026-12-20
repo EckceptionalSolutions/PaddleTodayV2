@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchJson } from './http';
 import { forgetCache } from './server-cache';
-import { fetchNwsWeatherSnapshot } from './nws';
+import { airStudyEvidence, fetchNwsWeatherSnapshot, trackStationHistory } from './nws';
+import { airCheck } from './winter-air-study';
+import { assessWinterDay } from './winter-rating';
+import type { RiverScoreResult } from './types';
 
 vi.mock('./http', () => ({ fetchJson: vi.fn() }));
 
@@ -69,6 +72,7 @@ describe('NWS weather fallback', () => {
   afterEach(() => {
     forgetCache('https://api.weather.gov/', { prefix: true });
     forgetCache('TEST');
+    trackStationHistory(false);
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -105,6 +109,43 @@ describe('NWS weather fallback', () => {
     const result = await fetchNwsWeatherSnapshot(44, -90, true);
     expect(result?.sustainedThawAt).toBe(kind === 'complete' ? now.toISOString() : undefined);
     expect(result?.lastObservedFreezeAt).toBe(reading(27, -1).timestamp);
+  });
+
+  it.each([
+    [120, true, true], [121, false, true], [135, false, true], [135.01, false, false],
+  ] as const)('keeps the %i-minute grace comparison private', async (minutes, live, grace) => {
+    trackStationHistory(true);
+    history = [reading(minutes / 60, 8), ...Array.from({ length: 45 }, (_, i) =>
+      reading(i + 3, i === 25 ? -1 : 8))];
+    const weather = (await fetchNwsWeatherSnapshot(44, -90, true))!;
+    expect(!!weather.sustainedThawAt).toBe(live);
+    expect(!!airStudyEvidence(weather)?.graceThawAt).toBe(grace);
+    expect(JSON.stringify(weather)).not.toMatch(/graceThawAt|stationId|study/);
+    // Local 15:15, with an hour of usable forecast remaining.
+    weather.timeZone = 'Etc/GMT+9';
+    const river = { slug: 'test' } as RiverScoreResult['river'];
+    const evidence = { notices: [], representative: false, water: null };
+    for (const [flowAge, change] of [[120, 25], [121, 25], [120, 26]]) {
+      const gauge = { unit: 'cfs', current: 200, changePercent24h: change,
+        observedAt: reading(flowAge / 60, 8).timestamp } as RiverScoreResult['gauge'];
+      const winter = assessWinterDay({ now: +now, weather, gauge, river, evidence });
+      const validFlow = change <= 25 && flowAge <= 120;
+      expect(winter).toMatchObject({ code: 'possible-ice', cap: 74, exclude: true });
+      expect(winter?.iceContext === 'recent-freeze').toBe(live && validFlow);
+      const result = { generatedAt: now.toISOString(), weather: { ...weather }, river, gauge,
+        winter, winterTrip: evidence } as RiverScoreResult;
+      const original = JSON.stringify(result);
+      expect(airCheck(result)).toMatchObject({ station: 'TEST', grace: grace && validFlow });
+      expect(JSON.stringify(result)).toBe(original);
+    }
+  });
+
+  it('does not grant grace to an internal gap, even when the newest report is current', async () => {
+    trackStationHistory(true);
+    history = [reading(0, 8), reading(2.1, 8), ...Array.from({ length: 45 }, (_, i) =>
+      reading(i + 3, i === 25 ? -1 : 8))];
+    const weather = await fetchNwsWeatherSnapshot(44, -90, true);
+    expect(airStudyEvidence(weather)).toEqual({ stationId: 'TEST', graceThawAt: undefined });
   });
 
   it.each([8, 48])('retains a %i-hour freeze from latest without replacing live conditions', async age => {

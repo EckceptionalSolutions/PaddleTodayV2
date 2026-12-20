@@ -1,3 +1,4 @@
+import { beginAirStudy, recordAirStudy } from '../lib/winter-air-study';
 import { workerPublicationJournal } from '../lib/snapshot-publication';
 import { appendFileSync } from 'node:fs';
 import { UsgsQuotaDeferred, usgsQuotaRemainingEstimate } from '../lib/usgs-quota';
@@ -13,6 +14,7 @@ async function main() {
   const publication = workerPublicationJournal(process.argv.slice(2), process.env);
   const scoreConcurrency = positiveInteger(process.env.RIVER_SCORE_CONCURRENCY, 24);
   const writeConcurrency = positiveInteger(process.env.RIVER_SNAPSHOT_WRITE_CONCURRENCY, 24);
+  if (process.env.RIVER_SNAPSHOT_CONTAINER_SAS_URL) beginAirStudy(Date.now());
   const results = await scoreRoutesForSnapshot(scoreConcurrency);
   const remaining = usgsQuotaRemainingEstimate();
   if (remaining !== undefined) console.log(`[snapshots] USGS quota remaining estimate=${remaining} after scoring`);
@@ -34,6 +36,13 @@ async function main() {
   console.log(
     `[snapshots] captured ${captured.routeCount} routes and ${captured.groupCount} groups at ${captured.generatedAt} using ${captured.storage} storage; readback verified; detailBlobs=${captured.detailBlobCount} detailLayout=${captured.detailLayout}`
   );
+
+  // Optional measurement must never affect snapshot publication or readback.
+  if (captured.storage === 'blob') {
+    await recordAirStudy(results, captured.generatedAt).catch(() => {
+      console.warn('[winter-air] skipped measurement after publication');
+    });
+  }
 
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(

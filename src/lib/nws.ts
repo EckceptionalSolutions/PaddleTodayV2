@@ -73,7 +73,19 @@ type NwsStationCollection = {
   }>;
 };
 
+// The worker reads this side channel after publication. No station metadata
+// or experimental evidence is attached to the shared weather contract.
+type AirStudy = { stationId: string; graceThawAt?: string };
+let airStudy: WeakMap<object, AirStudy> | undefined;
+export function trackStationHistory(enabled: boolean) {
+  airStudy = enabled ? new WeakMap() : undefined;
+}
+export function airStudyEvidence(weather: WeatherSnapshot | null) {
+  return weather?.hourlyAir && airStudy?.get(weather.hourlyAir);
+}
+
 type NwsObservationResponse = {
+  study?: AirStudy;
   lastObservedFreezeAt?: string;
   sustainedThawAt?: string;
   thermometer?: WeatherSnapshot['stationTemperature'];
@@ -225,8 +237,10 @@ export async function fetchNwsWeatherSnapshot(
 
   const stationTemperature = thermometer ?? (observationTempF != null && observationProps?.timestamp
     ? { value: observationTempF, time: observationProps.timestamp } : undefined);
+  const hourlyAir = winter ? compactAirForecast(periods) : undefined;
+  if (hourlyAir && latestObservation?.study) airStudy?.set(hourlyAir, latestObservation.study);
   return {
-    hourlyAir: winter ? compactAirForecast(periods) : undefined,
+    hourlyAir,
     stationTemperature,
     sustainedThawAt: latestObservation?.sustainedThawAt,
     lastObservedFreezeAt: latestObservation?.lastObservedFreezeAt ?? (stationTemperature && stationTemperature.value <= 32 && stationAgeMs >= 0 ? stationTemperature.time : undefined),
@@ -291,9 +305,9 @@ async function fetchLatestObservation(observationStationsUrl: string | undefined
       const response = await fetchJson<{ features?: NwsObservationResponse[] }>(url.href, {
         timeoutMs: 10_000, retries: 1, headers: NWS_HEADERS,
       });
-      return stationEvidence(response.features ?? [], now);
+      return stationEvidence(response.features ?? [], now, undefined, airStudy ? stationId : undefined);
     },
-  }).catch((): NwsObservationResponse => ({}));
+  }).catch((): NwsObservationResponse => ({ study: { stationId } }));
   const now = Date.now();
   if (history.thermometer && now - Date.parse(history.thermometer.time) <= WEATHER_STALE_MINUTES * 60_000) {
     return stationEvidence([], now, history);
@@ -304,7 +318,7 @@ async function fetchLatestObservation(observationStationsUrl: string | undefined
 
 // Keep the newest report, usable temperature and freeze independently. An
 // older temperature can document a freeze without replacing live weather.
-function stationEvidence(rows: NwsObservationResponse[], now: number, prior?: NwsObservationResponse): NwsObservationResponse {
+function stationEvidence(rows: NwsObservationResponse[], now: number, prior?: NwsObservationResponse, stationId?: string): NwsObservationResponse {
   const recent = (time?: string) => {
     const t = Date.parse(time ?? '');
     return t <= now && now - t <= 48 * 3_600_000 ? t : -Infinity;
@@ -332,22 +346,33 @@ function stationEvidence(rows: NwsObservationResponse[], now: number, prior?: Nw
     sustainedThawAt = !prior && lastObservedFreezeAt && hasSustainedThaw(temperatures, now)
       ? new Date(now).toISOString() : undefined;
   }
-  return { properties, thermometer, sustainedThawAt,
+  let study = prior?.study;
+  if (stationId) {
+    const graceThawAt = sustainedThawAt ?? (lastObservedFreezeAt && hasSustainedThaw(temperatures, now, 135)
+      ? new Date(now).toISOString() : undefined);
+    study = { stationId, graceThawAt };
+  } else if (rows.length && study) {
+    study = { stationId: study.stationId }; // A latest-only fallback cannot establish either thaw.
+  }
+  return { properties, thermometer, sustainedThawAt, study,
     lastObservedFreezeAt: Number.isFinite(recent(lastObservedFreezeAt)) ? lastObservedFreezeAt : undefined };
 }
 
 // Summarize the same 48 hours already fetched for winter warnings. Keep
 // the usual possible-ice message if the freeze was prolonged or data are sparse.
-function hasSustainedThaw(samples: { time: number; value: number }[], now: number) {
+function hasSustainedThaw(samples: { time: number; value: number }[], now: number, newestMinutes = 120) {
   const hour = 3_600_000;
-  let previous = now;
+  let previous: number | undefined;
   const freezingHours = new Set<number>();
   for (const { time, value } of samples.sort((a, b) => b.time - a.time)) {
-    if (previous - time > 2 * hour || value < 28 || (now - time <= 24 * hour && value < 40)) return false;
+    // Only the gap to the newest sample varies. Even if it equals now,
+    // every subsequent interval is still limited to two hours.
+    const gap = previous == null ? now - time > newestMinutes * 60_000 : previous - time > 2 * hour;
+    if (gap || value < 28 || (now - time <= 24 * hour && value < 40)) return false;
     if (value <= 32) freezingHours.add(Math.floor((now - time) / hour));
     previous = time;
   }
-  return now - previous >= 46 * hour && freezingHours.size > 0 && freezingHours.size <= 6;
+  return previous != null && now - previous >= 46 * hour && freezingHours.size > 0 && freezingHours.size <= 6;
 }
 
 function buildHourlyForecastPoints(args: {
