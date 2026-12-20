@@ -30,6 +30,8 @@ export interface WinterNotice {
 
 export interface WinterWindow { start: number; end: number }
 export interface WinterAssessment {
+  /** Display detail only. The warning code and suggestion rules stay the same. */
+  iceContext?: 'reported' | 'recent-freeze';
   reason: string;
   code: 'ice' | 'closure' | 'water' | 'air' | 'cold-water' | 'possible-ice' | 'stale-water' | 'coverage' | 'past';
   cap: 49 | 74;
@@ -98,7 +100,22 @@ export function winterWaterStatus(gauge: WinterWater | null, representative: boo
   return end - time <= DAY ? 'fresh' : end - time <= 7 * DAY ? 'stale' : 'expired';
 }
 
+type WinterFlow = Pick<ApiGauge, 'unit' | 'observedAt' | 'current' | 'changePercent24h'>;
+
+function recentThaw(weather: WeatherSnapshot | null, flow: WinterFlow | null | undefined, now: number) {
+  const air = weather?.stationTemperature;
+  if (!air || !weather?.sustainedThawAt || flow?.unit !== 'cfs') return false;
+  const recent = (time: string) => {
+    const age = now - Date.parse(time);
+    return age >= 0 && age <= 2 * HOUR;
+  };
+  return recent(weather.sustainedThawAt) && recent(air.time) && recent(flow.observedAt)
+    && Number.isFinite(air.value) && air.value >= 40 && Number.isFinite(flow.current) && flow.current > 0
+    && flow.changePercent24h != null && Math.abs(flow.changePercent24h) <= 25;
+}
+
 export function assessWinterConditions(input: {
+  flow?: WinterFlow | null;
   slug: string; accessIds: string[]; notices: readonly WinterNotice[];
   water: WinterWater | null; representative: boolean; waterUnavailable?: true; waterUnverified?: true; iceObservedAt?: string;
   weather: WeatherSnapshot | null; now: number; window: WinterWindow; forecastFresh: boolean;
@@ -118,7 +135,7 @@ export function assessWinterConditions(input: {
         source: notice.sourceUrl, evidenceAt: notice.effectiveAt };
     }
     if (!notice.reviewAt || Date.parse(notice.reviewAt) > Math.max(window.start, Date.parse(notice.effectiveAt))) {
-      return { code: 'ice', cap: 49, exclude: true, reason: 'Ice blocks ' + notice.location + '.', source: notice.sourceUrl, evidenceAt: notice.effectiveAt };
+      return { code: 'ice', cap: 49, exclude: true, reason: 'Ice reported at ' + notice.location + '. Passage blocked. Check river and access conditions.', source: notice.sourceUrl, evidenceAt: notice.effectiveAt };
     }
     possibleIce = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Ice previously reported at ' + notice.location + '. Verify access.', source: notice.sourceUrl, evidenceAt: notice.effectiveAt };
   }
@@ -144,7 +161,20 @@ export function assessWinterConditions(input: {
     status !== 'fresh' || input.waterUnverified ? freezeTime + 2 * DAY : -Infinity);
   if (!possibleIce && iceUntil >= window.start) {
     input.onExpiry?.(iceUntil);
-    possibleIce = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Possible ice. Check the channel and both access points before launch.' };
+    // Describe the evidence without relaxing the cap or either suggestion restriction.
+    const reported = iceTime <= now && iceTime + DAY >= window.start;
+    const thaw = !reported && status === 'missing' && !input.waterUnavailable && !input.waterUnverified
+      && now - freezeTime >= DAY && input.forecastFresh && air.complete && air.minimum >= 40
+      && recentThaw(input.weather, input.flow, now);
+    possibleIce = { code: 'possible-ice', cap: 74, exclude: true,
+      reason: 'Possible ice. Check the channel and both access points before launch.' };
+    if (reported) {
+      possibleIce.iceContext = 'reported';
+      possibleIce.reason = 'Ice reported at the gauge. Check the channel and both access points before launch.';
+    } else if (thaw) {
+      possibleIce.iceContext = 'recent-freeze';
+      possibleIce.reason = 'Recent freeze. Check the launch, channel and landing for ice before you go.';
+    }
   }
 
   const warnings: string[] = [];

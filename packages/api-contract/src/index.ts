@@ -430,6 +430,8 @@ export interface WeatherSnapshot {
   hourlyAir?: { start: string; values: Array<number | null> };
   stationTemperature?: { time: string; value: number };
   lastObservedFreezeAt?: string;
+  /** End of a well-observed thaw after a mild freeze. Wording only. */
+  sustainedThawAt?: string;
   /** IANA timezone from the forecast location; older snapshots may omit it. */
   timeZone?: string | null;
   observedAt: string | null;

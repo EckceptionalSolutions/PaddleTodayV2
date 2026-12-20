@@ -1,4 +1,4 @@
-import { todaySlides } from './today-slides';
+import { todaySlides, watchExplanation } from './today-slides';
 import { compareTodayCertainty, compareTodayScore, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { describe, expect, it } from 'vitest';
 import { nearbyBoardRoutes, selectSkipExample, eligibleTodayPick, HOME_NEARBY_DISTANCE_MILES, selectBestNowPicks, selectNearbyPicks, selectHomeRanking, selectWatchForConditions } from './ranking';
@@ -180,6 +180,20 @@ describe('Today swipe choices', () => {
     item.river = { ...item.river, name, riverId: name, estimatedPaddleTime: '4 hr' };
     return { ...item, score, distanceMiles: miles, travelMinutes: miles * 2, effectiveScore: score };
   }
+  it('keeps Watch explanations conservative across mixed ice evidence without promoting trips', () => {
+    function slide(iceContext?: 'recent-freeze' | 'reported') {
+      const route = pick('River', 3, 70);
+      route.rating = 'Fair';
+      route.winter = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Check', iceContext };
+      expect(eligibleTodayPick(route, true, 5)).toBe(false);
+      return { label: 'Watch report' as const, route };
+    }
+    const thaw = slide('recent-freeze');
+    expect(watchExplanation([thaw])).toMatch(/^Recent freeze/);
+    expect(watchExplanation([thaw, slide()])).toMatch(/^Possible ice/);
+    expect(watchExplanation([slide(), thaw, slide('reported')])).toMatch(/^Ice reported/);
+  });
+
   const first = pick('First', 10, 95);
   const close = pick('Close', 2, 80);
   const highest = pick('Highest', 95, 99);

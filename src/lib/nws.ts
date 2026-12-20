@@ -75,11 +75,12 @@ type NwsStationCollection = {
 
 type NwsObservationResponse = {
   lastObservedFreezeAt?: string;
+  sustainedThawAt?: string;
   thermometer?: WeatherSnapshot['stationTemperature'];
   properties?: {
     timestamp?: string;
     textDescription?: string;
-    temperature?: { value?: number | null; unitCode?: string };
+    temperature?: { value?: number | null; unitCode?: string; qualityControl?: string };
     windSpeed?: { value?: number | null; unitCode?: string };
     windGust?: { value?: number | null; unitCode?: string };
   };
@@ -225,6 +226,7 @@ export async function fetchNwsWeatherSnapshot(
   return {
     hourlyAir: winter ? compactAirForecast(periods) : undefined,
     stationTemperature,
+    sustainedThawAt: latestObservation?.sustainedThawAt,
     lastObservedFreezeAt: latestObservation?.lastObservedFreezeAt ?? (stationTemperature && stationTemperature.value <= 32 && stationAgeMs >= 0 ? stationTemperature.time : undefined),
     timeZone: forecastTimeZone,
     observedAt,
@@ -307,6 +309,7 @@ function stationEvidence(rows: NwsObservationResponse[], now: number, prior?: Nw
   let properties = prior?.properties;
   let thermometer = prior?.thermometer;
   let lastObservedFreezeAt = prior?.lastObservedFreezeAt;
+  const temperatures: { time: number; value: number }[] = [];
   for (const row of rows) {
     const time = row.properties?.timestamp;
     const t = recent(time);
@@ -315,11 +318,33 @@ function stationEvidence(rows: NwsObservationResponse[], now: number, prior?: Nw
     const temp = row.properties?.temperature;
     const value = convertTemperatureToF(temp?.value ?? null, temp?.unitCode ?? null);
     if (value == null) continue;
+    if (temp?.qualityControl !== 'X') temperatures.push({ time: t, value });
     const previous = recent(thermometer?.time);
     if (!thermometer || t > previous || (t === previous && value < thermometer.value)) thermometer = { time, value };
     if (value <= 32 && t > recent(lastObservedFreezeAt)) lastObservedFreezeAt = time;
   }
-  return { properties, thermometer, lastObservedFreezeAt: Number.isFinite(recent(lastObservedFreezeAt)) ? lastObservedFreezeAt : undefined };
+  // A latest-only fallback can't establish a thaw or extend the cached history.
+  let sustainedThawAt = prior?.sustainedThawAt;
+  if (rows.length) {
+    sustainedThawAt = !prior && lastObservedFreezeAt && hasSustainedThaw(temperatures, now)
+      ? new Date(now).toISOString() : undefined;
+  }
+  return { properties, thermometer, sustainedThawAt,
+    lastObservedFreezeAt: Number.isFinite(recent(lastObservedFreezeAt)) ? lastObservedFreezeAt : undefined };
+}
+
+// Summarize the same 48 hours already fetched for winter warnings. Keep
+// the usual possible-ice message if the freeze was prolonged or data are sparse.
+function hasSustainedThaw(samples: { time: number; value: number }[], now: number) {
+  const hour = 3_600_000;
+  let previous = now;
+  const freezingHours = new Set<number>();
+  for (const { time, value } of samples.sort((a, b) => b.time - a.time)) {
+    if (previous - time > 2 * hour || value < 28 || (now - time <= 24 * hour && value < 40)) return false;
+    if (value <= 32) freezingHours.add(Math.floor((now - time) / hour));
+    previous = time;
+  }
+  return now - previous >= 46 * hour && freezingHours.size > 0 && freezingHours.size <= 6;
 }
 
 function buildHourlyForecastPoints(args: {
