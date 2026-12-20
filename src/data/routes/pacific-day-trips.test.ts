@@ -19,6 +19,11 @@ describe('Pacific day trips', () => {
     ['tuolumne-river-neece-riverdale', '11289650', 200, 1500],
     ['wenatchee-river-lake-wenatchee-plain', '12457000', 1200, 5000],
     ['wenatchee-river-cashmere-monitor', '12462500', 1500, 5000],
+    ['luckiamute-river-helmick-paddle-access', '14190500', 400, 2000],
+    ['chetco-river-south-fork-loeb', '14400000', 400, 800],
+    ['mad-river-carlson-mad-river-beach', '11481000', 400, 2000],
+    ['merced-river-stoneman-sentinel', '11266500', 200, 1200],
+    ['methow-river-carlton-mcfarland', '12449950', 2000, 5000],
   ] as const)('scores %s on its own guide station and limits', (id, siteId, low, high) => {
     const route = listScoredRivers().find(r => r.id === id)!;
     expect(route.gaugeSource).toMatchObject({ provider: 'usgs', siteId, kind: 'direct', metric: 'discharge_cfs' });
@@ -37,6 +42,7 @@ describe('Pacific day trips', () => {
     const recreational = [
       'mckenzie-river-hayden-armitage', 'sandy-river-dabney-lewis-clark', 'molalla-river-meadowbrook-wagon-wheel',
       'tuolumne-river-ceres-neece', 'tuolumne-river-neece-riverdale',
+      'luckiamute-river-helmick-paddle-access', 'mad-river-carlson-mad-river-beach', 'merced-river-stoneman-sentinel',
     ].includes(id);
     expect(route.routeType).toBe(recreational ? 'recreational' : 'whitewater');
     expect(route.safetyProfile?.hazards.includes('whitewater')).toBe(!recreational);

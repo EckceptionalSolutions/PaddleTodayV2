@@ -57,6 +57,11 @@ const reviewedPacificNetworkMiles = new Map([
   ['tuolumne-river-neece-riverdale', 3],
   ['wenatchee-river-lake-wenatchee-plain', 8],
   ['wenatchee-river-cashmere-monitor', 4.1],
+  ['luckiamute-river-helmick-paddle-access', 11.3],
+  ['chetco-river-south-fork-loeb', 8.8],
+  ['mad-river-carlson-mad-river-beach', 4.3],
+  ['merced-river-stoneman-sentinel', 2.4],
+  ['methow-river-carlton-mcfarland', 10.6],
 ]);
 // Old mobile releases can still request route-scoped assets after a catalog
 // consolidation. Retain those files when refreshing the current manifest.

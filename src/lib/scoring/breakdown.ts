@@ -19,6 +19,8 @@ export function buildSafetyScoreLimits(args: {
   hasDnrInterpretation: boolean;
 }): ScoreLimit[] {
   const limits: ScoreLimit[] = [];
+  const accessCheck = args.river.profile.requiredAccessCheck;
+  if (accessCheck) limits.push({ limit: 74, reason: accessCheck, reviewRequired: true });
   const dnrInterpretation = args.hasDnrInterpretation ? args.dnrInterpretation.toLowerCase() : '';
 
   if (args.river.profile.thresholdModel === 'minimum-only') {
@@ -69,6 +71,7 @@ export function forecastSafetyScoreCap(args: {
   hasDnrInterpretation: boolean;
 }): number {
   let cap = args.river.profile.thresholdModel === 'minimum-only' ? MINIMUM_ONLY_SCORE_CAP : 100;
+  if (args.river.profile.requiredAccessCheck) cap = Math.min(cap, 74);
   const dnrInterpretation = args.hasDnrInterpretation ? args.dnrInterpretation.toLowerCase() : '';
 
   if (dnrInterpretation === 'scrapable' || dnrInterpretation === 'very high') {

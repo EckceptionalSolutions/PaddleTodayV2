@@ -133,6 +133,8 @@ export interface RiverScoringProfile {
   seasonNotes: string;
   difficulty: 'easy' | 'moderate' | 'hard';
   difficultyNotes: string;
+  /** A launch rule the available live readings cannot verify. */
+  requiredAccessCheck?: string;
   confidenceNotes: string;
 }
 

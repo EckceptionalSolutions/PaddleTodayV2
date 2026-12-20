@@ -144,6 +144,26 @@ describe('launch safety boundaries', () => {
   const now = new Date('2026-05-10T12:00:00Z');
   const current = { ...weather, observedAt: now.toISOString() };
 
+  it('requires the Yosemite morning stage check even with favorable live discharge', () => {
+    const river = rivers.find(r => r.slug === 'merced-river-stoneman-sentinel')!;
+    const score = (flow: number) => scoreRiverCondition({
+      river, gauge: { ...makeRiverGauge(river, flow, 'steady', 0), gaugeHeightNow: 3 },
+      weather: current, now, winterPolicy: false,
+    });
+    const goodFlow = score(550);
+    expect(goodFlow.gaugeBand).toBe('ideal');
+    expect(goodFlow.readiness).toMatchObject({ status: 'verify', reviewRequired: true });
+    expect(goodFlow.readiness.reason).toContain('8 a.m. Pacific');
+    expect(goodFlow.checklist).toContainEqual(expect.objectContaining({
+      label: 'Skill and access', status: 'watch', detail: expect.stringContaining('below 7 feet'),
+    }));
+    expect(goodFlow.score).toBeLessThanOrEqual(74);
+    for (const outlook of goodFlow.outlooks) {
+      if (outlook.score != null) expect(outlook.score).toBeLessThanOrEqual(74);
+    }
+    expect(score(1300).readiness.status).toBe('skip');
+  });
+
   it.each(['quaboag-river-lucy-stone-route-67', 'quaboag-river-west-warren-route-67'])(
     'blocks flood flow on %s without changing the minimum below it', slug => {
       const river = rivers.find(candidate => candidate.slug === slug)!;
