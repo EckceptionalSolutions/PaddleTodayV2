@@ -3,6 +3,24 @@ import type { GaugeBand, GaugeReading, River, ScoreImpact } from '../types';
 import { MINIMUM_ONLY_SCORE_CAP, clamp } from './breakdown';
 import { titleCase, formatGauge } from './explanations';
 
+// A single displayed step should not earn the entire shoulder and steady-flow
+// bonus. Use the existing 10 cfs / 0.1 ft transition scale, stopping at the
+// preferred center. Published bands and hard upper boundaries stay intact.
+function narrowEdgeWeight({ profile }: River, { unit, current }: GaugeReading): number {
+  const { thresholdModel, tooLow, idealMin, idealMax, tooHigh } = profile;
+  if (thresholdModel !== 'two-sided' || tooLow == null || idealMin == null || idealMax == null || tooHigh == null) return 1;
+  const step = unit === 'ft' ? 0.01 : 1;
+  const center = (idealMin + idealMax) / 2;
+  const low = current <= center;
+  if (!low && (profile.tooHighInclusive || profile.recommendedMaxExclusive || profile.floodAtHigh)) return 1;
+  const width = low ? idealMin - tooLow : tooHigh - idealMax;
+  if (width <= 0 || width > step + 1e-9) return 1;
+  const limit = low ? tooLow : tooHigh;
+  const span = Math.min(10 * step, Math.abs(center - limit));
+  const distance = low ? current - limit : limit - current;
+  return distance + 1e-9 >= span ? 1 : clamp(distance / span, 0, 1);
+}
+
 export function assessGauge(river: River, gauge: GaugeReading): {
   points: number;
   impact: ScoreImpact;
@@ -111,10 +129,11 @@ export function assessGauge(river: River, gauge: GaugeReading): {
     };
   }
 
+  const edgeWeight = narrowEdgeWeight(river, gauge);
   if (current < idealMin) {
     const ratio = (current - tooLow) / Math.max(idealMin - tooLow, 0.01);
     return {
-      points: 30 + clamp(ratio, 0, 1) * 42,
+      points: 30 + clamp(ratio, 0, edgeWeight) * 42,
       impact: 'warning',
       detail: `Below the preferred range of ${formatGauge(idealMin, gauge.unit)} to ${formatGauge(idealMax, gauge.unit)} ${gauge.unit}, but above the listed minimum. Expect shallower water; check local conditions before launching.`,
       band: 'low-shoulder',
@@ -127,6 +146,11 @@ export function assessGauge(river: River, gauge: GaugeReading): {
     const halfWidth = Math.max((idealMax - idealMin) / 2, 0.01);
     const normalizedDistance = clamp(Math.abs(current - center) / halfWidth, 0, 1);
     const points = 84 - normalizedDistance * 12;
+    if (edgeWeight < 1) {
+      const detail = 'Within the preferred range, but a small change could cross the listed ' +
+        (current <= center ? 'lower' : 'upper') + ' limit. Check local conditions before launching.';
+      return { points: 30 + (points - 30) * edgeWeight, impact: 'warning', detail, band: 'ideal', bandDetail: detail };
+    }
     const edgeBias =
       current <= center - halfWidth * 0.55
         ? 'lower edge'
@@ -153,7 +177,7 @@ export function assessGauge(river: River, gauge: GaugeReading): {
   if (current <= tooHigh && !atOrAboveClosedHighThreshold && !outsideRecommendation) {
     const ratio = (current - idealMax) / Math.max(tooHigh - idealMax, 0.01);
     return {
-      points: 72 - clamp(ratio, 0, 1) * 42,
+      points: 72 - clamp(ratio, 1 - edgeWeight, 1) * 42,
       impact: 'warning',
       detail: 'Above the preferred range, but below the listed upper limit. Expect stronger current and check local hazards before launching.',
       band: 'high-shoulder',
@@ -325,7 +349,8 @@ function assessDailyTrend(
 }
 
 function steadyTrendPoints(river: River, gauge: GaugeReading, band: GaugeBand): number {
-  if (band === 'ideal') return 8;
+  const edgeWeight = narrowEdgeWeight(river, gauge);
+  if (band === 'ideal') return Math.round(8 * edgeWeight);
   if (band === 'minimum-met') return 2;
 
   const { thresholdModel, tooLow, idealMin, idealMax, tooHigh } = river.profile;
@@ -347,10 +372,10 @@ function steadyTrendPoints(river: River, gauge: GaugeReading, band: GaugeBand): 
   }
 
   if (band === 'low-shoulder') {
-    return Math.round(clamp((gauge.current - tooLow) / Math.max(idealMin - tooLow, 0.01), 0, 1) * 8);
+    return Math.round(clamp((gauge.current - tooLow) / Math.max(idealMin - tooLow, 0.01), 0, edgeWeight) * 8);
   }
   if (band === 'high-shoulder') {
-    return Math.round(clamp((tooHigh - gauge.current) / Math.max(tooHigh - idealMax, 0.01), 0, 1) * 8);
+    return Math.round(clamp((tooHigh - gauge.current) / Math.max(tooHigh - idealMax, 0.01), 0, edgeWeight) * 8);
   }
 
   const idealWidth = idealMax - idealMin;

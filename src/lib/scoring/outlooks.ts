@@ -6,11 +6,16 @@ import { HEAT_REVIEW_F, heatReview, validRainChance } from './weather-coverage';
 import { isSkipWind, gaugeBandDisplayLabel as gaugeBandLabel } from '@paddletoday/api-contract';
 import { ratingForScore as ratingFromScore } from '../winter-rating';
 import { MINIMUM_ONLY_SCORE_CAP, clamp } from './breakdown';
+import { forecastRange } from './forecast-range';
 import { recentRiseWarning, trendMagnitudeForRiver } from './gauge';
 
 // Compare trip scores only after access, winter and safety adjustments have all run.
 export function compareFinalOutlooks(result: RiverScoreResult): RiverOutlook[] {
   return result.outlooks.map(outlook => {
+    if (outlook.scoreRange?.limited) {
+      outlook = { ...outlook, explanation: outlook.explanation +
+        ' A scoring limit shapes this range. Actual conditions remain uncertain.' };
+    }
     if (outlook.score == null || outlook.availability !== 'available'
       || result.readiness.status === 'withheld' || result.confidence.label === 'Low'
       || !result.gauge || result.gauge.trend === 'unknown') return { ...outlook, direction: 'uncertain' };
@@ -187,10 +192,7 @@ function buildOutlook(args: {
     rating: ratingFromScore(projectedScore),
     confidence: args.id === 'weekend' && args.confidence.label === 'High' ? 'Medium' : args.confidence.label,
     direction: 'uncertain',
-    scoreRange: {
-      min: clamp(projectedScore - uncertainty, 0, scoreCap),
-      max: clamp(projectedScore + uncertainty, 0, scoreCap),
-    },
+    scoreRange: forecastRange(projectedScore, 2 * uncertainty, scoreCap),
     explanation: (hazardous ? `Skip this window due to forecast ${hazard}. ` : hot ? heatReview + ' ' : '')
       + outlookExplanation(args.window, args.gaugeBand, args.gauge, args.id, recentRiseWarning(args.river, args.gauge)),
   };

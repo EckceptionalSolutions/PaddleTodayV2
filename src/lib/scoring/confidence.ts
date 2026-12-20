@@ -70,7 +70,7 @@ export function computeConfidence(args: {
     warnings.push('Range is estimated from limited source material.');
   }
 
-  if (args.gauge?.trend !== 'unknown') {
+  if (args.gauge && Number.isFinite(args.gauge.delta24h) && ['rising', 'steady', 'falling'].includes(args.gauge.trend)) {
     score += 0.05;
     reasons.push('Recent gauge trend is available.');
   }
@@ -97,7 +97,7 @@ export function computeConfidence(args: {
     score -= 0.08;
     warnings.push('Weather data is older than the freshness target.');
   } else if (args.liveData.weather.state === 'unavailable') {
-    score -= 0.04;
+    score -= 0.08;
     warnings.push('Weather data is unavailable.');
   }
 

@@ -86,6 +86,26 @@ describe('display freshness of cached snapshots', () => {
     expect(projected.rivers[0].readiness.status).toBe('withheld');
     expect(projected.rivers[0].readiness.reason).toBe('A route closure needs review.');
   });
+  it('separates assessment expiry from publication age and source coverage', () => {
+    const response = summary();
+    const row = response.rivers[0];
+    row.winterValidUntil = response.generatedAt;
+    row.gaugeObservedAt = response.generatedAt;
+    row.weatherObservedAt = new Date(capturedAt - 180 * 60000).toISOString();
+    const projected = currentSummarySnapshot(response, capturedAt);
+    expect(projected.snapshotStatus).not.toBe('stale');
+    expect(comparisonNeedsUpdate(projected, row.river.slug)).toBe(true);
+    expect(projected.rivers[0]).toMatchObject({ readiness: { status: 'withheld' },
+      liveData: { gaugeState: 'live', weatherState: 'live' } });
+    expect(currentSummarySnapshot(response, capturedAt + 1).rivers[0].liveData.weatherState).toBe('stale');
+    expect(row.readiness.status).toBe('ready');
+    const source = detail();
+    source.result.winterValidUntil = source.generatedAt;
+    const result = currentDetailSnapshot(source, capturedAt).result;
+    expect(result.readiness.status).toBe('withheld');
+    expect(result.outlooks.every(o => o.score === null)).toBe(true);
+  });
+
   it('keeps fresh identity and applies the shared two-hour boundary without mutating stored data', () => {
     const original = summary();
     expect(currentSummarySnapshot(original, capturedAt + SNAPSHOT_MAX_AGE_MS)).toBe(original);

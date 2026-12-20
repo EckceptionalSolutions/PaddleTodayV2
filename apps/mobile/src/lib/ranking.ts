@@ -24,19 +24,14 @@ export interface NearbyRiverPick extends RiverSummaryApiItem {
 
 export const HOME_NEARBY_DISTANCE_MILES = 100;
 
-function hasCurrentCall(row: RiverSummaryApiItem, now: number) {
-  return row.liveData.overall === 'live'
-    && (!row.winterValidUntil || Date.parse(row.winterValidUntil) > now);
-}
-
 export function eligibleTodayPick(row: RiverSummaryApiItem, includeColdWaterTrips = false, now = Date.now()) {
-  const call = routeDecisionCall(row);
-  return !row.readiness?.reviewRequired && (call === 'paddle' || call === 'watch') && hasCurrentCall(row, now)
+  const call = routeDecisionCall(row, now);
+  return !row.readiness?.reviewRequired && (call === 'paddle' || call === 'watch') && row.liveData.overall === 'live'
     && winterSuggestionAllowed(row.winter, includeColdWaterTrips);
 }
 
 export function currentWatch(row: RiverSummaryApiItem, now: number) {
-  return hasCurrentCall(row, now) && routeDecisionCall(row) === 'watch';
+  return row.liveData.overall === 'live' && routeDecisionCall(row, now) === 'watch';
 }
 
 // The header can report a current Watch even when winter rules exclude the trip.
@@ -160,10 +155,10 @@ function isNearbyRow(row: RiverSummaryApiItem): row is NearbyRiverPick {
   return 'effectiveScore' in row && 'travelMinutes' in row;
 }
 
-export function selectSkipExample(rows: RiverSummaryApiItem[]) {
+export function selectSkipExample(rows: RiverSummaryApiItem[], now = Date.now()) {
   let best: RiverSummaryApiItem | undefined;
   for (const row of rows) {
-    if (row.liveData.overall !== 'live' || routeDecisionCall(row) !== 'skip') continue;
+    if (row.liveData.overall !== 'live' || routeDecisionCall(row, now) !== 'skip') continue;
     if (!isNearbyRow(row)) return row;
     if (!best || compareNearbyOrder(row, best) < 0) best = row;
   }
