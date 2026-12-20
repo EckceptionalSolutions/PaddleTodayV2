@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { packMobileConditions, unpackMobileConditions } from '@paddletoday/api-contract';
+import { compactMobileBoardCondition } from './mobile-discovery';
 import { scoreRiverCondition } from './scoring';
 import { serializeSnapshotRow, serializeDetailResult, serializePlanningRoute, serializeSummaryResult, serializeRiverGroupResult, serializeWeekendSummaryResult } from './api-contract';
 import type { GaugeReading, River, WeatherSnapshot } from './types';
@@ -219,6 +221,23 @@ describe('api-contract serializers', () => {
       weather: { ...weather, observedAt: '2026-05-10T11:15:00' } });
     expect(malformed.gaugeObservedAt).toBeUndefined();
     expect(malformed.weatherObservedAt).toBeUndefined();
+  });
+
+  it('packs shared no-gauge guidance while retaining mandatory checks and their reasons', () => {
+    const now = new Date('2026-05-10T12:00:00Z');
+    const rows = Array.from({ length: 26 }, (_, i) => {
+      const river = { ...baseRiver, slug: 'reach-' + i, name: 'River ' + i };
+      const result = scoreRiverCondition({
+        river, now, gauge: i === 0 ? gauge : null, weather: { ...weather, temperatureF: 108 }, winterPolicy: false,
+      });
+      return compactMobileBoardCondition(serializeSummaryResult(result));
+    });
+    expect(rows[1].summary.cardText).toBe(rows[2].summary.cardText);
+    const payload = JSON.parse(JSON.stringify(packMobileConditions(rows)));
+    unpackMobileConditions(payload);
+    expect(payload.rivers[0].readiness).toMatchObject({ status: 'verify', reviewRequired: true });
+    expect(payload.rivers[0].summary.shortExplanation).toContain('heat');
+    expect(payload.rivers[1].readiness.status).toBe('withheld');
   });
 
   it('keeps summary payload homepage-focused while including score breakdown', () => {

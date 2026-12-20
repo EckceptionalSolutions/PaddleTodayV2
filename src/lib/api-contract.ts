@@ -86,7 +86,9 @@ function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem
   const thresholdModelFactor = result.factors.find((factor) => factor.id === 'threshold-model');
   const thresholdEvidenceFactor = result.factors.find((factor) => factor.id === 'threshold-quality');
   const difficultyFactor = result.factors.find((factor) => factor.id === 'difficulty');
-  const showReason = access || result.winter || result.readiness.reviewRequired || result.readiness.status === 'withheld';
+  // Avoid repeating route-specific detail prose in packed summaries for unavailable gauges.
+  const guidance = access || result.winter ? result.explanation
+    : result.readiness.reviewRequired || result.readiness.status === 'withheld' ? result.readiness.reason : null;
 
   return {
     river: serializeSummaryRiver(result.river),
@@ -115,8 +117,8 @@ function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem
       weatherDetail: result.liveData.weather.detail,
     },
     summary: {
-      cardText: showReason ? result.explanation : compactCardSummary(result),
-      shortExplanation: showReason ? result.explanation : shortCardExplanation(result),
+      cardText: guidance ?? compactCardSummary(result),
+      shortExplanation: guidance ?? shortCardExplanation(result),
       rawSignalLine: rawSignalLine(result),
       gaugeNow: gaugeValueText(result),
       confidenceText: `Evidence ${result.confidence.label} (${result.confidence.score}/100)`,
