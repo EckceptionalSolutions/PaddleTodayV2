@@ -29,6 +29,82 @@ const contoocookGuide = {
 
 export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] = [
   {
+    riverId: 'clackamas-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The water trail identifies this particular park shuttle. It has a distinct Estacada range and an early exit before Carver Bridge. One guide covers this choice.',
+    retainedGuides: ['clackamas-river-barton-carver'], hubOptions: [],
+    guide: {
+      title: 'Plan the Barton to Carver shuttle',
+      introduction: 'These two county parks bracket 5.3 miles on the lower Clackamas. Identify the take-out before driving upstream to Barton.',
+      decisions: [{
+        heading: 'Find the ramp before the bridge',
+        text: 'Walk down to the Carver ramp and look upstream toward Clear Creek. On the water, move left early enough to land before Carver Bridge.',
+        source: { label: 'Clackamas Water Trail itinerary', url: 'https://clackamaswatertrail.org/itinerary-inspirations/lower-river-itineraries/itinerary-barton-park-to-carver-park/' },
+        route: { label: 'Barton Park to Carver Park', slug: 'clackamas-river-barton-carver' },
+      }],
+    },
+  },
+  {
+    riverId: 'skykomish-river-washington', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The short Sultan tributary approach, a specific lower Skykomish flow range at Gold Bar and the downstream Monroe ramp define a single shuttle and route guide.',
+    retainedGuides: ['skykomish-river-sultan-lewis-street'], hubOptions: [],
+    guide: {
+      title: 'Plan the lower Skykomish shuttle',
+      introduction: 'The launch in Sultan starts on a tributary. Check the bridge openings and the confluence before committing to the trip to Monroe.',
+      decisions: [{
+        heading: 'Locate the Monroe exit from shore',
+        text: 'Stage the return vehicle at Lewis Street. Look for the concrete ramp on river right below the highway bridge and check vehicle pass requirements.',
+        source: { label: 'WDFW Lewis Street access', url: 'https://wdfw.wa.gov/places-to-go/water-access-sites/lewis-street-616' },
+        route: { label: 'Sportsman Park to Lewis Street', slug: 'skykomish-river-sultan-lewis-street' },
+      }],
+    },
+  },
+  {
+    riverId: 'mckenzie-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'Hayden is the boundary between two club-documented runs. They require different skills, reference gauges and shuttle plans. Comparing the two helps paddlers choose which side of the bridge to paddle.',
+    retainedGuides: ['mckenzie-river-hendricks-hayden', 'mckenzie-river-hayden-armitage'], hubOptions: [],
+    guide: {
+      title: 'Choose a side of Hayden Bridge',
+      introduction: 'At Hayden Bridge the Class II trip ends and a Class I float begins. Check the gauge for your section before planning the shuttle.',
+      decisions: [
+        {
+          heading: 'Finish at Hayden for the Class II run',
+          text: 'Check Walterville for the 9.4 miles from Hendricks. Scout the landing below Hayden Bridge first and plan how to reach river left around the pilings.',
+          source: { label: 'Willamette Kayak and Canoe Club upstream guide', url: 'https://levels.wkcc.org/description.php?h=I' },
+          route: { label: 'Hendricks Bridge to Hayden Bridge', slug: 'mckenzie-river-hendricks-hayden' },
+        },
+        {
+          heading: 'Start at Hayden for the Class I float',
+          text: 'Check Coburg for the 7.7 miles to Armitage. Mark the park landing near Coburg Road and allow time to inspect side channels for fallen trees.',
+          source: { label: 'Willamette Kayak and Canoe Club downstream guide', url: 'https://levels.wkcc.org/description.php?h=H' },
+          route: { label: 'Hayden Bridge to Armitage Park', slug: 'mckenzie-river-hayden-armitage' },
+        },
+      ],
+    },
+  },
+  {
+    riverId: 'trinity-river-california', mode: 'reach-guides', reviewedOn: '2026-12-20',
+    rationale: 'The public landings define two nonoverlapping trips on opposite sides of Douglas City. They require separate shuttles, release checks and flow ranges. The comparison explains the gap between trips.',
+    retainedGuides: ['trinity-river-lewiston-indian-creek', 'trinity-river-lorenz-sky-ranch'], hubOptions: [],
+    guide: {
+      title: 'Choose an upper Trinity day trip',
+      introduction: 'The longer trip ends at Indian Creek above Douglas City. The shorter trip begins below town at Lorenz Gulch. The intervening channel is outside both trips.',
+      decisions: [
+        {
+          heading: 'Allow a full day from Lewiston',
+          text: 'Check Lewiston releases and leave daylight for 14.5 miles of cold water. Find the Indian Creek gravel exit from Highway 299 before heading to Old Bridge.',
+          source: { label: 'BLM Trinity river access map', url: 'https://www.blm.gov/sites/blm.gov/files/docs/2021-07/Trinity_Wild_And_Scenic_River_Map.pdf' },
+          route: { label: 'Old Bridge to Indian Creek', slug: 'trinity-river-lewiston-indian-creek' },
+        },
+        {
+          heading: 'Use the Douglas City reading for Lorenz Gulch',
+          text: 'Follow the Douglas City to Junction City range for this 9.6-mile trip. Stage at Sky Ranch and identify the river-right landing upstream of Junction City.',
+          source: { label: 'Dreamflows Trinity sections at Douglas City', url: 'https://www.dreamflows.com/triggerLevels.php#Site255' },
+          route: { label: 'Lorenz Gulch to Sky Ranch', slug: 'trinity-river-lorenz-sky-ranch' },
+        },
+      ],
+    },
+  },
+  {
     riverId: 'suwannee-river-florida', mode: 'reach-guides', reviewedOn: '2026-11-25',
     rationale: 'The Outpost identifies Wayside as the White Springs launch and Woods Ferry as the reserved overnight stop. Starting at Wayside adds 2.7 river miles upstream of the Stephen Foster launch and requires a different parking and shuttle plan. Day two starts at the same river-only landing. Preserve the existing publication choices for the other trail sections.',
     retainedGuides: [
