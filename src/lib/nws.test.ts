@@ -16,6 +16,7 @@ describe('NWS weather fallback', () => {
   let gridFails: boolean;
   let gridAvailable: boolean;
   let forecastOffsetHours: number;
+  let hours: number[];
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -32,6 +33,7 @@ describe('NWS weather fallback', () => {
     gridFails = false;
     gridAvailable = true;
     forecastOffsetHours = 0;
+    hours = [-1, 0, 1, 2];
     vi.mocked(fetchJson).mockImplementation(async (url) => {
       if (url.includes('/points/')) return { properties: {
         forecastHourly: hourlyUrl,
@@ -39,7 +41,7 @@ describe('NWS weather fallback', () => {
         observationStations: stationsUrl,
         timeZone: 'America/Chicago',
       } };
-      if (url === hourlyUrl) return { properties: { periods: [-1, 0, 1, 2].map((hour) => ({
+      if (url === hourlyUrl) return { properties: { periods: hours.map((hour) => ({
         startTime: new Date(Date.parse('2026-10-23T00:00:00Z') + (hour + forecastOffsetHours) * 3_600_000).toISOString(),
         endTime: new Date(Date.parse('2026-10-23T00:00:00Z') + (hour + forecastOffsetHours + 1) * 3_600_000).toISOString(),
         temperature: hour === -1 ? 99 : 68,
@@ -50,7 +52,10 @@ describe('NWS weather fallback', () => {
       })) } };
       if (url === gridUrl) {
         if (gridFails) throw new Error('HTTP 403');
-        return { properties: { windGust: { values: [{ validTime: '2026-10-23T00:00:00Z/PT12H', value: 20 }] } } };
+        return { properties: { windGust: { values: [
+          { validTime: '2026-10-23T00:00:00Z/PT10H', value: 20 },
+          { validTime: '2026-10-23T10:00:00Z/PT2H', value: 60 },
+        ] } } };
       }
       if (url === stationsUrl) return { features: [{ properties: { stationIdentifier: 'TEST' } }] };
       if (url.includes('/observations?') && history) return { features: history.map(properties => ({ properties })) };
@@ -147,6 +152,15 @@ describe('NWS weather fallback', () => {
     expect(result?.stationTemperature).toEqual({ time: history[1].timestamp, value: 26.6 });
     expect(result?.temperatureF).toBeCloseTo(26.6);
     expect(result?.lastObservedFreezeAt).toBe(history[1].timestamp);
+  });
+
+  it('retains a tenth-hour gust outside the chart without replacing the observation', async () => {
+    hours = Array.from({ length: 12 }, (_, hour) => hour);
+    const result = await fetchNwsWeatherSnapshot(44, -90);
+    expect(result?.gustMph).toBeCloseTo(9.94);
+    expect(result?.next12hGustMphMax).toBeCloseTo(37.28);
+    expect(result?.todayHourly).toHaveLength(8);
+    expect(result?.todayHourly.every(point => (point.windGustMph ?? 0) < 13)).toBe(true);
   });
 
   it('keeps recent station observations, including calm wind', async () => {

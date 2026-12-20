@@ -1,7 +1,7 @@
 import { gaugeAuthority } from './gauge-compatibility';
 import type { GaugeReading, LiveDataStatus, River, RiverScoreResult, ScoreFactor, WeatherSnapshot } from './types';
 import {
-  gaugeBandDisplayLabel as gaugeBandLabel, applyRouteAccessDetail, winterWaterStatus, type WinterWater,
+  windPeaks, gaugeBandDisplayLabel as gaugeBandLabel, applyRouteAccessDetail, winterWaterStatus, type WinterWater,
 } from '@paddletoday/api-contract';
 import {
   applyWinterRating, ratingForScore as ratingFromScore, winterEnabled, winterTripEvidence,
@@ -30,7 +30,13 @@ export function scoreRiverCondition(args: {
   independentWater?: WinterWater | null;
 }): RiverScoreResult {
   const now = args.now ?? new Date();
-  return applyRouteAccessDetail(scoreObservedConditions({ ...args, now }), now.getTime());
+  // Evaluate all scoring gates against the same peaks. Keep raw observations for the chart and API.
+  const peaks = args.weather && windPeaks(args.weather, now.getTime());
+  const weather = args.weather && peaks
+    ? { ...args.weather, next12hWindMphMax: peaks.wind, next12hGustMphMax: peaks.gust }
+    : null;
+  const result = scoreObservedConditions({ ...args, weather, now });
+  return applyRouteAccessDetail({ ...result, weather: args.weather }, now.getTime());
 }
 
 function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]): RiverScoreResult {
@@ -164,6 +170,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     liveData,
   });
   const readiness = computeReadiness({
+    weather: args.weather,
     river: args.river,
     gauge: args.gauge,
     gaugeBand: gaugeAssessment.band,
@@ -173,7 +180,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     dnrInterpretation: dnrInterpretationAssessment.value,
     hasDnrInterpretation: dnrInterpretationAssessment.hasInterpretation,
   });
-  const outlooks = buildOutlooks({
+  const outlooks = gaugeAssessment.flood ? buildOfflineOutlooks(gaugeAssessment.detail) : buildOutlooks({
     river: args.river,
     gauge: args.gauge,
     weather: args.weather,
@@ -280,7 +287,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     readiness,
     gaugeBand: gaugeAssessment.band,
     gaugeBandLabel: gaugeBandLabel(gaugeAssessment.band),
-    explanation: buildExplanation({
+    explanation: gaugeAssessment.flood ? gaugeAssessment.detail : buildExplanation({
       river: args.river,
       rating,
       gauge: args.gauge,

@@ -1,3 +1,4 @@
+import { mapDecision } from './map-decision.js';
 import { orderRouteElements } from './route-list-dom.js';
 import { savedRouteSnapshot, savedRouteChanges, parseSavedRouteSnapshots, advanceSavedRouteSnapshot } from '@paddletoday/api-contract';
 import { bindFavoriteNotes } from './favorite-notes.js';
@@ -254,7 +255,7 @@ function favoriteMapPopupFields(item) {
     state: `${item.river.state} | ${item.river.region}`,
     name: item.river.name,
     reach: item.river.reach || 'Route',
-    verdict: unavailable ? 'Call unavailable' : item.gaugeBandLabel || item.rating,
+    verdict: mapDecision(item).label,
     summary: unavailable
       ? item.readiness?.reason || 'Current conditions cannot support a call. Open the route and verify its sources before you go.'
       : item.summary?.shortExplanation || item.explanation || 'Current route read available.',
@@ -278,7 +279,7 @@ function favoriteMapPopupMarkup(item) {
 }
 
 function favoriteMarkerClass(item) {
-  return markerClassForRating(isCurrentCallUnavailable(item) ? null : item.rating, item.confidence?.label);
+  return markerClassForRating(mapDecision(item).rating, item.confidence?.label);
 }
 
 function favoriteMarkerLabel(item) {
@@ -286,7 +287,7 @@ function favoriteMarkerLabel(item) {
 }
 
 function favoriteMarkerAriaLabel(item) {
-  return `${item.river.reach}: ${isCurrentCallUnavailable(item) ? 'current call unavailable' : `score ${item.score}, ${confidenceDisplayLabel(item.confidence.label).toLowerCase()}`}. Show route details.`;
+  return `${item.river.reach}: ${isCurrentCallUnavailable(item) ? 'current call unavailable' : `${mapDecision(item).label}, score ${item.score}, ${confidenceDisplayLabel(item.confidence.label).toLowerCase()}`}. Show route details.`;
 }
 
 function updateFavoriteMapPopup(marker) {

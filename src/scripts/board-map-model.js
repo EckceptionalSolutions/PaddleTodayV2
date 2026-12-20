@@ -1,3 +1,4 @@
+import { mapDecision } from './map-decision.js';
 import { formatRouteSegmentLabel } from '../lib/route-segments.ts';
 import {
   groupRoutesByConditionScore,
@@ -5,7 +6,6 @@ import {
 } from '../lib/river-coverage.js';
 import { isGroupedItem, joinWithBullet } from './board-domain.js';
 import { confidenceDisplayLabel } from './ui-taxonomy.js';
-import { mapCallLabelForRating } from './map-runtime.js';
 import { isCurrentCallUnavailable } from './board-presenters.js';
 
 export function createBoardMapModel({
@@ -45,7 +45,7 @@ export function createBoardMapModel({
     }
 
     if (!isGroupedItem(item)) {
-      return mapCallLabelForRating(item.cardRoute.rating);
+      return mapDecision(item.cardRoute).label;
     }
 
     const routes = routesForRiverItem(item);
@@ -60,7 +60,7 @@ export function createBoardMapModel({
     }
 
     if (!isGroupedItem(item)) {
-      return `${item.cardRoute.river.name}: score ${item.cardRoute.score}, ${confidenceDisplayLabel(item.cardRoute.confidence.label).toLowerCase()}`;
+      return `${item.cardRoute.river.name}: ${mapMarkerContext(item)}, score ${item.cardRoute.score}, ${confidenceDisplayLabel(item.cardRoute.confidence.label).toLowerCase()}`;
     }
 
     return `${item.cardRoute.river.name}: ${mapMarkerContext(item)}. Select to reveal full coverage and zone scores.`;

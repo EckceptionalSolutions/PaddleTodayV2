@@ -1,3 +1,4 @@
+import { windPeaks } from './wind';
 import type {
   LiveDataStatus,
   RiverDetailApiResult,
@@ -37,17 +38,14 @@ function roundedFinite(value: number | null | undefined) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null;
 }
 
-function weatherRiskState(weather: WeatherSnapshot | null | undefined): RiverWeatherRiskState {
-  if (!weather) return 'calm';
-
+function weatherRiskState(weather: WeatherSnapshot, wind: number | null, gust: number | null): RiverWeatherRiskState {
   const rainChance = weather.next12hPrecipProbabilityMax;
-  const wind = weather.next12hWindMphMax ?? weather.windMph;
   const temperature = weather.temperatureF;
 
   if (weather.next12hStormRisk) return 'storm';
   if (typeof temperature === 'number' && temperature <= 40) return 'cold';
   if (typeof rainChance === 'number' && rainChance >= 45) return 'rain';
-  if (typeof wind === 'number' && wind >= 14) return 'wind';
+  if ((wind ?? 0) >= 14 || (gust ?? 0) >= 20) return 'wind';
   return 'calm';
 }
 
@@ -82,15 +80,17 @@ export function buildRiverWeatherViewModel(
     };
   }
 
-  const state = weatherRiskState(weather);
+  const { wind, gust } = windPeaks(weather);
+  const state = weatherRiskState(weather, wind, gust);
   const rainChancePercent = roundedFinite(weather.next12hPrecipProbabilityMax);
-  const windMph = roundedFinite(weather.next12hWindMphMax ?? weather.windMph);
+  const windMph = roundedFinite(wind);
+  const gustLabel = gust != null && gust >= 20 ? `, gusts to ${Math.round(gust)} mph` : '';
   const temperatureF = roundedFinite(weather.temperatureF);
 
   return {
     state,
-    label: weatherRiskLabel(state),
-    summaryValue: `${rainChancePercent === null ? 'Rain chance unavailable' : `${rainChancePercent}% rain`} • ${windMph === null ? 'Wind unavailable' : `${windMph} mph wind`}`,
+    label: state === 'calm' && windMph == null ? 'Wind unavailable' : weatherRiskLabel(state),
+    summaryValue: `${rainChancePercent === null ? 'Rain chance unavailable' : `${rainChancePercent}% rain`} • ${windMph === null ? 'Wind unavailable' : `${windMph} mph wind`}${gustLabel}`,
     compactValue: `${temperatureF === null ? '--' : `${temperatureF}°F`} / ${windMph === null ? '--' : windMph} mph / ${rainChancePercent === null ? '--' : rainChancePercent}%`,
     conditionLabel: weather.conditionLabel?.trim() || weather.rainTimingLabel || 'Today',
     rainChancePercent,

@@ -140,6 +140,69 @@ function makeRiverGauge(
   };
 }
 
+describe('launch safety boundaries', () => {
+  const now = new Date('2026-05-10T12:00:00Z');
+  const current = { ...weather, observedAt: now.toISOString() };
+
+  it.each(['quaboag-river-lucy-stone-route-67', 'quaboag-river-west-warren-route-67'])(
+    'blocks flood flow on %s without changing the minimum below it', slug => {
+      const river = rivers.find(candidate => candidate.slug === slug)!;
+      function at(flow: number, trend: GaugeReading['trend'] = 'steady', delta = 0) {
+        return scoreRiverCondition({
+          river, gauge: makeRiverGauge(river, flow, trend, delta), weather: current, now, winterPolicy: false,
+        });
+      }
+      expect(at(1839).gaugeBand).toBe('minimum-met');
+      expect(at(1839).readiness.status).toBe('verify');
+      for (const result of [at(1840), at(1841), at(1840, 'rising', 340), at(1840, 'falling', -340)]) {
+        expect(result.gaugeBand).toBe('too-high');
+        expect(result.rating).toBe('No-go');
+        expect(result.readiness.status).toBe('skip');
+        expect(result.readiness.reason).toMatch(/flood flow/i);
+        expect(result.outlooks.every(o => o.availability === 'withheld' && o.score == null)).toBe(true);
+      }
+    }
+  );
+
+  function wind(overrides: Partial<WeatherSnapshot>) {
+    return scoreRiverCondition({
+      river: baseRiver, gauge: makeRiverGauge(baseRiver, 480, 'steady', 0),
+      weather: { ...current, ...overrides }, now, winterPolicy: false,
+    });
+  }
+  const gustHour = (time: string) => ({
+    time, windGustMph: 38, windMph: 6, isDaytime: true, temperatureF: 72,
+    label: 'Hour', precipProbability: 0, precipitationIn: 0, weatherCode: 1, conditionLabel: 'Sunny',
+  });
+
+  it.each([
+    { windMph: 26, next12hWindMphMax: 6, gustMph: null },
+    { next12hWindMphMax: 20 },
+    { gustMph: 30 },
+    { next12hGustMphMax: 30 },
+    { todayHourly: [gustHour('2026-05-10T15:00:00Z')] },
+    { next12hWindMphMax: null, windMph: null, gustMph: 30 },
+  ])('uses the most severe observed or forecast wind %j', override => {
+    const result = wind(override);
+    expect(result.readiness.status).toBe('skip');
+    expect(result.score).toBeLessThanOrEqual(74);
+    expect(result.scoreBreakdown.windAdjustment).toBeLessThan(0);
+    expect(result.explanation).toMatch(/skip today because of strong wind/i);
+    expect(result.weather).toEqual({ ...current, ...override });
+  });
+
+  it('distinguishes missing wind from calm and ignores expired or out-of-window gusts', () => {
+    const missing = wind({ windMph: null, next12hWindMphMax: null, gustMph: null });
+    expect(missing.readiness.status).toBe('withheld');
+    expect(missing.scoreBreakdown.windExplanation).toContain('unavailable');
+    expect(missing.score).toBeLessThanOrEqual(74);
+    const calm = wind({ windMph: 0, next12hWindMphMax: null, gustMph: null,
+      todayHourly: [gustHour('2026-05-10T11:00:00Z'), gustHour('2026-05-11T00:00:00Z')] });
+    expect(calm.readiness.status).toBe('ready');
+    expect(calm.score).toBeGreaterThan(74);
+  });
+});
+
 describe('scoreRiverCondition', () => {
   it('scores an in-range river as good or strong', () => {
     const now = new Date('2026-05-10T12:00:00Z');
@@ -567,6 +630,7 @@ describe('scoreRiverCondition', () => {
     const missingWeather = scoreRiverCondition({ river: baseRiver, gauge, weather: null, now });
     expect(missingWeather.score).toBeLessThanOrEqual(74);
     expect(missingWeather.rating).toBe('Fair');
+    expect(missingWeather.readiness.status).toBe('withheld');
     expect(missingWeather.scoreBreakdown.capReasons).toContain(
       "Weather data is unavailable, so today's score is limited to 74 or lower."
     );
@@ -1128,7 +1192,7 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
     expect(result.checklist.find((item) => item.label === 'Weather window')?.status).toBe('watch');
   });
 
-  it('keeps a windy Fair Rice Creek call paddleable and points to the downstream split', () => {
+  it('does not suggest an alternate launch on Rice Creek during dangerous gusts', () => {
     expect(riceCreek).toBeDefined();
 
     const result = scoreRiverCondition({
@@ -1155,9 +1219,9 @@ const blackHawk = rivers.find((river) => river.slug === 'black-hawk-creek-hudson
 
     expect(result.score).toBe(64);
     expect(result.rating).toBe('Fair');
-    expect(result.explanation).toContain('paddleable today');
-    expect(result.explanation).toContain('Baldwin Lake');
-    expect(result.explanation).not.toContain('skip today');
+    expect(result.readiness.status).toBe('skip');
+    expect(result.explanation).toContain('Skip today');
+    expect(result.explanation).not.toMatch(/paddleable today|Baldwin Lake/);
   });
 
   it('treats the lower Kettle inside the AW band as an in-play mixed-source call', () => {

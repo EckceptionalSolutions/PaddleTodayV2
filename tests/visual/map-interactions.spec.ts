@@ -107,16 +107,19 @@ const summaryFixture: RiverSummaryResponse = {
   ],
 };
 
-function groupedHomeFixture() {
-  const second = structuredClone(summaryFixture.rivers[0]);
+function groupedHomeFixture(skip = false) {
+  const first = structuredClone(summaryFixture.rivers[0]);
+  first.readiness = { status: 'ready', label: 'Ready', reason: 'Current readings support launch.' };
+  const second = structuredClone(first);
   second.score = 74;
-  second.rating = 'Good';
+  second.rating = 'Fair';
+  if (skip) second.readiness = { status: 'skip', label: 'Skip', reason: 'Gusts reach 38 mph.' };
   second.river.slug = 'rum-river-second-choice';
   second.river.reach = 'Second access stretch';
   second.river.latitude += 0.12;
   second.river.putIn.latitude += 0.12;
   second.river.takeOut.latitude += 0.12;
-  return { ...summaryFixture, riverCount: 3, rivers: [...summaryFixture.rivers, second] };
+  return { ...summaryFixture, riverCount: 3, rivers: [first, ...summaryFixture.rivers.slice(1), second] };
 }
 
 const weekendGeneratedAt = new Date().toISOString();
@@ -429,8 +432,9 @@ test.describe('product polish interactions', () => {
   });
 
   test('home condition-zone popups retain route actions and keyboard selection', async ({ page }) => {
-    await page.route(/\/api\/rivers\/(?:summary|explore)\.json(?:\?|$)/, route => route.fulfill({ json: groupedHomeFixture() }));
+    await page.route(/\/api\/rivers\/(?:summary|explore)\.json(?:\?|$)/, route => route.fulfill({ json: groupedHomeFixture(true) }));
     await page.goto('/');
+    await page.locator('.home-radius-pill[data-summary-score-toggle="No-go"]').click();
     await page.locator('[data-summary-map]').scrollIntoViewIfNeeded();
     const marker = page.locator('[data-summary-map] .score-map-marker--condition-zone').filter({ hasText: '87' });
     await marker.press('Enter');
@@ -448,6 +452,9 @@ test.describe('product polish interactions', () => {
     await expect(marker).toHaveAttribute('aria-pressed', 'false');
     const secondMarker = page.locator('[data-summary-map] .score-map-marker--condition-zone').filter({ hasText: '74' });
     await secondMarker.press('Enter');
+    await expect(secondMarker).toHaveAccessibleName(/Skip today, score 74/);
+    await expect(secondMarker).toHaveClass(/score-map-marker--no-go/);
+    await expect(popup.locator('.score-map-popup__verdict')).toHaveText('Skip today');
     await expect(secondMarker).toHaveClass(/score-map-marker--selected/);
     await expect(page.locator('[data-summary-map] .score-map-marker--selected')).toHaveCount(1);
   });

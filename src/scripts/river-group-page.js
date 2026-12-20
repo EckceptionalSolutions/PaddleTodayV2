@@ -1,3 +1,4 @@
+import { mapDecision, mapZoneRating } from './map-decision.js';
 import { accessCoordinate } from '@paddletoday/geo';
 import {
   bindMapPopup,
@@ -12,7 +13,6 @@ import {
   fitMapBounds,
   waitForMapReady,
   markerClassForRating,
-  mapCallLabelForRating,
   syncActualRiverLayer,
   syncGeoJsonOverlay,
 } from './map-runtime.js';
@@ -605,7 +605,7 @@ function routePopupMarkup(route) {
         ? '<p class="score-map-popup__summary">Planning route · no daily score. The gauge measures a different part of the river; check water levels locally.</p>'
         : isCurrentCallUnavailable(route)
         ? `<p class="score-map-popup__verdict">Conditions unavailable</p><p class="score-map-popup__summary">${escapeHtml(route.readiness?.reason || 'Current readings are unavailable. Check the route sources before planning.')}</p>`
-        : `<div class="score-map-popup__scoreline"><span class="score-map-popup__scorebadge">${escapeHtml(String(route.score))}</span><p class="score-map-popup__verdict">${escapeHtml(mapCallLabelForRating(route.rating))}</p></div><p class="score-map-popup__summary">${escapeHtml(decisionSummary(route))}</p>`}
+        : `<div class="score-map-popup__scoreline"><span class="score-map-popup__scorebadge">${escapeHtml(String(route.score))}</span><p class="score-map-popup__verdict">${escapeHtml(mapDecision(route).label)}</p></div><p class="score-map-popup__summary">${escapeHtml(decisionSummary(route))}</p>`}
       <a class="score-map-popup__link score-map-popup__link--button" href="/rivers/${encodeURIComponent(route.slug)}/">View route</a>
     </article>
   `;
@@ -940,8 +940,8 @@ function conditionScorePopupMarkup(group) {
       <h3>${escapeHtml(representative?.name || currentResult?.group?.name || 'River')}</h3>
       <p class="score-map-popup__reach">${escapeHtml(representative?.reach || 'Mapped river coverage')}</p>
       <div class="score-map-popup__scoreline">
-        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(group.rating))}">${escapeHtml(String(group.score ?? '--'))}</span>
-        <p class="score-map-popup__verdict">${escapeHtml(mapCallLabelForRating(group.rating))}</p>
+        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(mapZoneRating(group)))}">${escapeHtml(String(group.score ?? '--'))}</span>
+        <p class="score-map-popup__verdict">${escapeHtml(mapDecision(group.representative).label)}</p>
       </div>
       <dl class="score-map-popup__access">
         <dt>Put-in</dt><dd>${escapeHtml(representative?.putIn?.name || 'Unavailable')}</dd>
@@ -975,7 +975,7 @@ function syncConditionScoreMarkers(routes, maplibregl) {
         regions: [...new Set([route.river?.region || route.region].filter(Boolean))],
       };
 
-      const markerAriaLabel = `${routeGroup.representative?.name || 'River'}, ${route.reach || routeGroup.regions.join(', ') || 'score zone'}: score ${routeGroup.score}, 1 route`;
+      const markerAriaLabel = `${routeGroup.representative?.name || 'River'}, ${route.reach || routeGroup.regions.join(', ') || 'score zone'}: ${mapDecision(route).label}, score ${routeGroup.score}, 1 route`;
 
       const marker = createBoardMapMarker({
         maplibregl,
@@ -983,7 +983,7 @@ function syncConditionScoreMarkers(routes, maplibregl) {
         item: routeGroup,
         point,
         markerClassFor: (mapGroup) =>
-          `${markerClassForRating(mapGroup.rating, mapGroup.confidence?.label)} score-map-marker--condition-zone`,
+          `${markerClassForRating(mapZoneRating(mapGroup), mapGroup.confidence?.label)} score-map-marker--condition-zone`,
         markerLabel: (mapGroup) => String(mapGroup.score),
         markerAriaLabel: () => markerAriaLabel,
         popupMarkup: conditionScorePopupMarkup,

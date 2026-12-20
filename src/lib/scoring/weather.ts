@@ -1,3 +1,4 @@
+import { isSkipWind } from '@paddletoday/api-contract';
 import type { GaugeReading, River, ScoreImpact, WeatherSnapshot } from '../types';
 import { formatRainInches } from './explanations';
 
@@ -52,31 +53,26 @@ function assessWeatherAdjustment(river: River, weather: WeatherSnapshot | null):
     rainNotes.push('Storm risk is showing up in the next 12 hours.');
   }
 
-  const sustainedWind = weather.next12hWindMphMax ?? weather.windMph ?? 0;
-  const gustWind = weather.gustMph ?? weather.todayHourly[0]?.windGustMph ?? null;
+  const sustainedWind = weather.next12hWindMphMax ?? weather.windMph;
+  const gustWind = weather.next12hGustMphMax ?? weather.gustMph;
   const windPenalty =
-    sustainedWind > 20 || (gustWind ?? 0) >= 30
+    isSkipWind(sustainedWind, gustWind)
       ? -10
-      : sustainedWind >= 15 || (gustWind ?? 0) >= 24
+      : (sustainedWind ?? 0) >= 15 || (gustWind ?? 0) >= 24
         ? -6
-        : sustainedWind > 10 || (gustWind ?? 0) >= 16
+        : (sustainedWind ?? 0) > 10 || (gustWind ?? 0) >= 16
           ? -3
           : 0;
   rawWindPoints += Math.round(windPenalty * windSensitivity);
-  if (windPenalty <= -10) {
+  if (sustainedWind == null) {
     impact = impact === 'negative' ? 'negative' : 'warning';
-    windNotes.push(
-      gustWind
-        ? `Strong wind is expected, around ${Math.round(sustainedWind)} mph with gusts near ${Math.round(gustWind)} mph.`
-        : `Strong wind is expected, around ${Math.round(sustainedWind)} mph.`
-    );
+    windNotes.push('Sustained wind data is unavailable. Check local conditions before launch.');
+    if (gustWind != null) windNotes.push(`Gusts reach ${Math.round(gustWind)} mph.`);
   } else if (windPenalty < 0) {
     impact = impact === 'negative' ? 'negative' : 'warning';
-    windNotes.push(
-      gustWind
-        ? `Wind looks noticeable at about ${Math.round(sustainedWind)} mph, with gusts near ${Math.round(gustWind)} mph.`
-        : `Wind looks noticeable at about ${Math.round(sustainedWind)} mph.`
-    );
+    const strength = windPenalty === -10 ? 'Strong' : 'Noticeable';
+    const gusts = gustWind != null && gustWind > sustainedWind ? `, with gusts near ${Math.round(gustWind)} mph` : '';
+    windNotes.push(`${strength} wind reaches ${Math.round(sustainedWind)} mph${gusts}.`);
   } else {
     windNotes.push('Wind looks manageable.');
   }
@@ -275,7 +271,8 @@ function pleasantDayBonus(args: {
     typeof args.weather.temperatureF === 'number' &&
     args.weather.temperatureF >= 65 &&
     args.weather.temperatureF <= 82;
-  const calmWind = (args.weather.next12hWindMphMax ?? args.weather.windMph ?? Infinity) <= 10;
+  const calmWind = (args.weather.next12hWindMphMax ?? args.weather.windMph ?? Infinity) <= 10
+    && (args.weather.next12hGustMphMax ?? args.weather.gustMph ?? 0) < 16;
   const dry = (args.weather.next12hPrecipProbabilityMax ?? Infinity) < 20;
   const noStorms = !args.weather.next12hStormRisk;
   const fairSky =

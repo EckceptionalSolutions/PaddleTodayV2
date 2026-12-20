@@ -1,3 +1,4 @@
+import { isSkipWind } from '@paddletoday/api-contract';
 import type {
   ChecklistStatus, DecisionChecklistItem, GaugeBand, GaugeReading, LiveDataStatus, River,
   RiverReadinessResult, WeatherSnapshot,
@@ -5,6 +6,7 @@ import type {
 import type { ScoreLimit } from './breakdown';
 
 export function computeReadiness(args: {
+  weather: WeatherSnapshot | null;
   river: River;
   gauge: GaugeReading;
   gaugeBand: GaugeBand;
@@ -36,6 +38,14 @@ export function computeReadiness(args: {
       status: 'skip',
       label: 'Skip',
       reason: args.checklist.find((item) => item.status === 'skip')?.detail ?? 'A current safety or flow signal is outside the runnable window.',
+    };
+  }
+
+  if (args.weather?.next12hWindMphMax == null) {
+    return {
+      status: 'withheld',
+      label: 'Withheld',
+      reason: weatherChecklistDetail(args.weather),
     };
   }
 
@@ -132,7 +142,7 @@ export function checklistStatusForWeather(weather: WeatherSnapshot | null): Chec
     return 'watch';
   }
 
-  if (weather.next12hStormRisk || (weather.gustMph ?? 0) >= 30 || (weather.next12hWindMphMax ?? 0) >= 20) {
+  if (weather.next12hStormRisk || isSkipWind(weather.next12hWindMphMax, weather.next12hGustMphMax ?? weather.gustMph)) {
     return 'skip';
   }
 
@@ -142,7 +152,8 @@ export function checklistStatusForWeather(weather: WeatherSnapshot | null): Chec
     weather.rainTimingLabel === 'Next few hours' ||
     (weather.recentRain24hIn ?? 0) >= 0.5 ||
     (weather.next12hPrecipProbabilityMax ?? 0) >= 40 ||
-    (weather.gustMph ?? 0) >= 20 ||
+    weather.next12hWindMphMax == null ||
+    (weather.next12hGustMphMax ?? weather.gustMph ?? 0) >= 20 ||
     (weather.next12hWindMphMax ?? 0) >= 14
   ) {
     return 'watch';
@@ -163,9 +174,12 @@ export function weatherChecklistDetail(weather: WeatherSnapshot | null): string 
   }
   if (typeof weather.next12hWindMphMax === 'number') {
     parts.push(`Peak wind looks near ${Math.round(weather.next12hWindMphMax)} mph.`);
+  } else {
+    parts.push('Sustained wind data is unavailable. Check local conditions before launch.');
   }
-  if (typeof weather.gustMph === 'number' && weather.gustMph >= 20) {
-    parts.push(`Gusts reach ${Math.round(weather.gustMph)} mph.`);
+  const gust = weather.next12hGustMphMax ?? weather.gustMph;
+  if (gust != null && gust >= 20) {
+    parts.push(`Gusts reach ${Math.round(gust)} mph.`);
   }
   if (typeof weather.next12hPrecipProbabilityMax === 'number') {
     parts.push(`Rain risk peaks around ${Math.round(weather.next12hPrecipProbabilityMax)}%.`);

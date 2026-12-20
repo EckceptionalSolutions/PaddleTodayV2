@@ -1,3 +1,4 @@
+import { mapDecision, mapZoneRating } from './map-decision.js';
 ﻿import {
   clearMapMarkers,
   createMapMarker,
@@ -10,7 +11,6 @@
   fitMapBounds,
   isMapStyleReady,
   markerClassForRating,
-  mapCallLabelForRating,
   scoreZoneRouteLabel,
   syncGeoJsonOverlay,
   waitForMapReady,
@@ -1738,8 +1738,8 @@ function homeConditionZonePopupMarkup(item, group) {
         <h3>${escapeHtml(group.representative.river.name)}</h3>
         <p class="score-map-popup__reach">${escapeHtml(group.representative.river.reach || 'Mapped river coverage')}</p>
         <div class="score-map-popup__scoreline">
-          <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(group.rating))}">${escapeHtml(String(group.score ?? '--'))}</span>
-          <p class="score-map-popup__verdict">${escapeHtml(mapCallLabelForRating(group.rating))}</p>
+          <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(mapZoneRating(group)))}">${escapeHtml(String(group.score ?? '--'))}</span>
+          <p class="score-map-popup__verdict">${escapeHtml(mapDecision(group.representative).label)}</p>
         </div>
         <dl class="score-map-popup__access">
           <dt>Put-in</dt><dd>${escapeHtml(group.representative.river.putIn?.name || 'Check route details')}</dd>
@@ -1767,7 +1767,7 @@ function homeConditionZonePopupMarkup(item, group) {
       <h3>${escapeHtml(item.cardRoute.river.name)}</h3>
       <p class="score-map-popup__state">${escapeHtml(regions)}</p>
       <div class="score-map-popup__scoreline">
-        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(group.rating))}">${escapeHtml(String(group.score ?? '--'))}</span>
+        <span class="score-map-popup__scorebadge score-map-popup__scorebadge--${escapeHtml(ratingToneKey(mapZoneRating(group)))}">${escapeHtml(String(group.score ?? '--'))}</span>
         <p class="score-map-popup__verdict">${escapeHtml(scoreZoneRouteLabel(routeCount, group.representative))}</p>
       </div>
       ${reachMarkup}
@@ -1792,11 +1792,11 @@ function syncHomeConditionMarkers() {
       if (!point || group.score === null) continue;
       const markerNode = document.createElement('button');
       markerNode.type = 'button';
-      markerNode.className = `${markerClassForRating(group.rating, group.confidence?.label)} score-map-marker--condition-zone`;
+      markerNode.className = `${markerClassForRating(mapZoneRating(group), group.confidence?.label)} score-map-marker--condition-zone`;
       markerNode.classList.toggle('score-map-marker--river-expanded', item.key === selectedSummaryMapKey);
       markerNode.dataset.summaryMapRiverKey = item.key;
       markerNode.innerHTML = `<span>${escapeHtml(String(group.score))}</span>`;
-      const markerAriaLabel = `${item.cardRoute.river.name}, ${group.regions.join(', ') || 'score zone'}: score ${group.score}, ${group.routes.length} ${group.routes.length === 1 ? 'route' : 'routes'}`;
+      const markerAriaLabel = `${item.cardRoute.river.name}, ${group.regions.join(', ') || 'score zone'}: ${group.routes.length === 1 ? mapDecision(group.representative).label + ', ' : ''}score ${group.score}, ${group.routes.length} ${group.routes.length === 1 ? 'route' : 'routes'}`;
       markerNode.setAttribute('aria-label', markerAriaLabel);
 
       const marker = createMapMarker({

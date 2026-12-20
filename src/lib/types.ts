@@ -121,6 +121,8 @@ export interface RiverScoringProfile {
   tooHighInclusive?: boolean;
   /** A recommendation to stay below tooHigh, distinct from a legal closure. */
   recommendedMaxExclusive?: boolean;
+  /** The station reports flood conditions at or above tooHigh, even on floor-only profiles. */
+  floodAtHigh?: boolean;
   thresholdSource: SourceLink;
   thresholdSourceStrength: SourceStrength;
   rainfallSensitivity: RainfallSensitivity;

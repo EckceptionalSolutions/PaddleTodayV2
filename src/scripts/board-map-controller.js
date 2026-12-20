@@ -1,3 +1,4 @@
+import { mapDecision } from './map-decision.js';
 import { orderRouteElements } from './route-list-dom.js';
 import { mixedSelectionPromptText } from './board-copy.js';
 import { isGroupedItem, joinWithBullet } from './board-domain.js';
@@ -25,7 +26,7 @@ export function boardMarkerClassFor(item) {
     return markerClassForRating(null, 'low');
   }
 
-  return markerClassForRating(item.cardRoute.rating, item.cardRoute.confidence.label);
+  return markerClassForRating(mapDecision(item.cardRoute).rating, item.cardRoute.confidence.label);
 }
 
 export function boardRouteActionModel(
@@ -152,7 +153,7 @@ export function createBoardMapPopupRenderer({
   mapMarkerContext,
 }) {
   return function popupMarkup(item) {
-    const ratingKey = isCurrentCallUnavailable(item?.cardRoute) ? 'pending' : ratingToneKey(item.cardRoute.rating);
+    const ratingKey = isCurrentCallUnavailable(item?.cardRoute) ? 'pending' : ratingToneKey(mapDecision(item.cardRoute).rating);
     const stretchFacts = joinWithBullet([
       routeLengthLabel(item),
       routeDifficultyLabel(item),
