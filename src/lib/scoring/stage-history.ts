@@ -1,16 +1,17 @@
-import { GAUGE_STALE_MINUTES, kountze, usesKountzeStage, type FlowGuard, type StageSample } from '@paddletoday/api-contract';
+import { GAUGE_STALE_MINUTES, stagePolicy, type FlowGuard, type StageSample } from '@paddletoday/api-contract';
 import type { RiverScoreResult } from '../types';
 
 const hour = 3600000;
 const lifetime = GAUGE_STALE_MINUTES.usgs * 60000;
 const recovery = 3 * hour;
 
-// USGS 00065 is a gage height in feet. Never convert the 200 cfs floor to a stage.
-export function villageCreekCheck(
+// USGS 00065 is a gage height in feet. Never convert a discharge threshold to a stage.
+export function checkStageHistory(
   result: RiverScoreResult, history: StageSample[] | undefined, now: number,
 ): FlowGuard | undefined {
-  if (!usesKountzeStage(result.river.slug)) return;
-  const { siteId, stopFeet } = kountze;
+  const rule = stagePolicy(result.river.slug);
+  if (!rule) return;
+  const { siteId, stopFeet, name } = rule;
   const gauge = result.gauge;
   const latest = history?.at(-1);
   const end = Date.parse(latest?.observedAt ?? '');
@@ -23,10 +24,10 @@ export function villageCreekCheck(
     stages: current ? [latest] : [],
     validUntil: new Date(Math.min(current ? end : now, Number.isFinite(flowTime) ? flowTime : now) + lifetime).toISOString(),
   });
-  const missing = () => decision('incomplete', 'Wait for current flow and three hours of reliable water levels at Kountze.');
+  const missing = () => decision('incomplete', 'Wait for current flow and three hours of reliable water levels at ' + name + '.');
   if (!current || !history) return missing();
   if (latest.value >= stopFeet) {
-    return decision('skip', 'Kountze is at ' + latest.value.toFixed(2) + ' ft. ' + kountze.warning);
+    return decision('skip', name + ' is at ' + latest.value.toFixed(2) + ' ft. ' + rule.warning);
   }
   if (result.river.gaugeSource.siteId !== siteId || gauge?.sourceId !== 'usgs-' + siteId ||
       gauge.unit !== 'cfs' || result.liveData.gauge.state !== 'live' ||
@@ -39,10 +40,10 @@ export function villageCreekCheck(
     const t = Date.parse(sample.observedAt);
     if (!valid(sample) || !(t < previous && previous - t <= hour)) return missing();
     if (sample.value >= stopFeet) {
-      return decision('skip', 'Recent high water at Kountze. Wait for three hours below 10 ft and check for new debris and closures.');
+      return decision('skip', 'Recent high water at ' + name + '. Wait for three hours below ' + stopFeet + ' ft and check for new debris and closures.');
     }
     if (end - t >= recovery) {
-      return decision('clear', 'Kountze is below 10 ft. Check local current, debris and access before launch.');
+      return decision('clear', name + ' is below ' + stopFeet + ' ft. Check local current, debris and access before launch.');
     }
     previous = t;
   }

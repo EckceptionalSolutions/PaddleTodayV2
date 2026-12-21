@@ -117,7 +117,9 @@ export async function checkCard(browser, r, dir) {
     const links = await page.locator('a').evaluateAll((anchors) => anchors.map((a) => a.href));
     const routeLink = links.some((url) => url.split('?')[0] === r.page);
     const gaugeLink = links.some(
-      (url) => url.startsWith('https://waterdata.usgs.gov/') && url.includes(r.station.replace('usgs-', '')),
+      (url) => r.station === 'nwps-TELT2'
+        ? url === 'https://water.noaa.gov/gauges/TELT2'
+        : url.startsWith('https://waterdata.usgs.gov/') && url.includes(r.station.replace('usgs-', '')),
     );
     const policy = r.facts?.policy;
     const flowGuard = data?.flowGuard;

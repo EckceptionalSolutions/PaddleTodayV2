@@ -45,6 +45,16 @@ export const gaugeProviderAdapters: Record<GaugeProvider, GaugeProviderAdapter> 
     interpretationLabel: null,
     readingSourceLabel: 'USGS Water Data',
   },
+  nwps: {
+    provider: 'nwps',
+    label: 'NOAA National Water Prediction Service',
+    shortLabel: 'NOAA',
+    staleMinutes: GAUGE_STALE_MINUTES.nwps,
+    supportsRecentSamples: true,
+    supportsHydrograph: false,
+    interpretationLabel: null,
+    readingSourceLabel: 'NOAA NWPS',
+  },
   mn_dnr: {
     provider: 'mn_dnr',
     label: 'MN DNR River Levels',

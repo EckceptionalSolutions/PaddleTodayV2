@@ -256,10 +256,10 @@ it.each(Object.values(suwanneeStages))('uses station-specific USGS zeros and req
 });
 
 const village = rivers.filter(r => r.gaugeSource.siteId === '08041500');
-function kountzeInput(route = village[0], height = 4, flow = 400) {
+function stageHistoryInput(route = village[0], height = 4, flow = 400) {
   const gauge = { ...args(flow).gauge, sourceId: route.gaugeSource.id, gaugeHeightNow: height };
   const stageEvidence = Array.from({ length: 13 }, (_, i) => ({
-    siteId: '08041500', value: height, observedAt: new Date(+now - (12 - i) * 900000).toISOString(),
+    siteId: route.gaugeSource.siteId, value: height, observedAt: new Date(+now - (12 - i) * 900000).toISOString(),
   }));
   return { river: route, now, weather, gauge, stageEvidence };
 }
@@ -268,7 +268,7 @@ it('stops every Village Creek trip at the NPS swift-current threshold, including
   expect(village).toHaveLength(8);
   for (const route of village) {
     for (const feet of [10, 10.01, 12, 17, 21, 22.5]) {
-      const result = run(kountzeInput(route, feet, feet === 22.5 ? 28000 : 1500));
+      const result = run(stageHistoryInput(route, feet, feet === 22.5 ? 28000 : 1500));
       expect(result.flowGuard?.action).toBe('skip');
       expect(result.readiness.status).toBe('skip');
       expect(result.score).toBeLessThanOrEqual(49);
@@ -280,7 +280,7 @@ it('stops every Village Creek trip at the NPS swift-current threshold, including
       expect(embedConditions(detail, 'fresh', { now: +now }).score.tone).toBe('skip');
     }
     for (const cfs of [185, 199, 200, 400, 1200]) {
-      const input = kountzeInput(route, 9.99, cfs);
+      const input = stageHistoryInput(route, 9.99, cfs);
       const result = run(input);
       const control = run({ ...input, river: { ...route, slug: 'control' } });
       expect(result.flowGuard?.action).toBe('clear');
@@ -294,7 +294,7 @@ it('stops every Village Creek trip at the NPS swift-current threshold, including
 });
 
 it('requires a continuous three-hour recovery and current evidence from the same site', () => {
-  const input = kountzeInput();
+  const input = stageHistoryInput();
   const series = input.stageEvidence;
   series[1].value = 10;
   expect(run(input).flowGuard?.action).toBe('skip');
@@ -311,4 +311,60 @@ it('requires a continuous three-hour recovery and current evidence from the same
     expect(isCurrentCallUnavailable(serializeSummaryResult(result), +now)).toBe(true);
   }
   expect(run({ ...input, stageEvidence: [{ ...series[0], observedAt, value: 17 }] }).flowGuard?.action).toBe('skip');
+});
+
+it('scores only Mariscal day trips on current Johnson Ranch water, retaining the permit and road check', () => {
+  const trip = rivers.find(r => r.slug === 'rio-grande-mariscal-canyon-talley-solis')!;
+  const sample = (flow: number) => ({ ...args(flow).gauge, sourceId: 'nwps-TELT2' });
+  for (const flow of [0, 300, 301, 650, 1000, 1001, 2000, 2001]) {
+    const result = run({ river: trip, gauge: sample(flow), now, weather });
+    const skip = flow <= 300 || flow > 2000;
+    expect(result.flowGuard?.action).toBe(skip ? 'skip' : 'review');
+    expect(result.score).toBeLessThanOrEqual(skip ? 49 : 74);
+    if (!skip) expect(result.flowGuard?.reason).toContain('4WD');
+    if (flow === 1001) expect(result.flowGuard?.reason).toContain('Open boats');
+    const summary = serializeSummaryResult(result);
+    expect(summary.gaugeProvider).toBe('nwps');
+    expect(isCurrentCallUnavailable(summary, +now)).toBe(false);
+    expect(isCurrentCallUnavailable({ ...summary, flowGuard: undefined }, +now)).toBe(true);
+    expect(isCurrentCallUnavailable(summary, +now + 180 * 60000)).toBe(true);
+  }
+  for (const gauge of [null, { ...sample(650), sourceId: 'usgs-08375300' },
+    { ...sample(650), observedAt: new Date(+now - 4 * 3600000).toISOString() }]) {
+    const result = run({ river: trip, now, weather, gauge });
+    expect(isCurrentCallUnavailable(serializeSummaryResult(result), +now)).toBe(true);
+  }
+});
+
+it('checks Wilbarger discharge and independent Bastrop stage, leaving adjacent trips alone', () => {
+  const trip = rivers.find(r => r.slug === 'colorado-river-utley-bridge-fishermans-park')!;
+  for (const flow of [199, 200, 500, 1750, 3000, 5000, 5001]) {
+    const result = run(stageHistoryInput(trip, 4, flow));
+    const skip = flow < 200 || flow > 5000;
+    expect(result.readiness.status).toBe(skip ? 'skip' : 'verify');
+    expect(result.score).toBeLessThanOrEqual(skip ? 49 : 74);
+    expect(result.flowGuard?.station).toBe('08159200');
+    const summary = serializeSummaryResult(result);
+    expect(isCurrentCallUnavailable(summary, +now)).toBe(false);
+    expect(isCurrentCallUnavailable({ ...summary, flowGuard: undefined }, +now)).toBe(true);
+    expect(isCurrentCallUnavailable(summary, +now + 180 * 60000)).toBe(true);
+  }
+  for (const height of [14, 14.1, 23]) {
+    const result = run(stageHistoryInput(trip, height, 1750));
+    expect(result.flowGuard?.reason).toContain('Bastrop');
+    expect(result.readiness.status).toBe('skip');
+    expect(result.score).toBeLessThanOrEqual(49);
+    expect(embedConditions(serializeDetailResult(result), 'fresh', { now: +now }).score.tone).toBe('skip');
+  }
+  const input = stageHistoryInput(trip, 13.99, 1750);
+  expect(run(input).flowGuard?.action).toBe('clear');
+  input.stageEvidence[2].value = 14;
+  expect(run(input).flowGuard?.action).toBe('skip');
+  for (const stageEvidence of [undefined, stageHistoryInput().stageEvidence, input.stageEvidence.slice(4)]) {
+    const result = run({ ...input, stageEvidence });
+    expect(isCurrentCallUnavailable(serializeSummaryResult(result), +now)).toBe(true);
+  }
+  for (const other of rivers.filter(r => r.gaugeSource.siteId === '08159200' && r !== trip)) {
+    expect(run(stageHistoryInput(other, 15, 1750)).flowGuard).toBeUndefined();
+  }
 });

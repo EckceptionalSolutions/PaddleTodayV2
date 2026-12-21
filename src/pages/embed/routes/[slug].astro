@@ -1,8 +1,9 @@
 ---
+import { gaugeDisplayForSource } from '../../../lib/source-adapters';
 import { listRivers } from '../../../lib/rivers';
 import { getRoutePreviewPhoto } from '../../../data/route-gallery';
 import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed';
-import { kountze, usesKountzeStage, suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
+import { kountze, mariscal, stagePolicy, suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
 import WeatherIcon from '../../../components/embed/WeatherIcon.astro';
 import BrandLockup from '../../../components/BrandLockup.astro';
 
@@ -11,6 +12,7 @@ export function getStaticPaths() {
 }
 const { river } = Astro.props;
 const policy = flowPolicy(river.slug);
+const stage = stagePolicy(river.slug);
 const leg = suwanneeLeg(river.slug);
 const photo = getRoutePreviewPhoto(river);
 const planning = river.scoreEligibility === 'planning';
@@ -70,10 +72,15 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>
         </div>
-        {usesKountzeStage(river.slug) && <aside class="embed-flow" aria-label="Kountze water level">
-          <strong>{kountze.warning}</strong>
-          <p data-kountze-stage aria-live="polite">Checking the water level...</p>
-          <a href="https://www.nps.gov/thingstodo/paddle-village-creek.htm" target="_blank" rel="noopener nofollow">National Park Service guidance</a>
+        {stage && <aside class="embed-flow" aria-label={stage.name + ' water level'}>
+          <strong>{stage.warning}</strong>
+          <p data-river-stage data-kountze-stage={stage === kountze || undefined} aria-live="polite">Checking the water level...</p>
+          <a href={stage.url} target="_blank" rel="noopener nofollow">{stage.label}</a>
+        </aside>}
+        {river.slug === mariscal.slug && <aside class="embed-flow" aria-label="Mariscal day-trip guidance">
+          <strong>Day trips only. Skip at 300 cfs or less or above 2,000 cfs. Open boats need extra caution above 1,000 cfs.</strong>
+          <p>{river.profile.requiredAccessCheck}</p>
+          <a href={river.profile.thresholdSource.url} target="_blank" rel="noopener nofollow">National Park Service guidance</a>
         </aside>}
         {leg && <aside class="embed-flow" aria-label="River access and stage">
           <strong data-stage-warning>{leg.warning}</strong>
@@ -105,7 +112,7 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
           <svg viewBox="0 0 320 64" preserveAspectRatio="none" role="img" aria-label="Recent gauge observations" data-chart><defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity=".19"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path data-chart-area fill="url(#chart-fill)"/><path data-chart-line fill="none" stroke="currentColor" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <div class="embed-chart-labels"><span data-chart-start></span><span data-chart-end></span></div>
         </div></details>
-        <p class="embed-gauge-name"><span>{planning ? 'Explore access points, maps, and route notes' : river.gaugeSource.siteName}</span>{!planning && <a class="embed-source" href={river.gaugeSource.detailUrl} target="_blank" rel="noopener nofollow">{river.gaugeSource.provider === 'usgs' ? 'USGS' : 'MN DNR'} ↗</a>}</p>
+        <p class="embed-gauge-name"><span>{planning ? 'Explore access points, maps, and route notes' : river.gaugeSource.siteName}</span>{!planning && <a class="embed-source" href={river.gaugeSource.detailUrl} target="_blank" rel="noopener nofollow">{gaugeDisplayForSource(river.gaugeSource).shortLabel} ↗</a>}</p>
         <a class="embed-plan-link" href={routeUrl} target="_blank" rel="noopener" data-plan-link>Plan this paddle <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <p class="embed-caveat">Scores are planning aids. Check access, hazards, and local conditions before you go.</p>
       </div>

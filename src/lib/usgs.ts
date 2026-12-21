@@ -1,10 +1,10 @@
-import { kountze, needsFlowHistory } from '@paddletoday/api-contract';
-import { recentLow } from './scoring/recent-gauge';
+import { bastrop, kountze, needsFlowHistory } from '@paddletoday/api-contract';
+import { gaugeHistory } from './scoring/recent-gauge';
 import { fetchJson, UpstreamRateLimitError } from './http';
 import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
 import { remember } from './server-cache';
 import { readingSourceLabelForProvider } from './source-adapters';
-import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource, TrendDirection } from './types';
+import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource } from './types';
 
 const CONTINUOUS = new URL('https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items');
 const HOUR = 3_600_000;
@@ -65,12 +65,12 @@ export async function fetchFlowHistory(siteId: string) {
 }
 
 // Retain the original stage timestamps, independent of the discharge sensor.
-export async function fetchKountzeStages() {
-  const data = await getSiteReadings(kountze.siteId);
-  return data.kountzeStages?.map(({ value, observedAt }) => ({ siteId: kountze.siteId, value, observedAt }));
+export async function fetchStageHistory(siteId: string) {
+  const data = await getSiteReadings(siteId);
+  return data.stageHistory?.map(({ value, observedAt }) => ({ siteId, value, observedAt }));
 }
 
-type SiteReadings = { kountzeStages?: GaugeSample[]; history?: GaugeSample[] } & Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null> & { water?: import('@paddletoday/api-contract').WinterWater; iceTime?: Partial<Record<'00060' | '00065', string>> };
+type SiteReadings = { stageHistory?: GaugeSample[]; history?: GaugeSample[] } & Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null> & { water?: import('@paddletoday/api-contract').WinterWater; iceTime?: Partial<Record<'00060' | '00065', string>> };
 
 function getSiteReadings(siteId: string) {
   return remember({
@@ -169,7 +169,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
   type SiteSeries = Map<ParameterCode, Map<string, Map<number, GaugeSample>>>;
   const sites = new Map<string, SiteSeries>();
   const conflicts = new Set<string>();
-  let stageConflict = false;
+  const stageConflicts = new Set<string>();
   const latestIce = new Map<string, NonNullable<SiteReadings['iceTime']>>();
   const visited = new Set<string>();
   const deadline = Date.now() + 20_000;
@@ -216,8 +216,8 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
       const samples = series.get(seriesId) ?? new Map<number, GaugeSample>();
       series.set(seriesId, samples);
       const previous = samples.get(timestamp);
-      if (siteId === kountze.siteId && code === '00065' && previous &&
-          (previous.value !== value || !!previous.iceAffected !== ice)) stageConflict = true;
+      if (code === '00065' && previous &&
+          (previous.value !== value || !!previous.iceAffected !== ice)) stageConflicts.add(siteId);
       if (code === '00060' && previous && (previous.value !== value || !!previous.iceAffected !== ice)) {
         conflicts.add(siteId);
       }
@@ -243,7 +243,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
 
   return new Map(siteIds.map(siteId => [siteId, {
     ...toSiteReadings(sites.get(siteId) ?? new Map(), needsFlowHistory(siteId) && !conflicts.has(siteId),
-      siteId === kountze.siteId && !stageConflict), iceTime: latestIce.get(siteId),
+      (siteId === kountze.siteId || siteId === bastrop.siteId) && !stageConflicts.has(siteId)), iceTime: latestIce.get(siteId),
   }]));
 }
 
@@ -263,21 +263,8 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
   const toReading = (metric: GaugeMetric, samples: GaugeSample[]): SiteReadings['00060'] => {
     const latest = samples.at(-1);
     if (!latest) return null;
-    const target = Date.parse(latest.observedAt) - 24 * HOUR;
-    // Keep the original at-or-before baseline for regularly reporting gauges,
-    // but don't treat a recent startup or a multi-hour gap as 24-hour change.
-    const baseline = samples.findLast((sample) => Date.parse(sample.observedAt) <= target);
-    const comparison = baseline && Date.parse(baseline.observedAt) >= target - HOUR ? baseline : null;
-    const delta24h = comparison ? latest.value - comparison.value : null;
     return {
-      observedAt: latest.observedAt,
-      current: latest.value,
-      iceObservedAt: latest.iceAffected ? latest.observedAt : undefined,
-      trend: delta24h === null ? 'unknown' : classifyTrend(metric, delta24h, latest.value),
-      delta24h,
-      changePercent24h: comparison && comparison.value !== 0 ? ((latest.value - comparison.value) / comparison.value) * 100 : null,
-      recentLow: recentLow(samples, latest.observedAt),
-      recentSamples: sampleSeries(samples, 56),
+      ...gaugeHistory(metric, samples, latest),
       gaugeHeightNow: stage.at(-1)?.value ?? null,
       dischargeNow: flow.at(-1)?.value ?? null,
       waterTempF: temperature ? temperature.value * 9 / 5 + 32 : null,
@@ -287,9 +274,9 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
   };
   // Keep dense observations inside the site cache only. Chart samples miss short crests.
   // Do not join different stage sensors or bridge invalid observations.
-  const kountzeStages = keepStage && seriesByCode.get('00065')?.size === 1
+  const stageHistory = keepStage && seriesByCode.get('00065')?.size === 1
     ? stage.slice(stage.findLastIndex(s => s.iceAffected || s.value < 0) + 1) : undefined;
-  return { kountzeStages, history: unambiguous ? flow : undefined,
+  return { stageHistory, history: unambiguous ? flow : undefined,
     '00060': toReading('discharge_cfs', flow), '00065': toReading('gage_height_ft', stage),
     water: temperature && { waterTempF: temperature.value * 9 / 5 + 32,
       waterTempObservedAt: temperature.observedAt, waterTempSource: 'USGS Water Data' } };
@@ -306,36 +293,4 @@ function decodeObservationPage(body: unknown): ObservationPage {
     throw new Error('USGS scoring observation count mismatch');
   }
   return page as ObservationPage;
-}
-
-function classifyTrend(metric: GaugeMetric, delta24h: number, current: number): TrendDirection {
-  if (!Number.isFinite(delta24h) || !Number.isFinite(current)) {
-    return 'unknown';
-  }
-
-  if (metric === 'gage_height_ft') {
-    if (delta24h >= 0.18) return 'rising';
-    if (delta24h <= -0.18) return 'falling';
-    return 'steady';
-  }
-
-  const threshold = Math.max(30, current * 0.08);
-  if (delta24h >= threshold) return 'rising';
-  if (delta24h <= -threshold) return 'falling';
-  return 'steady';
-}
-
-function sampleSeries(samples: GaugeSample[], maxSamples: number): GaugeSample[] {
-  if (samples.length <= maxSamples) {
-    return samples;
-  }
-
-  const sampled: GaugeSample[] = [];
-  const step = (samples.length - 1) / Math.max(maxSamples - 1, 1);
-
-  for (let index = 0; index < maxSamples; index += 1) {
-    sampled.push(samples[Math.round(index * step)]);
-  }
-
-  return sampled.filter((sample, index) => index === 0 || sample !== sampled[index - 1]);
 }
