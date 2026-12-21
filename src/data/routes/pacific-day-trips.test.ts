@@ -24,6 +24,12 @@ describe('Pacific day trips', () => {
     ['mad-river-carlson-mad-river-beach', '11481000', 400, 2000],
     ['merced-river-stoneman-sentinel', '11266500', 200, 1200],
     ['methow-river-carlton-mcfarland', '12449950', 2000, 5000],
+    ['north-santiam-river-stayton-buell-miller', '14184100', 1000, 2000],
+    ['north-santiam-river-buell-miller-greens', '14184100', 1000, 2000],
+    ['alsea-river-mill-creek-salmonberry', '14306500', 500, 2000],
+    ['john-day-river-service-creek-twickenham', '14046500', 1500, 7000],
+    ['sacramento-river-jellys-ferry-bend-bridge', '11377100', 5000, 20000],
+    ['middle-fork-snoqualmie-river-tanner-three-forks', '12141300', 800, 1800],
   ] as const)('scores %s on its own guide station and limits', (id, siteId, low, high) => {
     const route = listScoredRivers().find(r => r.id === id)!;
     expect(route.gaugeSource).toMatchObject({ provider: 'usgs', siteId, kind: 'direct', metric: 'discharge_cfs' });
@@ -40,12 +46,22 @@ describe('Pacific day trips', () => {
     const points = riverTripDetails[route.slug].accessPoints;
     expect(points).toMatchObject([{ ...route.putIn, mileFromStart: 0 }, route.takeOut]);
     const recreational = [
+      'sacramento-river-jellys-ferry-bend-bridge',
+      'north-santiam-river-stayton-buell-miller', 'north-santiam-river-buell-miller-greens',
       'mckenzie-river-hayden-armitage', 'sandy-river-dabney-lewis-clark', 'molalla-river-meadowbrook-wagon-wheel',
       'tuolumne-river-ceres-neece', 'tuolumne-river-neece-riverdale',
       'luckiamute-river-helmick-paddle-access', 'mad-river-carlson-mad-river-beach', 'merced-river-stoneman-sentinel',
     ].includes(id);
     expect(route.routeType).toBe(recreational ? 'recreational' : 'whitewater');
     expect(route.safetyProfile?.hazards.includes('whitewater')).toBe(!recreational);
+  });
+
+  it('shares the Hess Road ramp and keeps the gate check on the Greens Bridge trip', () => {
+    const [upper, lower] = pacificDayTrips.filter(r => r.riverId === 'north-santiam-river-oregon');
+    expect(upper.takeOut).toEqual(lower.putIn);
+    expect(upper.profile.requiredAccessCheck).toBeUndefined();
+    expect(lower.profile.requiredAccessCheck).toContain('Greens Bridge');
+    expect(pacificDayTrips.find(r => r.riverId === 'john-day-river-oregon')?.profile.requiredAccessCheck).toContain('permit');
   });
 
   it('uses the same concrete ramp for both Modesto trips', () => {

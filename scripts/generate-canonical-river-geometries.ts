@@ -62,6 +62,12 @@ const reviewedPacificNetworkMiles = new Map([
   ['mad-river-carlson-mad-river-beach', 4.3],
   ['merced-river-stoneman-sentinel', 2.4],
   ['methow-river-carlton-mcfarland', 10.6],
+  ['north-santiam-river-stayton-buell-miller', 5.3],
+  ['north-santiam-river-buell-miller-greens', 7.9],
+  ['alsea-river-mill-creek-salmonberry', 6.7],
+  ['sacramento-river-jellys-ferry-bend-bridge', 9.3],
+  ['middle-fork-snoqualmie-river-tanner-three-forks', 3.9],
+  ['john-day-river-service-creek-twickenham', 12.9],
 ]);
 // Old mobile releases can still request route-scoped assets after a catalog
 // consolidation. Retain those files when refreshing the current manifest.
@@ -182,7 +188,8 @@ function routeBounds(route: River) {
   const maxLon = Math.max(...points.map((point) => point.longitude));
   const minLat = Math.min(...points.map((point) => point.latitude));
   const maxLat = Math.max(...points.map((point) => point.latitude));
-  const margin = 0.025;
+  // The Sacramento loops east past Inks Creek before turning back toward Bend.
+  const margin = route.id === 'sacramento-river-jellys-ferry-bend-bridge' ? 0.04 : 0.025;
   return {
     minLon: minLon - margin,
     minLat: minLat - margin,
@@ -496,7 +503,12 @@ async function main() {
     let trustedNetworkTrace: ReturnType<typeof endpointSnappedRiverNetwork> = null;
     if (networkMiles || namedErrors.startFeet > 500 || namedErrors.endFeet > 500 || route.id === 'willamette-river-peoria-crystal-lake' || route.id === 'allagash-river-churchill-dam-umsaskis') {
       const networkFeatures = await loadNhdNetworkFeatures(route);
-      const networkLines = networkFeatures.flatMap((feature) =>
+      // The connected North Santiam mainstem reaches all three ramps. Unnamed
+      // side channels and Cold Creek otherwise shortcut bends below Stayton.
+      const corridor = route.riverId === 'north-santiam-river-oregon'
+        ? networkFeatures.filter(f => (f.attributes?.gnis_name ?? f.attributes?.GNIS_NAME) === 'North Santiam River')
+        : networkFeatures;
+      const networkLines = corridor.flatMap((feature) =>
         (feature.geometry?.paths ?? [])
           .map((pathPoints) => clipPath(pathPoints, bounds))
           .filter((line): line is Point[] => Boolean(line))

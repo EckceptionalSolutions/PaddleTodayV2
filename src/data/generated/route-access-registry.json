@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-20T22:01:25.572Z",
+  "generatedAt": "2026-12-21T12:05:11.602Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4109,
-    "repeatedEntryCount": 1197,
+    "entryCount": 4120,
+    "repeatedEntryCount": 1198,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2272,
+    "derivedWaterEntryCount": 2280,
     "authoritativeAccessCount": 1265,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
@@ -14849,6 +14849,86 @@
       ]
     },
     {
+      "id": "california--bend-bridge-park-boat-ramp",
+      "state": "California",
+      "name": "Bend Bridge Park boat ramp",
+      "aliases": [
+        "Bend Bridge Park boat ramp"
+      ],
+      "sourceIds": [
+        "sacramento-river-jellys-ferry-bend-bridge-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.262817,
+        "longitude": -122.223626
+      },
+      "accessCoordinate": {
+        "latitude": 40.262817,
+        "longitude": -122.223626
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.26282,-122.22363",
+          "coordinate": {
+            "latitude": 40.262817,
+            "longitude": -122.223626
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "sacramento-river-jellys-ferry-bend-bridge"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "sacramento-river-jellys-ferry-bend-bridge",
+          "routeName": "Sacramento River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "sacramento-river-jellys-ferry-bend-bridge-take-out",
+          "name": "Bend Bridge Park boat ramp",
+          "latitude": 40.262817,
+          "longitude": -122.223626,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 200.77971011288562,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "sacramento-river-jellys-ferry-bend-bridge",
+          "routeName": "Sacramento River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Bend Bridge Park boat ramp",
+          "latitude": 40.262817,
+          "longitude": -122.223626,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 200.77971011288562,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--carlson-park-river-access",
       "state": "California",
       "name": "Carlson Park river access",
@@ -17049,6 +17129,86 @@
           "longitude": -122.913221,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 29.56462658068029,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "california--jellys-ferry-river-access",
+      "state": "California",
+      "name": "Jellys Ferry river access",
+      "aliases": [
+        "Jellys Ferry river access"
+      ],
+      "sourceIds": [
+        "sacramento-river-jellys-ferry-bend-bridge-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.317628,
+        "longitude": -122.188999
+      },
+      "accessCoordinate": {
+        "latitude": 40.317628,
+        "longitude": -122.188999
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.31763,-122.18900",
+          "coordinate": {
+            "latitude": 40.317628,
+            "longitude": -122.188999
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "sacramento-river-jellys-ferry-bend-bridge"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "sacramento-river-jellys-ferry-bend-bridge",
+          "routeName": "Sacramento River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "sacramento-river-jellys-ferry-bend-bridge-put-in",
+          "name": "Jellys Ferry river access",
+          "latitude": 40.317628,
+          "longitude": -122.188999,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 185.16710432839025,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "sacramento-river-jellys-ferry-bend-bridge",
+          "routeName": "Sacramento River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Jellys Ferry river access",
+          "latitude": 40.317628,
+          "longitude": -122.188999,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 185.16710432839025,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -323822,6 +323982,119 @@
       ]
     },
     {
+      "id": "oregon--buell-miller-boat-ramp",
+      "state": "Oregon",
+      "name": "Buell Miller boat ramp",
+      "aliases": [
+        "Buell Miller boat ramp"
+      ],
+      "sourceIds": [
+        "north-santiam-river-buell-miller-greens-put-in",
+        "north-santiam-river-stayton-buell-miller-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.758015,
+        "longitude": -122.864676
+      },
+      "accessCoordinate": {
+        "latitude": 44.758015,
+        "longitude": -122.864676
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.758015,
+        "longitude": -122.864676
+      },
+      "waterEntryConsensusRouteCount": 2,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "44.75802,-122.86468",
+          "coordinate": {
+            "latitude": 44.758015,
+            "longitude": -122.864676
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "north-santiam-river-buell-miller-greens",
+            "north-santiam-river-stayton-buell-miller"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "north-santiam-river-buell-miller-greens",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "north-santiam-river-buell-miller-greens-put-in",
+          "name": "Buell Miller boat ramp",
+          "latitude": 44.758015,
+          "longitude": -122.864676,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 88.83555663308235,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "north-santiam-river-buell-miller-greens",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Buell Miller boat ramp",
+          "latitude": 44.758015,
+          "longitude": -122.864676,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 88.83555663308235,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "north-santiam-river-stayton-buell-miller",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "north-santiam-river-stayton-buell-miller-take-out",
+          "name": "Buell Miller boat ramp",
+          "latitude": 44.758015,
+          "longitude": -122.864676,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 88.83555663308235,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "north-santiam-river-stayton-buell-miller",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Buell Miller boat ramp",
+          "latitude": 44.758015,
+          "longitude": -122.864676,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 88.83555663308235,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--carver-park-boat-ramp",
       "state": "Oregon",
       "name": "Carver Park boat ramp",
@@ -324212,6 +324485,169 @@
           "longitude": -122.357424,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 39.70757596692877,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--donnelly-service-creek-boat-launch",
+      "state": "Oregon",
+      "name": "Donnelly Service Creek boat launch",
+      "aliases": [
+        "Donnelly Service Creek boat launch"
+      ],
+      "sourceIds": [
+        "john-day-river-service-creek-twickenham-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.792363,
+        "longitude": -120.000667
+      },
+      "accessCoordinate": {
+        "latitude": 44.792363,
+        "longitude": -120.000667
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.792363,
+        "longitude": -120.000667
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.79236,-120.00067",
+          "coordinate": {
+            "latitude": 44.792363,
+            "longitude": -120.000667
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "john-day-river-service-creek-twickenham"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "john-day-river-service-creek-twickenham",
+          "routeName": "John Day River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "john-day-river-service-creek-twickenham-put-in",
+          "name": "Donnelly Service Creek boat launch",
+          "latitude": 44.792363,
+          "longitude": -120.000667,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 54.76127614796061,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "john-day-river-service-creek-twickenham",
+          "routeName": "John Day River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Donnelly Service Creek boat launch",
+          "latitude": 44.792363,
+          "longitude": -120.000667,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 54.76127614796061,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--greens-bridge-boat-ramp",
+      "state": "Oregon",
+      "name": "Greens Bridge boat ramp",
+      "aliases": [
+        "Greens Bridge boat ramp"
+      ],
+      "sourceIds": [
+        "north-santiam-river-buell-miller-greens-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.707784,
+        "longitude": -122.97215
+      },
+      "accessCoordinate": {
+        "latitude": 44.707784,
+        "longitude": -122.97215
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.70778,-122.97215",
+          "coordinate": {
+            "latitude": 44.707784,
+            "longitude": -122.97215
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "north-santiam-river-buell-miller-greens"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "north-santiam-river-buell-miller-greens",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "north-santiam-river-buell-miller-greens-take-out",
+          "name": "Greens Bridge boat ramp",
+          "latitude": 44.707784,
+          "longitude": -122.97215,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 156.8624265954201,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "north-santiam-river-buell-miller-greens",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Greens Bridge boat ramp",
+          "latitude": 44.707784,
+          "longitude": -122.97215,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 156.8624265954201,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -327250,6 +327686,89 @@
       ]
     },
     {
+      "id": "oregon--mill-creek-boat-landing",
+      "state": "Oregon",
+      "name": "Mill Creek Boat Landing",
+      "aliases": [
+        "Mill Creek Boat Landing"
+      ],
+      "sourceIds": [
+        "alsea-river-mill-creek-salmonberry-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.384698,
+        "longitude": -123.628324
+      },
+      "accessCoordinate": {
+        "latitude": 44.384698,
+        "longitude": -123.628324
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.384698,
+        "longitude": -123.628324
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.38470,-123.62832",
+          "coordinate": {
+            "latitude": 44.384698,
+            "longitude": -123.628324
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "alsea-river-mill-creek-salmonberry"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "alsea-river-mill-creek-salmonberry",
+          "routeName": "Alsea River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "alsea-river-mill-creek-salmonberry-put-in",
+          "name": "Mill Creek Boat Landing",
+          "latitude": 44.384698,
+          "longitude": -123.628324,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 14.314226826227374,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "alsea-river-mill-creek-salmonberry",
+          "routeName": "Alsea River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Mill Creek Boat Landing",
+          "latitude": 44.384698,
+          "longitude": -123.628324,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 14.314226826227374,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--norwood-island-paddle-in-campsite",
       "state": "Oregon",
       "name": "Norwood Island paddle-in campsite",
@@ -328080,6 +328599,89 @@
       ]
     },
     {
+      "id": "oregon--salmonberry-park-boat-ramp",
+      "state": "Oregon",
+      "name": "Salmonberry Park boat ramp",
+      "aliases": [
+        "Salmonberry Park boat ramp"
+      ],
+      "sourceIds": [
+        "alsea-river-mill-creek-salmonberry-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.343197,
+        "longitude": -123.686333
+      },
+      "accessCoordinate": {
+        "latitude": 44.343197,
+        "longitude": -123.686333
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.343197,
+        "longitude": -123.686333
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.34320,-123.68633",
+          "coordinate": {
+            "latitude": 44.343197,
+            "longitude": -123.686333
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "alsea-river-mill-creek-salmonberry"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "alsea-river-mill-creek-salmonberry",
+          "routeName": "Alsea River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "alsea-river-mill-creek-salmonberry-take-out",
+          "name": "Salmonberry Park boat ramp",
+          "latitude": 44.343197,
+          "longitude": -123.686333,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 17.254876081979877,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "alsea-river-mill-creek-salmonberry",
+          "routeName": "Alsea River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Salmonberry Park boat ramp",
+          "latitude": 44.343197,
+          "longitude": -123.686333,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 17.254876081979877,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--sarah-helmick-state-recreation-site-hand-launch",
       "state": "Oregon",
       "name": "Sarah Helmick State Recreation Site hand launch",
@@ -328246,6 +328848,89 @@
       ]
     },
     {
+      "id": "oregon--stayton-bridge-boat-ramp",
+      "state": "Oregon",
+      "name": "Stayton Bridge boat ramp",
+      "aliases": [
+        "Stayton Bridge boat ramp"
+      ],
+      "sourceIds": [
+        "north-santiam-river-stayton-buell-miller-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.791256,
+        "longitude": -122.794844
+      },
+      "accessCoordinate": {
+        "latitude": 44.791256,
+        "longitude": -122.794844
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.791256,
+        "longitude": -122.794844
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.79126,-122.79484",
+          "coordinate": {
+            "latitude": 44.791256,
+            "longitude": -122.794844
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "north-santiam-river-stayton-buell-miller"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "north-santiam-river-stayton-buell-miller",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "north-santiam-river-stayton-buell-miller-put-in",
+          "name": "Stayton Bridge boat ramp",
+          "latitude": 44.791256,
+          "longitude": -122.794844,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 67.63383253881022,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "north-santiam-river-stayton-buell-miller",
+          "routeName": "North Santiam River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Stayton Bridge boat ramp",
+          "latitude": 44.791256,
+          "longitude": -122.794844,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 67.63383253881022,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--tualatin-community-park-boat-ramp",
       "state": "Oregon",
       "name": "Tualatin Community Park boat ramp",
@@ -328320,6 +329005,89 @@
           "longitude": -122.762839,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 175.98075508119808,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--twickenham-boat-launch",
+      "state": "Oregon",
+      "name": "Twickenham boat launch",
+      "aliases": [
+        "Twickenham boat launch"
+      ],
+      "sourceIds": [
+        "john-day-river-service-creek-twickenham-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.736887,
+        "longitude": -120.165457
+      },
+      "accessCoordinate": {
+        "latitude": 44.736887,
+        "longitude": -120.165457
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 44.736887,
+        "longitude": -120.165457
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.73689,-120.16546",
+          "coordinate": {
+            "latitude": 44.736887,
+            "longitude": -120.165457
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "john-day-river-service-creek-twickenham"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "john-day-river-service-creek-twickenham",
+          "routeName": "John Day River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "john-day-river-service-creek-twickenham-take-out",
+          "name": "Twickenham boat launch",
+          "latitude": 44.736887,
+          "longitude": -120.165457,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 46.16755560378654,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "john-day-river-service-creek-twickenham",
+          "routeName": "John Day River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Twickenham boat launch",
+          "latitude": 44.736887,
+          "longitude": -120.165457,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 46.16755560378654,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -379698,6 +380466,172 @@
           "longitude": -117.196939,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 4.019810910953071,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "washington--tanner-road-river-access",
+      "state": "Washington",
+      "name": "Tanner Road river access",
+      "aliases": [
+        "Tanner Road river access"
+      ],
+      "sourceIds": [
+        "middle-fork-snoqualmie-river-tanner-three-forks-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.47976,
+        "longitude": -121.738631
+      },
+      "accessCoordinate": {
+        "latitude": 47.47976,
+        "longitude": -121.738631
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 47.47976,
+        "longitude": -121.738631
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.47976,-121.73863",
+          "coordinate": {
+            "latitude": 47.47976,
+            "longitude": -121.738631
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "middle-fork-snoqualmie-river-tanner-three-forks"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "middle-fork-snoqualmie-river-tanner-three-forks",
+          "routeName": "Middle Fork Snoqualmie River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "middle-fork-snoqualmie-river-tanner-three-forks-put-in",
+          "name": "Tanner Road river access",
+          "latitude": 47.47976,
+          "longitude": -121.738631,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 8.981508077391162,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "middle-fork-snoqualmie-river-tanner-three-forks",
+          "routeName": "Middle Fork Snoqualmie River",
+          "state": "Washington",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Tanner Road river access",
+          "latitude": 47.47976,
+          "longitude": -121.738631,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 8.981508077391162,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "washington--three-forks-natural-area",
+      "state": "Washington",
+      "name": "Three Forks Natural Area",
+      "aliases": [
+        "Three Forks Natural Area"
+      ],
+      "sourceIds": [
+        "middle-fork-snoqualmie-river-tanner-three-forks-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 47.516407,
+        "longitude": -121.768915
+      },
+      "accessCoordinate": {
+        "latitude": 47.516407,
+        "longitude": -121.768915
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 47.516407,
+        "longitude": -121.768915
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "47.51641,-121.76892",
+          "coordinate": {
+            "latitude": 47.516407,
+            "longitude": -121.768915
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "middle-fork-snoqualmie-river-tanner-three-forks"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "middle-fork-snoqualmie-river-tanner-three-forks",
+          "routeName": "Middle Fork Snoqualmie River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "middle-fork-snoqualmie-river-tanner-three-forks-take-out",
+          "name": "Three Forks Natural Area",
+          "latitude": 47.516407,
+          "longitude": -121.768915,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 86.66384311328518,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "middle-fork-snoqualmie-river-tanner-three-forks",
+          "routeName": "Middle Fork Snoqualmie River",
+          "state": "Washington",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Three Forks Natural Area",
+          "latitude": 47.516407,
+          "longitude": -121.768915,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 86.66384311328518,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
