@@ -52,7 +52,7 @@ import { createStyles } from '../river-detail/styles';
 import { verdictIconForDecision, DecisionSummary, PlanningStatusCard } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
-import { RouteDetailLoadingState, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
+import { RouteDetailLoadingState, routeDifficulty, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
 import { useRouteSharing } from '../river-detail/use-route-sharing';
@@ -184,7 +184,7 @@ export default function RiverDetailScreen() {
   const groupQuery = useRiverGroupQuery(riverId ?? '', knownSiblingCount === null);
 
   const access = useDetailAccess({ slug, detail, params, prepareRequest, activeSection, prepareTripVisible, online, focused });
-  const { routePoints, landmarks, hasSelection, validDeepLink, needsReview,
+  const { routePoints, landmarks, hasSelection, validDeepLink, needsReview, segmentLine,
     selectedPutInAccess, selectedTakeOutAccess, selectedPutIn, selectedTakeOut } = access;
   const isStaleSnapshot = detailQuery.data?.snapshotStatus === 'stale';
   const { sharePending, shareRouteCall, shareStatus, shareCopy } = useRouteSharing(slug, detail, access, isStaleSnapshot);
@@ -261,7 +261,7 @@ export default function RiverDetailScreen() {
 
   if (detailQuery.isPending && !detail) {
     return (
-      <RouteDetailLoadingState river={preview ?? summaryRoute?.river} bottomInset={bottomContentInset} />
+      <RouteDetailLoadingState river={hasSelection ? undefined : preview ?? summaryRoute?.river} bottomInset={bottomContentInset} />
     );
   }
 
@@ -433,6 +433,12 @@ export default function RiverDetailScreen() {
               {isPlanningRoute ? <Text style={styles.planningLabel}>Proxy gauge · verify local conditions</Text> : null}
             </View>
           </View>
+          {segmentLine ? (
+            <View>
+              <Text style={styles.subtitle}>{segmentLine}</Text>
+              <Text style={styles.routeMetaLine}>{selectedPutIn?.name} to {selectedTakeOut?.name}</Text>
+            </View>
+          ) : null}
           {isPlanningRoute ? (
             <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />
           ) : (
@@ -478,7 +484,9 @@ export default function RiverDetailScreen() {
               />
             </View>
           </View>
-          <Text style={styles.routeMetaLine}>{hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail)}</Text>
+          <Text style={styles.routeMetaLine}>
+            {hasSelection ? 'Full route · ' : ''}{segmentLine ? routeDifficulty(detail) : routeHeroLine(detail)}
+          </Text>
           {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
           {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
           {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
