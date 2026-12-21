@@ -1,4 +1,4 @@
-import { kountze, needsFlowHistory } from '@paddletoday/api-contract';
+import { bastrop, kountze, needsFlowHistory } from '@paddletoday/api-contract';
 import { gaugeHistory } from './scoring/recent-gauge';
 import { fetchJson, UpstreamRateLimitError } from './http';
 import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
@@ -65,12 +65,12 @@ export async function fetchFlowHistory(siteId: string) {
 }
 
 // Retain the original stage timestamps, independent of the discharge sensor.
-export async function fetchKountzeStages() {
-  const data = await getSiteReadings(kountze.siteId);
-  return data.kountzeStages?.map(({ value, observedAt }) => ({ siteId: kountze.siteId, value, observedAt }));
+export async function fetchStageHistory(siteId: string) {
+  const data = await getSiteReadings(siteId);
+  return data.stageHistory?.map(({ value, observedAt }) => ({ siteId, value, observedAt }));
 }
 
-type SiteReadings = { kountzeStages?: GaugeSample[]; history?: GaugeSample[] } & Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null> & { water?: import('@paddletoday/api-contract').WinterWater; iceTime?: Partial<Record<'00060' | '00065', string>> };
+type SiteReadings = { stageHistory?: GaugeSample[]; history?: GaugeSample[] } & Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null> & { water?: import('@paddletoday/api-contract').WinterWater; iceTime?: Partial<Record<'00060' | '00065', string>> };
 
 function getSiteReadings(siteId: string) {
   return remember({
@@ -169,7 +169,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
   type SiteSeries = Map<ParameterCode, Map<string, Map<number, GaugeSample>>>;
   const sites = new Map<string, SiteSeries>();
   const conflicts = new Set<string>();
-  let stageConflict = false;
+  const stageConflicts = new Set<string>();
   const latestIce = new Map<string, NonNullable<SiteReadings['iceTime']>>();
   const visited = new Set<string>();
   const deadline = Date.now() + 20_000;
@@ -216,8 +216,8 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
       const samples = series.get(seriesId) ?? new Map<number, GaugeSample>();
       series.set(seriesId, samples);
       const previous = samples.get(timestamp);
-      if (siteId === kountze.siteId && code === '00065' && previous &&
-          (previous.value !== value || !!previous.iceAffected !== ice)) stageConflict = true;
+      if (code === '00065' && previous &&
+          (previous.value !== value || !!previous.iceAffected !== ice)) stageConflicts.add(siteId);
       if (code === '00060' && previous && (previous.value !== value || !!previous.iceAffected !== ice)) {
         conflicts.add(siteId);
       }
@@ -243,7 +243,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
 
   return new Map(siteIds.map(siteId => [siteId, {
     ...toSiteReadings(sites.get(siteId) ?? new Map(), needsFlowHistory(siteId) && !conflicts.has(siteId),
-      siteId === kountze.siteId && !stageConflict), iceTime: latestIce.get(siteId),
+      (siteId === kountze.siteId || siteId === bastrop.siteId) && !stageConflicts.has(siteId)), iceTime: latestIce.get(siteId),
   }]));
 }
 
@@ -274,9 +274,9 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
   };
   // Keep dense observations inside the site cache only. Chart samples miss short crests.
   // Do not join different stage sensors or bridge invalid observations.
-  const kountzeStages = keepStage && seriesByCode.get('00065')?.size === 1
+  const stageHistory = keepStage && seriesByCode.get('00065')?.size === 1
     ? stage.slice(stage.findLastIndex(s => s.iceAffected || s.value < 0) + 1) : undefined;
-  return { kountzeStages, history: unambiguous ? flow : undefined,
+  return { stageHistory, history: unambiguous ? flow : undefined,
     '00060': toReading('discharge_cfs', flow), '00065': toReading('gage_height_ft', stage),
     water: temperature && { waterTempF: temperature.value * 9 / 5 + 32,
       waterTempObservedAt: temperature.observedAt, waterTempSource: 'USGS Water Data' } };

@@ -1730,21 +1730,21 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "logistics": {
       "distanceLabel": "About 14 mi",
-      "estimatedPaddleTime": "About 5 hr to 8 hr on the water depending on flow, wind, heat, stops, and low-water dragging",
+      "estimatedPaddleTime": "About 4 to 8 hours on the water according to TPWD. Allow a full day for the shuttle, stops and changing conditions.",
       "shuttle": "Stage Fisherman's Park first, then drive upstream to the Utley / FM 969 Bridge access. This is a full-day shuttle; local outfitter service is common, but private groups should confirm parking, daylight, and weather before committing.",
       "permits": "No route-specific public paddling permit is published. Follow Texas boating and PFD rules, use the named public accesses, respect posted park and bridge-access signs, and make any outfitter camping or shuttle arrangements separately.",
       "camping": "Treat the normal Wilbarger route as a long day trip. Bastrop River Co. offers a primitive Wilbarger river-camping option near Scout Island by arrangement, but Paddle Today does not treat islands, sandbars, or private banks as generally legal public campsites. Bastrop State Park is a nearby basecamp option with developed campsites and cabins.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch at Utley / FM 969 and paddle 14 miles to Fisherman's Park for the official Wilbarger Paddling Trail. Use USGS 08159200 at Bastrop with a conservative 200 cfs lower-Colorado floor, then make a same-day call on low-water dragging, full-day pace, wood, heat, wind, and private-bank discipline.",
+      "summary": "Launch at Utley / FM 969 and paddle 14 miles to Fisherman's Park. Check flow and stage at Bastrop, then confirm releases, wood, access, heat, wind and enough daylight for the whole Wilbarger trail.",
       "accessCaveats": [
         "TPWD publishes both endpoint coordinates, while LCRA identifies FM 969 / Utley Bridge as a TxDOT-managed access and Fisherman's Park as a City of Bastrop access.",
         "Bastrop River Co. calls Wilbarger a full-day trip and not for beginners. Do not launch late or assume the mostly calm water makes the distance casual.",
-        "This route uses a conservative minimum-only threshold from broad lower-Colorado guidance. If the Bastrop gauge is near the floor, expect slower travel, shallow dragging, and harder-to-avoid wood.",
+        "The FM 969 to Smithville flow guide covers a longer reach. Confirm local conditions even in its preferred range. Skip at or above 14 ft at Bastrop and check for debris after high water.",
         "Do not infer legal public camping from Scout Island, sandbars, or visible banks. Use a nearby campground or a separately arranged outfitter/permission-based overnight plan.",
         "Rainfall runoff and upstream release changes can alter current, debris, water quality, and sandbar availability on this lower Colorado reach."
       ],
       "watchFor": [
-        "Low-water shallows, sandbar scraping, and slow travel across a 14-mile day when the Bastrop gauge approaches the 200 cfs floor.",
+        "Low-water shallows, sandbar scraping and slow travel. Skip below 200 cfs or above 5,000 cfs at Bastrop.",
         "High or rising water after rain or upstream release changes, especially where bends, islands, and side channels collect wood.",
         "Snags, overhanging limbs, hidden rocks, soft banks, summer heat, thunderstorms, headwinds on open bends, and fatigue from a long flatwater day.",
         "Private banks outside the named public accesses and any direct hazard-portage corridor."

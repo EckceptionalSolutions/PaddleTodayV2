@@ -3944,7 +3944,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "Prairies and Lakes",
     "summary": "Official 14-mile Wilbarger trail from Utley / FM 969 down to Fisherman's Park in Bastrop. TPWD publishes the public endpoints and route identity, the Bastrop USGS gauge gives a direct downstream condition check, and the route stays conservative because the long mileage is not a beginner float.",
-    "statusText": "Use the Colorado River at Bastrop gauge. Treat about 200 cfs as the conservative lower-Colorado floating floor, with better travel above that. Low water can make the 14-mile day shallow and slow, while high or rising water adds wood, stronger current, and sandbar uncertainty.",
+    "statusText": "Check Bastrop USGS 08159200. The wider FM 969 to Smithville guide suggests 500-3,000 cfs. Skip below 200 cfs, above 5,000 cfs or at 14 ft and higher. Confirm releases, snags and access locally even within the range.",
     "latitude": 30.1683,
     "longitude": -97.4023,
     "safetyProfile": {
@@ -3963,16 +3963,24 @@ export const texasRoutes: River[] = [
     },
     "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
-      "thresholdModel": "minimum-only",
+      "requiredAccessCheck": "Regional flow guidance only. Confirm releases, debris, access and enough daylight for the full Wilbarger trip.",
+      "thresholdModel": "two-sided",
       "tooLow": 200,
-      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
+      "idealMin": 500,
+      "idealMax": 3000,
+      "tooHigh": 5000,
+      "thresholdSource": {
+        "label": "Southwest Paddler regional guide, FM 969 to Smithville",
+        "url": "http://southwestpaddler.com/docs/colorado5.html",
+        "provider": "local"
+      },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado near Bastrop can work year-round when releases, runoff, wind, heat, and access conditions cooperate. Low flow makes the 14-mile day slower and more scrape-prone, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "moderate",
       "difficultyNotes": "Most of the reach is calm, but 14 river miles, a full-day shuttle, limited public exits, and low-water wood or dragging make this a moderate commitment rather than a beginner outing.",
-      "confidenceNotes": "Confidence is good for a conservative Texas add: TPWD publishes the Wilbarger Paddling Trail with Utley / FM 969 as the put-in and Fisherman's Park as the take-out, including GPS coordinates; Bastrop River Co. corroborates the 14-mile full-day route and not-for-beginners handling; USGS 08159200 is a direct downstream Bastrop gauge; and the legacy Texas River Flows lower-Colorado table gives a 200 cfs minimum floating level. Confidence remains conservative because the numeric floor is broad lower-Colorado guidance rather than a modern route-manager gauge band, so the route ships minimum-only."
+      "confidenceNotes": "TPWD names Bastrop 08159200 for Wilbarger. Southwest Paddler includes this trip in its longer FM 969 to Smithville reach and lists Bastrop alongside Austin and Smithville. These are regional planning estimates. Neither TPWD nor the outfitter sets this operating range. NOAA identifies low-bank overflow at 14 ft at Bastrop."
     },
     "evidenceNotes": [
       {
@@ -3988,16 +3996,22 @@ export const texasRoutes: River[] = [
         "sourceUrl": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/bastrop-wilbarger/"
       },
       {
-        "label": "Direct live gauge",
-        "value": "USGS 08159200 at 579 cfs / 2.90 ft",
-        "note": "USGS Water Services returned same-day values for Colorado River at Bastrop, TX at 2026-08-09 21:40 CDT during this run.",
-        "sourceUrl": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all"
+        "label": "Local gauge",
+        "value": "Colorado River at Bastrop, USGS 08159200",
+        "note": "TPWD points Wilbarger paddlers to this station near the take-out. Upstream releases and rain can change conditions along the trail.",
+        "sourceUrl": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/bastrop-wilbarger/"
       },
       {
-        "label": "Conservative low-water floor",
-        "value": "200 cfs minimum-only",
-        "note": "Texas River Flows sets the first lower-Colorado floating-water level at 200 cfs. Treat it as a low-water cue for Wilbarger; check current conditions and do not read it as a safety limit.",
-        "sourceUrl": "https://theworld.com/~reichert/riverflo.htm"
+        "label": "Regional paddling estimate",
+        "value": "200-5,000 cfs, with 500-3,000 cfs preferred",
+        "note": "Southwest Paddler lists Bastrop for the longer FM 969 to Smithville trip through Fisherman's Park. Verify conditions for the shorter Wilbarger trail before launch.",
+        "sourceUrl": "http://southwestpaddler.com/docs/colorado5.html"
+      },
+      {
+        "label": "High water at Bastrop",
+        "value": "Skip at 14 ft or higher",
+        "note": "NOAA reports water over low banks at action stage. Paddle Today requires three hours below 14 ft after high water. Check for debris and access damage.",
+        "sourceUrl": "https://water.noaa.gov/gauges/BRTT2"
       },
       {
         "label": "Safety and access context",
@@ -4017,10 +4031,13 @@ export const texasRoutes: River[] = [
         "url": "https://apps.mycitybikes.org/usa-tx/bastrop/water-trails-map-3.php",
         "provider": "local"
       },
-      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      {
+        "label": "NOAA Bastrop river stages",
+        "url": "https://water.noaa.gov/gauges/BRTT2",
+        "provider": "local"
+      },
       { ...routeSources["LCRA Paddle the Colorado"] },
       { ...routeSources["USGS 08159200 monitoring location"] },
-      { ...routeSources["USGS 08159200 Water Services current values"] },
       {
         "label": "TPWD Bastrop State Park",
         "url": "https://tpwd.texas.gov/state-parks/bastrop",

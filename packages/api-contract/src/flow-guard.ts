@@ -22,9 +22,26 @@ export const mariscal = {
 
 export const kountze = {
   siteId: '08041500',
+  name: 'Kountze',
+  url: 'https://www.nps.gov/thingstodo/paddle-village-creek.htm',
+  label: 'National Park Service guidance',
   stopFeet: 10,
   warning: 'Skip at 10 ft or higher at Kountze. Swift water can sweep boats into trees and debris.',
 } as const;
+
+export const bastrop = {
+  name: 'Bastrop',
+  siteId: '08159200',
+  stopFeet: 14,
+  warning: 'Skip at 14 ft or higher at Bastrop. Water overtops low banks. Check releases, debris and access even at lower levels.',
+  url: 'https://water.noaa.gov/gauges/BRTT2',
+  label: 'NOAA river stages',
+} as const;
+
+export function stagePolicy(slug?: string) {
+  if (slug === 'colorado-river-utley-bridge-fishermans-park') return bastrop;
+  if (usesKountzeStage(slug)) return kountze;
+}
 
 const villageTrips = new Set([
   'village-creek-fm418-sh327',
@@ -82,13 +99,14 @@ export function flowCheckExpired(item: Timed, now: number) {
       !Number.isFinite(guard.cfs) || guard.cfs! < 0 ||
       guard.action !== (guard.cfs! < mariscal.dayMinimum || guard.cfs! > mariscal.highWater ? 'skip' : 'review');
   }
-  if (usesKountzeStage(slug)) {
+  const rule = stagePolicy(slug);
+  if (rule) {
     const guard = item.flowGuard;
-    if (guard?.station !== kountze.siteId || !(Date.parse(guard.validUntil) > now)) return true;
+    if (guard?.station !== rule.siteId || !(Date.parse(guard.validUntil) > now)) return true;
     if (guard.action === 'skip') return false;
     const stage = guard.stages?.[0];
-    return guard.action !== 'clear' || guard.stages?.length !== 1 || stage?.siteId !== kountze.siteId ||
-      !Number.isFinite(stage.value) || stage.value < 0 || stage.value >= kountze.stopFeet ||
+    return guard.action !== 'clear' || guard.stages?.length !== 1 || stage?.siteId !== rule.siteId ||
+      !Number.isFinite(stage.value) || stage.value < 0 || stage.value >= rule.stopFeet ||
       !(Date.parse(stage.observedAt) <= now && Date.parse(stage.observedAt) + GAUGE_STALE_MINUTES.usgs * 60000 > now);
   }
   const leg = suwanneeLeg(slug);
