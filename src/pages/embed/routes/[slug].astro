@@ -1,6 +1,7 @@
 ---
 import { gaugeDisplayForSource } from '../../../lib/source-adapters';
 import { listRivers } from '../../../lib/rivers';
+import { getCardPhoto } from '../../../data/route-card-photos';
 import { getRoutePreviewPhoto } from '../../../data/route-gallery';
 import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed';
 import { kountze, mariscal, stagePolicy, suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
@@ -14,12 +15,13 @@ const { river } = Astro.props;
 const policy = flowPolicy(river.slug);
 const stage = stagePolicy(river.slug);
 const leg = suwanneeLeg(river.slug);
-const photo = getRoutePreviewPhoto(river);
+const cardPhoto = getCardPhoto(river.slug);
+const photo = cardPhoto ?? getRoutePreviewPhoto(river);
 const planning = river.scoreEligibility === 'planning';
 const origin = Astro.site?.origin ?? 'https://paddletoday.com';
 const routeUrl = routeEmbedPlanUrl(origin, river.slug).href;
 const timeLabel = formatPaddleTimeLabel(river.logistics?.estimatedPaddleTime);
-const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.sourceKind === 'route' ? 'Route photograph · not current conditions' : 'River context · not this exact reach';
+const photoContext = !('sourceKind' in photo) ? 'Trip area · not current conditions' : photo.isPlaceholder ? 'Representative river image' : photo.sourceKind === 'route' ? 'Route photograph · not current conditions' : 'River context · not this exact reach';
 ---
 <!doctype html>
 <html lang="en">
@@ -37,8 +39,10 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
         <a class="embed-brand" href={routeEmbedBrandUrl(origin, river.slug).href} target="_blank" rel="noopener nofollow" data-brand-link><BrandLockup size={56} imageAlt="" tagline={null} /></a>
       </header>
       <div class="embed-hero">
-        <img class="embed-photo" src={photo.src} alt={photo.alt} width="960" height="540" decoding="async" loading="lazy" />
-        <div class="embed-hero-shade"></div>
+        <img class="embed-photo" src={photo.src} alt={'alt' in photo ? photo.alt : photo.caption}
+          style={cardPhoto && { objectPosition: `50% ${cardPhoto.position}%` }}
+          width="960" height="540" decoding="async" loading="lazy" />
+        <div class="embed-hero-shade" data-card-photo={cardPhoto ? true : undefined}></div>
         <span class="embed-eyebrow"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M2 8c3-4 5 4 9 0s6 4 11 0M2 14c3-4 5 4 9 0s6 4 11 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Find your next paddle</span>
         <div class="embed-route-heading">
           <p class="embed-location">{river.state}</p>
@@ -116,7 +120,16 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
         <a class="embed-plan-link" href={routeUrl} target="_blank" rel="noopener" data-plan-link>Plan this paddle <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <p class="embed-caveat">Scores are planning aids. Check access, hazards, and local conditions before you go.</p>
       </div>
-      <details class="embed-photo-credit"><summary>About the photo</summary><p>{photoContext}. {photo.caption}.{photo.credit && ` Photo: ${photo.credit}.`} {photo.takenLabel}</p></details>
+      <details class="embed-photo-credit">
+        <summary>About the photo</summary>
+        <p>{photoContext}. {photo.caption}.{photo.credit && ` Photo: ${photo.credit}.`}
+          {'sourceKind' in photo ? ` ${photo.takenLabel ?? ''}` : <>
+            {' '}<a href={photo.source} target="_blank" rel="noopener noreferrer">Original photo</a>
+            {' · '}<a href={photo.terms} target="_blank" rel="noopener noreferrer">{photo.license}</a>
+            {' · '}Resized and cropped for display.{photo.license.startsWith('CC BY-SA') && ' This crop has the same license.'}
+          </>}
+        </p>
+      </details>
     </article>
     <template data-forecast-hour><li class="embed-forecast-hour"><time></time><WeatherIcon/><strong data-hour-temp></strong><span data-hour-rain></span><span data-hour-wind></span></li></template>
     <script>import '../../../scripts/route-embed-card';</script>
