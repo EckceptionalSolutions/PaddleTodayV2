@@ -13,7 +13,17 @@
     {"title": "USGS Montague City gauge 01170500", "url": "https://waterdata.usgs.gov/monitoring-location/USGS-01170500/"},
     {"title": "Connecticut River at Turners Falls gallery photo", "url": "https://commons.wikimedia.org/wiki/File:CT_River_at_Turners_Falls.jpg"}
   ],
-  "thresholdEvidence": {"modelTransferred": true, "strength": "mixed", "notes": "American Whitewater documents the 3.3-mile Class II–III bypass and 1,500 cfs runnable context; FirstLight evaluates 2,500–13,000 cfs. The card uses a conservative 1,500 cfs floor and 2,500–8,000 cfs preferred band; this is not a safety guarantee."},
+  "thresholdEvidence": {
+    "reviewedAt": "2026-12-21",
+    "model": "two-sided",
+    "station": "01170500",
+    "metric": "discharge_cfs",
+    "minimum": 2000,
+    "maximum": 10000,
+    "strength": "community",
+    "source": "https://www.americanwhitewater.org/content/River/view/river-detail/10911/main",
+    "notes": "American Whitewater reach 10911 lists beginLowRunnable 2000 and endHighRunnable 10000 for USGS 01170500. The 2,500–8,000 cfs inner band is a PaddleToday estimate. Canal diversions affect actual bypass flow."
+  },
   "endpointAudit": {"routeCount": 1, "endpointCount": 2, "allReviewed": true, "allNamedWaterEntry": true, "notes": "Fishway/Discovery Center carry put-in and Poplar Street take-out coordinates come from FirstLight/settlement and American Whitewater; Poplar is a steep landing."},
   "qualityControls": {"safety": "reviewed", "camping": "nearby_basecamp at Barton Cove; no riverbank camping", "access": "fishway carry and Poplar take-out documented; Cabot Woods excluded as bypass put-in", "geometry": "canonical trace generated", "gallery": "Connecticut River public-domain Commons image", "duplicateReview": "new river/endpoint pair; no duplicate Massachusetts route"},
   "validation": {"typecheck": "passed", "focusedTest": "passed", "routeAudit": "passed", "safetyAudit": "passed", "galleryAudit": "passed", "geometryAudit": "passed", "pending": "Reconfirm boating/release status, utility restrictions, carry, Poplar parking, weather, water quality and gauge trend before deployment."}

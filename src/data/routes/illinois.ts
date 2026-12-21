@@ -971,6 +971,7 @@ export const illinoisRoutes: River[] = [
     "id": "west-branch-dupage-mcdowell-knoch-knolls",
     "riverId": "west-branch-dupage-river",
     "slug": "west-branch-dupage-mcdowell-knoch-knolls",
+    "scoreEligibility": "planning",
     "name": "West Branch Du Page River",
     "reach": "McDowell Grove to Knoch Knolls Park",
     "aliases": [
@@ -981,7 +982,7 @@ export const illinoisRoutes: River[] = [
     "state": "Illinois",
     "region": "Northeastern Illinois",
     "summary": "An approximately 8.1-mile West Branch DuPage River water trail from the McDowell Grove launch through the Fawell Dam portage and Naperville public canoe accesses to Knoch Knolls Park.",
-    "statusText": "Use USGS 05540130 near Naperville as a conservative direct reach check. A local paddling report documents a successful West Branch trip at 400 cfs and 6.0 ft, while the water-trail guidance warns that low water can make passage difficult and high water or fast current increases risk. Treat 400 cfs as a conservative minimum-only planning floor, not a safety certification.",
+    "statusText": "Check the Naperville gauge, local closures and the Fawell Dam portage. Low water can expose shallow riffles. High water and fast currents can make passage dangerous. This reach has no verified paddling range.",
     "latitude": 41.796111,
     "longitude": -88.185446,
     "routeType": "recreational",
@@ -991,7 +992,7 @@ export const illinoisRoutes: River[] = [
       "safetyNotes": [
         "The McDowell Grove-to-Knoch Knolls water trail is an intermediate-to-expert corridor. Scout current conditions, wear a properly fitted PFD, and do not launch during flood conditions or after a rapid storm rise.",
         "Fawell Dam requires the documented portage on river right when heading south. Never run the dam or approach its hydraulic features; use the signed portage and inspect the launch back into the river.",
-        "The 400-cfs/6.0-ft reference comes from a local paddle report and is conservative planning guidance only. Low water can expose shallow riffles and require dragging or walking; higher water can create pushy current and debris.",
+        "The Naperville stage reading is for context only. Scout the riffles and check for debris and fast current.",
         "Use only the named public launches at McDowell Grove, Pioneer Park, Weigand Riverfront Park, and Knoch Knolls Park. Do not infer public landing rights from the river trail or private frontage between them.",
         "Illinois DNR closure notices and DuPage County conditions can change. Check the current closure/status pages immediately before departure."
       ],
@@ -1010,16 +1011,14 @@ export const illinoisRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
-      "idealMin": 400,
-      "tooLow": 400,
-      "thresholdSource": {"label": "Prairie State Canoeists Naperville gauge trip report", "url": "https://prairiestatecanoeists.wildapricot.org/events-stories/6140527?tpg=3", "provider": "miles_paddled"},
-      "thresholdSourceStrength": "community",
+      "thresholdSource": {"label": "Openlands McDowell Grove to Knoch Knolls water level cautions", "url": "https://openlands.org/wp-content/uploads/2024/02/DRWT_McDowellGrove_to_KnochKnollsPark_TripMap_021524.pdf", "provider": "local"},
+      "thresholdSourceStrength": "mixed",
       "rainfallSensitivity": "high",
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
       "seasonNotes": "Late spring through fall is the practical season. The river responds quickly to storms, and cold water, low-water shallows, and debris remain concerns outside stable warm-weather conditions.",
       "difficulty": "moderate",
       "difficultyNotes": "The named water trail has ordinary moving-water character but includes shallow sections, a mandatory dam portage, potential strainers, and changing urban access conditions. It is not a beginner route at high or rapidly rising water.",
-      "confidenceNotes": "Confidence is sufficient for a conservative scored-route add: Openlands publishes the named 8.1-mile water trail, exact endpoint/access coordinates, and Fawell Dam portage; DuPage County and Naperville confirm public river access; Prairie State Canoeists tie a completed paddle to USGS 05540130 at 400 cfs and 6.0 ft. The threshold remains community guidance and is intentionally minimum-only."
+      "confidenceNotes": "Openlands documents the route and mandatory Fawell Dam portage. The Prairie State Canoeists trip started at Knoch Knolls, where this route ends. Its observation cannot establish a minimum for the upstream reach."
     },
     "putIn": {"id": "mcdowell-grove-launch", "name": "McDowell Grove public launch", "latitude": 41.796111, "longitude": -88.185446},
     "takeOut": {"id": "knoch-knolls-park-launch", "name": "Knoch Knolls Park canoe launch", "latitude": 41.712496, "longitude": -88.141763},
@@ -1039,7 +1038,7 @@ export const illinoisRoutes: River[] = [
     },
     "evidenceNotes": [
       {"label": "Named water-trail corridor", "value": "McDowell Grove to Knoch Knolls Park; approximately 8.1 miles", "note": "Openlands publishes the DuPage River Water Trail map, route length, skill level, named access sites, and dam-portage warning.", "sourceUrl": "https://openlands.org/wp-content/uploads/2024/02/DRWT_McDowellGrove_to_KnochKnollsPark_TripMap_021524.pdf"},
-      {"label": "Direct live gauge and threshold", "value": "USGS 05540130; 400 cfs and 6.0 ft minimum-only planning reference", "note": "The USGS station is on the West Branch near Naperville. Prairie State Canoeists document a completed paddle at 400 cfs and 6.0 ft; treat this community reference as conservative planning guidance, not a safety guarantee.", "sourceUrl": "https://prairiestatecanoeists.wildapricot.org/events-stories/6140527?tpg=3"},
+      {"label": "Downstream trip report", "value": "Knoch Knolls to Eaton Preserve", "note": "The trip began at this route’s take-out. The reported gauge reading describes that day downstream and gives no minimum for this route.", "sourceUrl": "https://prairiestatecanoeists.wildapricot.org/events-stories/6140527?tpg=3"},
       {"label": "Official public access", "value": "McDowell Grove, Warrenville Grove, Pioneer Park, Weigand Riverfront Park, and Knoch Knolls Park", "note": "DuPage Forest Preserve District and Naperville Park District identify public river access and canoe launches; Knoch Knolls confirms its accessible canoe launch.", "sourceUrl": "https://www.dupageforest.org/things-to-do/recreational-activities/boating"},
       {"label": "Dam and safety evidence", "value": "Fawell Dam portage required; intermediate-to-expert water trail", "note": "Openlands' map marks Fawell Dam and the developed portage; its safety disclaimer warns against low water, high water, fast currents, and uninspected conditions.", "sourceUrl": "https://openlands.org/wp-content/uploads/2024/02/DRWT_McDowellGrove_to_KnochKnollsPark_TripMap_021524.pdf"},
       {"label": "Endpoint coordinates", "value": "McDowell Grove 41.796111,-88.185446; Knoch Knolls 41.712496,-88.141763", "note": "Coordinates are published on the Openlands water-trail map and should be confirmed against current signs and access conditions.", "sourceUrl": "https://openlands.org/wp-content/uploads/2024/02/DRWT_McDowellGrove_to_KnochKnollsPark_TripMap_021524.pdf"}
@@ -1047,7 +1046,7 @@ export const illinoisRoutes: River[] = [
     "sourceLinks": [
       {"label": "USGS 05540130 monitoring location", "url": "https://waterdata.usgs.gov/monitoring-location/USGS-05540130/", "provider": "usgs"},
       {"label": "Openlands DuPage River Water Trail map", "url": "https://openlands.org/wp-content/uploads/2024/02/DRWT_McDowellGrove_to_KnochKnollsPark_TripMap_021524.pdf", "provider": "local"},
-      {"label": "Prairie State Canoeists gauge trip report", "url": "https://prairiestatecanoeists.wildapricot.org/events-stories/6140527?tpg=3", "provider": "miles_paddled"},
+      {"label": "Prairie State Canoeists downstream trip report", "url": "https://prairiestatecanoeists.wildapricot.org/events-stories/6140527?tpg=3", "provider": "local"},
       {"label": "DuPage Forest Preserve boating access", "url": "https://www.dupageforest.org/things-to-do/recreational-activities/boating", "provider": "local"},
       {"label": "Knoch Knolls Park canoe launch", "url": "https://napervilleparks.org/location/knochknollspark", "provider": "local"},
       {"label": "Illinois DNR river closures", "url": "https://dnr.illinois.gov/closures/riverclosures.html", "provider": "local"}

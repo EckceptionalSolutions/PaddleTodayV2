@@ -8,7 +8,7 @@ describe('Alabama Coosa routes', () => {
     expect(alabamaCoosaRoutes).toHaveLength(3);
     expect(new Set(alabamaCoosaRoutes.map(route => route.id)).size).toBe(3);
     expect(alabamaCoosaRoutes.every(route => route.scoreEligibility === 'scored')).toBe(true);
-    expect(alabamaCoosaRoutes.every(route => route.gaugeSource?.siteId === '02411600')).toBe(true);
+    expect(alabamaCoosaRoutes.every(route => route.gaugeSource?.siteId === '02411590')).toBe(true);
     expect(alabamaCoosaRoutes.every(route => route.logistics?.campingClassification === 'none')).toBe(true);
     expect(alabamaCoosaRoutes.every(route => route.accessPoints?.every(point => point.latitude !== undefined && point.longitude !== undefined))).toBe(true);
     expect(alabamaCoosaRoutes.every(route => routeInventory.some(candidate => candidate.id === route.id))).toBe(true);
